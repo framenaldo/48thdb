@@ -14120,10 +14120,14 @@ const MEDIA_NOTE = { doc:['สารคดี', 'documentary'], short:['หน�
   sports:['งานกีฬาสี', 'sports day'], fanmeet:['แฟนมีต', 'fan meeting'], fanfest:['แฟนเฟสติวัล', 'fan festival'], anniv:['ฉลองครบรอบวง', 'anniversary'],
   poll:['ประกาศผลโหวต', 'poll results'], esports:['อีสปอร์ต · ออนไลน์', 'e-sports, online'], expo:['งานญี่ปุ่นที่วงขึ้นเวที', 'Japan fair on stage'],
   festival:['เทศกาล', 'festival'], trip:['ทริปแฟนมีต 3 วัน 2 คืน', 'three-day fan trip'], halloween:['ฮาโลวีน', 'Halloween'], christmas:['คริสต์มาส', 'Christmas'] };
-/* A whole-group concert (no names on record) counts for every member of that group at the time — from 2025 on for now, the
-   owner's word (29 Nov 2026): not graduated before it, and her generation already seen on the site by then (the first dated
-   event, work or release that names anyone of it). It shows as "ทั้งวง" on her row: who was on stage is not confirmed. */
-const WHOLE_FROM = '2025-01-01';
+/* A whole-group concert (no names on record) counts for every member of that group at the time (the owner's word, 29 Nov 2026):
+   not graduated before it, and her generation already in the group by then. When a generation came in is GEN_START, from the
+   AKB48 wiki's history of each group (its debut stage, or its first single for one that sang before it); a generation not in it
+   falls back to the first dated event, work or release on the site that names anyone of it. It shows as "ทั้งวง" on her row:
+   who was on stage is not confirmed. */
+const WHOLE_FROM = '2017-01-01';
+const GEN_START = { 'bnk48:1':'2017-02-12', 'bnk48:2':'2018-04-29', 'bnk48:3':'2022-02-07', 'bnk48:4':'2023-02-03', 'bnk48:5':'2024-09-01',
+  'bnk48:6':'2025-10-11', 'cgm48:1':'2019-10-26', 'cgm48:2':'2023-02-17', 'cgm48:4':'2025-03-22', 'cgm48:5':'2026-09-05' };
 let _genSeen = null;
 function genSeen(){
   if(_genSeen) return _genSeen;
@@ -14131,7 +14135,7 @@ function genSeen(){
   SEED_MEDIA.forEach(w => w.date && w.members.forEach(id => see(id, w.date)));
   SEED_SCHEDULE.forEach(e => (e.members || []).forEach(id => see(id, e.start)));
   [...ALL_WORKS(), ...SEED_SPECIALS].forEach(w => { const d = w.date || (w.year ? w.year + '-12-31' : ''); (SEED_SENBATSU[w.id] || []).forEach(t => (t.members || []).forEach(id => see(id, d))); });
-  return (_genSeen = first);
+  return (_genSeen = { ...first, ...GEN_START });
 }
 const wholeHas = (w, m) => !!w.whole && w.kind === 'concert' && !!w.date && w.date >= WHOLE_FROM
   && (w.whole === 'both' || w.whole === m.groupId) && !(m.graduated && m.graduated < w.date)

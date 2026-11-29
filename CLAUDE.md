@@ -169,7 +169,7 @@ Everything else is in forum/README.md.
   the schedule has it, so a new one in SEED_SCHEDULE can be linked from here. The same entries
   fill "ผลงานอื่น" on a member's sheet, so a credit only counts while she was
   in the group. `own` marks the group's own productions; `whole` a whole-group
-  work with no names on record (ads, channel shows).
+  work with no names on record (ads, channel shows). A `whole` concert counts on the sheet of every member in the group that day (`wholeHas`: not graduated before it, her generation in by then — `GEN_START` from the AKB48 wiki, else the first record on the site), marked ทั้งวง (the owner's word, 29 Nov 2026).
 - **Every song, counted** (`songCatalog()`, the stats page's "เพลงทั้งหมด"): each song the groups put out, each version once —
   singles, albums, specials, digital singles and the theater stages (`SEED_STAGES`, kind `stage`, the Works page's fourth tab
   "สเตจ"), 242 on 22 Nov 2026 — the remixes and Bualoy Khaiwaan's soundtrack take are listed but not counted (`skip`). The stats page shows those left out beside the total (`songExtras()`, "+ เวอร์ชันอื่น N เพลง"): Special and remix versions, Bualoy Khaiwaan's soundtrack take, eRAA's songs. Kimi to Doko ka e Ikitai's Live Session is a YouTube video only, not a release: not listed (the owner's word). Built from the 242-song list (OTA STORY on X) with the owner's corrections: Touch By Heart's
