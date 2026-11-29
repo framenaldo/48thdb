@@ -23313,7 +23313,10 @@ function renderFeed(){
     ${overToday.length ? `
     <section class="feed-block is-over-today">
       <h2 class="section-label">จบไปแล้ววันนี้</h2>
-      ${layShort(overToday).map(e => renderEventCard(e, iso)).join('')}${layMore(overToday)}
+      ${todaySlideOn() && state.layoutEdit !== 'home' && overToday.length > 1   // a row to swipe on a phone: the day's ended events take one card's height
+        ? `<div class="soon-slide is-small is-over" data-today-slide>${overToday.map(e => renderEventCard(e, iso)).join('')}</div>
+           <div class="today-slide-dots soon-dots" aria-hidden="true">${overToday.map((_, k) => `<i${k ? '' : ' class="on"'}></i>`).join('')}</div>`
+        : layShort(overToday).map(e => renderEventCard(e, iso)).join('') + layMore(overToday)}
     </section>` : ''}
 
     ${periods.length ? `
