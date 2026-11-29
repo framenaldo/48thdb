@@ -11403,7 +11403,7 @@ let state = {
   hsDay:0, hsRound:null, hsPick:null, hsOshi:false, hsFlat:false, hsYaw:0, hsHold:false,
   view:'feed', pastOpen:false, selectedEvent:null, membersTab:'about', members:[], oshi:[], kamiOshi:null,
   compareWith:null, comparePicking:false, compareQuery:'',
-  calMonth:null, calDay:null, posterOf:null, geClip:false, timelineId:null, dayOf:null, geTab:'overview', bdayScope:'current', livesScope:'current', livesGroup:'all', songScope:'current', songGroup:'all', galleryId:null,
+  calMonth:null, calDay:null, posterOf:null, geClip:false, timelineId:null, dayOf:null, geTab:'overview', bdayScope:'current', livesScope:'current', livesGroup:'all', songScope:'current', songGroup:'all', bdayGroup:'all', galleryId:null,
   bioOf:null, tagOf:null,
   lang:'mix',
   query:'', groupFilter:'all', teamFilter:'all', sortBy:'name', sortDir:'asc',
@@ -25881,7 +25881,9 @@ function renderStatsSongs(){
 
 function renderStatsBirthdays(){
   const today = new Date(); today.setHours(0,0,0,0);
-  const withBday = activeMembers().filter(m=>m.birthday);
+  const grp = GROUPS.some(g => g.id === state.bdayGroup) ? state.bdayGroup : 'all';
+  const inGrp = m => grp === 'all' || m.groupId === grp;
+  const withBday = activeMembers().filter(m=>m.birthday && inGrp(m));
 
   // Days until the next occurrence, so December birthdays surface in January.
   const daysUntil = m => {
@@ -25905,7 +25907,7 @@ function renderStatsBirthdays(){
   // view, which shows the counts alone: an upcoming birthday means something
   // only for someone still in the group.
   const allTime = state.bdayScope === 'all';
-  const everyone = (allTime ? state.members : activeMembers()).filter(m=>m.birthday);
+  const everyone = (allTime ? state.members : activeMembers()).filter(m=>m.birthday && inGrp(m));
   const byMonth = MONTH_NAMES.map((name,i)=>({
     name, mm:String(i+1).padStart(2,'0'),
     n:everyone.filter(m=>+m.birthday.slice(5,7)===i+1).length }));
@@ -25927,7 +25929,10 @@ function renderStatsBirthdays(){
 
   const scope = `<div class="feed-scope bday-scope" role="group" aria-label="ขอบเขตที่นับ">
     <button class="scope-btn${allTime?'':' is-on'}" data-action="bday-scope" data-id="current">สมาชิกปัจจุบัน</button>
-    <button class="scope-btn${allTime?' is-on':''}" data-action="bday-scope" data-id="all">รวมที่จบการศึกษาแล้ว</button></div>`;
+    <button class="scope-btn${allTime?' is-on':''}" data-action="bday-scope" data-id="all">รวมที่จบการศึกษาแล้ว</button></div>
+  <div class="feed-scope bday-scope" role="group" aria-label="${isEN() ? 'Which group' : 'วง'}">
+    <button class="scope-btn${grp === 'all' ? ' is-on' : ''}" data-action="bday-group" data-id="all">${isEN() ? 'Both groups' : 'ทั้งสองวง'}</button>
+    ${GROUPS.map(g => `<button class="scope-btn${grp === g.id ? ' is-on' : ''}" data-action="bday-group" data-id="${g.id}">${g.name}</button>`).join('')}</div>`;
   return `
   ${scope}
   <div class="stat-grid">
@@ -25949,7 +25954,7 @@ function renderStatsBirthdays(){
 
   <div class="group-card" style="--c:var(--gold)">
     <div class="group-head"><h2 style="font-size:21px;">แยกตามเดือนเกิด</h2>
-      <span class="mono" style="font-size:12px;color:var(--ink-soft);">${everyone.length} คน ทุกวง${allTime ? ' รวมที่จบแล้ว' : ' สมาชิกปัจจุบัน'}</span></div>
+      <span class="mono" style="font-size:12px;color:var(--ink-soft);">${everyone.length} คน ${grp === 'all' ? 'ทุกวง' : getGroup(grp).name}${allTime ? ' รวมที่จบแล้ว' : ' สมาชิกปัจจุบัน'}</span></div>
     ${byMonth.map(x=>renderBar(x.name, x.n, maxMonth, 'var(--gold)', {month:x.mm})).join('')}
   </div>
 
@@ -29212,7 +29217,7 @@ function attachMainEvents(){
 // the browser/phone back button alike.
 const NAV_KEYS = ['view','selectedId','selectedEvent','editingId','favoritesOnly','oshiOnly','query','groupFilter','compareWith','comparePicking','calMonth','calDay',
   'teamFilter','genFilter','captainFilter','showGraduated','sortBy','sortDir',
-  'statsTab','advOpen','ageMin','ageMax','heightMin','heightMax','birthMonth','selectedSingle','discTab','worksCat','posterOf','geClip','timelineId','dayOf','geTab','bdayScope','livesScope','livesGroup','songScope','songGroup','galleryId','bioOf','tagOf','quizMode'];
+  'statsTab','advOpen','ageMin','ageMax','heightMin','heightMax','birthMonth','selectedSingle','discTab','worksCat','posterOf','geClip','timelineId','dayOf','geTab','bdayScope','livesScope','livesGroup','songScope','songGroup','bdayGroup','galleryId','bioOf','tagOf','quizMode'];
 
 // A screen worth linking to gets a query string, so a shared link reopens
 // exactly what the sender was looking at. Only the query changes — the path
@@ -35076,6 +35081,7 @@ function bindDelegatedEvents(){
       state.livesScope = id === 'all' ? 'all' : 'current';
       renderMain(); replaceHistory();
     }
+    else if(action==='bday-group'){ state.bdayGroup = GROUPS.some(g => g.id === id) ? id : 'all'; renderMain(); replaceHistory(); }
     else if(action==='bday-scope'){
       state.bdayScope = id === 'all' ? 'all' : 'current';
       renderMain(); replaceHistory();
