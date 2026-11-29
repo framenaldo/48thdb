@@ -14120,14 +14120,30 @@ const MEDIA_NOTE = { doc:['สารคดี', 'documentary'], short:['หน�
   sports:['งานกีฬาสี', 'sports day'], fanmeet:['แฟนมีต', 'fan meeting'], fanfest:['แฟนเฟสติวัล', 'fan festival'], anniv:['ฉลองครบรอบวง', 'anniversary'],
   poll:['ประกาศผลโหวต', 'poll results'], esports:['อีสปอร์ต · ออนไลน์', 'e-sports, online'], expo:['งานญี่ปุ่นที่วงขึ้นเวที', 'Japan fair on stage'],
   festival:['เทศกาล', 'festival'], trip:['ทริปแฟนมีต 3 วัน 2 คืน', 'three-day fan trip'], halloween:['ฮาโลวีน', 'Halloween'], christmas:['คริสต์มาส', 'Christmas'] };
+/* A whole-group concert (no names on record) counts for every member of that group at the time — from 2025 on for now, the
+   owner's word (29 Nov 2026): not graduated before it, and her generation already seen on the site by then (the first dated
+   event, work or release that names anyone of it). It shows as "ทั้งวง" on her row: who was on stage is not confirmed. */
+const WHOLE_FROM = '2025-01-01';
+let _genSeen = null;
+function genSeen(){
+  if(_genSeen) return _genSeen;
+  const first = {}, see = (id, d) => { const m = getMember(id); if(!m || !m.gen || !d) return; const k = m.groupId + ':' + m.gen; if(!first[k] || d < first[k]) first[k] = d; };
+  SEED_MEDIA.forEach(w => w.date && w.members.forEach(id => see(id, w.date)));
+  SEED_SCHEDULE.forEach(e => (e.members || []).forEach(id => see(id, e.start)));
+  [...ALL_WORKS(), ...SEED_SPECIALS].forEach(w => { const d = w.date || (w.year ? w.year + '-12-31' : ''); (SEED_SENBATSU[w.id] || []).forEach(t => (t.members || []).forEach(id => see(id, d))); });
+  return (_genSeen = first);
+}
+const wholeHas = (w, m) => !!w.whole && w.kind === 'concert' && !!w.date && w.date >= WHOLE_FROM
+  && (w.whole === 'both' || w.whole === m.groupId) && !(m.graduated && m.graduated < w.date)
+  && !!genSeen()[m.groupId + ':' + m.gen] && genSeen()[m.groupId + ':' + m.gen] <= w.date;
 function renderMemberMedia(m){
-  const list = SEED_MEDIA.filter(w => w.members.includes(m.id)).sort((a, b) => (b.year || 0) - (a.year || 0));
+  const list = SEED_MEDIA.filter(w => w.members.includes(m.id) || wholeHas(w, m)).sort((a, b) => (b.date || String(b.year || 0)).localeCompare(a.date || String(a.year || 0)));
   if(!list.length) return '';
   const en = isEN(), n = {};
   list.forEach(w => { n[w.kind] = (n[w.kind] || 0) + 1; });
   const row = w => {
     const [th, enl, c] = MEDIA_KIND[w.kind], note = MEDIA_NOTE[w.note], role = w.roles && w.roles[m.id];
-    const bits = [w.year, w.kind === 'mv' && w.by ? (en ? `by ${w.by}` : `ของ ${w.by}`) : w.by, note && note[en ? 1 : 0],
+    const bits = [w.year, !w.members.includes(m.id) && w.whole ? (en ? 'whole group' : 'ทั้งวง') : '', w.kind === 'mv' && w.by ? (en ? `by ${w.by}` : `ของ ${w.by}`) : w.by, note && note[en ? 1 : 0],
       role ? (w.kind === 'voice' ? (en ? `voice of ${role}` : `พากย์ ${role}`) : (en ? `as ${role}` : `รับบท ${role}`)) : ''].filter(Boolean);
     return `<div class="work-row md-row" style="--k:${c}"><span class="work-main">
         <span class="work-track" data-noloc>${escapeHtml(w.title)}${w.alt ? ` <small class="md-alt">${escapeHtml(w.alt)}</small>` : ''}</span>
