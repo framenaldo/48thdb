@@ -73,7 +73,7 @@ const data = JSON.parse(await run(`JSON.stringify((() => {
   const works = [...ALL_WORKS(), ...SEED_SPECIALS].filter(w => SEED_SENBATSU[w.id]).map(w => ({
     id:w.id, title:w.title || '', alt:w.alt || '', group:gName(w.groupId), kind:WORK_KIND(w) || '', num:w.num || null,
     date:w.date || '', year:w.year || '', note:typeof w.note === 'string' ? w.note : '',
-    tracks:(SEED_SENBATSU[w.id] || []).map((t, i) => ({ name:t.track, centers:(t.centers || []).map(getMember).filter(Boolean).map(nickName),
+    tracks:(SEED_SENBATSU[w.id] || []).map((t, i) => ({ key:w.id + '#' + i, name:t.track, centers:(t.centers || []).map(getMember).filter(Boolean).map(nickName),
       members:who(t.members), yt:yt(w.id, i), sp:(typeof SEED_SPOTIFY !== 'undefined' && SEED_SPOTIFY[w.id + '#' + i]) || '',
       am:(typeof SEED_APPLEMUSIC !== 'undefined' && SEED_APPLEMUSIC[w.id + '#' + i]) || '' })) }));
   return { events, works, today: new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10) };
@@ -184,6 +184,10 @@ ${FOOT}
 `);
 
 // ---- releases
+// credits from data/credits.json (Spotify's and Apple Music's credits pages), by "<work id>#<track index>"
+const CRED = (() => { try{ return JSON.parse(readFileSync(join(ROOT, 'data/credits.json'), 'utf8')).tracks || {}; }catch(e){ return {}; } })();
+const credLine = t => { const c = CRED[t.key]; if(!c) return '';
+  return [['th', c.jp ? 'คำร้องภาษาไทย' : 'คำร้อง'], ['jp', 'คำร้องต้นฉบับ'], ['c', 'ทำนอง'], ['a', 'เรียบเรียง'], ['p', 'โปรดิวเซอร์']].filter(([k]) => c[k] && c[k].length).map(([k, th]) => `${th}: ${c[k].join(', ')}`).join(' · '); };
 const KIND = { single:'ซิงเกิล', album:'อัลบั้ม', digital:'ดิจิทัลซิงเกิล', special:'ซิงเกิลพิเศษ' };
 const kindOf = w => w.kind ? (KIND[w.kind] || w.kind) : (/-a\d/.test(w.id) ? 'อัลบั้ม' : 'ซิงเกิล');
 const wName = w => w.alt ? `${w.title} (${w.alt})` : w.title;
@@ -198,6 +202,7 @@ for(const w of data.works){
   const schema = { '@context':'https://schema.org', '@type':'MusicAlbum', name:wName(w), url, image:img,
     byArtist:{ '@type':'MusicGroup', name:w.group }, ...(w.date || w.year ? { datePublished:w.date || String(w.year) } : {}),
     numTracks:w.tracks.length, track:w.tracks.map((t, i) => ({ '@type':'MusicRecording', name:t.name, position:i + 1,
+      ...((c => c && (c.th || c.jp || c.c) ? { recordingOf:{ '@type':'MusicComposition', name:t.name, ...(c.th || c.jp ? { lyricist:[...(c.th || []), ...(c.jp || [])].map(n => ({ '@type':'Person', name:n })) } : {}), ...(c.c ? { composer:c.c.map(n => ({ '@type':'Person', name:n })) } : {}) } } : {})(CRED[t.key])),
       ...(t.yt ? { url:`https://www.youtube.com/watch?v=${t.yt}` } : {}) })) };
   put(`s/${w.id}.html`, `${HEAD(`${wName(w)} — ${w.group} | 48thDb`, desc, url, img, 'music.album')}
 ${ld(schema)}
@@ -212,6 +217,7 @@ ${goScript(site)}
   ${w.tracks.map((t, i) => `<div class="trk"><h3>${i + 1}. ${esc(t.name)}</h3>
     ${t.centers.length ? `<p>เซ็นเตอร์: ${esc(t.centers.join(', '))}</p>` : ''}
     ${peopleText(t.members) ? `<p>ร้องโดย: ${esc(peopleText(t.members))}</p>` : ''}
+    ${credLine(t) ? `<p>${esc(credLine(t))}</p>` : ''}
     ${t.yt || t.sp || t.am ? `<div class="ln">${t.yt ? `<a class="chip" href="https://www.youtube.com/watch?v=${esc(t.yt)}" rel="noopener" target="_blank">YouTube</a>` : ''}${t.sp ? `<a class="chip" href="https://open.spotify.com/track/${esc(t.sp)}" rel="noopener" target="_blank">Spotify</a>` : ''}${t.am ? `<a class="chip" href="https://music.apple.com/th/song/${esc(t.am)}" rel="noopener" target="_blank">Apple Music</a>` : ''}</div>` : ''}
   </div>`).join('')}
   <a class="go" href="${site}">ดูตำแหน่ง ยอดวิว และสถิติเพลงบน 48thDb →</a>
