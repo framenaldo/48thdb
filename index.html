@@ -2094,6 +2094,11 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
   .gal-salon{ columns:2; column-gap:14px; }
   @media (min-width:700px){ .gal-salon{ columns:3; } }
   @media (min-width:1100px){ .gal-salon{ columns:4; column-gap:18px; } }
+  /* a room with `rows:n` hangs its whole wall in rows of n, read left to right (Chiang Mai Station: one member a row, her
+     close, full-length and Lanna pictures; the owner's word, 29 Nov 2026) */
+  .gal-salon.is-rows{ columns:auto; display:grid; grid-template-columns:repeat(var(--cols), minmax(0, 1fr)); gap:10px; align-items:start; }
+  @media (min-width:700px){ .gal-salon.is-rows{ gap:18px; max-width:900px; margin-left:auto; margin-right:auto; } }
+  .gal-salon.is-rows .gal-mini{ margin:0; }
   .gal-mini{ display:block; width:100%; margin:0 0 14px; break-inside:avoid; padding:5px; border:0; border-radius:3px; cursor:zoom-in;
     background:linear-gradient(145deg, #3d352c, #1f1a15); box-shadow:0 10px 18px -10px rgba(35,24,12,.5), 0 2px 5px rgba(35,24,12,.18);
     transition:transform .2s, box-shadow .2s; }
@@ -27347,7 +27352,7 @@ const GALLERY = [
       { f:'98', w:3938, h:2500 },
       { f:'99', w:3938, h:2500 },
       { f:'100', w:1920, h:1080 }] },
-  { id:'cnx', no:2, title:'Chiang Mai Station', alt:'สถานีเชียงใหม่', kicker:'CGM48 The Original Stage', year:2026,
+  { id:'cnx', no:2, title:'Chiang Mai Station', alt:'สถานีเชียงใหม่', kicker:'CGM48 The Original Stage', year:2026, rows:3,
     work:'cgm-sp-chiangmaistation', dir:'gallery/cnx/', skin:'cnx', logo:'logos/cgm48-chiang-mai-station-v2.png',
     note:{ th:'ภาพคอนเซปต์ชุดแรกของเพลงสถานีเชียงใหม่ สมาชิกทั้งเก้าคน คนละสามภาพ ภาพใกล้ ภาพเต็มตัว และภาพทิวทัศน์ล้านนา ริมน้ำในแดดบ่าย',
       en:'The first concept pictures for Chiang Mai Station: all nine members, three pictures each, close, full length and a Lanna scene, by the water in the afternoon sun.' },
@@ -27444,7 +27449,7 @@ function renderGallery(){
       </div>
     </section>
     <h2 class="section-label gal-wallhead">${en ? `The whole wall · ${n}` : `ผนังรวม · ${n} ภาพ`}</h2>
-    <div class="gal-salon">
+    <div class="gal-salon${g.rows ? ' is-rows' : ''}" style="${g.rows ? `--cols:${g.rows}` : ''}">
       ${g.items.map((it, i) => `<button class="gal-mini" data-action="gal-view" data-id="${g.id}" data-i="${i}" aria-label="${galAlt(i, en)}">
         <span class="gal-mat"><img src="${g.dir}${it.f}-s.jpg" width="${it.w}" height="${it.h}" alt="" loading="lazy" decoding="async" style="--ar:${it.w} / ${it.h}">${it.video ? '<i class="gal-play" aria-hidden="true"></i>' : ''}</span></button>`).join('')}
     </div>
