@@ -11403,7 +11403,7 @@ let state = {
   hsDay:0, hsRound:null, hsPick:null, hsOshi:false, hsFlat:false, hsYaw:0, hsHold:false,
   view:'feed', pastOpen:false, selectedEvent:null, membersTab:'about', members:[], oshi:[], kamiOshi:null,
   compareWith:null, comparePicking:false, compareQuery:'',
-  calMonth:null, calDay:null, posterOf:null, geClip:false, timelineId:null, dayOf:null, geTab:'overview', bdayScope:'current', livesScope:'current', galleryId:null,
+  calMonth:null, calDay:null, posterOf:null, geClip:false, timelineId:null, dayOf:null, geTab:'overview', bdayScope:'current', livesScope:'current', songScope:'current', galleryId:null,
   bioOf:null, tagOf:null,
   lang:'mix',
   query:'', groupFilter:'all', teamFilter:'all', sortBy:'name', sortDir:'asc',
@@ -25824,8 +25824,10 @@ function renderStatsSongs(){
   const sizes = tracks.map(t=>t.members.length);
   const mean = sizes.length ? Math.round(sizes.reduce((s,n)=>s+n,0)/sizes.length) : 0;
 
+  // who the two member rankings count: current members, those who have graduated, or everyone (the owner, 29 Nov 2026)
+  const scope = state.songScope || 'current', inScope = m => scope === 'all' || (scope === 'former' ? !!m.graduated : !m.graduated);
   const top = (map, n) => [...map.entries()]
-    .filter(([id])=>getMember(id))
+    .filter(([id])=>getMember(id) && inScope(getMember(id)))
     .sort((a,b)=> b[1]-a[1] || getMember(a[0]).name.localeCompare(getMember(b[0]).name))
     .slice(0, n);
   const byAppearance = top(appearances, 12);
@@ -25843,11 +25845,15 @@ function renderStatsSongs(){
     <div class="stat-cell"><div class="label">เซ็มบัตสึเฉลี่ย</div><div class="value">${mean} คน</div></div>
   </div>
 
+  <div class="feed-scope bday-scope" role="group" aria-label="${isEN() ? 'Who is counted' : 'ขอบเขตที่นับ'}">
+    <button class="scope-btn${scope === 'current' ? ' is-on' : ''}" data-action="song-scope" data-id="current">สมาชิกปัจจุบัน</button>
+    <button class="scope-btn${scope === 'former' ? ' is-on' : ''}" data-action="song-scope" data-id="former">จบการศึกษาแล้ว</button>
+    <button class="scope-btn${scope === 'all' ? ' is-on' : ''}" data-action="song-scope" data-id="all">ทั้งหมด</button></div>
   <div class="group-card" style="--c:var(--gold)">
     <div class="group-head"><h2 style="font-size:21px;">ติดเพลงมากที่สุด</h2></div>
     ${byAppearance.map(([id,n])=>renderBarLink(getMember(id).name+' · '+getMember(id).nameTh,
         n, byAppearance[0][1], colour(id), 'open-member', {id})).join('')}
-    <p class="stats-note">นับทุกเพลงทั้งเพลงหลักและเพลงรอง รวมสมาชิกที่จบการศึกษาแล้ว</p>
+    <p class="stats-note">นับทุกเพลงทั้งเพลงหลักและเพลงรอง${scope === 'current' ? ' เฉพาะสมาชิกปัจจุบัน' : scope === 'former' ? ' เฉพาะสมาชิกที่จบการศึกษาแล้ว' : ' รวมสมาชิกที่จบการศึกษาแล้ว'}</p>
   </div>
 
   <div class="group-card" style="--c:var(--gold)">
@@ -29193,7 +29199,7 @@ function attachMainEvents(){
 // the browser/phone back button alike.
 const NAV_KEYS = ['view','selectedId','selectedEvent','editingId','favoritesOnly','oshiOnly','query','groupFilter','compareWith','comparePicking','calMonth','calDay',
   'teamFilter','genFilter','captainFilter','showGraduated','sortBy','sortDir',
-  'statsTab','advOpen','ageMin','ageMax','heightMin','heightMax','birthMonth','selectedSingle','discTab','worksCat','posterOf','geClip','timelineId','dayOf','geTab','bdayScope','livesScope','galleryId','bioOf','tagOf','quizMode'];
+  'statsTab','advOpen','ageMin','ageMax','heightMin','heightMax','birthMonth','selectedSingle','discTab','worksCat','posterOf','geClip','timelineId','dayOf','geTab','bdayScope','livesScope','songScope','galleryId','bioOf','tagOf','quizMode'];
 
 // A screen worth linking to gets a query string, so a shared link reopens
 // exactly what the sender was looking at. Only the query changes — the path
@@ -35050,6 +35056,7 @@ function bindDelegatedEvents(){
       socialOshiSync(true);
       updateOshiButtonsFor(id);
     }
+    else if(action==='song-scope'){ state.songScope = ['current','former','all'].includes(id) ? id : 'current'; renderMain(); replaceHistory(); }
     else if(action==='lives-scope'){
       state.livesScope = id === 'all' ? 'all' : 'current';
       renderMain(); replaceHistory();
