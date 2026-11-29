@@ -512,6 +512,7 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
     animation:modalFadeIn .2s ease;
   }
   @keyframes modalFadeIn{ from{opacity:0;} to{opacity:1;} }
+  @keyframes sheetFrost{ 0%, 50%{ backdrop-filter:blur(0); -webkit-backdrop-filter:blur(0); } 100%{ backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); } }
   @keyframes modalPopIn{ from{transform:scale(.94) translateY(10px);opacity:0;} to{transform:scale(1) translateY(0);opacity:1;} }
   .modal-glass-card{
     position:relative; width:100%; max-width:460px; max-height:calc(100% - 8px); overflow:hidden;
@@ -549,7 +550,9 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
      hardly shows — but blurring the page under it, scrim and sheet, cost the
      phone a fresh blur in every frame of the sheet coming up. Solid instead. */
   @media (max-width:640px), (orientation:landscape) and (max-height:540px){
-    .modal-backdrop{ backdrop-filter:none; -webkit-backdrop-filter:none; }
+    /* The page behind does blur, but only once the sheet has come up (the owner's choice, 29 Nov 2026): no blur while it
+       moves, then it frosts in over a moment. A sheet drawn again in place (sheet-still, no animation) keeps the blur. */
+    .modal-backdrop{ backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); animation:modalFadeIn .2s ease, sheetFrost .5s linear; }
     .modal-glass-card{ backdrop-filter:none; -webkit-backdrop-filter:none; }
     .modal-glass-card:not(.is-postered){ background:var(--card); }
   }
