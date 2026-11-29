@@ -58,8 +58,9 @@ Everything else is in forum/README.md.
   only their set-up — never while a page is being arranged (zones move on screen
   without a draw, so ค่าเดิม and hiding need the full draw) — and
   going back from a sheet calls `renderMain`, not `render`. Rebuilding the page
-  under a sheet was the stutter on opening one. On phones sheets are solid, with
-  no backdrop blur: blurring the page under a moving sheet cost every frame.
+  under a sheet was the stutter on opening one. On phones sheets are solid, and
+  the page behind blurs only once the sheet has come up (`sheetFrost`, 29 Nov 2026):
+  blurring the page under a moving sheet cost every frame.
 - **The header** is the logo, the search and one menu button (`renderSetMenu`:
   GE2026, calendar, gallery and shop, then light/dark and the language), with the
   season's pill and sign-in under it. "+ เพิ่มสมาชิก" lives on the members page.
