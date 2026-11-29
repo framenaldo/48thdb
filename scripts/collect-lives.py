@@ -9,7 +9,7 @@ the stats are built from start times alone.
 Graduated members keep their catch-up lists too (1st generation back to
 November 2018, when the list begins), so they are collected as well and
 marked `grad`. `stats` counts the current members only, as the site always
-has; `statsAll` counts everyone.
+has; `statsAll` counts everyone; `byGroup` has both for BNK48 and CGM48 alone.
 
 Run by .github/workflows/lives.yml once a day; safe to run by hand.
 """
@@ -189,10 +189,14 @@ def main():
     current = {m: ts for m, ts in starts.items() if m not in GRAD}
     stats = group_stats(current, now) if whole else old.get('stats')
     stats_all = group_stats(starts, now) if whole else old.get('statsAll')
-    if out == old.get('members') and stats == old.get('stats') and stats_all == old.get('statsAll'):
+    # the same figures for each group on its own (the stats page's BNK48 / CGM48 pills)
+    by_group = {g: {'stats': group_stats({m: ts for m, ts in current.items() if m.startswith(pre)}, now),
+                    'statsAll': group_stats({m: ts for m, ts in starts.items() if m.startswith(pre)}, now)}
+                for g, pre in (('bnk48', 'bnk-'), ('cgm48', 'cgm-'))} if whole else old.get('byGroup')
+    if out == old.get('members') and stats == old.get('stats') and stats_all == old.get('statsAll') and by_group == old.get('byGroup'):
         print('no new lives; file left as it was')
         return
-    doc = {'updated': dt.datetime.now(TZ).isoformat(timespec='minutes'), 'members': out, 'stats': stats, 'statsAll': stats_all}
+    doc = {'updated': dt.datetime.now(TZ).isoformat(timespec='minutes'), 'members': out, 'stats': stats, 'statsAll': stats_all, 'byGroup': by_group}
     OUT.parent.mkdir(exist_ok=True)
     OUT.write_text(json.dumps(doc, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     print(f'{len(out)} members, {sum(m["total"] for m in out.values())} lives')
