@@ -1,0 +1,33 @@
+# A one-week trial from 29 Nov 2026: each night, how much Thailand searched Google for each current member
+# (scripts/collect-trends.mjs). Only kept in scripts/trends/ — not deployed, not yet scored on the site.
+name: Google Trends (trial)
+
+on:
+  schedule:
+    - cron: '7 19 * * *'     # 02:07 Thai time
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Ask Google Trends
+        run: node scripts/collect-trends.mjs
+      - name: Keep the day's figures
+        if: always()
+        run: |
+          [ -z "$(git status --porcelain -- scripts/trends/)" ] && { echo "Nothing new."; exit 0; }
+          git config user.name  "48thdb-bot"
+          git config user.email "48thdb-bot@users.noreply.github.com"
+          git add scripts/trends/
+          git commit -m "Google Trends: the night's figures (trial)"
+          git pull --rebase
+          git push
