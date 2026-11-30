@@ -2816,6 +2816,13 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
   .es-day{ border:1.5px solid color-mix(in srgb, var(--c) 35%, var(--line)); border-radius:var(--r-card); overflow:hidden; background:var(--card);
     box-shadow:0 2px 10px color-mix(in srgb, var(--c) 12%, transparent); padding-bottom:6px; }
   .es-dayh{ margin:0 0 4px; padding:9px 14px; font-size:14px; font-weight:800; color:#fff; background:color-mix(in srgb, var(--c) 82%, #000); }
+  .es-day.is-themed{ --c:var(--dt-c); border-color:color-mix(in srgb, var(--dt-c) 55%, var(--line)); }
+  .es-day.is-themed .es-dayh{ display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px 10px; background:var(--dt-bg); color:var(--dt-ink); }
+  .es-theme{ display:inline-flex; align-items:center; gap:4px; padding:2px 9px 2px 5px; border-radius:var(--r-pill); font-size:11.5px; font-weight:800;
+    background:rgba(255,255,255,.22); box-shadow:inset 0 0 0 1px rgba(255,255,255,.4); }
+  .es-theme i{ width:11px; height:11px; border-radius:50%; box-shadow:0 0 0 1.5px rgba(255,255,255,.85), 0 1px 2px rgba(0,0,0,.25); }
+  .es-theme i + i{ margin-left:-3px; }
+  .es-theme span{ margin-left:3px; }
   :root .es-box:not(.has-who) .es-row{ background:none; border:0; border-radius:0; box-shadow:none; overflow:visible;
     grid-template-columns:var(--es-tw, 96px) 22px minmax(0, 1fr); column-gap:0; padding:8px 14px 8px 8px; align-items:center; }
   /* the time on one line (the owner's word, 21 Nov 2026: two lines looked untidy); a start with no end leaves its column as wide */
@@ -7588,6 +7595,33 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
     mask:radial-gradient(circle at 0 50%, transparent 2.5px, #000 3px) left / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, transparent 2.5px, #000 3px) right / 51% 100% no-repeat; }
   .bo-tix b{ margin-left:5px; white-space:nowrap; font-size:12px; font-weight:800; color:color-mix(in srgb, var(--c) 85%, var(--ink)); }
   .bo-what{ margin:0; font-size:13.5px; line-height:1.5; color:var(--ink); }
+  .bo-card.is-tap{ cursor:pointer; transition:transform .1s, box-shadow .1s; -webkit-tap-highlight-color:transparent; }
+  .bo-card.is-tap:active{ transform:translateY(2px) scale(.99); box-shadow:none; }
+  .bo-more{ display:flex; align-items:center; gap:2px; margin-top:8px; font-size:12.5px; font-weight:800; color:color-mix(in srgb, var(--c) 80%, var(--ink)); }
+  .bo-more svg{ width:14px; height:14px; }
+  :root[data-theme="dark"] .bo-more{ color:color-mix(in srgb, var(--c) 35%, #fff); }
+  .bo-or{ font-weight:600; opacity:.75; }
+  .bo-tix:has(.bo-alt){ border-radius:14px; padding:6px 12px 6px 10px; }
+  .bo-tix b:has(.bo-alt){ display:flex; flex-wrap:wrap; column-gap:4px; row-gap:2px; white-space:normal; }
+  .bo-stubs{ display:inline-flex; gap:3px; flex:none; }
+  .bo-tix:has(.bo-alt){ flex-wrap:nowrap; align-items:flex-start; }
+  .bo-tix:has(.bo-alt) .bo-stubs{ margin-top:4px; }
+  .bo-alt{ display:inline-flex; align-items:center; gap:4px; white-space:nowrap; }
+  .bo-coin{ display:inline-flex; align-items:center; gap:3px; vertical-align:-2px; }
+  .bo-coin img{ width:14px; height:14px; border-radius:50%; }
+  .bo-sheet .share-panel{ max-width:460px; }
+  .bo-official{ display:block; width:100%; height:auto; margin:6px 0 10px; border-radius:var(--r-sm); box-shadow:0 4px 14px rgba(40,10,20,.16); }
+  .bo-cost{ margin:0 0 8px; }
+  .bo-cost .bo-tix{ margin:0; }
+  .bo-lines{ margin:0; padding:0 0 0 18px; font-size:14px; line-height:1.55; color:var(--ink); }
+  .bo-lines li::marker{ color:var(--c); }
+  .bo-small{ margin:6px 0 0; font-size:12.5px; line-height:1.5; color:var(--ink-soft); }
+  .bo-tiers{ display:grid; gap:6px; margin:10px 0 0; }
+  .bo-tier{ display:grid; grid-template-columns:minmax(96px, auto) 1fr; gap:10px; align-items:baseline; padding:7px 11px; border-radius:var(--r-sm);
+    background:color-mix(in srgb, var(--c) 9%, var(--card)); border:1px solid color-mix(in srgb, var(--c) 24%, var(--line)); font-size:13px; line-height:1.45; }
+  .bo-tier b{ color:color-mix(in srgb, var(--c) 85%, var(--ink)); white-space:nowrap; }
+  :root[data-theme="dark"] .bo-tier b{ color:color-mix(in srgb, var(--c) 35%, #fff); }
+  .bo-rules{ margin:12px 0 0; padding:10px 0 0 18px; border-top:1px dashed var(--line); font-size:12px; line-height:1.5; color:var(--ink-soft); }
   :root[data-theme="dark"] .bo-name small{ color:color-mix(in srgb, var(--c) 35%, #fff); }
   :root[data-theme="dark"] .bo-tix b{ color:color-mix(in srgb, var(--c) 30%, #fff); }
   :root[data-theme="dark"] .bo-tix i,
@@ -10015,26 +10049,55 @@ const SEED_SCHEDULE = [
       'ตารางเวลาอาจเปลี่ยนแปลงตามความเหมาะสม'],
     /* the six booths as cards like Lanna Smile Station's (the owner's word, 30 Nov 2026), each with its drawing cut from the
        booth poster, and what its tickets come to at 250 baht a Digital Event Ticket */
-    booths:{ head:'Booth Activities · 10:30–18:30', en:'Booth Activities · 10:30–18:30', ticket:250, pic:'bg/santy-booth-{k}-2.png',
+    /* each day's dress theme in its colours on the timetable (the owner's idea, 30 Nov 2026) */
+    dayTheme:{
+      '2026-12-25':{ th:'ธีม Santa/Santy', en:'Theme: Santa/Santy', bg:'linear-gradient(100deg, #B81D2C 0%, #B81D2C 46%, #1E7449 54%, #1E7449 100%)', ink:'#fff', c:'#B81D2C', dots:['#D62A36', '#23894F', '#FFFFFF'] },
+      '2026-12-26':{ th:'ธีม Christmas Props', en:'Theme: Christmas Props', bg:'linear-gradient(100deg, #8E2A8F, #C2408B)', ink:'#fff', c:'#A3348F', dots:['#E8455A', '#2F9A5C', '#F2C14E', '#7FC4E8'] },
+      '2026-12-27':{ th:'ธีม Golden Celebration', en:'Theme: Golden Celebration', bg:'linear-gradient(100deg, #8A6416, #D4A22A 45%, #F3D37A 70%, #C08E1E)', ink:'#3A2606', c:'#9A6F12', dots:['#F6D77E', '#D4A22A', '#8A6416'] } },
+    booths:{ head:'Booth Activities · 10:30–18:30', en:'Booth Activities · 10:30–18:30', ticket:250, tok:3.6, pic:'bg/santy-booth-{k}-2.png',
+      rules:[['เนื่องจากระยะเวลากิจกรรมมีจำกัด กรุณาบริหารการใช้บัตรกิจกรรมด้วยตัวท่านเอง', 'Time is limited, so please plan your tickets yourself'], ['การตัดสินของทีมงานถือเป็นที่สิ้นสุด บริษัทขอสงวนสิทธิ์ในการเปลี่ยนแปลงรายละเอียดกิจกรรมโดยไม่แจ้งให้ทราบล่วงหน้า', 'The staff\'s decision is final; the company may change the activities without notice']],
       every:'ใช้ Digital Event Ticket ใบละ 250 บาท · บริหารการใช้บัตรกิจกรรมเอง เพราะเวลามีจำกัด', everyEn:'Played with Digital Event Tickets, 250 baht each · time is limited, so plan your tickets',
       items:[
-        { key:'snap', name:'Santy Snap & Smile!', th:'ถ่าย Photo Booth กับเมมเบอร์', tickets:10,
+        { key:'snap', img:'posters/santy-booth-snap.jpg',
+          full:{ th:'กิจกรรมถ่าย Photo Booth กับเมมเบอร์', en:'Photo Booth with a member',
+            lines:[['ท่านจะได้รับรูป 3 Act จำนวน 2 ใบ (ที่เหมือนกัน)', 'You get two identical 3-Act prints'], ['+ ไฟล์ภาพ .Gif และไฟล์ภาพ DIGITAL', '+ a .gif and a digital picture']],
+            small:[['ไฟล์ภาพ Digital ที่ได้คือภาพที่มีสามช่องแบบเดียวกับรูป 3 Act', 'The digital picture has the same three frames as the 3-Act print']] },
+          name:'Santy Snap & Smile!', th:'ถ่าย Photo Booth กับเมมเบอร์', tickets:10,
           what:'ได้รูป 3 Act 2 ใบ (เหมือนกัน) พร้อมไฟล์ .Gif และไฟล์ภาพดิจิทัล', whatEn:'Two identical 3-Act prints, plus a .gif and a digital copy',
           note:'ไฟล์ดิจิทัลคือภาพสามช่องแบบเดียวกับรูป 3 Act', noteEn:'The digital file is the same three-frame picture as the print' },
-        { key:'stamp', name:'Santy Magic Stamp', th:'แปะ Christmas Tattoo', tickets:1,
+        { key:'stamp', img:'posters/santy-booth-stamp.jpg',
+          full:{ th:'กิจกรรมแปะ Christmas Tattoo', en:'Christmas Tattoo',
+            lines:[['เมมเบอร์จะทำการแปะ Tattoo ให้ท่าน 1 จุด', 'A member puts one tattoo on you'], ['หลังจากจบกิจกรรมจะได้รับ Photo 1 ใบจากมือเมมเบอร์', 'Afterwards you get 1 photo from the member\'s hand']] },
+          name:'Santy Magic Stamp', th:'แปะ Christmas Tattoo', tickets:1,
           what:'เมมเบอร์แปะ Tattoo ให้ 1 จุด', whatEn:'A member puts one Christmas tattoo on you',
           gift:'รับ Photo 1 ใบจากมือเมมเบอร์', giftEn:'1 photo from the member\'s hand' },
-        { key:'sprinkle', name:'Santy Sprinkle Party!', th:'แต่งขนมปังขิงกับเมมเบอร์', tickets:4,
+        { key:'sprinkle', img:'posters/santy-booth-sprinkle.jpg',
+          full:{ th:'กิจกรรมแต่งขนมปังขิงกับเมมเบอร์', en:'Decorate a gingerbread with a member',
+            lines:[['ท่านจะได้รับขนมปังขิงที่ทำการตกแต่งกลับไป', 'You take home the gingerbread you decorated'], ['หลังจากจบกิจกรรมจะได้รับ Photo 1 ใบจากมือเมมเบอร์', 'Afterwards you get 1 photo from the member\'s hand']] },
+          name:'Santy Sprinkle Party!', th:'แต่งขนมปังขิงกับเมมเบอร์', tickets:4,
           what:'ได้ขนมปังขิงที่แต่งกลับบ้าน', whatEn:'Decorate a gingerbread with a member and take it home',
           gift:'รับ Photo 1 ใบจากมือเมมเบอร์', giftEn:'1 photo from the member\'s hand' },
-        { key:'tap', name:'Santy Tap! Tap! Boom!', th:'แข่งกดปุ่มกับเมมเบอร์', tickets:1,
+        { key:'tap', img:'posters/santy-booth-tap.jpg',
+          full:{ th:'กิจกรรมเล่นเกมกดปุ่มแข่งกับเมมเบอร์', en:'A button-pressing race with a member',
+            lines:[['ใครที่กดปุ่มได้เยอะกว่าจะเป็นผู้ชนะ', 'Whoever presses the button more times wins']],
+            tiers:[['หากท่านชนะ', 'If you win', 'รับ Photo 1 ใบจากมือเมมเบอร์', '1 photo from the member\'s hand'], ['หากท่านแพ้', 'If you lose', 'รับ Photo 1 ใบจากสตาฟ', '1 photo from the staff']] },
+          name:'Santy Tap! Tap! Boom!', th:'แข่งกดปุ่มกับเมมเบอร์', tickets:1,
           what:'ใครกดได้มากกว่าชนะ', whatEn:'Whoever presses more wins',
           prizes:[['ชนะ: Photo 1 ใบจากมือเมมเบอร์', 'Win: 1 photo from the member\'s hand'], ['แพ้: Photo 1 ใบจากสตาฟ', 'Lose: 1 photo from the staff']] },
-        { key:'snowball', name:'Santy Snowball Go!', th:'โยนลูกบอลลงหลุม', tickets:1,
+        { key:'snowball', img:'posters/santy-booth-snowball.jpg',
+          full:{ th:'กิจกรรมโยนลูกบอลลงหลุม', en:'Throw the balls into the holes',
+            lines:[['เมมเบอร์จะโยนได้ 1 ลูก | ท่านจะโยนได้ 3 ลูก', 'The member throws 1 ball | you throw 3'], ['ถ้าเมมเบอร์โยนลง ท่านจะได้รับ 5 คะแนน', 'If the member\'s ball goes in, you get 5 points'], ['หลุมคะแนนจะมี 10 คะแนน , 5 คะแนน , 3 คะแนน', 'The holes score 10, 5 and 3 points']],
+            tiers:[['คะแนนรวม 35', '35 points in all', 'ได้ Hi-touch และรับ Photo 1 ใบจากมือเมมเบอร์', 'a hi-touch and 1 photo from the member\'s hand'], ['คะแนนรวม > 26', 'Over 26 points', 'ได้รับ Photo 1 ใบจากมือเมมเบอร์', '1 photo from the member\'s hand'], ['คะแนนรวม < 26', 'Under 26 points', 'ได้รับ Photo 1 ใบจากสตาฟ', '1 photo from the staff']] },
+          name:'Santy Snowball Go!', th:'โยนลูกบอลลงหลุม', tickets:1,
           what:'เมมเบอร์โยน 1 ลูก (ลงได้ 5 คะแนน) ท่านโยน 3 ลูก หลุมละ 10, 5 หรือ 3 คะแนน', whatEn:'The member throws 1 ball (5 points if it goes in), you throw 3; holes score 10, 5 or 3',
           prizes:[['รวม 35: Hi-touch และ Photo 1 ใบจากมือเมมเบอร์', '35 in all: a hi-touch and 1 photo from the member\'s hand'],
             ['เกิน 26: Photo 1 ใบจากมือเมมเบอร์', 'Over 26: 1 photo from the member\'s hand'], ['ต่ำกว่า 26: Photo 1 ใบจากสตาฟ', 'Under 26: 1 photo from the staff']] },
-        { key:'roll', name:'Santy Roll & Hop!', th:'ทอยลูกเต๋าเดินตามช่อง', tickets:1,
+        { key:'roll', img:'posters/santy-booth-roll.jpg',
+          full:{ th:'กิจกรรมทอยลูกเต๋าเดินตามช่อง', en:'Roll the dice along the squares',
+            lines:[['ท่านจะทอยลูกเต๋าได้ทั้งหมด 3 ครั้ง', 'You roll the dice 3 times'], ['ช่องสำหรับเดินจะมี 10 ช่อง เมมเบอร์จะอยู่ช่องที่ 10', 'There are 10 squares; the member is on square 10'], ['หากทอยแล้วไปตกอยู่ช่องเดียวกับเมมเบอร์ได้จะชนะ', 'Land on the member\'s square and you win']],
+            small:[['โดยการทอยเพื่อตกช่องสุดท้ายต้องทอยเป็นจำนวนพอดี', 'To land on the last square you need the exact number'], ['หากทอยเกินจำนวนจะถูกเดินถอยตามจำนวนที่ท่านทอยได้', 'Roll past it and you move back by the extra']],
+            tiers:[['หยุดที่ช่อง 10', 'Stop on square 10', 'ได้ Hi-touch และรับ Photo 1 ใบจากมือเมมเบอร์', 'a hi-touch and 1 photo from the member\'s hand'], ['หยุดที่ช่อง 8–9', 'Stop on 8–9', 'ได้รับ Photo 1 ใบจากมือเมมเบอร์', '1 photo from the member\'s hand'], ['หยุดที่ช่อง 4–7', 'Stop on 4–7', 'ได้รับ Photo 1 ใบจากสตาฟ', '1 photo from the staff'], ['หยุดที่ช่อง 1–3', 'Stop on 1–3', 'รับ Photo 1 ใบด้วยตนเอง!', 'pick up 1 photo yourself!']] },
+          name:'Santy Roll & Hop!', th:'ทอยลูกเต๋าเดินตามช่อง', tickets:1,
           what:'ทอย 3 ครั้ง เดิน 10 ช่อง เมมเบอร์รออยู่ช่องที่ 10', whatEn:'Three rolls along 10 squares; the member waits on square 10',
           note:'ช่องสุดท้ายต้องทอยได้พอดี เกินแล้วถอยกลับ', noteEn:'The last square needs the exact number; past it you move back',
           prizes:[['ช่อง 10: Hi-touch และ Photo 1 ใบจากมือเมมเบอร์', 'Square 10: a hi-touch and 1 photo from the member\'s hand'],
@@ -22043,7 +22106,10 @@ function renderSchedule(ev){
       : `${en ? 'Every day' : 'ทุกวัน'} · ${a.getDate()}${a.getMonth() === z.getMonth() ? '' : ' ' + M[a.getMonth()]}–${z.getDate()} ${M[z.getMonth()]}`; };
   const openDay = r => { if(LU) return ''; const k = r.day || '';
     if(dayKey === k && box) return ''; const close = dayKey !== null && box ? '</div>' : ''; dayKey = k; nIn = 0;
-    return `${close}<div class="es-day" style="--d:${nDay++}"><p class="es-dayh">${escapeHtml(dayHead(r.day))}</p>`; };
+    // a day with its own dress theme (ev.dayTheme, by date) wears that theme's colours on its head, with the theme named beside the day
+    const T = ev.dayTheme && r.day && ev.dayTheme[r.day];
+    const th = T ? `<span class="es-theme">${T.dots.map(c => `<i style="background:${c}"></i>`).join('')}<span>${escapeHtml(en ? T.en : T.th)}</span></span>` : '';
+    return `${close}<div class="es-day${T ? ' is-themed' : ''}" style="--d:${nDay++}${T ? `; --dt-bg:${T.bg}; --dt-ink:${T.ink}; --dt-c:${T.c}` : ''}"><p class="es-dayh">${escapeHtml(dayHead(r.day))}${th}</p>`; };
   const flushBox = () => { if(box){ out += `${luPills}<div class="es-box${LU ? ' has-who' : ''}" data-rota>${box}${!LU && dayKey !== null ? '</div>' : ''}</div>`; box = ''; dayKey = null; } };
   const flushNotes = () => { if(notes){ out += `<ul class="ev-detail">${notes}</ul>`; notes = ''; } };
   let nRow = 0;
@@ -22150,20 +22216,50 @@ const BNK_BAHT = 68;
 const bnkTok = n => { const b = (parseFloat(n) || 0) * BNK_BAHT;
   const bt = b ? b.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '';
   return `<span class="bnk-tok"><span class="bnk-or">${isEN() ? 'or' : 'หรือ'}</span><img src="bg/bnk-token-1.png" alt="BNK Token" width="18" height="18">${escapeHtml(n)}<small>BNK</small>${bt ? `<span class="bnk-baht">(≈ ${bt} ${isEN() ? 'THB' : 'บาท'})</span>` : ''}</span>`; };
+// what n tickets of a booth come to: baht at the ticket's price, and BNK coins when the ticket is sold for coins too (b.tok a ticket)
+function boPrice(b, n, long){
+  const en = isEN(), w = `${n} ${en ? (n === 1 ? 'ticket' : 'tickets') : 'ใบ'}`;
+  const baht = b.ticket ? (n * b.ticket).toLocaleString('en-US') : '';
+  const tok = b.tok ? +(n * b.tok).toFixed(2) : 0;
+  const tb = tok ? (tok * BNK_BAHT).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '';
+  return `${w}${baht ? ` · ${baht} ${en ? 'THB' : 'บาท'}` : ''}${tok ? `<span class="bo-alt"><span class="bo-or">${en ? 'or' : 'หรือ'}</span> <span class="bo-coin"><img src="bg/bnk-token-1.png" alt="" width="14" height="14">${tok} BNK</span>${long ? ` <span class="bnk-baht">(≈ ${tb} ${en ? 'THB' : 'บาท'})</span>` : ''}</span>` : ''}`;
+}
+// a booth's own sheet: its panel from the official poster, then every line of it as text, what it costs, and the event's rules
+function openBooth(evId, i){
+  const ev = SEED_SCHEDULE.find(e => e.id === evId), b = ev && ev.booths, x = b && b.items[i], f = x && x.full; if(!f) return;
+  closeShareSheet();
+  const en = isEN(), t = (th, e) => escapeHtml(en ? (e || th) : th);
+  const el = document.createElement('div'); el.className = 'share-sheet gs-sheet bo-sheet';
+  el.innerHTML = `<div class="share-back" data-share="close"></div>
+    <div class="share-panel bo-panel" role="dialog" aria-label="${escapeAttr(x.name)}" style="--c:${(ev.poster && ev.poster.accent) || '#E4457E'}">
+      <div class="share-head"><b class="gs-title" data-noloc>${escapeHtml(x.name)}<small>${t(f.th, f.en)}</small></b><button class="share-x" data-share="close" aria-label="${en ? 'Close' : 'ปิด'}">✕</button></div>
+      ${x.img ? `<img class="bo-official" src="${escapeAttr(x.img)}" alt="${escapeAttr(x.name)} · ${en ? 'from the official poster' : 'จากโปสเตอร์ทางการ'}" loading="eager">` : ''}
+      <p class="bo-cost"><span class="bo-tix"><span class="bo-stubs">${'<i aria-hidden="true"></i>'.repeat(x.tickets > 5 ? 1 : x.tickets)}</span><b>${boPrice(b, x.tickets, true)}</b></span></p>
+      <ul class="bo-lines">${f.lines.map(([th, e]) => `<li>${t(th, e)}</li>`).join('')}</ul>
+      ${f.small ? `<p class="bo-small">${f.small.map(([th, e]) => t(th, e)).join('<br>')}</p>` : ''}
+      ${f.tiers ? `<div class="bo-tiers">${f.tiers.map(([a, ae, r, re]) => `<div class="bo-tier"><b>${t(a, ae)}</b><span>${t(r, re)}</span></div>`).join('')}</div>` : ''}
+      ${b.rules ? `<ul class="bo-rules">${b.rules.map(([th, e]) => `<li>${t(th, e)}</li>`).join('')}</ul>` : ''}
+    </div>`;
+  document.body.appendChild(el);
+  requestAnimationFrame(() => el.classList.add('show'));
+  const esc = e => { if(!el.isConnected){ document.removeEventListener('keydown', esc); return; } if(e.key === 'Escape') closeShareSheet(); };
+  document.addEventListener('keydown', esc);
+  el.addEventListener('click', e => { if(e.target.closest('[data-share="close"]')) closeShareSheet(); });
+}
 function renderBooths(ev){
   const b = ev.booths, en = isEN(), t = (th, e) => escapeHtml(en ? (e || th) : th);
   // what a booth takes, at the foot of its card: a stub a ticket, the count, and what that comes to at the ticket's price
-  const stubs = n => { const w = `${n} ${en ? (n === 1 ? 'ticket' : 'tickets') : 'ใบ'}`, baht = b.ticket ? (n * b.ticket).toLocaleString('en-US') : '';
-    return `<span class="bo-tix">${'<i aria-hidden="true"></i>'.repeat(n > 5 ? 1 : n)}<b>${w}${baht ? ` · ${baht} ${en ? 'THB' : 'บาท'}` : ''}</b></span>`; };
+  const stubs = n => `<span class="bo-tix"><span class="bo-stubs">${'<i aria-hidden="true"></i>'.repeat(n > 5 ? 1 : n)}</span><b>${boPrice(b, n)}</b></span>`;
   // an icon is a drawing used as a mask in the ink colour (Lanna's), or with b.pic the poster's own drawing in its colours (Santy Factory's)
   const ico = x => b.pic ? b.pic.replace('{k}', x.key) : `bg/lanna-booth-${x.key}-1.png`;
-  const card = x => `<article class="bo-card">
+  const card = (x, i) => `<article class="bo-card${x.full ? ' is-tap' : ''}"${x.full ? ` role="button" tabindex="0" data-action="bo-open" data-id="${escapeAttr(ev.id)}" data-value="${i}" aria-label="${escapeAttr(x.name)}"` : ''}>
       <span class="bo-ico${b.pic ? ' is-pic' : ''}" style="--ico:url(${ico(x)})" aria-hidden="true"></span>
       <div class="bo-body">
         <h4 class="bo-name" data-noloc>${escapeHtml(x.name)}<small>${escapeHtml(x.th)}</small></h4>
-        <p class="bo-what">${t(x.what, x.whatEn)}${x.gift ? ` <span class="bo-paren">(${t(x.gift, x.giftEn)})</span>` : ''}${x.note ? `<small>${t(x.note, x.noteEn)}</small>` : ''}</p>
-        ${x.prizes ? `<ul class="bo-prizes">${x.prizes.map(([th, e]) => `<li>${t(th, e)}</li>`).join('')}</ul>` : ''}
+        <p class="bo-what">${t(x.what, x.whatEn)}${x.gift ? ` <span class="bo-paren">(${t(x.gift, x.giftEn)})</span>` : ''}${x.note && !x.full ? `<small>${t(x.note, x.noteEn)}</small>` : ''}</p>
+        ${x.prizes && !x.full ? `<ul class="bo-prizes">${x.prizes.map(([th, e]) => `<li>${t(th, e)}</li>`).join('')}</ul>` : ''}
         ${stubs(x.tickets)}
+        ${x.full ? `<span class="bo-more">${en ? 'See details' : 'ดูรายละเอียด'}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span>` : ''}
       </div></article>`;
   const st = b.stamp;
   return `<h3 class="evm-head">${t(b.head, b.en)}</h3>
@@ -34907,6 +35003,7 @@ function bindDelegatedEvents(){
       renderMain(); replaceHistory();
     }
     else if(action==='gs-open'){ openGroupShot(id, +el.dataset.value); }
+    else if(action==='bo-open'){ openBooth(id, +el.dataset.value); }
     else if(action==='sl-open'){
       // the setlist follows its row, after the faces of who is on in it when the event has a line-up
       let panel = el.nextElementSibling; while(panel && panel.classList.contains('es-who')) panel = panel.nextElementSibling;
