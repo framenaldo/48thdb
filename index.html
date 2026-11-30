@@ -6343,6 +6343,10 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
     background:var(--danger-soft);
     border-color:color-mix(in srgb, var(--danger) 38%, transparent);
   }
+  .bnk-tok{ display:inline-flex; align-items:center; gap:4px; margin-left:6px; font-weight:800; white-space:nowrap; }
+  .bnk-tok img{ width:1.15em; height:1.15em; border-radius:50%; flex:none; }
+  .bnk-tok small{ font-size:.78em; font-weight:700; opacity:.8; }
+  .bnk-or{ font-weight:600; opacity:.7; margin-right:2px; }
   .evm-price.is-closed .evm-amount{ text-decoration:line-through; opacity:.75; }
   .evm-closed{
     font-size:10px; font-weight:900; letter-spacing:.08em;
@@ -7567,6 +7571,10 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
   @media (min-width:700px){ .bo-card{ grid-template-columns:1fr; } .bo-card .bo-ico{ width:100%; height:110px; } }
   .bo-ico{ display:block; width:84px; height:84px; border-radius:var(--r-sm); background:color-mix(in srgb, var(--c) 12%, var(--card)); position:relative; }
   .bo-ico::after{ content:''; position:absolute; inset:10%; background:var(--ink); -webkit-mask:var(--ico) center / contain no-repeat; mask:var(--ico) center / contain no-repeat; }
+  .bo-ico.is-pic::after{ background:var(--ico) center / contain no-repeat; -webkit-mask:none; mask:none; }
+  .bo-tix{ flex-wrap:wrap; }
+  .bo-prizes{ margin:6px 0 0; padding:0 0 0 16px; font-size:12.5px; line-height:1.5; color:var(--ink); }
+  .bo-prizes li::marker{ color:var(--c); }
   .bo-name{ margin:0; font-size:15.5px; font-weight:800; color:var(--ink); line-height:1.25; }
   .bo-name small{ display:block; font-size:12.5px; font-weight:700; color:color-mix(in srgb, var(--c) 80%, var(--ink)); }
   .bo-tix{ display:inline-flex; align-items:center; gap:3px; margin:8px 0 0; padding:4px 11px 4px 9px; border-radius:var(--r-pill);
@@ -9975,7 +9983,7 @@ const SEED_SCHEDULE = [
   { id:'ev-santy-factory', start:'2026-12-25', end:'2026-12-27',
     title:'BNK48 & CGM48 Santy Factory',
     venue:'MCC HALL, THE MALL LIFESTORE BANGKAPI, Bangkok', groups:['bnk48','cgm48'], allMembers:true,   // All BNK48 & CGM48 Members (the Nov–Dec schedule, 27 Nov 2026)
-    time:'10:30', until:'21:00',
+    time:'10:30', until:'21:00', price:'250', priceTok:'3.6', sales:{ from:'2026-12-01T12:00', to:'2026-12-27T19:00' },
     poster:{ accent:'#B8232F', surface:'#FBEDEE', ink:'#3A1418', img:'posters/santy-factory.jpg', w:2000, h:2500,
       more:[{ img:'posters/santy-factory-schedule.jpg', w:1500, h:2000, th:'กำหนดการ', en:'Event schedule' },
             { img:'posters/santy-factory-booth.jpg', w:1500, h:2000, th:'Booth Activities', en:'Booth Activities' },
@@ -9998,14 +10006,34 @@ const SEED_SCHEDULE = [
       'Digital Event Ticket ใช้ได้เฉพาะงานนี้ ไม่คืนเงิน กรุณาบริหารการใช้บัตรกิจกรรมด้วยตัวเอง',
       'สินค้า Santy Factory ทุกชิ้นขายที่หน้างานด้วย',
       'ตารางเวลาอาจเปลี่ยนแปลงตามความเหมาะสม'],
+    /* the six booths as cards like Lanna Smile Station's (the owner's word, 30 Nov 2026), each with its drawing cut from the
+       booth poster, and what its tickets come to at 250 baht a Digital Event Ticket */
+    booths:{ head:'Booth Activities · 10:30–18:30', en:'Booth Activities · 10:30–18:30', ticket:250, pic:'bg/santy-booth-{k}-1.png',
+      every:'ใช้ Digital Event Ticket ใบละ 250 บาท · บริหารการใช้บัตรกิจกรรมเอง เพราะเวลามีจำกัด', everyEn:'Played with Digital Event Tickets, 250 baht each · time is limited, so plan your tickets',
+      items:[
+        { key:'snap', name:'Santy Snap & Smile!', th:'ถ่าย Photo Booth กับเมมเบอร์', tickets:10,
+          what:'ได้รูป 3 Act 2 ใบ (เหมือนกัน) พร้อมไฟล์ .Gif และไฟล์ภาพดิจิทัล', whatEn:'Two identical 3-Act prints, plus a .gif and a digital copy',
+          note:'ไฟล์ดิจิทัลคือภาพสามช่องแบบเดียวกับรูป 3 Act', noteEn:'The digital file is the same three-frame picture as the print' },
+        { key:'stamp', name:'Santy Magic Stamp', th:'แปะ Christmas Tattoo', tickets:1,
+          what:'เมมเบอร์แปะ Tattoo ให้ 1 จุด', whatEn:'A member puts one Christmas tattoo on you',
+          gift:'รับ Photo 1 ใบจากมือเมมเบอร์', giftEn:'1 photo from the member\'s hand' },
+        { key:'sprinkle', name:'Santy Sprinkle Party!', th:'แต่งขนมปังขิงกับเมมเบอร์', tickets:4,
+          what:'ได้ขนมปังขิงที่แต่งกลับบ้าน', whatEn:'Decorate a gingerbread with a member and take it home',
+          gift:'รับ Photo 1 ใบจากมือเมมเบอร์', giftEn:'1 photo from the member\'s hand' },
+        { key:'tap', name:'Santy Tap! Tap! Boom!', th:'แข่งกดปุ่มกับเมมเบอร์', tickets:1,
+          what:'ใครกดได้มากกว่าชนะ', whatEn:'Whoever presses more wins',
+          prizes:[['ชนะ: Photo 1 ใบจากมือเมมเบอร์', 'Win: 1 photo from the member\'s hand'], ['แพ้: Photo 1 ใบจากสตาฟ', 'Lose: 1 photo from the staff']] },
+        { key:'snowball', name:'Santy Snowball Go!', th:'โยนลูกบอลลงหลุม', tickets:1,
+          what:'เมมเบอร์โยน 1 ลูก (ลงได้ 5 คะแนน) ท่านโยน 3 ลูก หลุมละ 10, 5 หรือ 3 คะแนน', whatEn:'The member throws 1 ball (5 points if it goes in), you throw 3; holes score 10, 5 or 3',
+          prizes:[['รวม 35: Hi-touch และ Photo 1 ใบจากมือเมมเบอร์', '35 in all: a hi-touch and 1 photo from the member\'s hand'],
+            ['เกิน 26: Photo 1 ใบจากมือเมมเบอร์', 'Over 26: 1 photo from the member\'s hand'], ['ต่ำกว่า 26: Photo 1 ใบจากสตาฟ', 'Under 26: 1 photo from the staff']] },
+        { key:'roll', name:'Santy Roll & Hop!', th:'ทอยลูกเต๋าเดินตามช่อง', tickets:1,
+          what:'ทอย 3 ครั้ง เดิน 10 ช่อง เมมเบอร์รออยู่ช่องที่ 10', whatEn:'Three rolls along 10 squares; the member waits on square 10',
+          note:'ช่องสุดท้ายต้องทอยได้พอดี เกินแล้วถอยกลับ', noteEn:'The last square needs the exact number; past it you move back',
+          prizes:[['ช่อง 10: Hi-touch และ Photo 1 ใบจากมือเมมเบอร์', 'Square 10: a hi-touch and 1 photo from the member\'s hand'],
+            ['ช่อง 8–9: Photo 1 ใบจากมือเมมเบอร์', 'Squares 8–9: 1 photo from the member\'s hand'], ['ช่อง 4–7: Photo 1 ใบจากสตาฟ', 'Squares 4–7: 1 photo from the staff'],
+            ['ช่อง 1–3: รับ Photo 1 ใบด้วยตัวเอง', 'Squares 1–3: pick up 1 photo yourself']] }] },
     sections:[
-      { head:'Booth Activities (10:30–18:30)', lines:[
-        'Santy Snap & Smile! — 10 Tickets: ถ่าย Photo Booth กับเมมเบอร์ ได้รูป 3 Act 2 ใบ (เหมือนกัน) พร้อมไฟล์ .Gif และไฟล์ภาพดิจิทัล',
-        'Santy Magic Stamp — 1 Ticket: เมมเบอร์แปะ Christmas Tattoo ให้ 1 จุด แล้วได้ Photo 1 ใบจากมือเมมเบอร์',
-        'Santy Sprinkle Party! — 4 Tickets: แต่งขนมปังขิงกับเมมเบอร์ ได้ขนมปังขิงกลับบ้าน และ Photo 1 ใบจากมือเมมเบอร์',
-        'Santy Tap! Tap! Boom! — 1 Ticket: แข่งกดปุ่มกับเมมเบอร์ ชนะได้ Photo 1 ใบจากมือเมมเบอร์ แพ้ได้ Photo 1 ใบจากสตาฟ',
-        'Santy Snowball Go! — 1 Ticket: โยนลูกบอลลงหลุม (เมมเบอร์โยน 1 ลูก ได้ 5 คะแนนถ้าลง ท่านโยน 3 ลูก หลุม 10, 5, 3 คะแนน) รวม 35 ได้ Hi-touch และ Photo จากมือเมมเบอร์ เกิน 26 ได้ Photo จากมือเมมเบอร์ ต่ำกว่า 26 ได้ Photo จากสตาฟ',
-        'Santy Roll & Hop! — 1 Ticket: ทอยลูกเต๋า 3 ครั้งเดินตาม 10 ช่อง เมมเบอร์อยู่ช่องที่ 10 (ช่องสุดท้ายต้องทอยพอดี เกินจะถอยกลับ) ช่อง 10 ได้ Hi-touch และ Photo จากมือเมมเบอร์ ช่อง 8–9 Photo จากมือเมมเบอร์ ช่อง 4–7 Photo จากสตาฟ ช่อง 1–3 รับ Photo ด้วยตัวเอง'] },
       { head:'Special Christmas Parade (20:00–21:00 ทั้ง 3 วัน)', lines:[
         'ขบวนพาเหรดของเมมเบอร์ตาม Dress Theme ของแต่ละวัน',
         'ลำดับขบวน: BNK48 รุ่น 3 → BNK48 รุ่น 4 → CGM48 รุ่น 2 → BNK48 รุ่น 5 → CGM48 รุ่น 3 → CGM48 รุ่น 4 → BNK48 รุ่น 6 → CGM48 รุ่น 5'] },
@@ -10023,7 +10051,7 @@ const SEED_SCHEDULE = [
   { id:'ev-santy-ticket-preorder', start:'2026-12-01', end:'2026-12-27', period:true, bar:'Pre-Order: Santy Factory Digital Event Ticket',
     title:'BNK48 & CGM48 Santy Factory Digital Event Ticket & XM1 Token · Pre-Order', short:'Santy Factory Ticket',
     shop:{ name:'Santy Factory Digital Event Ticket + Santa Token (XM1)', kind:'บัตรกิจกรรม', withName:true,
-      price:'250 บาท หรือ 3.6 BNK Token', from:'2026-12-01T12:00', to:'2026-12-27T19:00', shopName:'iAM Shop / BNK Token Wallet Shop' },
+      price:'250 บาท', tok:'3.6', from:'2026-12-01T12:00', to:'2026-12-27T19:00', shopName:'iAM Shop / BNK Token Wallet Shop' },
     groups:['bnk48','cgm48'],
     related:['ev-santy-factory','ev-santy-merch-preorder'],
     poster:{ accent:'#B8232F', surface:'#FBEDEE', ink:'#3A1418', img:'posters/santy-factory-ticket.jpg', w:1500, h:1500 },
@@ -16355,7 +16383,7 @@ function renderShopPage(){
           <span class="shop-status">${status}</span></p>
         ${e.logo ? renderSongLogo(e.logo, 'shop-logo') : ''}
         ${!e.logo || s.withName ? `<h3 class="shop-title">${escapeHtml(s.name)}</h3>` : ''}
-        <p class="shop-price">${escapeHtml(s.price)}</p>
+        <p class="shop-price">${escapeHtml(s.price)}${s.tok ? bnkTok(s.tok) : ''}</p>
         <ul class="shop-facts">
           <li>${en ? 'On sale' : 'สั่งซื้อ'} ${when(s.from)} – ${when(s.to)}</li>
           ${s.deliver ? `<li>ส่งสินค้า ${escapeHtml(s.deliver)}</li>` : ''}
@@ -22109,23 +22137,28 @@ function posterSlides(ev){
 }
 /* An event's booths as cards: the booth's drawing (from its poster, a mask so it takes the ink of either mode), its name,
    the tickets it takes as stubs, what happens there and what you go home with; then the stamp card that ties them up. */
+// a price in BNK Token beside the baht, with the coin as the iAM48 wallet shows it (the owner's picture, 30 Nov 2026)
+const bnkTok = n => `<span class="bnk-tok"><span class="bnk-or">${isEN() ? 'or' : 'หรือ'}</span><img src="bg/bnk-token-1.png" alt="BNK Token" width="18" height="18">${escapeHtml(n)}<small>BNK</small></span>`;
 function renderBooths(ev){
   const b = ev.booths, en = isEN(), t = (th, e) => escapeHtml(en ? (e || th) : th);
   // what a booth takes, at the foot of its card: a stub a ticket, the count, and what that comes to at the ticket's price
   const stubs = n => { const w = `${n} ${en ? (n === 1 ? 'ticket' : 'tickets') : 'ใบ'}`, baht = b.ticket ? (n * b.ticket).toLocaleString('en-US') : '';
-    return `<span class="bo-tix">${'<i aria-hidden="true"></i>'.repeat(n)}<b>${w}${baht ? ` · ${baht} ${en ? 'THB' : 'บาท'}` : ''}</b></span>`; };
+    return `<span class="bo-tix">${'<i aria-hidden="true"></i>'.repeat(n > 5 ? 1 : n)}<b>${w}${baht ? ` · ${baht} ${en ? 'THB' : 'บาท'}` : ''}</b></span>`; };
+  // an icon is a drawing used as a mask in the ink colour (Lanna's), or with b.pic the poster's own drawing in its colours (Santy Factory's)
+  const ico = x => b.pic ? b.pic.replace('{k}', x.key) : `bg/lanna-booth-${x.key}-1.png`;
   const card = x => `<article class="bo-card">
-      <span class="bo-ico" style="--ico:url(bg/lanna-booth-${x.key}-1.png)" aria-hidden="true"></span>
+      <span class="bo-ico${b.pic ? ' is-pic' : ''}" style="--ico:url(${ico(x)})" aria-hidden="true"></span>
       <div class="bo-body">
         <h4 class="bo-name" data-noloc>${escapeHtml(x.name)}<small>${escapeHtml(x.th)}</small></h4>
-        <p class="bo-what">${t(x.what, x.whatEn)} <span class="bo-paren">(${t(x.gift, x.giftEn)})</span>${x.note ? `<small>${t(x.note, x.noteEn)}</small>` : ''}</p>
+        <p class="bo-what">${t(x.what, x.whatEn)}${x.gift ? ` <span class="bo-paren">(${t(x.gift, x.giftEn)})</span>` : ''}${x.note ? `<small>${t(x.note, x.noteEn)}</small>` : ''}</p>
+        ${x.prizes ? `<ul class="bo-prizes">${x.prizes.map(([th, e]) => `<li>${t(th, e)}</li>`).join('')}</ul>` : ''}
         ${stubs(x.tickets)}
       </div></article>`;
   const st = b.stamp;
   return `<h3 class="evm-head">${t(b.head, b.en)}</h3>
     <div class="bo">
       <div class="bo-cards">${b.items.map(card).join('')}</div>
-      <p class="bo-every">${t(b.every, b.everyEn)}</p>
+      ${b.every ? `<p class="bo-every">${t(b.every, b.everyEn)}</p>` : ''}
       ${st ? `<div class="bo-stamp">
         <p class="bo-stamp-h">${en ? 'Collect all 3 stamps' : 'สะสมแสตมป์ครบ 3 บูธ'}</p>
         <div class="bo-stamp-row">${b.items.map(x => `<span class="bo-dot"><span class="bo-ico" style="--ico:url(bg/lanna-booth-${x.key}-1.png)"></span></span>`).join('<i class="bo-plus">+</i>')}
@@ -22179,7 +22212,7 @@ function renderEventModal(){
                  ${ICONS.ticket}<span class="evm-amount">${escapeHtml(ev.price)} บาท</span>
                </a>${renderSellerBadge(ev.ticketUrl)}`
             : ev.price
-            ? `<span class="evm-price">${ICONS.ticket}<span class="evm-amount">${escapeHtml(ev.price)} บาท</span></span>`
+            ? `<span class="evm-price">${ICONS.ticket}<span class="evm-amount">${escapeHtml(ev.price)} บาท</span>${ev.priceTok ? bnkTok(ev.priceTok) : ''}</span>`
             : ''}
         </div>
         ${ev.logo && evScene(ev) !== 'kimi' ? renderSongLogo(ev.logo, 'evm-logo', true) : ''}
