@@ -10121,7 +10121,8 @@ const SEED_SCHEDULE = [
   { id:'ev-santy-ticket-preorder', start:'2026-12-01', end:'2026-12-27', period:true, bar:'Pre-Order: Santy Factory Digital Event Ticket',
     title:'BNK48 & CGM48 Santy Factory Digital Event Ticket & XM1 Token · Pre-Order', short:'Santy Factory Ticket',
     shop:{ name:'Santy Factory Digital Event Ticket + Santa Token (XM1)', kind:'บัตรกิจกรรม', withName:true,
-      price:'250 บาท', tok:'3.6', from:'2026-12-01T12:00', to:'2026-12-27T19:00', shopName:'iAM Shop / BNK Token Wallet Shop' },
+      price:'250 บาท', tok:'3.6', from:'2026-12-01T12:00', to:'2026-12-27T19:00', shopName:'iAM Shop / BNK Token Wallet Shop',
+      url:'https://app.bnk48.com/shop', buyAt:'iAM Shop' },   // the button goes to the iAM Shop (the link the merch uses); the token shop is inside the wallet app
     groups:['bnk48','cgm48'],
     related:['ev-santy-factory','ev-santy-merch-preorder'],
     poster:{ accent:'#B8232F', surface:'#FBEDEE', ink:'#3A1418', img:'posters/santy-factory-ticket.jpg', w:1500, h:1500 },
@@ -16472,7 +16473,7 @@ function renderShopPage(){
         </ul>
         <div class="shop-actions">
           ${shopUrl(s) && state !== 'over' ? `<a class="shop-buy" href="${escapeAttr(shopUrl(s))}" target="_blank" rel="noopener noreferrer"
-            data-action="external"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18l-1.7 9.4a2 2 0 0 1-2 1.6H7.7a2 2 0 0 1-2-1.6L4 6Z"/><path d="M9 10V5a3 3 0 0 1 6 0v5"/></svg>ซื้อที่ ${escapeHtml(s.shopName)} <span class="shop-buy-arrow">↗</span></a>` : ''}
+            data-action="external"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18l-1.7 9.4a2 2 0 0 1-2 1.6H7.7a2 2 0 0 1-2-1.6L4 6Z"/><path d="M9 10V5a3 3 0 0 1 6 0v5"/></svg>ซื้อที่ ${escapeHtml(s.buyAt || s.shopName)} <span class="shop-buy-arrow">↗</span></a>` : ''}
           <span class="chip chip-link shop-open">ดูรายละเอียด →</span>
         </div>
       </div>
@@ -22381,7 +22382,7 @@ function renderEventModal(){
 
         ${ev.shop && shopUrl(ev.shop) && shopStatus(ev, Date.now()).state !== 'over' ? `<div class="evm-related${ev.shop.img ? ' has-shop-img' : ''}">
           ${ev.shop.img ? `<img class="shop-tk-img" src="${escapeAttr(ev.shop.img)}" alt="${escapeAttr(ev.shop.name)}" width="${ev.shop.w}" height="${ev.shop.h}" loading="lazy" decoding="async"><span class="shop-tk-t"><b>${escapeHtml(ev.shop.name)}</b><small>${escapeHtml(ev.shop.price)}</small></span>` : ''}
-          <a class="shop-buy" style="--c:${ev.poster && ev.poster.accent || 'var(--pink)'}" href="${escapeAttr(shopUrl(ev.shop))}" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18l-1.7 9.4a2 2 0 0 1-2 1.6H7.7a2 2 0 0 1-2-1.6L4 6Z"/><path d="M9 10V5a3 3 0 0 1 6 0v5"/></svg>ซื้อที่ ${escapeHtml(ev.shop.shopName)} <span class="shop-buy-arrow">↗</span></a></div>` : ''}
+          <a class="shop-buy" style="--c:${ev.poster && ev.poster.accent || 'var(--pink)'}" href="${escapeAttr(shopUrl(ev.shop))}" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18l-1.7 9.4a2 2 0 0 1-2 1.6H7.7a2 2 0 0 1-2-1.6L4 6Z"/><path d="M9 10V5a3 3 0 0 1 6 0v5"/></svg>ซื้อที่ ${escapeHtml(ev.shop.buyAt || ev.shop.shopName)} <span class="shop-buy-arrow">↗</span></a></div>` : ''}
         ${(ev.links || []).filter(l => !evCtaOn(ev, l)).length ? `<div class="evm-related">${ev.links.filter(l => !evCtaOn(ev, l)).map(l =>
           `<a class="chip chip-link" href="${escapeAttr(l.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(l.label)} ↗</a>`).join('')}</div>` : ''}
         ${ev.boothPlan === 'fanfest' ? renderBoothPlan(ev) : ''}
