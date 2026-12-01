@@ -7613,6 +7613,10 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
   .bo-official{ display:block; width:100%; height:auto; margin:6px 0 10px; border-radius:var(--r-sm); box-shadow:0 4px 14px rgba(40,10,20,.16); }
   .bo-cost{ margin:0 0 8px; }
   .bo-cost .bo-tix{ margin:0; }
+  .bo-cost p{ margin:5px 2px 10px; font-size:14px; line-height:1.5; color:var(--ink); }
+  .bo-opt{ margin-top:8px; }
+  .bo-opt .bo-tix{ display:inline-flex; flex-wrap:nowrap; margin:0; }
+  .bo-opt > span{ display:block; margin:4px 2px 0; font-size:12.5px; line-height:1.45; color:var(--ink-soft); }
   .bo-lines{ margin:0; padding:0 0 0 18px; font-size:14px; line-height:1.55; color:var(--ink); }
   .bo-lines li::marker{ color:var(--c); }
   .bo-small{ margin:6px 0 0; font-size:12.5px; line-height:1.5; color:var(--ink-soft); }
@@ -10027,7 +10031,8 @@ const SEED_SCHEDULE = [
     time:'10:30', until:'21:00', price:'250', priceTok:'3.6', sales:{ from:'2026-12-01T12:00', to:'2026-12-27T19:00' },
     poster:{ accent:'#B8232F', surface:'#FBEDEE', ink:'#3A1418', img:'posters/santy-factory.jpg', w:2000, h:2500,
       more:[{ img:'posters/santy-factory-schedule.jpg', w:1500, h:2000, th:'กำหนดการ', en:'Event schedule' },
-            { img:'posters/santy-factory-booth.jpg', w:1500, h:2000, th:'Booth Activities', en:'Booth Activities' },
+            { img:'posters/santy-factory-booth-2.jpg', w:1500, h:2000, th:'Booth Activities', en:'Booth Activities' },
+            { img:'posters/santy-factory-booth-update.jpg', w:1500, h:1500, th:'อัปเดต Snap & Smile', en:'Snap & Smile update' },
             { img:'posters/santy-factory-parade.jpg', w:1500, h:2000, th:'Special Christmas Parade และ Santa Gift', en:'Special Christmas Parade & Santa Gift' },
             { img:'posters/santy-factory-ticket.jpg', w:1500, h:1500, th:'Digital Event Ticket', en:'Digital Event Ticket' },
             { img:'posters/santy-factory-rules.jpg', w:1500, h:1500, th:'กฎระเบียบ', en:'Rules' }] },
@@ -10058,13 +10063,13 @@ const SEED_SCHEDULE = [
       rules:[['เนื่องจากระยะเวลากิจกรรมมีจำกัด กรุณาบริหารการใช้บัตรกิจกรรมด้วยตัวท่านเอง', 'Time is limited, so please plan your tickets yourself'], ['การตัดสินของทีมงานถือเป็นที่สิ้นสุด บริษัทขอสงวนสิทธิ์ในการเปลี่ยนแปลงรายละเอียดกิจกรรมโดยไม่แจ้งให้ทราบล่วงหน้า', 'The staff\'s decision is final; the company may change the activities without notice']],
       every:'ใช้ Digital Event Ticket ใบละ 250 บาท · บริหารการใช้บัตรกิจกรรมเอง เพราะเวลามีจำกัด', everyEn:'Played with Digital Event Tickets, 250 baht each · time is limited, so plan your tickets',
       items:[
-        { key:'snap', img:'posters/santy-booth-snap.jpg',
-          full:{ th:'กิจกรรมถ่าย Photo Booth กับเมมเบอร์', en:'Photo Booth with a member',
-            lines:[['ท่านจะได้รับรูป 3 Act จำนวน 2 ใบ (ที่เหมือนกัน)', 'You get two identical 3-Act prints'], ['+ ไฟล์ภาพ .Gif และไฟล์ภาพ DIGITAL', '+ a .gif and a digital picture']],
+        { key:'snap', img:'posters/santy-booth-snap-2.jpg',   // two ways to play since the update of 1 Dec 2026: 6 tickets for the prints, 10 with the .gif and digital file too
+          full:{ th:'กิจกรรมถ่าย Photo Booth กับเมมเบอร์', en:'Photo Booth with a member', lines:[],
             small:[['ไฟล์ภาพ Digital ที่ได้คือภาพที่มีสามช่องแบบเดียวกับรูป 3 Act', 'The digital picture has the same three frames as the 3-Act print']] },
-          name:'Santy Snap & Smile!', th:'ถ่าย Photo Booth กับเมมเบอร์', tickets:10,
-          what:'ได้รูป 3 Act 2 ใบ (เหมือนกัน) พร้อมไฟล์ .Gif และไฟล์ภาพดิจิทัล', whatEn:'Two identical 3-Act prints, plus a .gif and a digital copy',
-          note:'ไฟล์ดิจิทัลคือภาพสามช่องแบบเดียวกับรูป 3 Act', noteEn:'The digital file is the same three-frame picture as the print' },
+          name:'Santy Snap & Smile!', th:'ถ่าย Photo Booth กับเมมเบอร์', tickets:6,
+          opts:[{ tickets:6, what:'ท่านจะได้รับรูป 3 Act จำนวน 2 ใบ (ที่เหมือนกัน)', whatEn:'Two identical 3-Act prints' },
+            { tickets:10, what:'ท่านจะได้รับรูป 3 Act จำนวน 2 ใบ (ที่เหมือนกัน) + ไฟล์ภาพ .Gif และไฟล์ภาพ DIGITAL', whatEn:'Two identical 3-Act prints + a .gif and a digital picture' }],
+          what:'เลือกได้ 2 แบบ', whatEn:'Two packages to choose from' },
         { key:'stamp', img:'posters/santy-booth-stamp.jpg',
           full:{ th:'กิจกรรมแปะ Christmas Tattoo', en:'Christmas Tattoo',
             lines:[['เมมเบอร์จะทำการแปะ Tattoo ให้ท่าน 1 จุด', 'A member puts one tattoo on you'], ['หลังจากจบกิจกรรมจะได้รับ Photo 1 ใบจากมือเมมเบอร์', 'Afterwards you get 1 photo from the member\'s hand']] },
@@ -22246,8 +22251,8 @@ function openBooth(evId, i){
     <div class="share-panel bo-panel" role="dialog" aria-label="${escapeAttr(x.name)}" style="--c:${(ev.poster && ev.poster.accent) || '#E4457E'}">
       <div class="share-head"><b class="gs-title" data-noloc>${escapeHtml(x.name)}<small>${t(f.th, f.en)}</small></b><button class="share-x" data-share="close" aria-label="${en ? 'Close' : 'ปิด'}">✕</button></div>
       ${x.img ? `<img class="bo-official" src="${escapeAttr(x.img)}" alt="${escapeAttr(x.name)} · ${en ? 'from the official poster' : 'จากโปสเตอร์ทางการ'}" loading="eager">` : ''}
-      <p class="bo-cost"><span class="bo-tix"><span class="bo-stubs">${'<i aria-hidden="true"></i>'.repeat(x.tickets > 5 ? 1 : x.tickets)}</span><b>${boPrice(b, x.tickets, true)}</b></span></p>
-      <ul class="bo-lines">${f.lines.map(([th, e]) => `<li>${t(th, e)}</li>`).join('')}</ul>
+      ${(x.opts || [{ tickets: x.tickets }]).map(o => `<div class="bo-cost"><span class="bo-tix"><span class="bo-stubs">${'<i aria-hidden="true"></i>'.repeat(o.tickets > 5 ? 1 : o.tickets)}</span><b>${boPrice(b, o.tickets, true)}</b></span>${o.what ? `<p>${t(o.what, o.whatEn)}</p>` : ''}</div>`).join('')}
+      ${f.lines.length ? `<ul class="bo-lines">${f.lines.map(([th, e]) => `<li>${t(th, e)}</li>`).join('')}</ul>` : ''}
       ${f.small ? `<p class="bo-small">${f.small.map(([th, e]) => t(th, e)).join('<br>')}</p>` : ''}
       ${f.tiers ? `<div class="bo-tiers">${f.tiers.map(([a, ae, r, re]) => `<div class="bo-tier"><b>${t(a, ae)}</b><span>${t(r, re)}</span></div>`).join('')}</div>` : ''}
       ${b.rules ? `<ul class="bo-rules">${b.rules.map(([th, e]) => `<li>${t(th, e)}</li>`).join('')}</ul>` : ''}
@@ -22270,7 +22275,7 @@ function renderBooths(ev){
         <h4 class="bo-name" data-noloc>${escapeHtml(x.name)}<small>${escapeHtml(x.th)}</small></h4>
         <p class="bo-what">${t(x.what, x.whatEn)}${x.gift ? ` <span class="bo-paren">(${t(x.gift, x.giftEn)})</span>` : ''}${x.note && !x.full ? `<small>${t(x.note, x.noteEn)}</small>` : ''}</p>
         ${x.prizes && !x.full ? `<ul class="bo-prizes">${x.prizes.map(([th, e]) => `<li>${t(th, e)}</li>`).join('')}</ul>` : ''}
-        ${stubs(x.tickets)}
+        ${x.opts ? x.opts.map(o => `<div class="bo-opt">${stubs(o.tickets)}<span>${t(o.what, o.whatEn)}</span></div>`).join('') : stubs(x.tickets)}
         ${x.full ? `<span class="bo-more">${en ? 'See details' : 'ดูรายละเอียด'}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span>` : ''}
       </div></article>`;
   const st = b.stamp;
