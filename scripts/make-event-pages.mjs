@@ -4,6 +4,9 @@
  *   e/index.html    every event, upcoming first, then the past by month
  *   s/<id>.html     a release: its songs, who sings each, centres, and the YouTube, Spotify and Apple Music links
  *   s/index.html    every release, by group
+ *   t/<release>-<n>.html  a song: who sings it, the centre, credits, where to hear it
+ *   c/<YYYY-MM>.html  the schedule month by month, c/index.html every month
+ *   r/ge2026.html   the GE2026 final results (from Firestore ge/; left as it was if the 36 names are not read)
  *   sitemap-pages.xml   all of the above (robots.txt names it beside sitemap.xml)
  * The site is one page drawn by script, which crawlers barely see: before these, Google sent
  * 27 visits a week. Like /m/<id> (scripts/make-member-pages.mjs) a shared link with ?go goes
@@ -36,6 +39,8 @@ await send('Page.navigate', { url: SITE + '?sw=off' }); await sleep(3000);
 await send('Page.navigate', { url: SITE }); await sleep(6000);   // Firestore's member list and event-link corrections land
 await run(`new Promise(r => { const w = () => (typeof SEED_SCHEDULE !== 'undefined' && document.readyState === 'complete') ? r() : setTimeout(w, 200); w(); })`);
 await run(`state.lang = 'mix'; 0`);
+// the GE2026 final round comes from Firestore (ge/): wait for all 36 names, at most 20 s; without them the results page is left as it was
+await run(`new Promise(r => { const t = Date.now(); const w = () => ((typeof geAnnounced === 'function' && geAnnounced('ge2026-final') >= 36) || Date.now() - t > 20000) ? r() : setTimeout(w, 300); w(); })`);
 
 const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const M_TH = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
@@ -75,8 +80,15 @@ const data = JSON.parse(await run(`JSON.stringify((() => {
     date:w.date || '', year:w.year || '', note:typeof w.note === 'string' ? w.note : '',
     tracks:(SEED_SENBATSU[w.id] || []).map((t, i) => ({ key:w.id + '#' + i, name:t.track, centers:(t.centers || []).map(getMember).filter(Boolean).map(nickName),
       members:who(t.members), yt:yt(w.id, i), sp:(typeof SEED_SPOTIFY !== 'undefined' && SEED_SPOTIFY[w.id + '#' + i]) || '',
-      am:(typeof SEED_APPLEMUSIC !== 'undefined' && SEED_APPLEMUSIC[w.id + '#' + i]) || '' })) }));
-  return { events, works, today: new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10) };
+      am:(typeof SEED_APPLEMUSIC !== 'undefined' && SEED_APPLEMUSIC[w.id + '#' + i]) || '', dup:!!t.dup, again:t.again || '',
+      centerIds:(t.centers || []).filter(id => getMember(id)) })) }));
+  const ge = (() => { if(typeof geSlots !== 'function') return null;
+    const sl = geSlots('ge2026-final'), one = (n, id, v) => { const m = id && getMember(id); return { n, id:id || '', name:m ? nickName(m) : '', group:m ? gName(m.groupId) : '', v:v == null ? null : +v }; };
+    const rows = Array.from({ length:36 }, (_, k) => one(k + 1, (sl[k + 1] || {}).id, (sl[k + 1] || {}).v));
+    if(rows.some(r => !r.name || r.v == null)) return null;
+    const rest = ((typeof GE_REST !== 'undefined' && GE_REST['ge2026-final']) || []).map(([n, id, v]) => one(n, id, v));
+    return { rows, rest, sum:(typeof GEC_FINAL === 'object' && GEC_FINAL.sum) || null }; })();
+  return { events, works, ge, today: new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10) };
 })())`));
 
 const CSS = `:root{--pink:#E4457E;--teal:#2E8C82;--ink:#231B2B;--soft:#6E6478;--line:#EADDE6;--card:#fff;--bg:#FBF5F8}
@@ -177,6 +189,7 @@ put('e/index.html', `${HEAD('ตารางงาน BNK48 และ CGM48 — 
 </head><body><div class="wrap">
 <div class="top"><a href="/">48thDb</a><a href="/calendar">ปฏิทินในเว็บ →</a></div>
 <h1>ตารางงาน BNK48 และ CGM48</h1>
+<p><a href="/c/">ดูตารางงานแยกตามเดือน →</a></p>
 ${upcoming.length ? `<h2>งานที่กำลังจะมาถึง</h2><ul class="list">${upcoming.map(evRow).join('')}</ul>` : ''}
 ${byMonth(past).map(g => { const [y, m] = g.k.split('-').map(Number); return `<h2>${M_TH[m - 1]} ${y}</h2><ul class="list">${g.list.map(evRow).join('')}</ul>`; }).join('')}
 ${FOOT}
@@ -191,6 +204,9 @@ const credLine = t => { const c = CRED[t.key]; if(!c) return '';
 const KIND = { single:'ซิงเกิล', album:'อัลบั้ม', digital:'ดิจิทัลซิงเกิล', special:'ซิงเกิลพิเศษ' };
 const kindOf = w => w.kind ? (KIND[w.kind] || w.kind) : (/-a\d/.test(w.id) ? 'อัลบั้ม' : 'ซิงเกิล');
 const wName = w => w.alt ? `${w.title} (${w.alt})` : w.title;
+// a song has a page of its own when someone is known to sing it and it is not another release's copy of it
+const hasPage = t => !t.dup && !t.again && (t.members.head.length || t.members.people.length);
+const trackId = (w, i) => `${w.id}-${i + 1}`;
 for(const w of data.works){
   const url = `${ORIGIN}/s/${w.id}`, site = `/song/${w.id}`;
   const label = `${w.group} · ${kindOf(w)}${w.num ? ' ที่ ' + w.num : ''}${w.year ? ' · ' + w.year : ''}`;
@@ -214,7 +230,7 @@ ${goScript(site)}
   <p class="sub">${esc(label)}${w.date ? ' · ออก ' + esc(day(w.date)) : ''}</p>
   ${w.note ? `<p>${esc(w.note)}</p>` : ''}
   <h2>เพลง</h2>
-  ${w.tracks.map((t, i) => `<div class="trk"><h3>${i + 1}. ${esc(t.name)}</h3>
+  ${w.tracks.map((t, i) => `<div class="trk"><h3>${i + 1}. ${hasPage(t) ? `<a href="/t/${esc(trackId(w, i))}">${esc(t.name)}</a>` : esc(t.name)}</h3>
     ${t.centers.length ? `<p>เซ็นเตอร์: ${esc(t.centers.join(', '))}</p>` : ''}
     ${peopleText(t.members) ? `<p>ร้องโดย: ${esc(peopleText(t.members))}</p>` : ''}
     ${credLine(t) ? `<p>${esc(credLine(t))}</p>` : ''}
@@ -236,13 +252,123 @@ ${FOOT}
 </div></body></html>
 `);
 
+// ---- each song: who sings it, the centre, the credits, where to hear it
+const tracks = [];
+for(const w of data.works) w.tracks.forEach((t, i) => { if(hasPage(t)) tracks.push({ w, t, i, id:trackId(w, i) }); });
+for(const { w, t, i, id } of tracks){
+  const url = `${ORIGIN}/t/${id}`, site = `/song/${w.id}`;
+  const label = `${kindOf(w)}${w.num ? ' ที่ ' + w.num : ''}${w.year ? ' · ' + w.year : ''}`;
+  const role = i === 0 ? (kindOf(w) === 'อัลบั้ม' ? 'เพลงไตเติล' : 'เพลงหลัก') : 'เพลงรอง';
+  const sing = peopleText(t.members), n = t.members.people.length;
+  const desc = [`เพลง ${t.name} ของ ${w.group} — ${role}จาก ${wName(w)} (${label})`, t.centers.length && 'เซ็นเตอร์ ' + t.centers.join(', '),
+    sing && `ร้องโดย${n ? ` ${n} คน` : ''}: ${sing}`].filter(Boolean).join(' · ').slice(0, 300);
+  const img = t.yt ? `https://i.ytimg.com/vi/${t.yt}/hqdefault.jpg` : `${ORIGIN}/og-image2.jpg`;
+  const c = CRED[t.key] || {};
+  const schema = { '@context':'https://schema.org', '@type':'MusicRecording', name:t.name, url, image:img,
+    byArtist:{ '@type':'MusicGroup', name:w.group }, inAlbum:{ '@type':'MusicAlbum', name:wName(w), url:`${ORIGIN}/s/${w.id}` },
+    ...(w.date || w.year ? { datePublished:w.date || String(w.year) } : {}),
+    ...(c.th || c.jp || c.c ? { recordingOf:{ '@type':'MusicComposition', name:t.name, ...(c.th || c.jp ? { lyricist:[...(c.th || []), ...(c.jp || [])].map(x => ({ '@type':'Person', name:x })) } : {}), ...(c.c ? { composer:c.c.map(x => ({ '@type':'Person', name:x })) } : {}) } } : {}),
+    ...(t.members.people.length ? { contributor:t.members.people.map(p => ({ '@type':'Person', name:p.name, url:`${ORIGIN}/m/${p.id}` })) } : {}) };
+  const others = tracks.filter(x => x.w === w && x.id !== id);
+  const cent = t.centerIds.map(cid => t.members.people.find(p => p.id === cid) || { id:cid, name:t.centers[t.centerIds.indexOf(cid)] });
+  put(`t/${id}.html`, `${HEAD(`${t.name} — ${w.group} | ใครร้อง เซ็นเตอร์ เครดิตเพลง | 48thDb`, desc, url, img, 'music.song')}
+${ld(schema)}
+${goScript(site)}
+</head><body><div class="wrap">
+<div class="top"><a href="/">48thDb</a><a href="/s/">ผลงานทั้งหมด</a></div>
+<main class="card">
+  <h1>${esc(t.name)}</h1>
+  <p class="sub">${esc(w.group)} · ${role}จาก <a href="/s/${esc(w.id)}">${esc(wName(w))}</a> · ${esc(label)}${w.date ? ' · ออก ' + esc(day(w.date)) : ''}</p>
+  ${t.yt ? `<a href="https://www.youtube.com/watch?v=${esc(t.yt)}" rel="noopener" target="_blank"><img class="poster" src="${img}" alt="${esc(t.name)} — ${esc(w.group)} (YouTube)" width="480" height="360" loading="lazy"></a>` : ''}
+  ${cent.length ? `<h2>เซ็นเตอร์</h2><div class="chips">${cent.map(p => `<a class="chip" href="/m/${esc(p.id)}">${esc(p.name)}</a>`).join('')}</div>` : ''}
+  ${sing ? `<h2>เมมเบอร์ที่ร้อง${n ? ` · ${n} คน` : ''}</h2><div class="chips">${peopleHtml(t.members)}</div>` : ''}
+  ${credLine(t) ? `<h2>เครดิตเพลง</h2><p>${esc(credLine(t))}</p>` : ''}
+  ${t.yt || t.sp || t.am ? `<h2>ฟังเพลง</h2><div class="chips">${t.yt ? `<a class="chip" href="https://www.youtube.com/watch?v=${esc(t.yt)}" rel="noopener" target="_blank">YouTube</a>` : ''}${t.sp ? `<a class="chip" href="https://open.spotify.com/track/${esc(t.sp)}" rel="noopener" target="_blank">Spotify</a>` : ''}${t.am ? `<a class="chip" href="https://music.apple.com/th/song/${esc(t.am)}" rel="noopener" target="_blank">Apple Music</a>` : ''}</div>` : ''}
+  <a class="go" href="${site}">ดูตำแหน่ง ยอดวิว และสถิติเพลงบน 48thDb →</a>
+  ${others.length ? `<h2>เพลงอื่นใน ${esc(wName(w))}</h2><ul class="list">${others.map(x => `<li><a href="/t/${esc(x.id)}">${esc(x.t.name)}</a></li>`).join('')}</ul>` : ''}
+</main>
+${FOOT}
+</div></body></html>
+`);
+}
+
+// ---- the schedule month by month: "ตารางงาน BNK48 ธันวาคม 2026" is searched every month
+const M_FULL = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+const monthKeys = (() => { const set = new Set();
+  for(const e of data.events){ let [y, m] = ymd(e.start); const [y2, m2] = ymd(e.end || e.start);
+    for(let k = 0; k < 24 && (y < y2 || (y === y2 && m <= m2)); k++){ set.add(`${y}-${String(m).padStart(2, '0')}`); if(++m > 12){ m = 1; y++; } } }
+  return [...set].sort(); })();
+const monthName = k => { const [y, m] = k.split('-').map(Number); return `${M_FULL[m - 1]} ${y}`; };
+const inMonth = (e, k) => e.start.slice(0, 7) <= k && (e.end || e.start).slice(0, 7) >= k;
+monthKeys.forEach((k, idx) => {
+  const list = data.events.filter(e => inMonth(e, k)).sort((a, b) => a.start.localeCompare(b.start) || (a.time || '').localeCompare(b.time || ''));
+  const g = [...new Set(list.flatMap(e => e.groups))].sort();
+  const url = `${ORIGIN}/c/${k}`, prev = monthKeys[idx - 1], next = monthKeys[idx + 1];
+  const desc = `ตารางงาน ${g.join(' และ ') || 'BNK48 และ CGM48'} เดือน${monthName(k)} ทั้งหมด ${list.length} งาน: ${list.slice(0, 6).map(e => e.title).join(', ')}${list.length > 6 ? ' และอื่น ๆ' : ''}`.slice(0, 300);
+  const schema = { '@context':'https://schema.org', '@type':'ItemList', name:`ตารางงาน BNK48 และ CGM48 เดือน${monthName(k)}`, url,
+    itemListElement:list.map((e, i) => ({ '@type':'ListItem', position:i + 1, url:`${ORIGIN}/e/${e.id}`, name:e.title })) };
+  const row = e => `<li><a href="/e/${esc(e.id)}">${esc(e.title)}</a><small>${esc([when(e), where(e), peopleText(e.who)].filter(Boolean).join(' · ').slice(0, 220))}</small></li>`;
+  put(`c/${k}.html`, `${HEAD(`ตารางงาน BNK48 และ CGM48 เดือน${monthName(k)} | 48thDb`, desc, url, `${ORIGIN}/og-image2.jpg`)}
+${ld(schema)}
+</head><body><div class="wrap">
+<div class="top"><a href="/">48thDb</a><a href="/c/">ทุกเดือน</a></div>
+<main class="card">
+  <h1>ตารางงาน BNK48 และ CGM48 เดือน${esc(monthName(k))}</h1>
+  <p class="sub">${list.length} งาน · คอนเสิร์ต อีเวนต์ โรดโชว์ ไลฟ์ และพรีออเดอร์สินค้า</p>
+  <ul class="list">${list.map(row).join('')}</ul>
+  <div class="chips" style="margin-top:16px">${prev ? `<a class="chip" href="/c/${prev}">← ${esc(monthName(prev))}</a>` : ''}${next ? `<a class="chip" href="/c/${next}">${esc(monthName(next))} →</a>` : ''}</div>
+  <a class="go" href="/calendar">เปิดปฏิทินบน 48thDb →</a>
+</main>
+${FOOT}
+</div></body></html>
+`);
+});
+put('c/index.html', `${HEAD('ตารางงาน BNK48 และ CGM48 รายเดือน — 48thDb', 'ตารางงาน BNK48 และ CGM48 แยกตามเดือน พร้อมวันเวลา สถานที่ และเมมเบอร์ที่ร่วมงาน', `${ORIGIN}/c/`, `${ORIGIN}/og-image2.jpg`)}
+</head><body><div class="wrap">
+<div class="top"><a href="/">48thDb</a><a href="/e/">งานทั้งหมด</a></div>
+<h1>ตารางงาน BNK48 และ CGM48 รายเดือน</h1>
+<ul class="list">${[...monthKeys].reverse().map(k => `<li><a href="/c/${k}">${esc(monthName(k))}</a><small>${data.events.filter(e => inMonth(e, k)).length} งาน</small></li>`).join('')}</ul>
+${FOOT}
+</div></body></html>
+`);
+
+// ---- the GE2026 results, the final round as read out on 14 Nov 2026
+if(data.ge){
+  const { rows, rest, sum } = data.ge, url = `${ORIGIN}/r/ge2026`;
+  const fmt = v => v.toLocaleString('en-US', { minimumFractionDigits:2, maximumFractionDigits:2 });
+  const BANDS = [['Senbatsu', 1, 12], ['Under Girls', 13, 24], ['Next Girls', 25, 36]];
+  const desc = `ผลเลือกตั้ง BNK48 และ CGM48 Senbatsu General Election 2026 ผลสุดท้าย อันดับ 1–36 พร้อมคะแนน: ${rows.slice(0, 7).map(r => `${r.n}. ${r.name} (${r.group})`).join(' ')} …`.slice(0, 300);
+  const schema = { '@context':'https://schema.org', '@type':'ItemList', name:'ผลเลือกตั้ง BNK48 CGM48 Senbatsu General Election 2026 (ผลสุดท้าย)', url,
+    itemListOrder:'https://schema.org/ItemListOrderAscending',
+    itemListElement:[...rows, ...rest].map(r => ({ '@type':'ListItem', position:r.n, item:{ '@type':'Person', name:r.name, url:`${ORIGIN}/m/${r.id}`, memberOf:{ '@type':'MusicGroup', name:r.group } } })) };
+  const tr = r => `<li><b>${r.n}.</b> <a href="/m/${esc(r.id)}">${esc(r.name)}</a> <small style="display:inline">${esc(r.group)} · ${fmt(r.v)} คะแนน</small></li>`;
+  put('r/ge2026.html', `${HEAD('ผลเลือกตั้ง BNK48 CGM48 GE2026 ผลสุดท้าย อันดับ 1–36 | 48thDb', desc, url, `${ORIGIN}/posters/ge2026/share-bg.jpg`, 'article')}
+${ld(schema)}
+</head><body><div class="wrap">
+<div class="top"><a href="/">48thDb</a><a href="/results">ผลในเว็บ →</a></div>
+<main class="card">
+  <h1>ผลเลือกตั้ง BNK48 และ CGM48 GE2026</h1>
+  <p class="sub">Senbatsu General Election 2026 · ผลสุดท้าย ประกาศ 14 พ.ย. 2026${sum ? ` · คะแนนรวม ${fmt(sum)} GE6` : ''}</p>
+  ${BANDS.map(([b, a, z]) => `<h2>${b} · อันดับ ${a}–${z}</h2><ul class="list">${rows.filter(r => r.n >= a && r.n <= z).map(tr).join('')}</ul>`).join('')}
+  ${rest.length ? `<h2>อันดับ ${rest[0].n}–${rest[rest.length - 1].n}</h2><ul class="list">${rest.map(tr).join('')}</ul>` : ''}
+  <a class="go" href="/results">ดูผลด่วน 1, ผลด่วน 2 และสถิติบน 48thDb →</a>
+</main>
+${FOOT}
+</div></body></html>
+`);
+}
+
 put('sitemap-pages.xml', `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 <url><loc>${ORIGIN}/e/</loc></url>
 ${data.events.map(e => `<url><loc>${ORIGIN}/e/${e.id}</loc></url>`).join('\n')}
 <url><loc>${ORIGIN}/s/</loc></url>
 ${data.works.map(w => `<url><loc>${ORIGIN}/s/${w.id}</loc></url>`).join('\n')}
+${tracks.map(x => `<url><loc>${ORIGIN}/t/${x.id}</loc></url>`).join('\n')}
+<url><loc>${ORIGIN}/c/</loc></url>
+${monthKeys.map(k => `<url><loc>${ORIGIN}/c/${k}</loc></url>`).join('\n')}
+${data.ge ? `<url><loc>${ORIGIN}/r/ge2026</loc></url>` : ''}
 </urlset>
 `);
-console.log(`${data.events.length} events · ${data.works.length} releases · ${wrote} files written`);
+console.log(`${data.events.length} events · ${data.works.length} releases · ${tracks.length} songs · ${monthKeys.length} months · GE results ${data.ge ? 'yes' : 'NOT READ'} · ${wrote} files written`);
 ws.close(); chrome.kill();

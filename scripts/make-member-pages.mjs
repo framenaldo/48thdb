@@ -56,7 +56,15 @@ const people = JSON.parse(await run(`JSON.stringify(state.members.map(m => {
   return { id:m.id, name:m.name, nick:nickName(m), th:m.nameTh || '', real:m.realName || '', realTh:m.realNameTh || '', group:g.name || '', color:g.color || '#E4457E',
     team:t ? t.name : '', gen:m.gen || null, birthday:m.birthday || '', height:m.height || null, blood:m.blood || '', hometown:m.hometown || '',
     hobby:m.hobby || '', likes:m.likes || '', facts:(m.facts || []).filter(Boolean), graduated:m.graduated || '', photo:m.photo || '',
-    ge:(typeof GE_CANDIDATES !== 'undefined' && GE_CANDIDATES.includes(m.id)) };
+    ge:(typeof GE_CANDIDATES !== 'undefined' && GE_CANDIDATES.includes(m.id)),
+    // the songs she sings, each to its own page at /t/<release>-<n> (scripts/make-event-pages.mjs writes them; an album's copy of a single is left out there too)
+    songs:[...ALL_WORKS(), ...SEED_SPECIALS].filter(w => SEED_SENBATSU[w.id]).flatMap(w => SEED_SENBATSU[w.id].map((t, i) => ({ t, i, w })))
+      .filter(({ t }) => !t.dup && !t.again && (t.members || []).includes(m.id))
+      .map(({ t, i, w }) => ({ id:w.id + '-' + (i + 1), name:t.track, rel:w.title, year:w.year || (w.date || '').slice(0, 4), c:(t.centers || []).includes(m.id) })),
+    // her place in the GE2026 final, once Firestore's round has landed
+    ge26:(() => { if(typeof geSlots !== 'function') return null; const sl = geSlots('ge2026-final');
+      for(const n in sl) if(sl[n] && sl[n].id === m.id) return +n;
+      const r = ((typeof GE_REST !== 'undefined' && GE_REST['ge2026-final']) || []).find(x => x[1] === m.id); return r ? r[0] : null; })() };
 }))`));
 
 // her biography (Firestore bios/), as plain HTML in both languages: mentions and
@@ -185,13 +193,13 @@ for(const p of people){
     ...(p.birthday ? { birthDate:p.birthday } : {}), ...(p.hometown ? { birthPlace:p.hometown } : {}),
     memberOf:{ '@type':'MusicGroup', name:p.group } };
   const img = photoSrc(p);
-  put(`m/${p.id}.html`, `${HEAD(`${who} ${p.group} — โปรไฟล์ | 48thDb`, desc, url, `${ORIGIN}/photos/og/${p.id}.jpg`)}
+  put(`m/${p.id}.html`, `${HEAD(`${who} ${p.group} — ประวัติ ชื่อจริง วันเกิด${p.songs.length ? ' เพลง' : ''} | 48thDb`, desc, url, `${ORIGIN}/photos/og/${p.id}.jpg`)}
 <script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>
 <script>if(/[?&]go\\b/.test(location.search)) location.replace(${JSON.stringify(site)});</script>
 </head><body><div class="wrap" style="--c:${esc(p.color)}">
 <div class="top"><a href="/">48thDb</a><a href="/m/">สมาชิกทั้งหมด</a></div>
 <main class="card">
-  <div class="hero">${img ? `<img src="${esc(img)}" alt="${esc(p.name)}" width="132" height="132">` : '<span class="ph"></span>'}
+  <div class="hero">${img ? `<img src="${esc(img)}" alt="${esc([p.name, p.th, p.group].filter(Boolean).join(' '))}" width="132" height="132">` : '<span class="ph"></span>'}
     <div><h1>${esc(p.name)}</h1><p class="sub">${esc([p.th, p.realTh].filter(Boolean).join(' · '))}</p>
     <div class="chips"><span class="chip g">${esc(p.group)}</span>${p.team ? `<span class="chip">${esc(p.team)}</span>` : ''}${p.gen ? `<span class="chip">รุ่น ${p.gen}</span>` : ''}${p.graduated ? '<span class="chip">จบการศึกษาแล้ว</span>' : ''}</div></div></div>
   <a class="go" href="${site}">ดูโปรไฟล์เต็ม งาน และสถิติบน 48thDb →</a>
@@ -199,6 +207,8 @@ for(const p of people){
   ${bio.en ? `<details class="en" lang="en"${bio.th ? '' : ' open'}><summary>Biography in English</summary><div class="bio">${bio.en}</div></details>` : ''}
   <dl>${rows.map(r => `<div${r[2] ? ' class="w"' : ''}><dt>${r[0]}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl>
   ${p.facts.length ? `<h2>เกร็ดน่ารู้</h2><ul>${p.facts.map(f => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}
+  ${p.ge26 ? `<h2>เลือกตั้ง GE2026</h2><p>อันดับ ${p.ge26} ใน <a href="/r/ge2026">ผลสุดท้าย Senbatsu General Election 2026</a>${p.ge26 <= 12 ? ' · Senbatsu' : p.ge26 <= 24 ? ' · Under Girls' : p.ge26 <= 36 ? ' · Next Girls' : ''}</p>` : ''}
+  ${p.songs.length ? `<h2>เพลงที่ร้อง · ${p.songs.length} เพลง</h2><ul>${p.songs.map(x => `<li><a href="/t/${esc(x.id)}">${esc(x.name)}</a>${x.c ? ' <b>(เซ็นเตอร์)</b>' : ''} <small>— ${esc(x.rel)}${x.year ? ' · ' + esc(x.year) : ''}</small></li>`).join('')}</ul>` : ''}
   ${p.ge ? `<a class="go alt" href="/p/${p.id}">โปสเตอร์ Senbatsu General Election 2026 →</a>` : ''}
 </main>
 <p class="foot">48thDb · เว็บฐานข้อมูล BNK48 และ CGM48 ที่จัดทำโดยแฟนคลับ ไม่ใช่เว็บทางการ</p>
