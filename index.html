@@ -16573,6 +16573,15 @@ function teeSetTitle(ms){
   const b = ms[0] && ms[0].birthday, m = b ? +b.slice(5, 7) - 1 : 0, y = new Date().getFullYear() + (m < new Date().getMonth() ? 1 : 0);
   return isEN() ? `${EN_MONTHS[m]} ${y} Birthday T-Shirts` : `เสื้อวันเกิดเดือน${TEE_TH_M[m]} ${y}`;
 }
+// a shirt opened from the set's sheet: closing it (✕, a swipe, back) brings the set's sheet back (the owner's word, 2 Dec 2026)
+let _teeBack = null;
+function teeBackCheck(){
+  if(!_teeBack) return;
+  if(state.view !== 'shop'){ _teeBack = null; return; }
+  if(state.selectedEvent === _teeBack.ev) return;
+  const k = state.selectedEvent ? null : _teeBack.key; _teeBack = null;
+  if(k) setTimeout(() => openTeeSet(k), 60);
+}
 // the set's sheet: each member's shirt, by group, each opening its own page
 function openTeeSet(key){
   const [from, to] = key.split('|');
@@ -16599,7 +16608,7 @@ function openTeeSet(key){
   el.addEventListener('click', e => {
     if(e.target.closest('[data-share="close"]')){ closeShareSheet(); return; }
     const r = e.target.closest('[data-tee]'); if(!r) return;
-    closeShareSheet(); state.selectedEvent = r.dataset.tee; state.dayOf = null; state.bioOf = null; renderMain(); pushHistory();
+    closeShareSheet(); _teeBack = { key, ev:r.dataset.tee }; state.selectedEvent = r.dataset.tee; state.dayOf = null; state.bioOf = null; renderMain(); pushHistory();
   });
 }
 function renderShopPage(){
@@ -29290,6 +29299,7 @@ function pageHead(view){
   return `<header class="feed-head page-head"><p class="feed-today">48thDb</p><h1 class="feed-title">${en ? h[1] : h[0]}</h1>${(en ? h[3] : h[2]) ? `<p class="feed-note">${escapeHtml(en ? h[3] : h[2])}</p>` : ''}</header>`;
 }
 function renderMain(){
+  if(typeof teeBackCheck === 'function') teeBackCheck();
   // selectedSingle only means anything on the single view. Clearing it here
   // rather than in each caller keeps it from lingering in a history snapshot
   // and making two identical screens look different to isSameScreen.
