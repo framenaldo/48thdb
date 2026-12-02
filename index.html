@@ -3561,6 +3561,25 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
     border:1px solid var(--line); border-radius:var(--r-card); background:var(--glass-card);
   }
   .shop-card.is-over{ opacity:.6; }
+  .tee-mosaic{ display:grid !important; grid-template-columns:1fr 1fr; gap:2px; overflow:hidden; aspect-ratio:1; }
+  .tee-mosaic img{ width:100%; height:100%; object-fit:cover; display:block; }
+  .tee-sub{ margin:2px 0 6px; font-size:12.5px; font-weight:700; color:var(--ink-soft); }
+  .tee-faces{ display:flex; flex-wrap:wrap; gap:4px; margin:0 0 6px; }
+  .tee-face{ width:30px; height:30px; border-radius:50%; overflow:hidden; background:var(--paper-dim); box-shadow:0 0 0 2px var(--g); }
+  .tee-face img{ width:100%; height:100%; object-fit:cover; display:block; }
+  .shop-price small{ font-size:.6em; font-weight:700; opacity:.7; }
+  .tee-sheet .share-panel{ max-width:440px; }
+  .tee-group{ margin:12px 2px 6px; font-size:13px; font-weight:800; color:var(--g); }
+  .tee-rows{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .tee-row{ display:grid; grid-template-columns:52px 1fr 14px; align-items:center; gap:8px; padding:6px 8px 6px 6px; border-radius:var(--r-sm); font:inherit; text-align:left; cursor:pointer;
+    color:var(--ink); background:color-mix(in srgb, var(--g) 8%, var(--card)); border:1px solid color-mix(in srgb, var(--g) 30%, var(--line)); transition:transform .1s; }
+  .tee-row:active{ transform:translateY(2px); }
+  .tee-row-img{ width:52px; height:52px; border-radius:8px; object-fit:cover; }
+  .tee-row-t{ display:flex; flex-direction:column; min-width:0; line-height:1.25; }
+  .tee-row-t b{ font-size:14px; }
+  .tee-row-t small{ font-size:11.5px; color:var(--ink-soft); font-weight:700; }
+  .tee-row svg{ width:14px; height:14px; color:var(--ink-soft); }
+  .tee-buy{ margin-top:14px; display:inline-flex; --c:var(--pink); }
   .shop-card.is-openable{ cursor:pointer; transition:transform .2s var(--ease-out), box-shadow .2s var(--ease-out), border-color .2s ease; }
   @media (hover:hover){
     .shop-card.is-openable:hover{
@@ -16546,6 +16565,43 @@ function shopStatus(e, now){
   return { from, to, state: now < from ? 'soon' : now > to ? 'over' : 'open' };
 }
 
+// birthday T-shirts as one set in the shop (the owner's idea, 2 Dec 2026): a preview until the owner says so, ?teeset=on
+const TEE_SET = (() => { try{ const q = new URLSearchParams(location.search).get('teeset'); if(q) localStorage.setItem('48thdb-teeset', q); return localStorage.getItem('48thdb-teeset') !== 'off'; }catch(e){ return true; } })();
+const teeSetOn = () => TEE_SET;
+const TEE_TH_M = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+function teeSetTitle(ms){
+  const b = ms[0] && ms[0].birthday, m = b ? +b.slice(5, 7) - 1 : 0, y = new Date().getFullYear() + (m < new Date().getMonth() ? 1 : 0);
+  return isEN() ? `${EN_MONTHS[m]} ${y} Birthday T-Shirts` : `เสื้อวันเกิดเดือน${TEE_TH_M[m]} ${y}`;
+}
+// the set's sheet: each member's shirt, by group, each opening its own page
+function openTeeSet(key){
+  const [from, to] = key.split('|');
+  const list = SEED_SCHEDULE.filter(e => e.shop && e.shop.kind === 'เสื้อวันเกิด' && e.shop.from === from && e.shop.to === to);
+  if(!list.length) return;
+  closeShareSheet();
+  const en = isEN(), ms = list.map(e => getMember(e.members[0])).filter(Boolean), s = list[0].shop;
+  const groups = [...new Set(ms.map(m => m.groupId))];
+  const row = e => { const m = getMember(e.members[0]), g = getGroup(m.groupId);
+    return `<button class="tee-row" data-tee="${escapeAttr(e.id)}" style="--g:${g.color}">
+      <img class="tee-row-img" src="${escapeAttr(evThumb(e.poster.img))}" alt="" loading="lazy" decoding="async">
+      <span class="tee-row-t"><b data-noloc>${escapeHtml(nickName(m))}</b><small>${escapeHtml(en ? String(s.price).replace('บาท', 'THB') : s.price)}</small></span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>`; };
+  const el = document.createElement('div'); el.className = 'share-sheet gs-sheet tee-sheet';
+  el.innerHTML = `<div class="share-back" data-share="close"></div>
+    <div class="share-panel" role="dialog" aria-label="${escapeAttr(teeSetTitle(ms))}">
+      <div class="share-head"><b class="gs-title">${teeSetTitle(ms)}<small>${en ? 'Pick a member' : 'เลือกเมมเบอร์'}</small></b><button class="share-x" data-share="close" aria-label="${en ? 'Close' : 'ปิด'}">✕</button></div>
+      ${groups.map(gid => `<p class="tee-group" style="--g:${getGroup(gid).color}">${escapeHtml(getGroup(gid).name)}</p>
+        <div class="tee-rows">${list.filter(e => getMember(e.members[0]).groupId === gid).map(row).join('')}</div>`).join('')}
+      ${shopUrl(s) ? `<a class="shop-buy tee-buy" href="${escapeAttr(shopUrl(s))}" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18l-1.7 9.4a2 2 0 0 1-2 1.6H7.7a2 2 0 0 1-2-1.6L4 6Z"/><path d="M9 10V5a3 3 0 0 1 6 0v5"/></svg>${en ? 'Buy at' : 'ซื้อที่'} ${escapeHtml(s.buyAt || s.shopName)} <span class="shop-buy-arrow">↗</span></a>` : ''}
+    </div>`;
+  document.body.appendChild(el);
+  requestAnimationFrame(() => el.classList.add('show'));
+  el.addEventListener('click', e => {
+    if(e.target.closest('[data-share="close"]')){ closeShareSheet(); return; }
+    const r = e.target.closest('[data-tee]'); if(!r) return;
+    closeShareSheet(); state.selectedEvent = r.dataset.tee; state.dayOf = null; state.bioOf = null; renderMain(); pushHistory();
+  });
+}
 function renderShopPage(){
   const now = Date.now();
   const iso = toYmd(todayStart());
@@ -16557,12 +16613,44 @@ function renderShopPage(){
     return `${dd} ${M[m-1]}${t ? ' ' + t + (en ? '' : ' น.') : ''}`;
   };
   const daysTo = ms => Math.ceil((ms - now) / 86400000);
-  const items = SEED_SCHEDULE.filter(e => e.shop)
-    .map(e => ({ e, ...shopStatus(e, now) }))
+  let items = SEED_SCHEDULE.filter(e => e.shop)
+    .map(e => ({ e, ...shopStatus(e, now) }));
+  // birthday T-shirts sold in the same window go up as one set, a member picked inside it (teeSetOn)
+  if(teeSetOn()){ const sets = new Map();
+    items.forEach(x => { if(x.e.shop.kind !== 'เสื้อวันเกิด') return; const k = `${x.e.shop.from}|${x.e.shop.to}`; sets.set(k, [...(sets.get(k) || []), x]); });
+    sets.forEach((list, k) => { if(list.length < 2) return;
+      items = items.filter(x => !list.includes(x)); items.push({ ...list[0], set: list, key: k }); }); }
+  items = items
     .sort((a, b) => (a.state === b.state ? a.to - b.to
       : ({ open:0, soon:1, over:2 })[a.state] - ({ open:0, soon:1, over:2 })[b.state]));
 
-  const card = ({ e, from, to, state }) => {
+  const setCard = ({ e, from, to, state, set, key }) => {
+    const s = e.shop, left = daysTo(to), till = daysTo(from);
+    const status = state === 'open' ? (left <= 1 ? 'วันสุดท้าย' : `เปิดอยู่ · เหลืออีก ${left} วัน`) : state === 'soon' ? (till <= 1 ? 'เปิดพรุ่งนี้' : `เปิดในอีก ${till} วัน`) : 'ปิดรับแล้ว';
+    const ms = set.map(x => getMember(x.e.members[0])).filter(Boolean);
+    const groups = [...new Set(ms.map(m => m.groupId))].map(getGroup).filter(Boolean);
+    return `<article class="shop-card tee-set is-${state} is-openable" style="--c:${e.poster ? e.poster.accent : 'var(--ink-soft)'}" data-action="tee-set" data-id="${escapeAttr(key)}">
+      <span class="shop-thumb tee-mosaic">${set.slice(0, 4).map(x => `<img src="${escapeAttr(evThumb(x.e.poster.img))}" alt="" loading="lazy" decoding="async">`).join('')}</span>
+      <div class="shop-body">
+        <p class="shop-meta"><span class="shop-kind">${escapeHtml(s.kind)}</span><span class="shop-status">${status}</span></p>
+        <h3 class="shop-title">${teeSetTitle(ms)}</h3>
+        <p class="tee-sub">${ms.length} ${en ? 'members' : 'เมมเบอร์'} · ${groups.map(g => `${escapeHtml(g.name)} ${ms.filter(m => m.groupId === g.id).length}`).join(' · ')}</p>
+        <div class="tee-faces">${ms.map(m => `<span class="tee-face" style="--g:${getGroup(m.groupId).color}" title="${escapeAttr(nickName(m))}">${m.photo ? `<img src="${escapeAttr(photoSm(m.photo))}" alt="" loading="lazy" decoding="async" ${imgFall(m.photo)}>` : ''}</span>`).join('')}</div>
+        <p class="shop-price">${escapeHtml(s.price)} <small>${en ? 'each' : 'ต่อตัว'}</small></p>
+        <ul class="shop-facts">
+          <li>${en ? 'On sale' : 'สั่งซื้อ'} ${when(s.from)} – ${when(s.to)}</li>
+          ${s.deliver ? `<li>ส่งสินค้า ${escapeHtml(s.deliver)}</li>` : ''}
+          ${s.shopName ? `<li>ทาง ${escapeHtml(s.shopName)}</li>` : ''}
+        </ul>
+        <div class="shop-actions">
+          ${shopUrl(s) && state !== 'over' ? `<a class="shop-buy" href="${escapeAttr(shopUrl(s))}" target="_blank" rel="noopener noreferrer"
+            data-action="external"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18l-1.7 9.4a2 2 0 0 1-2 1.6H7.7a2 2 0 0 1-2-1.6L4 6Z"/><path d="M9 10V5a3 3 0 0 1 6 0v5"/></svg>ซื้อที่ ${escapeHtml(s.buyAt || s.shopName)} <span class="shop-buy-arrow">↗</span></a>` : ''}
+          <span class="chip chip-link shop-open">${en ? 'Pick a member →' : 'เลือกเมมเบอร์ →'}</span>
+        </div>
+      </div>
+    </article>`;
+  };
+  const card = x => { if(x.set) return setCard(x); const { e, from, to, state } = x;
     const s = e.shop;
     const left = daysTo(to);
     const till = daysTo(from);
@@ -35804,6 +35892,7 @@ function bindDelegatedEvents(){
       requestAnimationFrame(() => { const b = document.querySelector('.modal-scroll .ff-board'), sc = b && b.closest('.modal-scroll');
         if(b && sc) sc.scrollTop += b.getBoundingClientRect().top - sc.getBoundingClientRect().top - 10; });
     }
+    else if(action==='tee-set'){ openTeeSet(el.dataset.id); }
     else if(action==='open-event'){
       state.selectedEvent = el.dataset.id;
       state.dayOf = null; state.bioOf = null;           // the day sheet steps aside; back returns to it
