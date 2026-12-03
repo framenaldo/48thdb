@@ -34993,8 +34993,18 @@ function initHistory(){
   if('scrollRestoration' in history) history.scrollRestoration = 'manual';
   history.replaceState({ snap:navSnapshot(), depth:0, scrollY:0 }, '');
   _navReady = true;
+  // A small sheet over a sheet (a booth, a group shot, the shirt picker, share…) takes a history step of its own,
+  // so the phone's back swipe closes only it and lands on the sheet under it (the owner, 3 Dec 2026: it went home).
+  let popSelf = false;
+  new MutationObserver(() => {
+    const open = !!document.querySelector('.share-sheet'), sub = history.state && history.state.sub;
+    if(open && !sub) history.pushState({ ...history.state, sub:1 }, '');
+    else if(!open && sub) setTimeout(() => { if(!document.querySelector('.share-sheet') && history.state && history.state.sub){ popSelf = true; history.back(); } }, 0);
+  }).observe(document.body, { childList:true });
   window.addEventListener('popstate', (e)=>{
-    closeShareSheet(); closeBioEditor(true);
+    if(popSelf){ popSelf = false; return; }
+    if(document.querySelector('.share-sheet')){ closeShareSheet(); return; }
+    closeBioEditor(true);
     const snap = e.state && e.state.snap;
     if(!snap) return;
     _navDepth = (e.state && e.state.depth) || 0;
