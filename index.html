@@ -9750,7 +9750,7 @@ const SEED_SCHEDULE = [
     members:['bnk-praew','bnk-sindy','bnk-nammonn','bnk-pancake','bnk-khaimook','bnk-khowjow','bnk-marine','bnk-jew','bnk-mayji'],
     memberDays:{ 'bnk-pancake':'12 ธ.ค.', 'bnk-khaimook':'12 ธ.ค.', 'bnk-khowjow':'12 ธ.ค.', 'bnk-marine':'13 ธ.ค.', 'bnk-jew':'13 ธ.ค.', 'bnk-mayji':'13 ธ.ค.' },
     seatPlan:{ layout:'mbk-roadshow-kl', head:'ผังพื้นที่จัดงาน (จำลอง)',
-      source:'ผังจำลองคร่าว ๆ จากผังโซนของผู้จัดและภาพโรดโชว์ที่ลานเดียวกัน (19–20 ก.ย.) ไม่ใช่ผังทางการ · ผังของผู้จัดระบุ Zone 1 เป็นโซนยืน เก้าอี้ในผังนี้วางตามครั้งก่อนเพื่อให้เห็นระยะ อาจไม่มีจริง',
+      source:'ผังจำลองคร่าว ๆ จากผังโซนของผู้จัดและภาพโรดโชว์ที่ลานเดียวกัน (19–20 ก.ย.) ไม่ใช่ผังทางการ · Zone 1 เป็นโซนยืน ไม่มีเก้าอี้',
       zones:[
         { id:'Z1', label:'Zone 1', sections:['Z1'], color:'#5A5240', note:'โซนยืนรับชมด้านใน ถ่ายด้วยมือถือเท่านั้น ยกไม่เกินระดับศีรษะ' },
         { id:'KL', label:'Kids & Lady Zone', sections:['KL'], color:'#F07CC8', note:'มุมหน้าซ้ายของ Zone 1 สำหรับเด็กและผู้หญิง' },
@@ -20709,10 +20709,10 @@ SEAT_LAYOUTS['mbk-roadshow'] = (() => {
 SEAT_LAYOUTS['mbk-roadshow-kl'] = (() => {
   const B = SEAT_LAYOUTS['mbk-roadshow'];
   const W = 7.2, kw = 3.2, kh = 2.45, M = (x, y) => [x * SP_M, y * SP_M];
-  // Zone 1 becomes an L round the corner; the chairs in the corner belong to it
+  // Zone 1 becomes an L round the corner
   const Z1 = { ...B.sections.Z1, pts:[M(kw, 4.2), M(W, 4.2), M(W, 12.2), M(0, 12.2), M(0, 4.2 + kh), M(kw, 4.2 + kh)], at:[(kw + W) / 2 * SP_M, 4.25 * SP_M] };
-  const props = B.props.map(pr => { const [x, y] = pr.pts[0]; return x < kw * SP_M && y < (4.2 + kh) * SP_M ? { ...pr, sec:'KL' } : pr; });
-  return { ...B, props, sections:{ ...B.sections, Z1, KL:{ level:'floor', pts:SP_RM(0, 4.2, kw, kh), at:[kw / 2 * SP_M, 4.25 * SP_M], text:'KIDS & LADY', under:true, labelTop:true, small:true } } };
+  // no chairs at MBK this time: a standing floor (the owner's word, 4 Dec 2026)
+  return { ...B, props:[], sections:{ ...B.sections, Z1, KL:{ level:'floor', pts:SP_RM(0, 4.2, kw, kh), at:[kw / 2 * SP_M, (4.2 + kh / 2) * SP_M], text:'KIDS & LADY', under:true, small:true } } };
 })();
 SEAT_LAYOUTS['rama9-roadshow'] = (() => {
   const W = 10;   // the organiser's zone chart redrawn as a sketch: the zones' order and shape, not their size
