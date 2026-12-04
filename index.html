@@ -418,6 +418,20 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
     width:214px; background:var(--card); border-right:1px solid var(--line);
   }
   .dtable .row.head .cell.sticky-name{ background:transparent; border-right:1px solid rgba(255,255,255,calc(.45*var(--glass-k))); }
+  /* The names stay at the left while the table is scrolled sideways (the owner, 4 Dec 2026). The column keeps its place in
+     the layout and is pinned (sticky); on a phone it also narrows to the photo and nickname over the first few dozen pixels
+     of the scroll, by a clip that follows the scroll exactly (--xc, set in attachMainEvents), so the columns slide under it
+     without a jump. The header's name cell is in a track of its own that moves by transform, so it is held back by --xs. */
+  .table-wrap .dtable .cell.sticky-name{ position:sticky; left:0; z-index:3; clip-path:inset(0 var(--xc, 0px) 0 0); }
+  .thead-sticky-track .dtable .row.head .cell.sticky-name{ z-index:3; transform:translateX(var(--xs, 0px)); clip-path:inset(0 var(--xc, 0px) 0 0); }
+  .dtable .cell.sticky-name::after{ content:''; position:absolute; top:0; bottom:0; right:var(--xc, 0px); width:1px; background:var(--line); opacity:0; transition:opacity .2s; pointer-events:none; }
+  .is-x .dtable .cell.sticky-name::after{ opacity:1; box-shadow:0 0 8px 1px rgba(0,0,0,.25); }
+  .table-wrap .dtable .cell.sticky-name .name-th{ opacity:var(--xo, 1); }
+  /* once the columns run under it, the pinned cell is (nearly) solid, or the words beneath show through the glass */
+  .table-wrap.is-x .dtable .row:not(.head) .cell.sticky-name{ background:#FFFFFF !important; }
+  :root[data-theme="dark"] .table-wrap.is-x .dtable .row:not(.head) .cell.sticky-name{ background:#1E1729 !important; }
+  .thead-sticky-track.is-x .dtable .row.head .cell.sticky-name{ background:linear-gradient(135deg, rgba(255,111,165,.3), rgba(47,216,169,.26)), #FFFFFF; }
+  :root[data-theme="dark"] .thead-sticky-track.is-x .dtable .row.head .cell.sticky-name{ background:linear-gradient(135deg, rgba(255,111,165,.3), rgba(47,216,169,.26)), #1E1729; }
   body:not(.is-scrolling) .dtable .row:not(.head):active .cell.sticky-name{ background:var(--paper-dim); }
   /* On a phone the name column is a big share of the screen, so it is cut to
      what the longest Thai full name actually measures (123px of text plus the
@@ -29739,6 +29753,18 @@ function updateOshiButtonsFor(id){
   });
 }
 
+/* The members table's pinned name column: held in place in the header too (--xs), and on a phone narrowed to the photo and
+   nickname as the table scrolls sideways (--xc: how much of its right side is clipped, never more than the scroll itself,
+   so the next column always meets it; --xo fades the full name out meanwhile). Only written when a value changes. */
+function xPin(wrap, fresh){
+  const track = wrap._thead, x = Math.max(0, wrap.scrollLeft), cell = wrap.querySelector('.cell.sticky-name');
+  if(!cell || !track) return;
+  if(fresh || wrap._xw == null) wrap._xw = innerWidth <= 560 ? Math.max(0, cell.offsetWidth - 136) : 0;
+  const c = Math.min(x, wrap._xw), key = x + '|' + c;
+  if(!fresh && key === wrap._xk) return; wrap._xk = key;
+  track.style.setProperty('--xs', x + 'px');
+  for(const el of [wrap, track]){ el.style.setProperty('--xc', c + 'px'); el.style.setProperty('--xo', wrap._xw ? String(+(1 - c / wrap._xw).toFixed(2)) : '1'); el.classList.toggle('is-x', x > 2); }
+}
 function attachMainEvents(){
   const bodyWrap = document.getElementById('table-body-wrap');
   const theadTrack = document.getElementById('thead-track');
@@ -29749,7 +29775,9 @@ function attachMainEvents(){
     if(!bodyWrap._synced){ bodyWrap._synced = true;
       bodyWrap.addEventListener('scroll', ()=>{
         bodyWrap._thead.style.transform = `translateX(${-bodyWrap.scrollLeft}px)`;
+        xPin(bodyWrap);
       }, {passive:true}); }
+    xPin(bodyWrap, true);
   }
   /* Forgot password: Firebase mails a link to set a new one. It answers the
      same whether or not the address has an account, so the message says "if". */
