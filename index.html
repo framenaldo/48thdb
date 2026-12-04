@@ -3185,25 +3185,29 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
   }
   .today-live{ flex:none;
     width:8px; height:8px; border-radius:50%; background:#fff;
-    animation:today-pulse 1.6s ease-out infinite;
+    position:relative;
   }
-  @keyframes today-pulse{
-    0%{ box-shadow:0 0 0 0 rgba(255,255,255,.8); }
-    100%{ box-shadow:0 0 0 9px rgba(255,255,255,0); }
-  }
+  /* the ring that leaves the dot is a copy of it, scaled and faded: transform and opacity only, so the phone does not
+     repaint it every frame for as long as the page is open (it was a growing box-shadow, 4 Dec 2026) */
+  .today-live::after, .ticker-dot::after{ content:''; position:absolute; inset:0; border-radius:50%; background:rgba(255,255,255,.8);
+    animation:today-pulse 1.6s ease-out infinite; pointer-events:none; }
+  .ticker-dot::after{ animation-duration:1.4s; }
+  @keyframes today-pulse{ from{ transform:scale(1); opacity:1; } to{ transform:scale(3.25); opacity:0; } }
   /* waiting for today's start: a still dot; on right now: a red dot that blinks */
   .today-hero-status:not(.is-live) .today-live{ animation:none; opacity:.75; }
+  .today-hero-status:not(.is-live) .today-live::after{ display:none; }
   .today-hero-status.is-live .today-live{
     background:#FF3B30; box-shadow:0 0 0 2px #fff, 0 0 10px 3px rgba(255,59,48,.9);
   }
-  .today-hero-status.is-live{ animation:today-flash 1.2s ease-in-out infinite; }
+  .today-hero-status.is-live{ position:relative; animation:today-flash 1.2s ease-in-out infinite; }
+  .today-hero-status.is-live::after{ content:''; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
+    box-shadow:0 0 14px 2px color-mix(in srgb, var(--c) 70%, transparent); opacity:0; animation:glow-in 1.2s ease-in-out infinite; }
   @keyframes today-blink{ 0%{ opacity:1; } 50%{ opacity:.15; } }
   /* the whole pill blinks: full, then faded, with a glow on the way */
-  @keyframes today-flash{
-    0%,100%{ opacity:1; box-shadow:0 0 0 0 transparent; }
-    50%{ opacity:.35; box-shadow:0 0 14px 2px color-mix(in srgb, var(--c) 70%, transparent); }
-  }
-  @media (prefers-reduced-motion: reduce){ .today-live, .today-hero-status.is-live{ animation:none; } }
+  /* the glow is a still shadow on a layer that fades in and out: only opacity moves */
+  @keyframes today-flash{ 0%,100%{ opacity:1; } 50%{ opacity:.35; } }
+  @keyframes glow-in{ 0%,100%{ opacity:0; } 50%{ opacity:1; } }
+  @media (prefers-reduced-motion: reduce){ .today-live, .today-hero-status.is-live, .today-live::after, .ticker-dot::after, .today-hero-status.is-live::after{ animation:none; } .today-live::after, .ticker-dot::after{ display:none; } }
   .today-hero-title{
     margin:0 0 6px; font-family:var(--font);
     font-size:clamp(17px, 4.6vw, 22px); line-height:1.25; font-weight:800; color:var(--ink);
@@ -3267,7 +3271,7 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
     font-family:var(--font); font-size:12.5px; font-weight:800; letter-spacing:.8px;
     box-shadow:6px 0 12px rgba(0,0,0,.5);
   }
-  .ticker-dot{ width:7px; height:7px; border-radius:50%; background:#fff; animation:today-pulse 1.4s ease-out infinite; }
+  .ticker-dot{ position:relative; flex:none; width:7px; height:7px; border-radius:50%; background:#fff; }
   .ticker-window{ position:relative; flex:1 1 auto; overflow:hidden; }
   .ticker-window::after{
     content:''; position:absolute; inset:0; z-index:2; pointer-events:none;
@@ -3283,7 +3287,7 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
   }
   .ticker-sep{ color:#FF4A36; text-shadow:0 0 6px rgba(255,60,40,.9); font-size:12px; }
   @keyframes ticker-run{ from{ transform:translateX(0); } to{ transform:translateX(-50%); } }
-  @media (prefers-reduced-motion: reduce){ .ticker-track{ animation:none; } .ticker-dot{ animation:none; } }
+  @media (prefers-reduced-motion: reduce){ .ticker-track{ animation:none; } .ticker-dot::after{ display:none; } }
   .slot-table{ display:flex; flex-direction:column; gap:8px; margin:6px 0 4px; }
   .slot-row{
     display:flex; gap:12px; align-items:flex-start; padding:10px 12px;
@@ -3544,16 +3548,15 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
   /* in the sheet's meta row the flex gap already spaces it */
   .live-chip.is-meta{ margin-left:0; padding:4px 11px 4px 9px; font-size:12px; }
   :root[data-theme="dark"] .live-chip{ background:rgba(255,86,75,.18); color:#FF8078; }
-  .live-chip.is-on{ background:#E02118; color:#fff; animation:live-flash 1.2s ease-in-out infinite; }
+  .live-chip.is-on{ position:relative; background:#E02118; color:#fff; animation:live-flash 1.2s ease-in-out infinite; }
+  .live-chip.is-on::after, .ff-live.is-on .ff-live-dot::after{ content:''; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
+    box-shadow:0 0 13px 2px rgba(224,33,24,.8); opacity:0; animation:glow-in 1.2s ease-in-out infinite; }
   /* confirmed by YouTube: the badge is the way into the stream itself */
   a.live-chip.is-air, a.live-chip.is-link{ text-decoration:none; }
   a.live-chip.is-air:active, a.live-chip.is-link:active{ filter:brightness(1.2); transform:translateY(1px); }
   :root[data-theme="dark"] .live-chip.is-on{ background:#FF3B30; color:#fff; }
-  @keyframes live-flash{
-    0%,100%{ opacity:1; box-shadow:0 0 0 0 transparent; }
-    50%{ opacity:.4; box-shadow:0 0 13px 2px rgba(224,33,24,.8); }
-  }
-  @media (prefers-reduced-motion: reduce){ .live-chip.is-on{ animation:none; } }
+  @keyframes live-flash{ 0%,100%{ opacity:1; } 50%{ opacity:.4; } }
+  @media (prefers-reduced-motion: reduce){ .live-chip.is-on, .live-chip.is-on::after, .ff-live.is-on .ff-live-dot::after{ animation:none; } }
 
   /* The shop: one card per thing on sale, the poster beside what it costs. */
   .shop{ max-width:1040px; margin-inline:auto; }
@@ -4080,7 +4083,7 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
   .ff-live-head b{ font-weight:800; }
   .ff-live-head > span:not(.ff-live-dot){ font-size:12px; color:var(--ink-soft); font-weight:700; }
   .ff-live-dot{ width:9px; height:9px; border-radius:50%; background:var(--ink-soft); flex:none; }
-  .ff-live.is-on .ff-live-dot{ background:#E02118; animation:live-flash 1.2s ease-in-out infinite; }
+  .ff-live.is-on .ff-live-dot{ position:relative; background:#E02118; animation:live-flash 1.2s ease-in-out infinite; }
   .ff-live-back{ margin-left:auto; border:0; border-radius:var(--r-pill); padding:5px 11px; font:inherit; font-size:11.5px; font-weight:800; cursor:pointer;
     background:#E02118; color:#fff; box-shadow:0 2px 6px color-mix(in srgb, rgba(0,0,0,.18) 60%, transparent); }
   .ff-live-back:active{ transform:translateY(2px); box-shadow:none; }
@@ -5817,7 +5820,7 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
   .ev-cta::after{ content:""; position:absolute; top:-20%; bottom:-20%; left:-40%; width:34%; pointer-events:none;
     background:linear-gradient(100deg, transparent, rgba(255,255,255,.5), transparent);
     transform:skewX(-18deg); animation:evCtaShine 4.2s ease-in-out infinite; }
-  @keyframes evCtaShine{ 0%, 62%{ left:-40%; } 100%{ left:130%; } }
+  @keyframes evCtaShine{ 0%, 62%{ translate:0 0; } 100%{ translate:500% 0; } }   /* 170% of the button = 5 of the shine's own widths; translate, not left, so nothing is laid out again */
   .ev-cta-ic{ flex:none; width:44px; height:44px; border-radius:50%; display:grid; place-items:center;
     background:#fff; color:var(--bc); box-shadow:0 3px 8px rgba(0,0,0,.16); }
   .ev-cta-ic svg{ width:24px; height:24px; animation:evCtaStar 2.6s ease-in-out infinite; transform-origin:50% 55%; }
@@ -14374,10 +14377,15 @@ function navPin(){
   _navPinRaf = 0;
   const nav = document.querySelector('.glass-nav'), vv = window.visualViewport;
   if(!nav || !vv) return;
-  if(nav.style.top){ nav.style.top = ''; nav.style.bottom = ''; }
+  const unpin = () => { if(nav.style.top){ nav.style.top = ''; nav.style.bottom = ''; } };
+  // its own gap above the home bar is measured with the bar where the stylesheet puts it (a stuck bar must not set it);
+  // after that a scroll only reads where the bar is and moves it when it is off: clearing it first on every scrolled
+  // frame made the phone lay the page out again each frame (4 Dec 2026)
+  if(!_navPinGap){ unpin(); const r0 = nav.getBoundingClientRect();
+    if(getComputedStyle(nav).position !== 'fixed' || !r0.height || r0.height > r0.width) return;
+    _navPinGap = Math.min(48, Math.max(0, innerHeight - r0.bottom)); }
   const cs = getComputedStyle(nav), r = nav.getBoundingClientRect();
-  if(cs.position !== 'fixed' || !r.height || r.height > r.width) return;   // hidden, or the rail down the side
-  if(_navPinGap === null || !_navPinGap) _navPinGap = Math.min(48, Math.max(0, innerHeight - r.bottom));   // its own gap above the home bar; a stuck bar must not set it
+  if(cs.position !== 'fixed' || !r.height || r.height > r.width){ unpin(); return; }   // hidden, or the rail down the side
   const top = vv.offsetTop + vv.height - r.height - _navPinGap;
   if(Math.abs(top - r.top) > 1){ nav.style.bottom = 'auto'; nav.style.top = Math.round(top) + 'px'; }
 }
@@ -16287,7 +16295,7 @@ function renderPeriodTile(ev, todayIso){
 
 /* A poster's small copy for its card: <poster>-s.webp where scripts/make-poster-webp.mjs made one (a WebP at least 15% lighter
    than the JPEG, from the original: 12.4 MB of small copies became 7.2), else <poster>-s.jpg; the full poster is never touched */
-const POSTER_WEBP = new Set(["bday-tee-galeya-2026","bday-tee-ginna-2026","bday-tee-hongyok-2027","bday-tee-janry-2027","bday-tee-jingjing-2027","bday-tee-khaimook-2027","bday-tee-lewlew-2026","bday-tee-prae-2027","bday-tee-praifa-2027","bday-tee-punpon-2027","bnk48-7th-gen-audition","bnk48-anotherdot-1104","cgm-time-to-play-ep2","cgm48-cnx-merch","cgm48-lanna-members-5dec","cgm48-lanna-members-6dec","cgm48-lanna-members-hachicha","cgm48-lanna-members-hachicha-2","cgm48-lanna-members-hitouch","cgm48-lanna-smile-station","cgm48-lanna-smile-station-activities","cgm48-lanna-smile-station-schedule","cgm48-lanna-smile-station-set","cgm48-lanna-smile-station-ticket","cgm48-lanna-ticket","cgm48-members-visit-round","cgm48-members-visit-round-2","cgm48-popup-halloween-1015","cgm48-popup-halloween-1022","cgm48-popup-halloween-1029","cgm48-popup-halloween-ontour-1020","cgm48-popup-halloween-ontour-1027-2","cgm48-popup-halloween-ontour-1027-3","cgm48-popup-live-0929","cgm48-popup-live-1001","cgm48-popup-live-1006","cgm48-popup-live-1008","cgm48-popup-live-1013","cgm48-popup-live-1103","cgm48-popup-live-1105","cgm48-popup-live-1117","cgm48-popup-live-1119","cgm48-popup-live-cnx","cgm48-popup-live-letmeknow","cgm48-popup-ontour-1124","cgm48-popup-ontour-1124-2","cgm48-popup-ontour-1124-3","cgm48-popup-ontour-1201","cgm48-popup-ontour-1201-2","cgm48-popup-ontour-1201-3","cgm48-popup-ontour-1201-v2","election-2026","election-fanfest-free","election-final-results","election-final-results-1114","election-final-results-live-1114","fame-fanmeet","fame-fanmeet-1025","ge2026-live-talk-1026","ge2026-live-talk-1109","ge2026-ticket-bundle","ge6-heart-hachicha-2","ge6-heart-letter","ge6-heart-rounds","ge6-heart-rounds-2","ge6-heart-rules","ge6-heart-wawa","ge6-photoset","ge6-single","ge6-single-aw","getaway-pudthailee","hachicha-tsukimi","handshake-kimi","handshake-kimi-1031","handshake-kimi-galeya-move","jew-palmmy-bday-1024","journey-of-dreams","journey-of-dreams-lineup","kimi-busking-1030","kimi-busking-1030-members","kimi-live-talk-1125","kimi-roadshow-bigc-rajdamri","kimi-roadshow-bigc-rajdamri-2","kimi-roadshow-bigc-rajdamri-3","kimi-roadshow-bigc-rajdamri-4","kimi-roadshow-cnx","kimi-roadshow-mbk","kimi-roadshow-phitsanulok","kimi-roadshow-phitsanulok-2","kimi-roadshow-phitsanulok-3","kimi-roadshow-phitsanulok-4","kimi-roadshow-rama9-4","kimi-roadshow-rama9b-2","kimi-roadshow-rama9b-3","kimi-roadshow-t21","kimi-roadshow-t21-nov","kimi-roadshow-t21-nov-2","kimi-roadshow-t21-nov-3","kimi-roadshow-t21-nov-4","kimi-roadshow-union","kimi-school-tour-1127","kimi-special-event-bangkapi","lanna-expo-1017","lanna-tsukimi","major-loykrathong-1124","mbk-haunted-graveyard-1020","nine-charity","proud-saonoi-bday-1024","roadshow-fashionisland-main","roadshow-mbk","ruamnamjai-16","santy-factory","santy-factory-merch","shock-me-girls-1120","shock-me-girls-1120-schedule","shock-me-girls-1120-seats","shock-me-girls-1120-tickets","shock-me-girls-s2-ep1","shock-me-girls-special-live-1125"]);
+const POSTER_WEBP = new Set(["bday-tee-emma-2027","bday-tee-galeya-2026","bday-tee-ginna-2026","bday-tee-hongyok-2027","bday-tee-janry-2027","bday-tee-jingjing-2027","bday-tee-khaimook-2027","bday-tee-khowjow-2027","bday-tee-l-2027","bday-tee-lewlew-2026","bday-tee-mint-2027","bday-tee-namphet-2027","bday-tee-nana-2027","bday-tee-niya-2027","bday-tee-pancake-2027","bday-tee-ploen-2027","bday-tee-prae-2027","bday-tee-praifa-2027","bday-tee-punpon-2027","bday-tee-valentine-2027","bnk48-7th-gen-audition","bnk48-anotherdot-1104","cgm-time-to-play-ep2","cgm48-cnx-merch","cgm48-lanna-members-5dec","cgm48-lanna-members-6dec","cgm48-lanna-members-hachicha","cgm48-lanna-members-hachicha-2","cgm48-lanna-members-hitouch","cgm48-lanna-smile-station","cgm48-lanna-smile-station-activities","cgm48-lanna-smile-station-schedule","cgm48-lanna-smile-station-set","cgm48-lanna-smile-station-ticket","cgm48-lanna-ticket","cgm48-members-visit-round","cgm48-members-visit-round-2","cgm48-popup-halloween-1015","cgm48-popup-halloween-1022","cgm48-popup-halloween-1029","cgm48-popup-halloween-ontour-1020","cgm48-popup-halloween-ontour-1027-2","cgm48-popup-halloween-ontour-1027-3","cgm48-popup-live-0929","cgm48-popup-live-1001","cgm48-popup-live-1006","cgm48-popup-live-1008","cgm48-popup-live-1013","cgm48-popup-live-1103","cgm48-popup-live-1105","cgm48-popup-live-1117","cgm48-popup-live-1119","cgm48-popup-live-1203","cgm48-popup-live-cnx","cgm48-popup-live-letmeknow","cgm48-popup-ontour-1124","cgm48-popup-ontour-1124-2","cgm48-popup-ontour-1124-3","cgm48-popup-ontour-1201","cgm48-popup-ontour-1201-2","cgm48-popup-ontour-1201-3","cgm48-popup-ontour-1201-v2","election-2026","election-fanfest-free","election-final-results","election-final-results-1114","election-final-results-live-1114","fame-fanmeet","fame-fanmeet-1025","ge2026-live-talk-1026","ge2026-live-talk-1109","ge2026-ticket-bundle","ge6-heart-hachicha-2","ge6-heart-letter","ge6-heart-rounds","ge6-heart-rounds-2","ge6-heart-rules","ge6-heart-wawa","ge6-photoset","ge6-single","ge6-single-aw","getaway-pudthailee","hachicha-tsukimi","handshake-kimi","handshake-kimi-1031","handshake-kimi-galeya-move","jew-palmmy-bday-1024","journey-of-dreams","journey-of-dreams-lineup","kimi-busking-1030","kimi-busking-1030-members","kimi-live-talk-1125","kimi-roadshow-bigc-rajdamri","kimi-roadshow-bigc-rajdamri-2","kimi-roadshow-bigc-rajdamri-3","kimi-roadshow-bigc-rajdamri-4","kimi-roadshow-cnx","kimi-roadshow-mbk","kimi-roadshow-mbk-1212-schedule","kimi-roadshow-mbk-1212-zones","kimi-roadshow-phitsanulok","kimi-roadshow-phitsanulok-2","kimi-roadshow-phitsanulok-3","kimi-roadshow-phitsanulok-4","kimi-roadshow-rama9-4","kimi-roadshow-rama9b-2","kimi-roadshow-rama9b-3","kimi-roadshow-t21","kimi-roadshow-t21-nov","kimi-roadshow-t21-nov-2","kimi-roadshow-t21-nov-3","kimi-roadshow-t21-nov-4","kimi-roadshow-union","kimi-school-tour-1127","kimi-special-event-bangkapi","lanna-expo-1017","lanna-tsukimi","luksorn-mail-bday-1220","major-loykrathong-1124","mbk-haunted-graveyard-1020","nine-charity","praew-wawa-bday-1220","proud-saonoi-bday-1024","roadshow-fashionisland-main","roadshow-mbk","ruamnamjai-16","santy-factory","santy-factory-booth-update","santy-factory-merch","santy-factory-parade","santy-factory-rules","santy-factory-schedule","santy-factory-ticket","shock-me-girls-1120","shock-me-girls-1120-schedule","shock-me-girls-1120-seats","shock-me-girls-1120-tickets","shock-me-girls-press-tour-1125","shock-me-girls-s2-ep1","shock-me-girls-s2-ep2","shock-me-girls-special-live-1125","shock-me-girls-special-live-1202"]);
 const evThumb = src => { const b = String(src).replace(/\.\w+$/, ''); return POSTER_WEBP.has(b.replace(/^posters\//, '')) ? b + '-s.webp' : b + '-s.jpg'; };
 
 /* A line-up that is every current member, or every current member of one
