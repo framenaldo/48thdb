@@ -16618,6 +16618,7 @@ function shopStatus(e, now){
 }
 
 // birthday T-shirts as one set in the shop (the owner's idea, 2 Dec 2026): a preview until the owner says so, ?teeset=on
+const MEOW_BOWL = (() => { try{ const q = new URLSearchParams(location.search).get('bowl'); if(q) localStorage.setItem('48thdb-bowl', q); return localStorage.getItem('48thdb-bowl') === 'on'; }catch(e){ return false; } })();   // a preview: the kibble bowl and the treat any time (?bowl=on)
 const MSLIDE = (() => { try{ const q = new URLSearchParams(location.search).get('mslide'); if(q) localStorage.setItem('48thdb-mslide', q); const on = localStorage.getItem('48thdb-mslide') === 'on'; if(on) document.documentElement.dataset.mslide = '1'; return on; }catch(e){ return false; } })();
 const TEE_SET = (() => { try{ const q = new URLSearchParams(location.search).get('teeset'); if(q) localStorage.setItem('48thdb-teeset', q); return localStorage.getItem('48thdb-teeset') !== 'off'; }catch(e){ return true; } })();
 const teeSetOn = () => TEE_SET;
@@ -32520,7 +32521,7 @@ const MEOW_STAGES = [['baby', 'ลูกเหมียว', 'Kitten', 0], ['chi
 const MEOW_FOODS = [
   { k:'kibble', th:'อาหารเม็ด', en:'Kibble', cost:0, full:30, fun:0 },
   { k:'platu', th:'ปลาทู', en:'Mackerel', cost:1, full:25, fun:10 },
-  { k:'lick', th:'ขนมแมวเลีย', en:'Lickable treat', cost:0, full:10, fun:25, any:true },   // free, and she never says no to it (the owner's word, 4 Dec 2026)
+  { k:'lick', th:'ขนมแมวเลีย', en:'Lickable treat', cost:MEOW_BOWL ? 0 : 1, full:10, fun:25, any:MEOW_BOWL },   // free, and she never says no to it (the owner's word, 4 Dec 2026)
   { k:'tuna', th:'ทูน่า', en:'Tuna', cost:2, full:40, fun:15 },
 ];
 const MEOW_HR = 36e5, MEOW_D = 24 * MEOW_HR;
@@ -34353,7 +34354,7 @@ function meowBringHere(say){
 }
 // the ring
 let _meowRing = null;
-const MEOW_RING = [['feed', 'เติมอาหาร', 'Fill food'], ['lick', 'ขนมแมวเลีย', 'Lick treat'], ['water', 'เติมน้ำ', 'Water'], ['ball', 'บอล', 'Ball'], ['wand', 'ไม้ตกแมว', 'Wand'], ['bath', 'แปรงขน', 'Brush'], ['pet', 'ลูบหัว', 'Pet'], ['toys', 'วางของเล่น', 'Toys']];
+const MEOW_RING = [...(MEOW_BOWL ? [['feed', 'เติมอาหาร', 'Fill food'], ['lick', 'ขนมแมวเลีย', 'Lick treat']] : [['feed', 'ให้อาหาร', 'Feed']]), ['water', 'เติมน้ำ', 'Water'], ['ball', 'บอล', 'Ball'], ['wand', 'ไม้ตกแมว', 'Wand'], ['bath', 'แปรงขน', 'Brush'], ['pet', 'ลูบหัว', 'Pet'], ['toys', 'วางของเล่น', 'Toys']];
 function meowRingClose(){
   if(!_meowRing) return; const r = _meowRing; _meowRing = null; clearTimeout(r.t);
   r.el.querySelectorAll('.meow-rb').forEach(b => b.classList.remove('on')); setTimeout(() => r.el.remove(), 200);
@@ -34494,7 +34495,8 @@ function meowDo(a, w){
   if(meowAsleep(p) || w.act === 'sleep') return;
   const fx = (ch, n = 3) => { for(let i = 0; i < n; i++) setTimeout(() => meowFx(_meowLayer, w, ch), i * 150); };
   if(a === 'water'){ meowFillBowl(w); return; }
-  if(a === 'feed'){ meowFillFood(w); return; }
+  if(a === 'feed' && MEOW_BOWL){ meowFillFood(w); return; }
+  if(a === 'feed') a = 'feed-hand';
   if(a === 'lick'){
     const f = MEOW_FOODS.find(x => x.k === 'lick'); meowEats(p, f); p.bond = Math.min(100, (p.bond || 0) + 2);
     w.plan([{ act:'lookback', dur:.5 }, { act:'eat', dur:4.2 }, { act:'groom', dur:2 }]); w.say(t('แผล็บ แผล็บ อร่อย!', 'Lick lick, yum!')); fx('♥', 3); meowSave(); return;
@@ -34729,8 +34731,8 @@ function meowSheetPaint(){
     <div class="meow-room${sleeping || meowNight(meowNow()) ? ' is-night' : ''}"><span class="meow-win"></span><span class="meow-prop" data-meow-prop="bowl" style="left:8px"></span><span class="meow-prop" data-meow-prop="water" style="left:48px"></span><div class="meow-stage"></div></div>
     <div class="meow-stats">${bars.map(([k, th, v, c]) => `<div class="meow-stat${v < 25 ? ' is-low' : ''}"><span>${th}</span><em>${Math.round(v)}</em><span class="meow-bar"><i style="--v:${v}%;--c:${c}"></i></span></div>`).join('')}</div>
     <div class="meow-acts">${A.map(([k, th]) => `<button class="meow-act" data-meow-a="${k}"${sleeping && k !== 'pet' ? ' disabled' : ''}${k === 'feed' && S.tray ? ' aria-pressed="true"' : ''}><span data-meow-ic="${k}"></span>${th}</button>`).join('')}</div>
-    ${S.tray && !sleeping ? `<div class="meow-foods">${MEOW_FOODS.map(f => `<button class="meow-act" data-meow-food="${f.k}"><span data-meow-ic="${f.k}"></span>${f.k === 'kibble' ? t('เติมชามข้าว', 'Fill her bowl') : en ? f.en : f.th}<small>${f.k === 'kibble' ? t('น้องมากินเองตอนหิว', 'she eats when hungry') : f.any ? t('ให้ได้ตลอด', 'any time') : f.cost ? t(`ขนม ${f.cost}`, `${f.cost} snack${f.cost > 1 ? 's' : ''}`) : t('ฟรี', 'free')}</small></button>`).join('')}</div>` : ''}
-    <p class="lay-sheet-note">${t('ได้ขนมวันละ 3 ชิ้นเมื่อกลับมาเข้าเว็บ และอีกชิ้นทุกครั้งที่เปิดดูงานหรือเมมเบอร์ (วันละ 3) · น้องนอนเมื่ออยากนอน วันละราว 12–16 ชั่วโมงเป็นช่วง ๆ กลางวันหลับเยอะ พลบค่ำกับเช้ามืดตื่นตัวที่สุด กลางคืนชอบลุกมาวิ่งเล่น ลูบตอนหลับอาจตื่นหรือไม่ก็ได้ · ชามข้าว: เติมอาหารเม็ดไว้ น้องมากินเองตอนหิว ชามเต็มกินได้ราว 3 มื้อ · ขนมแมวเลียให้ได้ตลอด · ชามน้ำ: น้องไปกินเองเมื่อหิวน้ำ เติมน้ำใหม่ทุกวัน น้ำค้างคืนน้องไม่ค่อยกิน', 'Three snacks a day for coming back, one more for each event or member you open (three a day). She sleeps when she likes, 12–16 hours a day in bouts: much of the day, wide awake at dusk and dawn, and often up at night to run about; a stroke while she sleeps may or may not wake her. Food bowl: fill it with kibble and she eats by herself when hungry; a full bowl is about three meals. The lickable treat can be given any time. Water bowl: she drinks by herself when thirsty; fill it fresh each day, she hardly touches day-old water.')}</p>
+    ${S.tray && !sleeping ? `<div class="meow-foods">${MEOW_FOODS.map(f => `<button class="meow-act" data-meow-food="${f.k}"><span data-meow-ic="${f.k}"></span>${f.k === 'kibble' && MEOW_BOWL ? t('เติมชามข้าว', 'Fill her bowl') : en ? f.en : f.th}<small>${f.k === 'kibble' && MEOW_BOWL ? t('น้องมากินเองตอนหิว', 'she eats when hungry') : f.any ? t('ให้ได้ตลอด', 'any time') : f.cost ? t(`ขนม ${f.cost}`, `${f.cost} snack${f.cost > 1 ? 's' : ''}`) : t('ฟรี', 'free')}</small></button>`).join('')}</div>` : ''}
+    <p class="lay-sheet-note">${t('ได้ขนมวันละ 3 ชิ้นเมื่อกลับมาเข้าเว็บ และอีกชิ้นทุกครั้งที่เปิดดูงานหรือเมมเบอร์ (วันละ 3) · น้องนอนเมื่ออยากนอน วันละราว 12–16 ชั่วโมงเป็นช่วง ๆ กลางวันหลับเยอะ พลบค่ำกับเช้ามืดตื่นตัวที่สุด กลางคืนชอบลุกมาวิ่งเล่น ลูบตอนหลับอาจตื่นหรือไม่ก็ได้ · ชามน้ำ: น้องไปกินเองเมื่อหิวน้ำ เติมน้ำใหม่ทุกวัน น้ำค้างคืนน้องไม่ค่อยกิน', 'Three snacks a day for coming back, one more for each event or member you open (three a day). She sleeps when she likes, 12–16 hours a day in bouts: much of the day, wide awake at dusk and dawn, and often up at night to run about; a stroke while she sleeps may or may not wake her. Water bowl: she drinks by herself when thirsty; fill it fresh each day, she hardly touches day-old water.')}${MEOW_BOWL ? t(' · ชามข้าว: เติมอาหารเม็ดไว้ น้องมากินเองตอนหิว ชามเต็มกินได้ราว 3 มื้อ · ขนมแมวเลียให้ได้ตลอด', ' Food bowl: fill it with kibble and she eats by herself when hungry; a full bowl is about three meals. The lickable treat can be given any time.') : ''}</p>
     ${_meow.home || sleeping ? '' : `<button class="lay-row" data-meow="call"><span><b>${t('เรียกน้องมาตรงนี้', 'Call her here')}</b><small>${t('น้องเดินเล่นอยู่ที่ไหนสักแห่งในหน้า กดแล้วน้องจะกระโดดมาหา', 'She roams the whole page; she will leap over to you')}</small></span><i>›</i></button>`}
     ${roomOn ? `<button class="lay-row" data-meow="room"><span><b>${t('ห้องรวมแมว', 'The cats’ room')}</b><small>${t('พาน้องไปเจอน้องของคนอื่น เห็นกันสด ๆ', 'Take her to meet other readers’ cats, live')}</small></span><i>›</i></button>` : ''}
     <button class="lay-row" data-meow="home"><span>${_meow.home ? t('ให้น้องออกมาเดินเล่นบนเว็บ', 'Let her walk the site') : t('ให้น้องอยู่บ้าน ไม่เดินบนเว็บ', 'Keep her home, off the pages')}</span></button>
@@ -34811,7 +34813,7 @@ function meowSheetClick(e){
   if(food){
     const f = MEOW_FOODS.find(x => x.k === food.dataset.meowFood), p = _meow.pet, w = S.walker;
     // kibble goes in her bowl: she eats now if hungry, else later by herself
-    if(f.k === 'kibble'){
+    if(f.k === 'kibble' && MEOW_BOWL){
       const fb = _meow.food || (_meow.food = { page:p.page || state.view, fx:.5, fy:.2, lvl:0, at:0 }); fb.lvl = 100; fb.at = meowNow(); S.tray = false;
       const eat = p.full < 55 && !meowWontEat(p, f); if(eat) meowEatBowl(p);
       meowSave(); S.quiet = true; meowSheetPaint(); S.quiet = false; meowToysPaint();
