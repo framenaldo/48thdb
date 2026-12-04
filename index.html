@@ -7836,6 +7836,22 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
 .mw-own{ background-image:linear-gradient(rgba(0,0,0,.22), rgba(0,0,0,.22)); }
 .gec-vcol > small{ height:13px; font-size:10.5px; }
 .sp-sec:focus{ outline:none; } .sp-sec:focus-visible{ filter:drop-shadow(0 0 4px var(--pink)) drop-shadow(0 0 1px #fff); }
+  /* A preview (?mslide=on, the owner's ask, 4 Dec 2026): on a member's sheet the catch-up lives and the songs slide sideways
+     instead of running down the page. Songs come four to a column; the next column peeks in at the edge. */
+  html[data-mslide="1"] .lv-box .lv-list{ flex-direction:row; gap:8px; margin:0 -13px; padding:2px 13px 12px; overflow-x:auto; scroll-snap-type:x mandatory;
+    scroll-padding:0 13px; scrollbar-width:none; overscroll-behavior-x:contain; }
+  html[data-mslide="1"] .lv-box .lv-list::-webkit-scrollbar{ display:none; }
+  html[data-mslide="1"] .lv-box .lv-item{ flex:0 0 78%; scroll-snap-align:start; border:1px solid color-mix(in srgb, var(--c) 22%, var(--line)); border-radius:var(--r-sm); }
+  html[data-mslide="1"] .lv-box .lv-item:first-child{ border-top:1px solid color-mix(in srgb, var(--c) 22%, var(--line)); }
+  html[data-mslide="1"] .lv-box .lv-text{ white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+  html[data-mslide="1"] .ov-layer .work-list{ display:grid; grid-auto-flow:column; grid-template-rows:repeat(4, auto); grid-auto-columns:86%;
+    gap:6px 8px; background:none; border:0; border-radius:0; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none;
+    margin:8px -20px 0; padding:0 20px 4px; scroll-padding:0 20px; overscroll-behavior-x:contain; }
+  html[data-mslide="1"] .ov-layer .work-list::-webkit-scrollbar{ display:none; }
+  html[data-mslide="1"] .ov-layer .work-list > *{ scroll-snap-align:start; border:1px solid var(--line); border-radius:var(--r-sm); min-width:0; }
+  html[data-mslide="1"] .ov-layer .work-list .work-track, html[data-mslide="1"] .ov-layer .work-list .work-from{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .ms-hint{ display:none; }
+  html[data-mslide="1"] .ms-hint{ display:inline; margin-left:6px; font-size:11px; font-weight:600; color:var(--ink-soft); }
 </style>
 <script>
   /* Runs before first paint: follow the OS. A tap on the switch holds only for this visit (sessionStorage). */
@@ -12083,6 +12099,7 @@ const EN = {
   'ประวัติทีม': 'Team history',
   'ปัจจุบัน': 'present',
   'ผลงานเพลง': 'Songs',
+  'ปัดดูต่อ →': 'Swipe for more →',
   'ข้อเท็จจริง': 'Facts',
   'ยังไม่มีเพลงที่บันทึกไว้': 'No songs recorded yet',
   'ยังไม่มีข้อมูลเพิ่มเติม — กด "แก้ไขข้อมูล" เพื่อเพิ่ม': 'Nothing recorded yet — tap “Edit details” to add some',
@@ -14524,7 +14541,7 @@ function renderMemberWorks(m){
   };
   const count = list => {
     const c = list.filter(w=>w.centre).length;
-    return `<p class="works-count">${list.length} เพลง${c?` · เซ็นเตอร์ ${c} เพลง`:''}</p>`;
+    return `<p class="works-count">${list.length} เพลง${c?` · เซ็นเตอร์ ${c} เพลง`:''}${list.length > 4 ? '<span class="ms-hint">ปัดดูต่อ →</span>' : ''}</p>`;
   };
   // Kept apart so the count here agrees with the song statistics, which only
   // read the main releases.
@@ -16601,6 +16618,7 @@ function shopStatus(e, now){
 }
 
 // birthday T-shirts as one set in the shop (the owner's idea, 2 Dec 2026): a preview until the owner says so, ?teeset=on
+const MSLIDE = (() => { try{ const q = new URLSearchParams(location.search).get('mslide'); if(q) localStorage.setItem('48thdb-mslide', q); const on = localStorage.getItem('48thdb-mslide') === 'on'; if(on) document.documentElement.dataset.mslide = '1'; return on; }catch(e){ return false; } })();
 const TEE_SET = (() => { try{ const q = new URLSearchParams(location.search).get('teeset'); if(q) localStorage.setItem('48thdb-teeset', q); return localStorage.getItem('48thdb-teeset') !== 'off'; }catch(e){ return true; } })();
 const teeSetOn = () => TEE_SET;
 const TEE_TH_M = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
@@ -32502,7 +32520,7 @@ const MEOW_STAGES = [['baby', 'ลูกเหมียว', 'Kitten', 0], ['chi
 const MEOW_FOODS = [
   { k:'kibble', th:'อาหารเม็ด', en:'Kibble', cost:0, full:30, fun:0 },
   { k:'platu', th:'ปลาทู', en:'Mackerel', cost:1, full:25, fun:10 },
-  { k:'lick', th:'ขนมแมวเลีย', en:'Lickable treat', cost:1, full:10, fun:25 },
+  { k:'lick', th:'ขนมแมวเลีย', en:'Lickable treat', cost:0, full:10, fun:25, any:true },   // free, and she never says no to it (the owner's word, 4 Dec 2026)
   { k:'tuna', th:'ทูน่า', en:'Tuna', cost:2, full:40, fun:15 },
 ];
 const MEOW_HR = 36e5, MEOW_D = 24 * MEOW_HR;
@@ -32784,6 +32802,7 @@ const MEOW_PIX = {
   tuna:['..rrrrrrrr..', '.rwwwwwwwwr.', '.rrrrrrrrrr.', '.uuuuuuuuuu.', '.uuwwwwwwuu.', '.uuuuuuuuuu.', '..uuuuuuuu..'],
   bed: ['............', '............', '..pppppppp..', '.pqqqqqqqqp.', 'pqwwwwwwwwqp', 'pqwwwwwwwwqp', 'pqqqqqqqqqqp', '.pppppppppp.'],
   mouse:['............', '...........s', '.....ssss.s.', '..ksssssss..', '.ksswsssss..', '..sssssss...', '...s....s...'],
+  foodE:['............', '............', 'qqqqqqqqqqqq', 'qppppppppppq', '.qppppppppq.', '..qqqqqqqq..'],
   bowl:['..a..b..a...', '.aaabbbaaa..', 'qqqqqqqqqqqq', 'qppppppppppq', '.qppppppppq.', '..qqqqqqqq..'],
   water:['....n.......', '...nnn......', 'rrrrrrrrrrrr', 'rnnwnnnnnnnr', '.rnnnnnnnnr.', '..rrrrrrrr..'],
   waterE:['............', '............', 'rrrrrrrrrrrr', 'rssssssssssr', '.rssssssssr.', '..rrrrrrrr..'],
@@ -32937,6 +32956,8 @@ function meowAdvance(to = meowNow()){
     if(p.fat != null){ if(p.fat > 0) meowGain(p, -meowT(p, 'act') * 25 * h / 24); if(p.full <= 0) meowGain(p, -60 * h / 24); }
     if(away){
       // she goes to her bowl by herself when thirsty; water a day old she drinks only when really thirsty
+      const fb = _meow.food;
+      if(!p.asleep && fb && fb.lvl > 0 && p.full < 45){ meowEatBowl(p, t); }
       if(!p.asleep && bw && bw.lvl > 0 && p.water < (t - bw.at > MEOW_D ? 30 : 55)){ const d = Math.min(bw.lvl * 1.5, 100 - p.water); p.water += d; bw.lvl = Math.max(0, bw.lvl - d / 1.5); }
       // falls asleep and wakes in bouts, by the hour and how tired she is
       const a = meowAwakeOdds(p, t); let wk = 1.6 * a, sp = 1.6 * (1 - a);
@@ -33504,7 +33525,7 @@ class MeowRoamer extends MeowWalker {
     // by the hour: sleepy at midday, lively at dusk and dawn, and at night up for a run
     const AW = meowAwakeOdds(p, meowNow()), owl = meowNightOwl(meowNow());
     const lazy = (p.lazy ? 2.6 : 1) * (1.6 - A) * (1.5 - AW), go = (p.lazy ? .35 : 1) * (.4 + A * 1.2) * (.5 + AW);
-    const toys = _meowToyEls.filter(el => el.isConnected && el.L && el.toy.k !== 'water' && this.near(meowLedgeBox(el.L), .9));
+    const toys = _meowToyEls.filter(el => el.isConnected && el.L && el.toy.k !== 'water' && el.toy.k !== 'food' && this.near(meowLedgeBox(el.L), .9));
     // a mouse out on a card, or its hole just after it ducked: she goes and stares at it
     const mo = _meowMouse && _meowMouse.alive && !_meowMouse.spot.pop && _meowMouse.up > .3 && _meowMouse.st !== 'flee' && _meowMouse.st !== 'down' ? _meowMouse : null,
       hole = !mo && _meowHole && !_meowHole.pop && meowSec() - _meowHole.at < 40 && _meowHole.L && meowLedgeBox(_meowHole.L) && this.near(meowLedgeBox(_meowHole.L)) ? _meowHole : null,
@@ -33512,6 +33533,7 @@ class MeowRoamer extends MeowWalker {
     // members or events that have just come onto the page since she last looked
     const keyOf = el => (el.dataset.action || '') + (el.dataset.id || ''), seenK = this._poiIds, fresh = seenK ? pois.filter(el => !seenK.has(keyOf(el))) : [];
     this._poiIds = new Set(pois.map(keyOf));
+    const foodEl = _meowToyEls.find(el => el.isConnected && el.L && el.toy.k === 'food'), fb = _meow.food, fed = foodEl && fb && fb.lvl > 0;
     const bowlEl = _meowToyEls.find(el => el.isConnected && el.L && el.toy.k === 'water'), bw = _meow.bowl, wet = bowlEl && bw && bw.lvl > 0, W = p.water == null ? 80 : p.water;
     const pick = meowWeighted([
       ['explore', others.length ? (.3 + this.cur * .7) * go * (.4 + CU * 1.2) : 0],
@@ -33523,11 +33545,12 @@ class MeowRoamer extends MeowWalker {
       ['nap', (tired ? 4 : .9) * lazy], ['groom', p.clean < 60 ? 1.4 : .5],
       ['stretch', .3], ['yawn', tired ? .6 : .2], ['loaf', (tired ? 1.6 : 1.2) * lazy], ['watch', .35], ['wander', .3 * go],
       ['zoom', p.fun > (owl ? 35 : 65) && p.energy > (owl ? 35 : 55) && others.length > 1 ? .28 * PL * 2 * A * 1.5 * (owl ? 3 : AW > .7 ? 1.8 : 1) : 0],
+      ['eat', fed && p.full < 55 && !meowWontEat(p, MEOW_FOODS[0]) ? 1.5 + (55 - p.full) / 10 : 0],
       ['drink', wet && W < (Date.now() - bw.at > MEOW_D ? 30 : 60) ? 1 + (60 - W) / 12 : 0],
       ['thirsty', W < 25 && !wet && now - (this.thirstAt || -1e9) > 150 ? 2 : 0],
       ['user', mouse ? 1.6 * SH * (.5 + (p.bond || 0) / 100 * 1.2) * (1 + Math.min(1, (M.taps || 0) / 30)) : 0],
       ['wait', waitMeal ? 3 : 0], ['hide', p.shy ? 1.5 : 0],
-      ['hungry', hungry && now - (this.hungryAt || -1e9) > 120 ? 2.5 : 0],
+      ['hungry', hungry && !fed && now - (this.hungryAt || -1e9) > 120 ? 2.5 : 0],
       ['away', edgeNear && !tired && this.cur > .7 && now - this.born > 90 && now - (this.backAt || 0) > 150 ? .1 : 0],
       ['front', (.7 + (mouse ? .5 : 0)) * (.5 + LV) * SH * (.6 + (p.bond || 0) / 100)], ['blink', (.22 + (p.bond || 0) / 200) * (.4 + LV * 1.2) * SH], ['meow', .25 * (.4 + VO * 2.6) * (owl ? 1.6 : 1)], ['beckon', .12 * (.5 + LV) * SH],
       ['scratch', .35], ['knead', (tired ? .5 : .28) * (.5 + LV)], ['roll', (.2 + (p.bond || 0) / 250) * (.5 + LV)], ['lookback', .3], ['reach', .18 * (.5 + PL)],
@@ -33616,6 +33639,7 @@ class MeowRoamer extends MeowWalker {
       case 'sneeze': return [{ act:'sneeze', dur:1.3 }, { act:'say', text:t('ฮัดชิ่ว!', 'Achoo!'), soft:true }, { act:'shake', dur:.4 }];
       case 'box': return [{ act:'box', dur:meowRand(5, 9) }, { act:'say', text:t('กล่องนี้ของหนู', 'This box is mine'), soft:true }];
       case 'drink': return meowDrinkPlan(this, bowlEl);
+      case 'eat': return meowEatPlan(this, foodEl);
       case 'wait': {
         this.waitAt = now; const vis = this.onScreen(), L = vis.length ? meowPick(vis) : this.ledge;
         return [{ act:'go', L, rx:rxOn(L), spd:1.1 }, { act:'front', dur:2 }, { act:'meow', dur:1.4 }, { act:'say', text:t('ใกล้เวลาข้าวแล้วนะ~', 'Dinner time soon~') }, { act:'front', dur:6 }];
@@ -34329,7 +34353,7 @@ function meowBringHere(say){
 }
 // the ring
 let _meowRing = null;
-const MEOW_RING = [['feed', 'ให้อาหาร', 'Feed'], ['water', 'เติมน้ำ', 'Water'], ['ball', 'บอล', 'Ball'], ['wand', 'ไม้ตกแมว', 'Wand'], ['bath', 'แปรงขน', 'Brush'], ['pet', 'ลูบหัว', 'Pet'], ['toys', 'วางของเล่น', 'Toys']];
+const MEOW_RING = [['feed', 'เติมอาหาร', 'Fill food'], ['lick', 'ขนมแมวเลีย', 'Lick treat'], ['water', 'เติมน้ำ', 'Water'], ['ball', 'บอล', 'Ball'], ['wand', 'ไม้ตกแมว', 'Wand'], ['bath', 'แปรงขน', 'Brush'], ['pet', 'ลูบหัว', 'Pet'], ['toys', 'วางของเล่น', 'Toys']];
 function meowRingClose(){
   if(!_meowRing) return; const r = _meowRing; _meowRing = null; clearTimeout(r.t);
   r.el.querySelectorAll('.meow-rb').forEach(b => b.classList.remove('on')); setTimeout(() => r.el.remove(), 200);
@@ -34406,6 +34430,36 @@ function meowFillBowl(w){
   // not thirsty: a sniff of the fresh water, and off she goes
   w.queue = [{ act:'go', L:el.L, rx:meowBowlRx(w, el), spd:1 }, { act:'sniff', dur:1.2, faceX:() => meowBowlX(el) }, { act:'say', text:t('ยังไม่หิวน้ำ~', 'Not thirsty yet~'), soft:true }, { act:'walk', x:Math.random() < .5 ? 0 : 1e4 }, { act:'loaf', dur:meowRand(6, 15) }]; w.next();
 }
+/* her food bowl (the owner's word, 4 Dec 2026): kibble is put down in a bowl and she comes to eat when she is hungry,
+   by herself, even while out of sight. A full bowl is about three meals. The lickable treat is still given from the hand. */
+const MEOW_MEAL = 34;
+function meowEatBowl(p, t){
+  const fb = _meow.food; if(!fb || fb.lvl <= 0) return false;
+  const f = MEOW_FOODS[0], part = Math.min(1, fb.lvl / MEOW_MEAL);
+  meowEats(p, { ...f, full:f.full * part }); if(t) p.lastMeal = t;
+  fb.lvl = Math.max(0, fb.lvl - MEOW_MEAL); return true;
+}
+function meowFoodSpot(w){
+  const B = meowLedgeBox(w.ledge), me = w.box(), size = 12 * w.s; if(!B || !me) return null;
+  const x = Math.max(B.l + size / 2, Math.min(B.r - size / 2, w.dir > 0 ? me.r + size * 1.8 : me.l - size * 1.8));
+  return { page:state.view, fx:x / innerWidth, fy:B.y / meowDocH(), lvl:0, at:0 };
+}
+function meowFillFood(w){
+  const p = _meow.pet, en = isEN(), t = (a, b) => en ? b : a;
+  let fb = _meow.food;
+  if(!fb || fb.page !== state.view){ const sp = meowFoodSpot(w); if(!sp) return; fb = _meow.food = sp; }
+  fb.lvl = 100; fb.at = meowNow(); meowSave(); meowToysPaint();
+  const el = _meowToyEls.find(z => z.toy && z.toy.k === 'food'); if(!el) return;
+  if(p.full < 55 && !meowWontEat(p, MEOW_FOODS[0])){ w.queue = [{ act:'lookback', dur:.6 }, { act:'say', text:t('ข้าวมาแล้ว!', 'Dinner!'), soft:true }, ...meowEatPlan(w, el)]; w.next(); return; }
+  // not hungry: a sniff, and she leaves it for later
+  w.queue = [{ act:'go', L:el.L, rx:meowBowlRx(w, el), spd:1 }, { act:'sniff', dur:1.2, faceX:() => meowBowlX(el) }, { act:'say', text:t('เดี๋ยวค่อยมากินนะ~', 'I’ll eat it later~'), soft:true }, { act:'walk', x:Math.random() < .5 ? 0 : 1e4 }, { act:'loaf', dur:meowRand(6, 15) }]; w.next();
+}
+function meowEatPlan(w, el){
+  const p = w.pet, en = isEN(), face = () => meowBowlX(el);
+  return [{ act:'go', L:el.L, rx:meowBowlRx(w, el), spd:1.1 }, { act:'sniff', dur:.6, faceX:face }, { act:'eat', dur:meowRand(3.5, 6), faceX:face },
+    { act:'fn', fn:() => { meowEatBowl(p); p.bond = Math.min(100, (p.bond || 0) + 1); meowSave(); meowToysPaint(); } },
+    ...(Math.random() < .4 ? [{ act:'say', text:en ? 'Nom nom' : 'ง่ำ ง่ำ', soft:true }] : []), { act:'groom', dur:2 }, { act:'loaf', dur:meowRand(4, 10) }];
+}
 // what she has learned about you, as short lines for her home
 function meowLearned(p){
   const m = p.mem || {}, out = [], toys = Object.assign({ ball:0 }, m.toyFav), tk = meowFavOf(toys), fk = meowFavOf(m.foodFav);
@@ -34440,7 +34494,12 @@ function meowDo(a, w){
   if(meowAsleep(p) || w.act === 'sleep') return;
   const fx = (ch, n = 3) => { for(let i = 0; i < n; i++) setTimeout(() => meowFx(_meowLayer, w, ch), i * 150); };
   if(a === 'water'){ meowFillBowl(w); return; }
-  if(a === 'feed'){
+  if(a === 'feed'){ meowFillFood(w); return; }
+  if(a === 'lick'){
+    const f = MEOW_FOODS.find(x => x.k === 'lick'); meowEats(p, f); p.bond = Math.min(100, (p.bond || 0) + 2);
+    w.plan([{ act:'lookback', dur:.5 }, { act:'eat', dur:4.2 }, { act:'groom', dur:2 }]); w.say(t('แผล็บ แผล็บ อร่อย!', 'Lick lick, yum!')); fx('♥', 3); meowSave(); return;
+  }
+  if(a === 'feed-hand'){
     const f = MEOW_FOODS[0], no = meowWontEat(p, f);
     // full, or fed a moment ago: she turns her back and walks off
     if(no){ w.say(meowRefuseText(no, en)); w.plan([{ act:'lookback', dur:1 }, { act:'walk', x:Math.random() < .5 ? 0 : 1e4, spd:1.1 }, { act:'loaf', dur:meowRand(8, 20) }]); return; }
@@ -34465,13 +34524,13 @@ function meowToysPaint(){
   _meowToyEls.forEach(el => el.remove()); _meowToyEls = [];
   if(!_meowPage || !_meow || !_meow.pet || _meow.home || !meowHere()) return;
   const docH = meowDocH(), s = _meowWalk ? _meowWalk.s : 3;
-  const bw = _meow.bowl, all = [...meowToysHere(), ...(bw && bw.page === state.view ? [{ k:'water', fx:bw.fx, fy:bw.fy }] : [])];
+  const bw = _meow.bowl, fb = _meow.food, all = [...meowToysHere(), ...(bw && bw.page === state.view ? [{ k:'water', fx:bw.fx, fy:bw.fy }] : []), ...(fb && fb.page === state.view ? [{ k:'food', fx:fb.fx, fy:fb.fy }] : [])];
   for(const o of all){
     const x = o.fx * innerWidth, y = o.fy * docH; let best = null, bd = 1e9;
     for(const L of _meowLedges){ if(!L.el) continue; const B = meowLedgeBox(L); if(!B || x < B.l - 4 || x > B.r + 4) continue; const d = Math.abs(B.y - y); if(d < bd){ bd = d; best = L; } }
     if(!best) continue;
-    const B = meowLedgeBox(best), size = 12 * s, c = meowPix(o.k === 'water' && !(bw.lvl > 0) ? 'waterE' : o.k, 12); if(!c) continue;
-    const el = document.createElement('button'); el.type = 'button'; el.className = 'meow-toy'; el.setAttribute('aria-label', o.k === 'water' ? (isEN() ? 'Water bowl' : 'ชามน้ำ') : (MEOW_TOYS.find(t => t[0] === o.k) || [, ''])[isEN() ? 2 : 1]);
+    const B = meowLedgeBox(best), size = 12 * s, c = meowPix(o.k === 'water' ? (bw.lvl > 0 ? 'water' : 'waterE') : o.k === 'food' ? (fb.lvl > 0 ? 'kibble' : 'foodE') : o.k, 12); if(!c) continue;
+    const el = document.createElement('button'); el.type = 'button'; el.className = 'meow-toy'; el.setAttribute('aria-label', o.k === 'water' ? (isEN() ? 'Water bowl' : 'ชามน้ำ') : o.k === 'food' ? (isEN() ? 'Food bowl' : 'ชามข้าว') : (MEOW_TOYS.find(t => t[0] === o.k) || [, ''])[isEN() ? 2 : 1]);
     c.style.width = c.style.height = size + 'px'; el.appendChild(c);
     const xx = Math.max(B.l, Math.min(B.r - size, x - size / 2));
     el.style.transform = `translate(${xx.toFixed(0)}px, ${(B.y - size + s * 2).toFixed(0)}px)`;
@@ -34479,6 +34538,7 @@ function meowToysPaint(){
     meowToyDrag(el);
     el.addEventListener('click', e => { e.stopPropagation(); if(el._dragT && performance.now() - el._dragT < 400) return; const w = _meowWalk;
       if(o.k === 'water'){ if(w && w.mode === 'ledge') meowFillBowl(w); return; }   // a tap on the bowl fills it
+      if(o.k === 'food'){ if(w && w.mode === 'ledge') meowFillFood(w); return; }
       if(w && w.mode === 'ledge' && w.awake()){ w.queue = meowToyPlan(w, el); w.next(); } });
     _meowPage.insertBefore(el, _meowPage.firstChild); _meowToyEls.push(el);
   }
@@ -34501,12 +34561,12 @@ function meowToyDrag(el){
       _meowToyDragging = null; el._dragT = performance.now(); el.classList.remove('is-drag');
       const w = _meowWalk, x = ox + ev.clientX - sx + size / 2, y = oy + ev.clientY - sy + size, L = w && w.ledgeUnder(x, y + 20), B = L && meowLedgeBox(L);
       if(B && ev.type === 'pointerup'){
-        const o = el.toy.k === 'water' ? _meow.bowl : el.toy, docH = meowDocH();
+        const o = el.toy.k === 'water' ? _meow.bowl : el.toy.k === 'food' ? _meow.food : el.toy, docH = meowDocH();
         if(o){ o.fx = x / innerWidth; o.fy = B.y / docH; meowSave(); }
       }
       meowToysPaint();   // put down on the card under it, or back where it was
       // a ball or a mouse that moved catches her eye
-      const k = el.toy.k, nw = _meowToyEls.find(z => z.toy === el.toy || (k === 'water' && z.toy.k === 'water'));
+      const k = el.toy.k, nw = _meowToyEls.find(z => z.toy === el.toy || ((k === 'water' || k === 'food') && z.toy.k === k));
       if(nw && w && w.mode === 'ledge' && w.awake() && w.act !== 'sleep' && (k === 'ball' || k === 'mouse') && Math.random() < .3 + meowT(w.pet, 'play') * .5){ w.queue = [{ act:'watch', dur:.8, faceX:() => { const q = nw.getBoundingClientRect(); return q.left + q.width / 2 + scrollX; } }, ...meowToyPlan(w, nw)]; w.next(); }
     };
     el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
@@ -34669,14 +34729,14 @@ function meowSheetPaint(){
     <div class="meow-room${sleeping || meowNight(meowNow()) ? ' is-night' : ''}"><span class="meow-win"></span><span class="meow-prop" data-meow-prop="bowl" style="left:8px"></span><span class="meow-prop" data-meow-prop="water" style="left:48px"></span><div class="meow-stage"></div></div>
     <div class="meow-stats">${bars.map(([k, th, v, c]) => `<div class="meow-stat${v < 25 ? ' is-low' : ''}"><span>${th}</span><em>${Math.round(v)}</em><span class="meow-bar"><i style="--v:${v}%;--c:${c}"></i></span></div>`).join('')}</div>
     <div class="meow-acts">${A.map(([k, th]) => `<button class="meow-act" data-meow-a="${k}"${sleeping && k !== 'pet' ? ' disabled' : ''}${k === 'feed' && S.tray ? ' aria-pressed="true"' : ''}><span data-meow-ic="${k}"></span>${th}</button>`).join('')}</div>
-    ${S.tray && !sleeping ? `<div class="meow-foods">${MEOW_FOODS.map(f => `<button class="meow-act" data-meow-food="${f.k}"><span data-meow-ic="${f.k}"></span>${en ? f.en : f.th}<small>${f.cost ? t(`ขนม ${f.cost}`, `${f.cost} snack${f.cost > 1 ? 's' : ''}`) : t('ฟรี', 'free')}</small></button>`).join('')}</div>` : ''}
-    <p class="lay-sheet-note">${t('ได้ขนมวันละ 3 ชิ้นเมื่อกลับมาเข้าเว็บ และอีกชิ้นทุกครั้งที่เปิดดูงานหรือเมมเบอร์ (วันละ 3) · น้องนอนเมื่ออยากนอน วันละราว 12–16 ชั่วโมงเป็นช่วง ๆ กลางวันหลับเยอะ พลบค่ำกับเช้ามืดตื่นตัวที่สุด กลางคืนชอบลุกมาวิ่งเล่น ลูบตอนหลับอาจตื่นหรือไม่ก็ได้ · ชามน้ำ: น้องไปกินเองเมื่อหิวน้ำ เติมน้ำใหม่ทุกวัน น้ำค้างคืนน้องไม่ค่อยกิน', 'Three snacks a day for coming back, one more for each event or member you open (three a day). She sleeps when she likes, 12–16 hours a day in bouts: much of the day, wide awake at dusk and dawn, and often up at night to run about; a stroke while she sleeps may or may not wake her. Water bowl: she drinks by herself when thirsty; fill it fresh each day, she hardly touches day-old water.')}</p>
+    ${S.tray && !sleeping ? `<div class="meow-foods">${MEOW_FOODS.map(f => `<button class="meow-act" data-meow-food="${f.k}"><span data-meow-ic="${f.k}"></span>${f.k === 'kibble' ? t('เติมชามข้าว', 'Fill her bowl') : en ? f.en : f.th}<small>${f.k === 'kibble' ? t('น้องมากินเองตอนหิว', 'she eats when hungry') : f.any ? t('ให้ได้ตลอด', 'any time') : f.cost ? t(`ขนม ${f.cost}`, `${f.cost} snack${f.cost > 1 ? 's' : ''}`) : t('ฟรี', 'free')}</small></button>`).join('')}</div>` : ''}
+    <p class="lay-sheet-note">${t('ได้ขนมวันละ 3 ชิ้นเมื่อกลับมาเข้าเว็บ และอีกชิ้นทุกครั้งที่เปิดดูงานหรือเมมเบอร์ (วันละ 3) · น้องนอนเมื่ออยากนอน วันละราว 12–16 ชั่วโมงเป็นช่วง ๆ กลางวันหลับเยอะ พลบค่ำกับเช้ามืดตื่นตัวที่สุด กลางคืนชอบลุกมาวิ่งเล่น ลูบตอนหลับอาจตื่นหรือไม่ก็ได้ · ชามข้าว: เติมอาหารเม็ดไว้ น้องมากินเองตอนหิว ชามเต็มกินได้ราว 3 มื้อ · ขนมแมวเลียให้ได้ตลอด · ชามน้ำ: น้องไปกินเองเมื่อหิวน้ำ เติมน้ำใหม่ทุกวัน น้ำค้างคืนน้องไม่ค่อยกิน', 'Three snacks a day for coming back, one more for each event or member you open (three a day). She sleeps when she likes, 12–16 hours a day in bouts: much of the day, wide awake at dusk and dawn, and often up at night to run about; a stroke while she sleeps may or may not wake her. Food bowl: fill it with kibble and she eats by herself when hungry; a full bowl is about three meals. The lickable treat can be given any time. Water bowl: she drinks by herself when thirsty; fill it fresh each day, she hardly touches day-old water.')}</p>
     ${_meow.home || sleeping ? '' : `<button class="lay-row" data-meow="call"><span><b>${t('เรียกน้องมาตรงนี้', 'Call her here')}</b><small>${t('น้องเดินเล่นอยู่ที่ไหนสักแห่งในหน้า กดแล้วน้องจะกระโดดมาหา', 'She roams the whole page; she will leap over to you')}</small></span><i>›</i></button>`}
     ${roomOn ? `<button class="lay-row" data-meow="room"><span><b>${t('ห้องรวมแมว', 'The cats’ room')}</b><small>${t('พาน้องไปเจอน้องของคนอื่น เห็นกันสด ๆ', 'Take her to meet other readers’ cats, live')}</small></span><i>›</i></button>` : ''}
     <button class="lay-row" data-meow="home"><span>${_meow.home ? t('ให้น้องออกมาเดินเล่นบนเว็บ', 'Let her walk the site') : t('ให้น้องอยู่บ้าน ไม่เดินบนเว็บ', 'Keep her home, off the pages')}</span></button>
     <p class="lay-sheet-note meow-sync"${meowSignedIn() ? ' data-meow="sync" role="button"' : ''}>${meowSyncText(t)}</p></div>`;
   el.querySelectorAll('[data-meow-ic]').forEach(s => { const c = meowPix(s.dataset.meowIc); if(c) s.replaceWith(c); });
-  const bowl = el.querySelector('[data-meow-prop="bowl"]'); if(bowl){ const c = meowPix('bowl'); c.style.width = '36px'; c.style.height = '36px'; bowl.appendChild(c); }
+  const bowl = el.querySelector('[data-meow-prop="bowl"]'); if(bowl){ const c = meowPix(_meow.food && _meow.food.lvl > 0 ? 'kibble' : 'foodE'); c.style.width = '36px'; c.style.height = '36px'; bowl.appendChild(c); }
   const wb = el.querySelector('[data-meow-prop="water"]'); if(wb){ const c = meowPix(_meow.bowl && _meow.bowl.lvl > 0 ? 'water' : 'waterE'); c.style.width = '36px'; c.style.height = '36px'; wb.appendChild(c); }
   meowSheetStage(sleeping ? [{ act:'sleep', dur:1e9 }] : null);
   const need = !S.quiet && meowNeed(p); clearTimeout(S.needT); if(need) S.needT = setTimeout(() => meowSheetSay(need, true), 300);   // not over what she has just said about her food
@@ -34750,7 +34810,16 @@ function meowSheetClick(e){
   const food = e.target.closest('[data-meow-food]');
   if(food){
     const f = MEOW_FOODS.find(x => x.k === food.dataset.meowFood), p = _meow.pet, w = S.walker;
-    const no = meowWontEat(p, f);
+    // kibble goes in her bowl: she eats now if hungry, else later by herself
+    if(f.k === 'kibble'){
+      const fb = _meow.food || (_meow.food = { page:p.page || state.view, fx:.5, fy:.2, lvl:0, at:0 }); fb.lvl = 100; fb.at = meowNow(); S.tray = false;
+      const eat = p.full < 55 && !meowWontEat(p, f); if(eat) meowEatBowl(p);
+      meowSave(); S.quiet = true; meowSheetPaint(); S.quiet = false; meowToysPaint();
+      const w2 = S.walker; if(w2) w2.plan(eat ? [{ act:'walk', x:20 }, { act:'eat', face:-1, dur:3.6 }, { act:'groom', dur:1.5 }] : [{ act:'walk', x:20 }, { act:'sit', dur:1.5 }, { act:'walk', x:200 }]);
+      meowSheetSay(eat ? t('ง่ำ ง่ำ', 'Nom nom') : t('เติมชามไว้แล้ว เดี๋ยวน้องมากินเองตอนหิว', 'Bowl filled; she’ll eat when she’s hungry'));
+      return;
+    }
+    const no = f.any ? '' : meowWontEat(p, f);
     // full, or fed a moment ago: she looks back, walks away from the bowl and says why (said after the redraw — the redraw used to wipe the words, so nothing seemed to happen)
     if(no){ S.tray = false; S.quiet = true; meowSheetPaint(); S.quiet = false; const w3 = S.walker; if(w3) w3.plan([{ act:'lookback', dur:1 }, { act:'walk', x:220 }, { act:'loaf', dur:8 }]); meowSheetSay(meowRefuseText(no, en)); return; }
     if(f.cost > (_meow.snacks || 0)){ meowSheetSay(t('ขนมไม่พอ อาหารเม็ดก็อร่อยนะ', 'Not enough snacks. Kibble is nice too.')); return; }
