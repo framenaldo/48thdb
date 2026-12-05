@@ -7943,6 +7943,289 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
   html[data-mslide="1"] .lv-box .lv-when{ color:rgba(255,255,255,.88); font-size:11.5px; }
   html[data-mslide="1"] .lv-box .lv-text{ color:#fff; font-weight:700; font-size:14px; white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
   html[data-mslide="1"] .lv-box .lv-go{ display:none; }
+  /* ---- Preview: the new home page (the owner's "ขึ้นเลย", 6 Dec 2026, from the Apple-like mock-up on the canvas "48thDb หน้าแรก —
+     โมเดิร์น motion แบบ Apple"): ?ui=new on one device (kept), ?ui=off back; html[data-ui="new"], set before the first paint and in
+     cdShopSync (uiNew). IBM Plex Sans + IBM Plex Sans Thai (Apple's SF Pro is licensed for Apple's own software only), a flat page,
+     white cards with soft shadows, big type, the posters of today's events leaning on each other, the next event counting down with
+     its units, the schedule as rows in one card, the bottom bar with names under the icons and a pink lens. Light and dark from the
+     same tokens. Motion: the head rises in once on arrival, the posters part as the page scrolls, everything below the fold rises
+     in through the page's own reveal (REVEAL_SEL), rows that scroll sideways bring the card in the middle forward. Nothing moves
+     with reduced motion. The home page's rules sit under #main .feed-page so they win over the glass ones without !important;
+     the header, the LED line and the bottom bar change on every page. ---- */
+  html[data-ui="new"]{
+    --font:'IBM Plex Sans','IBM Plex Sans Thai','Noto Sans Thai',sans-serif;
+    --nu-page:#FFF3F7; --nu-card:#FFFFFF; --nu-line:#EBDCE4; --nu-hair:#F3E7ED; --nu-ink:#1C1329; --nu-soft:#6E6577;
+    --nu-pink:#C2306A; --nu-pink-2:#B02A5E; --nu-pink-bg:#FBE4EE; --nu-pink-edge:#F2C3D5; --nu-teal:#1F6F66; --nu-teal-bg:#E1F1EE;
+    --nu-band:#16111E; --nu-band-line:#2C2338; --nu-band-ink:#F0E9F5; --nu-band-soft:#A99DB6; --nu-band-pink:#FF6C9F;
+    --nu-shadow:0 5px 20px rgba(28,19,41,.07); --nu-shadow-sm:0 1px 3px rgba(28,19,41,.08); --nu-shadow-lift:0 14px 30px rgba(28,19,41,.13);
+    --nu-glass:rgba(255,243,247,.76); --nu-glass-2:rgba(255,255,255,.78); --nu-glass-edge:rgba(28,19,41,.08); --nu-track:rgba(28,19,41,.06); --nu-thumb:#FFFFFF;
+    --nu-bar:rgba(255,255,255,.66); --nu-bar-edge:rgba(255,255,255,.9); --nu-chip-glass:rgba(255,255,255,.72); --nu-btn:#1C1329; --nu-btn-ink:#FFFFFF;
+    --nu-spring:cubic-bezier(.34,1.56,.64,1); --nu-out:cubic-bezier(.22,1,.36,1);
+    --nu-search:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236E6577' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.6-3.6'/%3E%3C/svg%3E");
+    --bg-body:var(--nu-page);
+  }
+  html[data-ui="new"][data-theme="dark"]{
+    --nu-page:#140F1C; --nu-card:#1E1729; --nu-line:#33283F; --nu-hair:#2A2135; --nu-ink:#F3ECF7; --nu-soft:#B3A8BE;
+    --nu-pink:#FF6C9F; --nu-pink-2:#FF8DB5; --nu-pink-bg:#3A1A2B; --nu-pink-edge:#5A2E44; --nu-teal:#6FD3C4; --nu-teal-bg:#12302C;
+    --nu-band:#241B33; --nu-band-line:#3A2D4D;
+    --nu-shadow:0 5px 20px rgba(0,0,0,.34); --nu-shadow-sm:0 1px 3px rgba(0,0,0,.4); --nu-shadow-lift:0 14px 30px rgba(0,0,0,.5);
+    --nu-glass:rgba(20,15,28,.74); --nu-glass-2:rgba(255,255,255,.08); --nu-glass-edge:rgba(255,255,255,.12); --nu-track:rgba(255,255,255,.08); --nu-thumb:#3A2F47;
+    --nu-bar:rgba(30,23,41,.72); --nu-bar-edge:rgba(255,255,255,.12); --nu-chip-glass:rgba(30,23,41,.72); --nu-btn:#F3ECF7; --nu-btn-ink:#1C1329;
+    --nu-search:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23B3A8BE' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.6-3.6'/%3E%3C/svg%3E");
+    --bg-body:var(--nu-page);
+  }
+
+  /* the header: the logo, a round search field with its glass, the sign-in (or the reader's face) and the menu as round buttons */
+  html[data-ui="new"] #app > header.top{ flex-wrap:nowrap; gap:8px; min-height:62px; padding:9px 14px 9px 18px;
+    background:var(--nu-glass); border-bottom:1px solid var(--nu-glass-edge); box-shadow:none;
+    -webkit-backdrop-filter:blur(22px) saturate(180%); backdrop-filter:blur(22px) saturate(180%); }
+  html[data-ui="new"] #app > header.top::before{ display:none; }
+  html[data-ui="new"] #app > header.top .wordmark{ margin-right:2px; flex:none; }
+  html[data-ui="new"] #app > header.top .logo-mark{ height:38px; color:var(--nu-ink); }
+  html[data-ui="new"] #app > header.top .search-box{ order:1; flex:1 1 auto; min-width:0; max-width:none; height:44px; margin:0; padding:0 14px 0 40px;
+    border-radius:999px; border:1px solid var(--nu-glass-edge); box-shadow:none; color:var(--nu-ink); font-size:15px;
+    background:var(--nu-glass-2) var(--nu-search) 14px 50% / 17px 17px no-repeat; -webkit-backdrop-filter:none; backdrop-filter:none; }
+  html[data-ui="new"] #app > header.top .search-box::placeholder{ color:var(--nu-soft); }
+  html[data-ui="new"] #app > header.top #profile-slot{ order:2; flex:none; margin:0; width:auto; }
+  html[data-ui="new"] #app > header.top .set-wrap{ order:3; flex:none; margin:0; }
+  html[data-ui="new"] #app > header.top #fest-slot:empty{ display:none; }
+  html[data-ui="new"] #app > header.top :is(.set-btn, .signin-btn.nu-round, .mini-avatar-btn){ width:44px; height:44px; min-width:44px; padding:0;
+    display:grid; place-items:center; border-radius:999px; border:1px solid var(--nu-glass-edge); background:var(--nu-glass-2); color:var(--nu-ink);
+    box-shadow:none; transition:transform .32s var(--nu-spring); }
+  html[data-ui="new"] #app > header.top :is(.set-btn, .signin-btn.nu-round) svg{ width:20px; height:20px; display:block; }
+  html[data-ui="new"] #app > header.top :is(.set-btn, .signin-btn.nu-round, .mini-avatar-btn):active{ transform:scale(.92); transition-duration:.09s; }
+  html[data-ui="new"] #app > header.top .mini-avatar-btn .mini-avatar{ width:36px; height:36px; }
+
+  /* the LED line becomes a pink ribbon: the same words running by, in the page's own type */
+  html[data-ui="new"] #ticker-slot .ticker{ background:var(--nu-pink-bg); border-bottom:0; box-shadow:none; }
+  html[data-ui="new"] #ticker-slot .ticker-badge{ background:transparent; color:var(--nu-pink); box-shadow:none; padding:0 4px 0 16px; letter-spacing:.4px; }
+  html[data-ui="new"] #ticker-slot .ticker-dot{ background:var(--nu-pink); }
+  html[data-ui="new"] #ticker-slot .ticker-window::after{ display:none; }
+  html[data-ui="new"] #ticker-slot .ticker-run{ padding:10px 14px; font-size:13.5px; font-weight:500; letter-spacing:0; color:var(--nu-ink); text-shadow:none; }
+  html[data-ui="new"] #ticker-slot .ticker-sep{ color:var(--nu-pink); text-shadow:none; }
+  html[data-ui="new"] #ticker-slot .ticker-dot-sep{ color:var(--nu-soft); }
+  html[data-ui="new"] #ticker-slot .ticker-kind{ box-shadow:none; border-radius:999px; font-weight:700; letter-spacing:.2px; }
+  html[data-ui="new"] #ticker-slot .ticker-link{ color:var(--nu-pink-2); font-weight:600; text-shadow:none; }
+  html[data-ui="new"] #ticker-slot :is(.ticker-close, .ticker-spd){ background:transparent; color:var(--nu-pink); box-shadow:none; border-left:0; text-shadow:none; }
+  html[data-ui="new"] #ticker-slot .ticker-folded-text{ color:var(--nu-pink-2); text-shadow:none; font-weight:600; }
+  html[data-ui="new"] #ticker-slot .ticker-ctl{ background:var(--nu-pink-bg); border-bottom:1px solid var(--nu-pink-edge); color:var(--nu-ink); }
+  html[data-ui="new"] #ticker-slot :is(.ticker-ctl-k, .ticker-ctl-v){ color:var(--nu-pink-2); text-shadow:none; }
+
+  /* the bottom bar: names under the icons, a pink lens that springs to the tab (placeNavBlob sizes it one tab wide);
+     the rail down the left side (a phone on its side, a computer) keeps its icons alone */
+  html[data-ui="new"] #nav-container .gnav-label{ display:none; }
+  @media (orientation:portrait), (min-height:541px) and (max-width:1023px){
+    html[data-ui="new"] #nav-container .glass-nav{ width:calc(100vw - 28px); max-width:440px; padding:6px; gap:0; justify-content:space-between;
+      background:var(--nu-bar); border:1px solid var(--nu-bar-edge); box-shadow:0 10px 30px rgba(var(--shadow-rgb),.16);
+      -webkit-backdrop-filter:blur(24px) saturate(180%); backdrop-filter:blur(24px) saturate(180%); }
+    html[data-ui="new"] #nav-container .glass-nav button{ flex:1 1 0; min-width:0; min-height:52px; flex-direction:column; gap:3px; padding:6px 0 5px; color:var(--nu-soft); }
+    html[data-ui="new"] #nav-container .glass-nav button .gnav-icon{ width:22px; height:22px; }
+    html[data-ui="new"] #nav-container .glass-nav button.active{ color:var(--nu-pink); }
+    html[data-ui="new"] #nav-container .glass-nav button.active .gnav-icon{ transform:none; }
+    html[data-ui="new"] #nav-container .gnav-label{ display:block; position:relative; z-index:1; max-width:100%; overflow:hidden; text-overflow:ellipsis;
+      font-size:11px; font-weight:600; line-height:1.2; white-space:nowrap; }
+    html[data-ui="new"] #nav-container .gnav-blob{ top:6px; bottom:6px; height:auto; margin-top:0; background:var(--nu-pink-bg); border:0; box-shadow:none;
+      transition:transform .55s var(--nu-spring), width .45s var(--nu-out), opacity .25s ease; }
+  }
+
+  /* ---- the home page ---- */
+  html[data-ui="new"] #main .feed-page{ color:var(--nu-ink); }
+  html[data-ui="new"] #main .feed-page .feed-block{ margin:0 0 44px; }
+  html[data-ui="new"] #main .feed-page .feed-block > .section-label{ display:block; margin:0 0 14px; padding:0; font-size:24px; line-height:1.3; font-weight:700;
+    letter-spacing:-.01em; text-transform:none; color:var(--nu-ink); background:none; border:0; box-shadow:none;
+    -webkit-backdrop-filter:none; backdrop-filter:none; }
+  /* the head: the day large, what is on, today's posters, the next event, the scope switch */
+  html[data-ui="new"] #main .feed-page .nu-head{ margin:0 0 40px; padding:12px 0 0; background:none; border:0; box-shadow:none;
+    -webkit-backdrop-filter:none; backdrop-filter:none; }
+  html[data-ui="new"] #main .feed-page .nu-top{ display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  html[data-ui="new"] #main .feed-page .nu-eyebrow{ margin:0; font-size:15px; line-height:1.4; font-weight:700; color:var(--nu-pink); letter-spacing:0; }
+  html[data-ui="new"] #main .feed-page .nu-top .page-share-btn{ height:36px; padding:0 14px; gap:6px; border-radius:999px; border:1px solid var(--nu-line);
+    background:var(--nu-card); color:var(--nu-ink); font-size:13px; font-weight:600; box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none;
+    transition:transform .32s var(--nu-spring); }
+  html[data-ui="new"] #main .feed-page .nu-top .page-share-btn:active{ transform:scale(.94); transition-duration:.09s; }
+  html[data-ui="new"] #main .feed-page .nu-date{ margin:10px 0 0; font-size:clamp(34px, 11.6vw, 46px); line-height:1.24; font-weight:700; letter-spacing:-.02em; color:var(--nu-ink); }
+  html[data-ui="new"] #main .feed-page .nu-date span{ display:block; }
+  html[data-ui="new"] #main .feed-page .nu-date span + span{ color:var(--nu-soft); }
+  html[data-ui="new"] #main .feed-page .nu-sum{ margin:12px 0 0; font-size:17px; line-height:1.5; color:var(--nu-soft); }
+  /* today's posters, the first in front tilted left, the second behind it tilted right */
+  html[data-ui="new"] #main .feed-page .nu-stack{ position:relative; margin:20px 0 0; height:316px; }
+  html[data-ui="new"] #main .feed-page .nu-stack-in{ position:absolute; inset:0; }
+  html[data-ui="new"] #main .feed-page .nu-post{ position:absolute; display:block; padding:0; margin:0; border:3px solid #fff; border-radius:20px; overflow:hidden;
+    background:#fff; cursor:pointer; box-shadow:0 22px 46px rgba(28,19,41,.26); transition:transform .32s var(--nu-spring); }
+  html[data-ui="new"] #main .feed-page .nu-post img{ display:block; width:100%; height:100%; object-fit:cover; }
+  html[data-ui="new"] #main .feed-page .nu-post.is-a{ left:6px; top:24px; width:min(230px, 60%); height:244px; rotate:-4deg; z-index:2; }
+  html[data-ui="new"] #main .feed-page .nu-post.is-b{ right:8px; top:0; width:min(184px, 48%); height:230px; rotate:6deg; z-index:1; border-radius:18px;
+    box-shadow:0 18px 40px rgba(28,19,41,.22); }
+  html[data-ui="new"] #main .feed-page .nu-stack:not(.is-two) .nu-post.is-a{ left:50%; width:min(250px, 66%); height:256px; translate:-50% 0; rotate:-3deg; }
+  html[data-ui="new"] #main .feed-page .nu-post:active{ transform:scale(.97); transition-duration:.09s; }
+  html[data-ui="new"] #main .feed-page .nu-chip{ position:absolute; left:50%; bottom:0; z-index:3; translate:-50% 0; display:flex; align-items:center; gap:8px;
+    height:42px; padding:0 18px; margin:0; border-radius:999px; white-space:nowrap; cursor:pointer;
+    background:var(--nu-chip-glass); border:1px solid var(--nu-bar-edge); box-shadow:0 8px 24px rgba(28,19,41,.16);
+    -webkit-backdrop-filter:blur(18px) saturate(180%); backdrop-filter:blur(18px) saturate(180%);
+    font:inherit; font-size:14px; font-weight:600; color:var(--nu-ink); transition:transform .32s var(--nu-spring); }
+  html[data-ui="new"] #main .feed-page .nu-chip:active{ transform:scale(.95); transition-duration:.09s; }
+  html[data-ui="new"] #main .feed-page .nu-dot{ position:relative; flex:none; width:8px; height:8px; border-radius:50%; background:#E5243B; }
+  html[data-ui="new"] #main .feed-page .nu-dot::before{ content:''; position:absolute; inset:0; border-radius:50%; background:inherit; animation:nuPing 1.8s var(--nu-out) infinite; }
+  @keyframes nuPing{ to{ transform:scale(2.8); opacity:0; } }
+  /* the next event: four big figures with their units */
+  html[data-ui="new"] #main .feed-page .nu-cd{ display:block; width:100%; margin:24px 0 0; padding:16px 18px 18px; border-radius:24px; text-align:left;
+    background:var(--nu-card); border:1px solid var(--nu-line); box-shadow:var(--nu-shadow); color:var(--nu-ink);
+    -webkit-backdrop-filter:none; backdrop-filter:none; transition:transform .32s var(--nu-spring), box-shadow .3s; }
+  html[data-ui="new"] #main .feed-page .nu-cd:active{ transform:scale(.982); transition-duration:.09s; }
+  html[data-ui="new"] #main .feed-page .nu-cd-top{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  html[data-ui="new"] #main .feed-page .nu-cd .cd-k{ font-size:13px; font-weight:600; letter-spacing:0; color:var(--nu-soft); }
+  html[data-ui="new"] #main .feed-page .nu-cd-when{ font-size:13px; font-weight:600; color:var(--nu-pink); white-space:nowrap; }
+  html[data-ui="new"] #main .feed-page .nu-cd .cd-t{ display:block; margin:2px 0 0; font-size:19px; line-height:1.4; font-weight:700; white-space:normal; }
+  html[data-ui="new"] #main .feed-page .nu-clock{ display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:6px; margin:12px 0 0; font-variant-numeric:tabular-nums; }
+  html[data-ui="new"] #main .feed-page .nu-u{ display:flex; flex-direction:column; min-width:0; }
+  html[data-ui="new"] #main .feed-page .nu-u small{ margin-top:4px; font-size:12px; line-height:1.3; color:var(--nu-soft); }
+  html[data-ui="new"] #main .feed-page .nu-u .cd-days{ display:block; margin:0; font-size:40px; line-height:1.05; font-weight:700; letter-spacing:-.02em; color:var(--nu-ink); }
+  html[data-ui="new"] #main .feed-page .nu-u .cd-cell{ display:flex; gap:0; overflow:clip; }
+  html[data-ui="new"] #main .feed-page .nu-u .cd-cell b{ display:inline-block; width:auto; height:auto; padding:0; border-radius:0; background:none; box-shadow:none;
+    font-size:40px; line-height:1.05; font-weight:700; letter-spacing:-.02em; color:var(--nu-ink); }
+  html[data-ui="new"] #main .feed-page .nu-u.is-s .cd-cell b{ color:var(--nu-pink); }
+  html[data-ui="new"] #main .feed-page .nu-u .cd-cell b.is-flip{ animation:nuTick .5s var(--nu-out); }
+  @keyframes nuTick{ from{ opacity:0; transform:translateY(.42em); } }
+  /* all / my oshi: a white thumb that springs across */
+  html[data-ui="new"] #main .feed-page .nu-scope{ position:relative; display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:0; width:100%;
+    margin:14px 0 0; padding:4px; border-radius:999px; background:var(--nu-track); border:0; box-shadow:none; overflow:visible; }
+  html[data-ui="new"] #main .feed-page .nu-scope::before{ content:''; position:absolute; top:4px; bottom:4px; left:4px; width:calc(50% - 4px); border-radius:999px;
+    background:var(--nu-thumb); box-shadow:0 2px 10px rgba(28,19,41,.12); transition:transform .5s var(--nu-spring); }
+  html[data-ui="new"] #main .feed-page .nu-scope:has(.scope-btn:nth-child(2).is-on)::before{ transform:translateX(100%); }
+  html[data-ui="new"] #main .feed-page .nu-scope .scope-btn{ position:relative; z-index:1; height:40px; padding:0 8px; border:0; border-radius:999px;
+    background:transparent; box-shadow:none; color:var(--nu-ink); font-size:14px; font-weight:600; }
+  html[data-ui="new"] #main .feed-page .nu-scope .scope-btn:not(.is-on){ color:var(--nu-soft); }
+
+  /* the dashboard: the big square across the page, then two by two */
+  html[data-ui="new"] #main .feed-page .dash{ grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px; }
+  html[data-ui="new"] #main .feed-page .dash > .dash-ge{ grid-column:1 / -1; grid-row:auto; aspect-ratio:auto; min-height:0; border-radius:26px;
+    box-shadow:0 12px 30px rgba(28,19,41,.18); }
+  html[data-ui="new"] #main .feed-page .dash > .dash-ge.bk-works{ padding:18px; background:var(--nu-band); border:1px solid var(--nu-band-line); color:var(--nu-band-ink); }
+  html[data-ui="new"] #main .feed-page .dash > .dash-t{ aspect-ratio:auto; height:168px; padding:14px; border-radius:24px; color:var(--nu-ink);
+    background:var(--nu-card); border:1px solid var(--nu-line); box-shadow:var(--nu-shadow-sm); -webkit-backdrop-filter:none; backdrop-filter:none; }
+  html[data-ui="new"] #main .feed-page .dash > .dash-t:is(.is-pic, .is-gal){ padding:0; border:0; }
+  html[data-ui="new"] #main .feed-page .dash > .dash-t.is-cal:not(.is-pic){ padding-top:0; }
+  html[data-ui="new"] #main .feed-page .dash > .dash-t.is-cal:not(.is-pic) .dash-cal-h{ margin:0 -14px; padding:5px 14px; }
+  html[data-ui="new"] #main .feed-page .dash > :is(.dash-ge, .dash-t){ transition:transform .32s var(--nu-spring), box-shadow .3s; }
+  html[data-ui="new"] #main .feed-page .dash > :is(.dash-ge, .dash-t):active{ transform:scale(.97); transition-duration:.09s; }
+
+  /* iAM48 and the faces of the week: cards and rings on the page itself */
+  html[data-ui="new"] #main .feed-page .tl-card{ border-radius:22px; background:var(--nu-card); border:1px solid var(--nu-line); box-shadow:var(--nu-shadow); color:var(--nu-ink);
+    -webkit-backdrop-filter:none; backdrop-filter:none; }
+  html[data-ui="new"] #main .feed-page .tl-chip{ border-radius:999px; background:var(--nu-card); border:1px solid var(--nu-line); box-shadow:none; color:var(--nu-ink); }
+
+  /* today's events: the poster on top at its own shape, a white body, a dark pill to open */
+  html[data-ui="new"] #main .feed-page .today-hero{ padding:0; border-radius:26px; overflow:clip; background:var(--nu-card) !important; border:1px solid var(--nu-line);
+    box-shadow:var(--nu-shadow); color:var(--nu-ink); -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
+  html[data-ui="new"] #main .feed-page .today-hero-top{ display:flex; flex-direction:column-reverse; gap:0; padding:0; }
+  html[data-ui="new"] #main .feed-page .today-hero-art{ width:100%; max-width:none; margin:0; border:0; border-radius:0; box-shadow:none; transform:none;
+    background:var(--sheet-bg, var(--nu-hair)); display:grid; place-items:center; }
+  html[data-ui="new"] #main .feed-page .today-hero-art img{ display:block; width:100%; height:auto; max-height:300px; object-fit:contain; border-radius:0; box-shadow:none; }
+  html[data-ui="new"] #main .feed-page .today-hero-body{ padding:14px 16px 0; }
+  html[data-ui="new"] #main .feed-page .today-hero-foot{ padding:10px 16px 16px; }
+  html[data-ui="new"] #main .feed-page .today-hero-title{ font-size:18px; line-height:1.4; font-weight:700; color:var(--nu-ink); }
+  html[data-ui="new"] #main .feed-page .today-hero-meta{ font-size:13px; line-height:1.5; color:var(--nu-soft); }
+  html[data-ui="new"] #main .feed-page .today-hero-status{ background:var(--nu-pink-bg); color:var(--nu-pink-2); font-size:12.5px; font-weight:700; box-shadow:none; }
+  html[data-ui="new"] #main .feed-page .today-hero-status .today-live{ background:var(--nu-pink); }
+  html[data-ui="new"] #main .feed-page .today-hero-status .today-live::after{ background:var(--nu-pink); }
+  html[data-ui="new"] #main .feed-page .today-hero-status.is-live{ background:#E5243B; color:#fff; }
+  html[data-ui="new"] #main .feed-page .today-hero-status.is-live .today-live, html[data-ui="new"] #main .feed-page .today-hero-status.is-live .today-live::after{ background:#fff; }
+  html[data-ui="new"] #main .feed-page .today-hero-open{ display:flex; align-items:center; justify-content:center; height:44px; margin:14px 0 0; border-radius:999px;
+    background:var(--nu-btn) !important; color:var(--nu-btn-ink) !important; font-size:14px; font-weight:600; box-shadow:none; border:0; }
+
+  /* the schedule: rows in one card */
+  html[data-ui="new"] #main .feed-page .nu-rows{ border-radius:26px; background:var(--nu-card); border:1px solid var(--nu-line); box-shadow:var(--nu-shadow); overflow:clip; }
+  html[data-ui="new"] #main .feed-page .nu-row{ display:flex; gap:12px; width:100%; padding:16px; margin:0; border:0; border-bottom:1px solid var(--nu-hair);
+    border-radius:0; background:transparent; color:var(--nu-ink); font:inherit; text-align:left; cursor:pointer; transition:background .2s; }
+  html[data-ui="new"] #main .feed-page div.nu-row{ cursor:default; }
+  html[data-ui="new"] #main .feed-page .nu-row:last-child{ border-bottom:0; }
+  html[data-ui="new"] #main .feed-page button.nu-row:active{ background:var(--nu-hair); }
+  html[data-ui="new"] #main .feed-page .nu-row.is-cancelled{ opacity:.6; }
+  html[data-ui="new"] #main .feed-page .nu-row-d{ flex:none; width:52px; text-align:center; }
+  html[data-ui="new"] #main .feed-page .nu-row-d b{ display:block; font-size:20px; line-height:1.15; font-weight:700; letter-spacing:-.02em; white-space:nowrap; }
+  html[data-ui="new"] #main .feed-page .nu-row-d small{ display:block; font-size:12px; color:var(--nu-soft); white-space:nowrap; }
+  html[data-ui="new"] #main .feed-page .nu-row-b{ flex:1; min-width:0; display:flex; flex-direction:column; }
+  html[data-ui="new"] #main .feed-page .nu-row-t{ font-size:15px; line-height:1.4; font-weight:700; overflow-wrap:anywhere; }
+  html[data-ui="new"] #main .feed-page .nu-row-s{ margin-top:2px; font-size:13px; line-height:1.45; color:var(--nu-soft); }
+  html[data-ui="new"] #main .feed-page .nu-row-p{ display:flex; align-items:center; flex-wrap:wrap; gap:0; margin-top:8px; }
+  html[data-ui="new"] #main .feed-page .nu-row-all{ margin-right:8px; font-size:13px; font-weight:600; }
+  html[data-ui="new"] #main .feed-page .nu-face{ position:relative; flex:none; width:26px; height:26px; margin-right:-6px; border-radius:50%; overflow:hidden;
+    border:2px solid var(--nu-card); display:grid; place-items:center; color:#fff; font-size:10px; font-weight:700; }
+  html[data-ui="new"] #main .feed-page .nu-face .avatar-img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  html[data-ui="new"] #main .feed-page .nu-row-more{ margin-left:12px; font-size:12px; font-weight:600; color:var(--nu-soft); }
+  html[data-ui="new"] #main .feed-page .nu-row-mine{ margin-top:6px; font-size:12px; font-weight:700; color:var(--nu-pink); }
+  html[data-ui="new"] #main .feed-page .nu-row-r{ flex:none; display:flex; flex-direction:column; align-items:flex-end; gap:8px; }
+  html[data-ui="new"] #main .feed-page .nu-row-r img{ display:block; width:52px; height:66px; object-fit:cover; border-radius:10px; background:var(--nu-hair); }
+  html[data-ui="new"] #main .feed-page .nu-row-r small{ font-size:11px; font-weight:700; color:var(--nu-soft); white-space:nowrap; }
+  html[data-ui="new"] #main .feed-page .nu-row-r small.is-near{ color:var(--nu-pink-2); }
+  html[data-ui="new"] #main .feed-page .nu-more{ display:flex; align-items:center; justify-content:center; width:100%; height:46px; margin:12px 0 0; padding:0 16px;
+    border-radius:999px; background:var(--nu-card); border:1px solid var(--nu-line); box-shadow:none; color:var(--nu-ink); font:inherit; font-size:14px; font-weight:600;
+    cursor:pointer; transition:transform .32s var(--nu-spring); }
+  html[data-ui="new"] #main .feed-page .nu-more:active{ transform:scale(.97); transition-duration:.09s; }
+
+  /* past events, a pill; the birthdays as pills, the nearest in pink */
+  html[data-ui="new"] #main .feed-page .past-toggle{ display:flex; align-items:center; justify-content:space-between; width:100%; height:54px; padding:0 20px;
+    border-radius:999px; background:var(--nu-card); border:1px solid var(--nu-line); box-shadow:none; color:var(--nu-ink); font-size:15px; font-weight:600;
+    -webkit-backdrop-filter:none; backdrop-filter:none; }
+  html[data-ui="new"] #main .feed-page .bday-chip{ border-radius:999px; background:var(--nu-card); border:1px solid var(--nu-line); box-shadow:none; color:var(--nu-ink);
+    -webkit-backdrop-filter:none; backdrop-filter:none; }
+  html[data-ui="new"] #main .feed-page .bday-chip:first-child{ background:var(--nu-pink-bg); border-color:var(--nu-pink-edge); }
+
+  /* on this day: a dark band, pink heading, light words */
+  html[data-ui="new"] #main .feed-page .is-otd{ padding:30px 22px 26px; border-radius:30px; background:var(--nu-band); color:var(--nu-band-ink); }
+  html[data-ui="new"] #main .feed-page .is-otd > .section-label{ font-size:14px; line-height:1.4; color:var(--nu-band-pink); margin-bottom:10px; }
+  html[data-ui="new"] #main .feed-page .is-otd .otd-row{ background:transparent; border:0; box-shadow:none; color:var(--nu-band-ink); padding-left:0; padding-right:0;
+    -webkit-backdrop-filter:none; backdrop-filter:none; }
+  html[data-ui="new"] #main .feed-page .is-otd .otd-row + .otd-row{ border-top:1px solid var(--nu-band-line); border-radius:0; }
+  html[data-ui="new"] #main .feed-page .is-otd .otd-text{ color:var(--nu-band-ink); font-size:18px; line-height:1.5; font-weight:700; }
+  html[data-ui="new"] #main .feed-page .is-otd .otd-when{ color:var(--nu-band-pink); }
+  html[data-ui="new"] #main .feed-page .is-otd :is(.otd-date, .otd-song){ color:var(--nu-band-soft); }
+
+  /* the calendar, the layout card and the feedback card on white */
+  html[data-ui="new"] #main .feed-page .cal-wrap, html[data-ui="new"] #main .feed-page .fb-card{ border-radius:26px; background:var(--nu-card); border:1px solid var(--nu-line);
+    box-shadow:var(--nu-shadow); color:var(--nu-ink); -webkit-backdrop-filter:none; backdrop-filter:none; }
+  html[data-ui="new"] #main .feed-page .fb-face{ width:46px; height:46px; padding:0; display:grid; place-items:center; border-radius:999px; background:transparent;
+    border:1px solid var(--nu-line); color:var(--nu-soft); font-size:0; box-shadow:none; transition:transform .32s var(--nu-spring), color .2s, background .2s; }
+  html[data-ui="new"] #main .feed-page .fb-face span{ display:grid; place-items:center; }
+  html[data-ui="new"] #main .feed-page .fb-face svg{ width:28px; height:28px; display:block; }
+  html[data-ui="new"] #main .feed-page .fb-face.is-on{ color:var(--nu-pink); background:var(--nu-pink-bg); border-color:var(--nu-pink-edge); }
+  html[data-ui="new"] #main .feed-page .fb-face:active{ transform:scale(.9); transition-duration:.09s; }
+
+  /* ---- motion: the head rises in once when the site opens (html.booted, about .9 s), the posters tilt up into place ---- */
+  @media (prefers-reduced-motion:no-preference){
+    html[data-ui="new"].booted #main .nu-top, html[data-ui="new"].booted #main .nu-date span, html[data-ui="new"].booted #main .nu-sum,
+    html[data-ui="new"].booted #main .nu-cd, html[data-ui="new"].booted #main .nu-scope{ animation:nuUp .7s var(--nu-out) both; }
+    html[data-ui="new"].booted #main .nu-date span:first-child{ animation-delay:.05s; }
+    html[data-ui="new"].booted #main .nu-date span + span{ animation-delay:.1s; }
+    html[data-ui="new"].booted #main .nu-sum{ animation-delay:.14s; }
+    html[data-ui="new"].booted #main .nu-stack{ animation:nuTilt .8s var(--nu-out) .08s both; }
+    html[data-ui="new"].booted #main .nu-cd{ animation-delay:.18s; }
+    html[data-ui="new"].booted #main .nu-scope{ animation-delay:.2s; }
+  }
+  @keyframes nuUp{ from{ opacity:0; transform:translateY(22px); } }
+  @keyframes nuTilt{ from{ opacity:0; transform:perspective(1100px) rotateX(22deg) translateY(36px) scale(1.04); } }
+  /* where the browser ties motion to the scroll: the posters part and lift as the page goes up, and in a row that scrolls
+     sideways the card in the middle comes forward */
+  @supports (animation-timeline: scroll()){
+    @media (prefers-reduced-motion:no-preference){
+      html[data-ui="new"] #main .feed-page .nu-stack-in{ animation:nuLift linear both; animation-timeline:scroll(root); animation-range:0 640px; }
+      html[data-ui="new"] #main .feed-page .nu-stack.is-two .nu-post.is-a{ animation:nuFanA linear both; animation-timeline:scroll(root); animation-range:0 520px; }
+      html[data-ui="new"] #main .feed-page .nu-stack.is-two .nu-post.is-b{ animation:nuFanB linear both; animation-timeline:scroll(root); animation-range:0 520px; }
+      html[data-ui="new"] #main .feed-page .today-slide > .today-hero, html[data-ui="new"] #main .feed-page .tl-row > .tl-card{
+        animation:nuFocus linear both; animation-timeline:view(inline); animation-range:cover 0% cover 100%; }
+    }
+  }
+  @keyframes nuLift{ to{ transform:translateY(-36px) scale(.92); } }
+  @keyframes nuFanA{ to{ transform:translateX(-14px) rotate(-6deg); } }
+  @keyframes nuFanB{ to{ transform:translateX(16px) rotate(7deg); } }
+  @keyframes nuFocus{ 0%, 100%{ opacity:.55; transform:scale(.93); } 36%, 64%{ opacity:1; transform:none; } }
+  /* a mouse lifts what can be pressed */
+  @media (hover:hover) and (pointer:fine){
+    html[data-ui="new"] #main .feed-page :is(.nu-cd, .dash > .dash-t, .dash > .dash-ge, .nu-more, .today-hero):hover{ transform:translateY(-3px); box-shadow:var(--nu-shadow-lift); }
+  }
+  @media (prefers-reduced-motion:reduce){
+    html[data-ui="new"] #main .feed-page *, html[data-ui="new"] #main .feed-page *::before{ animation:none !important; }
+  }
 </style>
 <script>
   /* Runs before first paint: follow the OS. A tap on the switch holds only for this visit (sessionStorage). */
@@ -7957,6 +8240,18 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
     var m = location.search.match(/[?&]fx=(new|off)\b/), u;
     try{ if(m) localStorage.setItem('48thdb-fx', m[1]); u = localStorage.getItem('48thdb-fx'); }catch(e){}
     if(u !== 'off') document.documentElement.dataset.fx = 'new';
+  })();
+  /* the new home page, a preview on one device (?ui=new, ?ui=off back; uiNew in the script): its flag and its font
+     (IBM Plex Sans + IBM Plex Sans Thai) before the first paint, so it never opens in the old look and jumps */
+  (function(){
+    var q = location.search.match(/[?&]ui=(new|glass|off)\b/), u;
+    try{ if(q){ if(q[1] === 'off') localStorage.removeItem('48thdb-ui'); else localStorage.setItem('48thdb-ui', q[1]); } u = localStorage.getItem('48thdb-ui'); }catch(e){}
+    if(u !== 'new') return;
+    document.documentElement.dataset.ui = 'new';
+    var p = document.createElement('link'); p.rel = 'preconnect'; p.href = 'https://fonts.gstatic.com'; p.crossOrigin = ''; document.head.appendChild(p);
+    var l = document.createElement('link'); l.id = 'nu-font'; l.rel = 'stylesheet';
+    l.href = 'https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap';
+    document.head.appendChild(l);
   })();
 </script>
 </head>
@@ -14361,7 +14656,9 @@ function renderProfileSlot(){
   if(!slot) return;
   const loggedIn = state.account && state.account.loggedIn;
   if(!loggedIn){
-    slot.innerHTML = `<button class="signin-btn" data-action="nav" data-view="auth">${isEN() ? 'Sign in' : 'เข้าสู่ระบบ'}</button>`;
+    // the new look (?ui=new): a round button beside the search, named for screen readers
+    slot.innerHTML = uiNew ? `<button class="signin-btn nu-round" data-action="nav" data-view="auth" aria-label="${isEN() ? 'Sign in' : 'เข้าสู่ระบบ'}" title="${isEN() ? 'Sign in' : 'เข้าสู่ระบบ'}">${ICONS.profile}</button>`
+      : `<button class="signin-btn" data-action="nav" data-view="auth">${isEN() ? 'Sign in' : 'เข้าสู่ระบบ'}</button>`;
     return;
   }
   const initial = state.account.name ? state.account.name[0].toUpperCase() : '?';
@@ -14427,7 +14724,7 @@ function renderNav(){
   return `<nav class="glass-nav" data-lang="${en ? 'en' : 'th'}"><span class="gnav-blob" aria-hidden="true"></span>${navKeys().map(k => NAV_CATALOG.find(o => o.value === k)).map(o=>{
     const isActive = o.value===current;
     return `<button data-action="nav-select" data-value="${o.value}" class="${isActive?'active':''}" aria-label="${en ? o.en : o.th}">
-      <span class="gnav-icon">${o.icon}</span>
+      <span class="gnav-icon">${o.icon}</span>${uiNew ? `<span class="gnav-label" aria-hidden="true">${en ? o.en : o.th}</span>` : ''}
     </button>`;
   }).join('')}</nav>`;
 }
@@ -14443,9 +14740,11 @@ function placeNavBlob(nav, animate){
     blob.style.width = ''; blob.style.height = (btn.offsetHeight + 4) + 'px';
     blob.style.transform = `translateY(${btn.offsetTop - 2}px)`;
   }else{
+    // the new look's bar (?ui=new) has its tabs edge to edge, so the lens is exactly one tab wide
+    const pad = uiNew ? 0 : 4;
     blob.style.height = '';
-    blob.style.width = (btn.offsetWidth + 8) + 'px';
-    blob.style.transform = `translateX(${btn.offsetLeft - 4}px)`;
+    blob.style.width = (btn.offsetWidth + pad * 2) + 'px';
+    blob.style.transform = `translateX(${btn.offsetLeft - pad}px)`;
   }
   blob.style.opacity = '1';
   if(!animate){ blob.offsetWidth; blob.style.transition = ''; }
@@ -16377,6 +16676,33 @@ function renderEventCard(ev, todayIso){
     </div>` : ''}
   </article>`;
 }
+
+/* The schedule in the new look (?ui=new): one card of rows, each the day(s) large on the left, the full title, the time and
+   venue, who is on (a whole group by name, else small faces, oshi first), and the poster's corner with how far off it is. */
+function renderSoonRowNew(ev, iso){
+  const M = monthsShort(), [, m1, d1] = ev.start.split('-').map(Number), e2 = ev.end ? ev.end.split('-').map(Number) : null;
+  const days = e2 && (e2[1] !== m1 || e2[2] !== d1) ? `${d1}–${e2[2]}` : `${d1}`;
+  const mon = e2 && e2[1] !== m1 ? `${M[m1 - 1]}–${M[e2[1] - 1]}` : M[m1 - 1];
+  const all = (ev.members || []).map(getMember).filter(Boolean), mine = all.filter(m => state.oshi.includes(m.id));
+  const people = [...mine, ...all.filter(m => !state.oshi.includes(m.id))];
+  const L = lineupGroups(people.map(m => m.id)), rest = people.filter(m => L.rest.includes(m.id));
+  const whole = L.all ? 'All Members' : L.whole.map(g => `All ${g.name} Members`).join(' · ');
+  const time = ev.time && /^\d{1,2}:\d{2}/.test(ev.time) ? ev.time.slice(0, 5) : '';
+  const when = ev.cancelled ? '' : eventWhenLabel(ev, iso), near = /^(พรุ่งนี้|อีก [1-7] วัน)$/.test(when);
+  const img = ev.poster && ev.poster.img, open = eventHasMore(ev), tag = open ? 'button' : 'div';
+  return `<${tag} class="nu-row${ev.cancelled ? ' is-cancelled' : ''}"${open ? ` data-action="open-event" data-id="${ev.id}"` : ''}>
+    <span class="nu-row-d"><b>${days}</b><small>${mon}</small></span>
+    <span class="nu-row-b">
+      <span class="nu-row-t">${cancelTag(ev)}${escapeHtml(ev.title)}</span>
+      ${time || ev.venue ? `<span class="nu-row-s">${time ? `<span>${time}</span>` : ''}${time && ev.venue ? ' · ' : ''}${ev.venue ? `<span>${escapeHtml(ev.venue)}</span>` : ''}</span>` : ''}
+      ${whole || rest.length ? `<span class="nu-row-p">${whole ? `<span class="nu-row-all">${escapeHtml(whole)}</span>` : ''}${rest.slice(0, 5).map(m => renderAvatar(m, 'nu-face', getGroup(m.groupId).color)).join('')}${rest.length > 5 ? `<span class="nu-row-more">+${rest.length - 5}</span>` : ''}</span>` : ''}
+      ${ev.lineupTba ? `<span class="nu-row-s">รอประกาศรายชื่อ</span>` : ''}
+      ${mine.length ? `<span class="nu-row-mine">มีโอชิของคุณ ${mine.length} คน</span>` : ''}
+    </span>
+    <span class="nu-row-r">${img ? `<img src="${escapeAttr(evThumb(img))}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${escapeAttr(img)}'">` : ''}${when ? `<small${near ? ' class="is-near"' : ''}>${when}</small>` : ''}</span>
+  </${tag}>`;
+}
+const NU_SOON = 6;   // rows shown before "ดูอีก N งาน"
 
 /* Runs that stay open for weeks (ticket sales, voting) sit on the feed the
    whole time, so they show as their posters alone, like the GE poster wall:
@@ -18713,7 +19039,16 @@ const gallOn = (() => { try{ const q = new URLSearchParams(location.search).get(
 // On for everyone (owner, 8 Nov 2026): the home page's cards are clearer glass. ?clear=off turns it off on one device (kept), ?clear=on back.
 const clearOn = (() => { try{ const q = new URLSearchParams(location.search).get('clear'); if(q === 'off') localStorage.setItem('48thdb-clear', 'off'); else if(q === 'on') localStorage.removeItem('48thdb-clear'); return localStorage.getItem('48thdb-clear') !== 'off'; }catch(e){ return true; } })();
 // Preview of the glass look: ?ui=glass turns it on for this device (kept), ?ui=off back. Off for everyone else.
-const uiGlass = (() => { try{ const q = new URLSearchParams(location.search).get('ui'); if(q === 'glass') localStorage.setItem('48thdb-ui', 'glass'); else if(q === 'off') localStorage.removeItem('48thdb-ui'); return localStorage.getItem('48thdb-ui') === 'glass'; }catch(e){ return false; } })();
+const uiGlass = (() => { try{ const q = new URLSearchParams(location.search).get('ui'); if(q === 'glass' || q === 'new') localStorage.setItem('48thdb-ui', q); else if(q === 'off') localStorage.removeItem('48thdb-ui'); return localStorage.getItem('48thdb-ui') === 'glass'; }catch(e){ return false; } })();
+// Preview of the new home page (the owner's "ขึ้นเลย", 6 Dec 2026: the Apple-like mock-up, IBM Plex Sans + IBM Plex Sans Thai, light
+// and dark, motion as the page scrolls): ?ui=new turns it on for this device (kept), ?ui=off back. Off for everyone else.
+// Its rules are one block at the end of the stylesheet (html[data-ui="new"]); the font is fetched only here.
+const uiNew = (() => { try{ if(localStorage.getItem('48thdb-ui') !== 'new') return false;
+  document.documentElement.dataset.ui = 'new';
+  if(!document.getElementById('nu-font')){ const l = document.createElement('link'); l.id = 'nu-font'; l.rel = 'stylesheet';
+    l.href = 'https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap';
+    document.head.appendChild(l); }
+  return true; }catch(e){ return false; } })();
 let _uiAmb = false;
 // the room's colours: the next event's poster (its small copy), blurred by the CSS
 function uiAmbient(){
@@ -18727,12 +19062,13 @@ function uiAmbient(){
 function cdShopSync(){
   const d = document.documentElement.dataset; if(clearOn) d.clear = '1'; if(gallOn) d.gall = '1'; if(lgOn) d.lg = '1';
   if(uiGlass){ d.ui = 'glass'; uiAmbient(); }
+  if(uiNew) d.ui = 'new';
   const sc = typeof bgScenes === 'function' ? bgScenes() : true;
   if(sc && wallOn && state.view === 'browse') d.wall = '1'; else delete d.wall;
   if(sc && boothOn && state.view === 'shop') d.booth = '1'; else delete d.booth;
   if(sc && stageOn && state.view === 'stats') d.stage = '1'; else delete d.stage;
   if(sc && deskOn && state.view === 'profile') d.desk = '1'; else delete d.desk;
-  if(sc && homeOn && state.view === 'feed' && !uiGlass) d.home = '1'; else delete d.home;
+  if(sc && homeOn && state.view === 'feed' && !uiGlass && !uiNew) d.home = '1'; else delete d.home;
   if(sc && cdShopOn && state.view === 'discography') d.cdshop = '1'; else delete d.cdshop;
   if(sc && boardOn && state.view === 'calendar') d.board = '1'; else delete d.board;
 }
@@ -23956,6 +24292,40 @@ function feedSummary(nowOn){
   const en = isEN();
   return `<p class="feed-sum"><span class="is-now">${en ? `<b>${nowOn.length}</b> on now` : `กำลังจัด <b>${nowOn.length}</b> งาน`}</span></p>`;
 }
+/* The home page's head in the new look (?ui=new, uiNew): the day set large, a line on what is on, the posters of today's
+   events leaning on each other (they part as the page scrolls; a tap opens one), a pill down to today's events, the next
+   event counting down and the scope switch. Nothing in it changes by the second: cdTick fills the clock. */
+function renderFeedHeadNew(today, nowOn, overToday){
+  const en = isEN(), all = [...nowOn, ...overToday], n = all.length;
+  const d1 = en ? `${EN_DAYS[today.getDay()]} ${today.getDate()}` : `${['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'][today.getDay()]}ที่ ${today.getDate()}`;
+  const d2 = en ? `${EN_MONTHS[today.getMonth()]} ${today.getFullYear()}` : `${MONTH_NAMES[today.getMonth()]} ${today.getFullYear() + 543}`;
+  const first = all.filter(e => e.time && /^\d{1,2}:\d{2}/.test(e.time)).map(e => e.time.slice(0, 5)).sort()[0];
+  const sum = n ? (en ? `${n} ${n === 1 ? 'event' : 'events'} today${first ? ` — the first starts at ${first}` : ''}` : `วันนี้มี ${n} งาน${first ? ` — งานแรกเริ่ม ${first} น.` : ''}`)
+    : (en ? 'Nothing on today' : 'วันนี้ไม่มีงาน');
+  // two posters at most: today's events, else a second picture of the one event
+  const pics = all.filter(e => e.poster && e.poster.img).map(e => ({ e, img:e.poster.img, w:e.poster.w, h:e.poster.h }));
+  if(pics.length === 1 && (pics[0].e.poster.more || [])[0]){ const m = pics[0].e.poster.more[0]; pics.push({ e:pics[0].e, img:m.img, w:m.w, h:m.h }); }
+  const pic = (p, cls) => `<button class="nu-post ${cls}" data-action="open-event" data-id="${escapeAttr(p.e.id)}" aria-label="${escapeAttr((en ? 'Poster: ' : 'โปสเตอร์ ') + p.e.title)}">
+      <img src="${escapeAttr(evThumb(p.img))}" alt="" width="${p.w || 1200}" height="${p.h || 1200}" style="aspect-ratio:${p.w || 1}/${p.h || 1}" decoding="async" onerror="this.onerror=null;this.src='${escapeAttr(p.img)}'"></button>`;
+  const stack = pics.length ? `<div class="nu-stack${pics.length > 1 ? ' is-two' : ''}"><div class="nu-stack-in">
+      ${pics[1] ? pic(pics[1], 'is-b') : ''}${pic(pics[0], 'is-a')}</div>
+      <button class="nu-chip" data-action="nu-today">${nowOn.length ? `<span class="nu-dot" aria-hidden="true"></span>${en ? `${nowOn.length} on now · See today ›` : `กำลังจัด ${nowOn.length} งาน · ดูงานวันนี้ ›`}` : (en ? 'See today ›' : 'ดูงานวันนี้ ›')}</button></div>` : '';
+  return `<header class="feed-head nu-head">
+      <div class="nu-top">
+        <h1 class="nu-eyebrow">วันนี้ที่ 48</h1>
+        <span class="feed-head-btns">${canLayout() ? `<span class="lay-tip-anchor"><button class="page-share-btn" data-action="lay-edit" data-id="home" title="จัดหน้า" aria-label="จัดหน้า">${ICONS.layout}<span>จัดหน้า</span></button>${layoutTip('signed')}</span>` : ''}
+        <button class="page-share-btn" data-action="share" title="แชร์" aria-label="แชร์">${ICONS.share}<span>แชร์</span></button></span>
+      </div>
+      <p class="nu-date" data-noloc><span>${d1}</span><span>${d2}</span></p>
+      <p class="nu-sum" data-noloc>${escapeHtml(sum)}</p>
+      ${stack}
+      ${renderNextCountdown()}
+      ${state.oshi.length ? `<div class="feed-scope nu-scope" role="group" aria-label="ขอบเขตที่แสดง">
+        <button class="scope-btn${state.oshiOnly?'':' is-on'}" data-action="set-oshi-only" data-id="0">ทั้งหมด</button>
+        <button class="scope-btn${state.oshiOnly?' is-on':''}" data-action="set-oshi-only" data-id="1">เฉพาะโอชิของฉัน</button>
+      </div>` : ''}
+    </header>`;
+}
 function renderFeed(){
   // the live vote leads and the results sit right under it, on every screen;
   // while a round is being read out the results lead instead
@@ -23985,7 +24355,7 @@ function renderFeed(){
 
   return `
   <div class="feed-page">
-    <header class="feed-head">
+    ${uiNew ? renderFeedHeadNew(today, nowOn, overToday) : `<header class="feed-head">
       <div class="feed-head-top">
         <p class="feed-today">วัน${dayName}ที่ ${today.getDate()} ${MONTH_NAMES[today.getMonth()]} ${today.getFullYear()+543}</p>
         <span class="feed-head-btns">${canLayout() ? `<span class="lay-tip-anchor"><button class="page-share-btn" data-action="lay-edit" data-id="home" title="จัดหน้า" aria-label="จัดหน้า">${ICONS.layout}<span>จัดหน้า</span></button>${layoutTip('signed')}</span>` : ''}
@@ -24001,7 +24371,7 @@ function renderFeed(){
         </div>` : ''}
         ${sum}
       </div>` : ''; })()}
-    </header>
+    </header>`}
 
     <div class="feed-cols${geLive ? ' is-ge-live' : ''}"><div class="feed-main">
     ${geLive ? '' : gecHomeCard(isEN())}
@@ -24039,7 +24409,10 @@ function renderFeed(){
 
     <section class="feed-block is-schedule">
       <h2 class="section-label">ตารางงานที่จะถึง</h2>
-      ${soon.length ? (soonSlideOn() && state.layoutEdit !== 'home' && soon.length > 1
+      ${soon.length && uiNew ? `<div class="nu-rows">${layShort(soon).slice(0, state.nuSoonAll ? soon.length : NU_SOON).map(e => renderSoonRowNew(e, iso)).join('')}</div>${layMore(soon)}${
+          state.layoutEdit !== 'home' && soon.length > NU_SOON ? `<button class="nu-more" data-action="nu-soon-all" aria-expanded="${state.nuSoonAll ? 'true' : 'false'}">${state.nuSoonAll
+            ? (isEN() ? 'Show fewer' : 'ย่อ') : (isEN() ? `${soon.length - NU_SOON} more` : `ดูอีก ${soon.length - NU_SOON} งาน`)}</button>` : ''}`
+      : soon.length ? (soonSlideOn() && state.layoutEdit !== 'home' && soon.length > 1
           ? `<div class="soon-slide${soonSlideOn() === 'small' ? ' is-small' : soonSlideOn() === 'top' ? ' is-top' : ''}" data-today-slide>${soon.map(e => renderEventCard(e, iso)).join('')}</div>
              <div class="today-slide-dots soon-dots" aria-hidden="true">${soon.map((_, k) => `<i${k ? '' : ' class="on"'}></i>`).join('')}</div>`
           : layShort(soon).map(e => renderEventCard(e, iso)).join('') + layMore(soon))
@@ -24181,6 +24554,16 @@ function nextCountdownEvent(){
 function renderNextCountdown(){
   const n = nextCountdownEvent(); if(!n) return '';
   const en = isEN(), cell = k => `<span class="cd-cell" data-cd="${k}"><b>0</b><b>0</b></span>`;
+  // the new look (?ui=new): four big figures, each with its unit under it, the day of the event on the right
+  if(uiNew){
+    const M = monthsShort(), [, mo, da] = n.e.start.split('-').map(Number);
+    const u = (k, th, enw, inner) => `<span class="nu-u${k === 's' ? ' is-s' : ''}">${inner}<small>${en ? enw : th}</small></span>`;
+    return `<button class="cd-next nu-cd" data-action="open-event" data-id="${n.e.id}" data-cd-at="${n.at}">
+    <span class="nu-cd-top"><span class="cd-k">${en ? 'Next up' : 'งานถัดไป'}</span><span class="nu-cd-when">${da} ${M[mo - 1]} ›</span></span>
+    <span class="cd-t" data-noloc>${escapeHtml(eventShortName(n.e))}</span>
+    <span class="cd-clock nu-clock" aria-hidden="true">${u('d', 'วัน', 'days', '<span class="cd-days" data-cd="d">0</span>')}${u('h', 'ชั่วโมง', 'hours', cell('h'))}${u('m', 'นาที', 'min', cell('m'))}${u('s', 'วินาที', 'sec', cell('s'))}</span>
+  </button>`;
+  }
   return `<button class="cd-next" data-action="open-event" data-id="${n.e.id}" data-cd-at="${n.at}">
     <span class="cd-k">${en ? 'Next up' : 'งานถัดไป'}</span>
     <span class="cd-t" data-noloc>${escapeHtml(eventShortName(n.e))}</span>
@@ -24205,8 +24588,8 @@ function cdTick(){
   if(!left){ clearInterval(_cdTimer); _cdTimer = 0; renderMain(); return; }
   const d = Math.floor(left / 86400); left %= 86400;
   const v = { h:Math.floor(left / 3600), m:Math.floor(left / 60) % 60, s:left % 60 }, en = isEN();
-  const dd = el.querySelector('[data-cd="d"]'), dt = d ? (en ? d + 'd' : d + ' วัน') : '';
-  if(dd.textContent !== dt) dd.textContent = dt;
+  const dd = el.querySelector('[data-cd="d"]'), dt = d ? (en ? d + 'd' : d + ' วัน') : '', dShow = el.classList.contains('nu-cd') ? String(d) : dt;
+  if(dd.textContent !== dShow) dd.textContent = dShow;
   const still = geLessMotion();
   for(const k of ['h', 'm', 's']){
     const txt = String(v[k]).padStart(2, '0');
@@ -25359,6 +25742,10 @@ function bindBioEditor(el, ed){
    page; after a send it says thank you until the page is next opened.
    Nothing about who sent it is kept. */
 const FB_FACES = [['😠', 'แย่มาก', 'Awful'], ['😔', 'ไม่ค่อยดี', 'Not great'], ['😐', 'เฉย ๆ', 'Okay'], ['😊', 'ดี', 'Good'], ['😃', 'ดีมาก', 'Great']];
+// the same five faces drawn in line, for the new look (?ui=new): a frown with brows, a frown, flat, a smile, a wide smile
+const FB_FACE_SVG = ['M8 16.6c1.1-1.5 2.4-2.2 4-2.2s2.9.7 4 2.2M7.4 8.2l2.6 1.2M16.6 8.2 14 9.4', 'M8.6 16c1-1 2.1-1.4 3.4-1.4s2.4.4 3.4 1.4', 'M8.6 15.2h6.8',
+  'M8.6 14c1 1.3 2.1 1.9 3.4 1.9s2.4-.6 3.4-1.9', 'M8 13.4h8c-.6 2.3-2 3.6-4 3.6s-3.4-1.3-4-3.6Z'];
+const fbFaceSvg = i => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.6"/><path d="M9 10.6h.01M15 10.6h.01" stroke-width="2.6"/><path d="${FB_FACE_SVG[i]}"/></svg>`;
 let fbDraft = { rate:0, text:'' }, fbSent = false;
 function renderFeedbackCard(where){
   const en = isEN();
@@ -25369,7 +25756,7 @@ function renderFeedbackCard(where){
     <h3 class="fb-h">${en ? 'How is 48thDb for you?' : '48thDb เป็นยังไงบ้าง?'}</h3>
     <p class="fb-sub">${en ? 'Your word helps make the site better.' : 'ความเห็นของคุณช่วยให้เราทำเว็บนี้ให้ดีขึ้น'}</p>
     <div class="fb-faces" role="radiogroup" aria-label="${en ? 'Your rating' : 'ให้คะแนน'}">${FB_FACES.map(([e, th, enl], i) =>
-      `<button class="fb-face${r === i + 1 ? ' is-on' : ''}" data-action="fb-rate" data-value="${i + 1}" role="radio" aria-checked="${r === i + 1}" aria-label="${en ? enl : th}"><span>${e}</span></button>`).join('')}</div>
+      `<button class="fb-face${r === i + 1 ? ' is-on' : ''}" data-action="fb-rate" data-value="${i + 1}" role="radio" aria-checked="${r === i + 1}" aria-label="${en ? enl : th}"><span>${uiNew ? fbFaceSvg(i) : e}</span></button>`).join('')}</div>
     <p class="fb-pick">${r ? (en ? FB_FACES[r - 1][2] : FB_FACES[r - 1][1]) : (en ? 'Tap a face' : 'แตะเลือกหน้า')}</p>
     <label class="fb-l" for="fb-text-${where}">${en ? 'Anything else you would like to share?' : 'มีอะไรอยากบอกเพิ่มไหม?'}</label>
     <textarea id="fb-text-${where}" class="fb-text" rows="3" maxlength="1000" oninput="fbDraft.text = this.value"
@@ -29756,7 +30143,7 @@ function renderMain(){
    left alone, so a redraw (Firebase catching up, the live badge every minute)
    never makes the page blink. Numbers on stat tiles count up as they arrive. */
 const REVEAL_SEL = ['.feed-title-row', '.ev-card', '.otd-row', '.group-card', '.stat-cell', '.timeline-item', '.work-row', '.sr-row',
-  '.bday-next', '.feed-block > .section-label', '.gec-card', '.lv-stats-page .stat-grid', '.bar-row', '.gec-strip']
+  '.bday-next', '.feed-block > .section-label', '.gec-card', '.lv-stats-page .stat-grid', '.bar-row', '.gec-strip', '.nu-row']
   .map(x => '#main ' + x).join(', ');
 let _revealIO = null;
 function bindReveal(arrived){
@@ -36311,6 +36698,16 @@ function bindDelegatedEvents(){
     else if(action==='toggle-past'){
       state.pastOpen = !state.pastOpen;
       renderMain(); replaceHistory();
+    }
+    // the new look's schedule: the rest of the rows, or back to the first few
+    else if(action==='nu-soon-all'){
+      state.nuSoonAll = !state.nuSoonAll;
+      renderMain();
+    }
+    // the new look's pill under today's posters: down to today's events
+    else if(action==='nu-today'){
+      const t = document.querySelector('#main .today-hero-block') || document.querySelector('#main .is-over-today');
+      if(t) t.scrollIntoView({ behavior: geLessMotion() ? 'auto' : 'smooth', block:'start' });
     }
     else if(action==='sort-column'){
       const col = el.dataset.column;
