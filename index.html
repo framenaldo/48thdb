@@ -2722,6 +2722,15 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
   .rt-grid.is-x .rt-t tr:nth-child(n) .rt-booth{ width:34px; min-width:34px; max-width:none; padding:6px 3px; text-align:center; }
   .rt-grid.is-x .rt-t tbody .rt-booth span{ display:inline-block; writing-mode:vertical-rl; transform:rotate(180deg); text-align:center; font-size:10px; line-height:1.15; white-space:nowrap; }
   .rt-grid.is-x .rt-t thead tr:nth-child(n) .rt-booth{ font-size:0; }
+  /* the booth column is a solid square the times slide away behind, the card's own colour; its rounded colour sits inside it (the owner saw
+     the round corners let the names peep out, 5 Dec 2026) */
+  .rt-grid.is-x .rt-t tr:nth-child(n) .rt-booth, .rt-grid.is-x .rt-t thead tr:nth-child(n) .rt-booth{ background:linear-gradient(var(--card), var(--card)), #fff; border-left:0; border-radius:0; box-shadow:none; }
+  :root[data-theme="dark"] .rt-grid.is-x .rt-t tr:nth-child(n) .rt-booth, :root[data-theme="dark"] .rt-grid.is-x .rt-t thead tr:nth-child(n) .rt-booth{ background:linear-gradient(var(--card), var(--card)), #1E1729; }
+  .rt-grid.is-x .rt-t tbody .rt-booth::before{ content:''; position:absolute; inset:0 2px 0 0; z-index:-1; border-left:4px solid var(--b); border-radius:var(--r-sm) 0 0 var(--r-sm);
+    background:color-mix(in srgb, var(--b) 24%, #fff); }
+  :root[data-theme="dark"] .rt-grid.is-x .rt-t tbody .rt-booth::before{ background:color-mix(in srgb, var(--b) 30%, #1E1729); }
+  .rt-grid.is-x .rt-t tbody .rt-booth span{ position:relative; }
+  .rt-grid.is-x .rt-t thead .rt-booth{ z-index:4; }
   .rt-grid.is-x .rt-t thead th[data-from]{ background:color-mix(in srgb, var(--b) 22%, transparent); border-radius:var(--r-sm) var(--r-sm) 0 0; }
   .rt-grid.is-x .rt-t tbody td{ vertical-align:top; padding:6px 4px; background:color-mix(in srgb, var(--b) 9%, transparent); }
   .rt-grid.is-x .rt-t tbody tr:nth-child(even) td{ background:color-mix(in srgb, var(--b) 16%, transparent); }
@@ -22340,7 +22349,9 @@ function rotaScrollNow(root){
   requestAnimationFrame(() => root.querySelectorAll('.rt-grid.is-x .rt-xs').forEach(x => { if(!x.offsetWidth) return;
     const ths = [...x.querySelectorAll('thead th[data-from]')], now = Date.now(), th = ths.find(t => +t.dataset.to > now);
     const lab = x.querySelector('thead .rt-booth');
-    x.scrollLeft = th ? Math.max(0, th.getBoundingClientRect().left - x.getBoundingClientRect().left + x.scrollLeft - (lab ? lab.offsetWidth : 0)) : x.scrollWidth; }));
+    // measured on screen and divided by the box's scale: the sheet comes up scaled, which threw a plain sum off on the iPhone
+    const xr = x.getBoundingClientRect(), k = xr.width / x.offsetWidth || 1;
+    x.scrollLeft = th ? Math.max(0, (th.getBoundingClientRect().left - xr.left) / k + x.scrollLeft - (lab ? lab.offsetWidth : 0)) : x.scrollWidth; }));
 }
 let _rotaFitT = 0;
 addEventListener('resize', () => { clearTimeout(_rotaFitT); _rotaFitT = setTimeout(() => rotaFitNames(document.querySelector('.ov-layer')), 150); });
