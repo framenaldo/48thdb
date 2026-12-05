@@ -2824,6 +2824,20 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
   :root .es-box.has-who .es-row.has-sl:active, :root .es-box.has-who .es-row.has-gs:active{ background:color-mix(in srgb, var(--c) 8%, var(--card)); }
   /* a part with its own colour (a kind of round) wears it on the stub */
   :root .es-box.has-who .es-row.has-tone:not(.is-now):not(.is-done) .es-time{ background:color-mix(in srgb, var(--rt) 85%, #000); }
+  /* the tickets' motion (5 Dec 2026, like the faceless timeline): on opening each ticket rises in after the one before and its
+     faces pop up one by one; a day picked pops that day's faces again; the live stub has a light passing over it. Transform and
+     opacity only, none with reduced motion. */
+  @media (prefers-reduced-motion:no-preference){
+    :root .es-box.has-who.es-play :is(.es-row, .es-who){ animation:esTkIn .42s cubic-bezier(.2,.8,.2,1) both; animation-delay:calc(var(--i, 0) * 80ms); }
+    :root .es-box.has-who.es-play .es-who .rt-f{ animation:esFaceIn .42s cubic-bezier(.3,1.5,.5,1) both; animation-delay:calc(var(--i, 0) * 80ms + 160ms + var(--j, 0) * 45ms); }
+    :root .es-box.has-who.es-swap .es-who:not([hidden]) .rt-f{ animation:esFaceIn .38s cubic-bezier(.3,1.5,.5,1) both; animation-delay:calc(var(--i, 0) * 50ms + var(--j, 0) * 35ms); }
+    :root .es-box.has-who .es-row.is-now .es-time{ position:relative; overflow:hidden; }
+    :root .es-box.has-who .es-row.is-now .es-time::after{ content:''; position:absolute; inset:0; pointer-events:none;
+      background:linear-gradient(105deg, transparent 30%, rgba(255,255,255,.38) 50%, transparent 70%); transform:translateX(-110%); animation:esStubShine 3.2s ease-in-out 1s infinite; }
+  }
+  @keyframes esTkIn{ from{ opacity:0; transform:translateY(12px); } }
+  @keyframes esFaceIn{ from{ opacity:0; transform:translateY(8px) scale(.6); } }
+  @keyframes esStubShine{ 0%{ transform:translateX(-110%); } 45%, 100%{ transform:translateX(110%); } }
   /* A timetable with no faces is a card a day with a timeline inside (look E, the owner's pick of four, 21 Nov 2026: the tickets
      were too heavy without faces): the day on a band in the event's colour, a line with a dot a part, the time in the event's
      colour. The line is the way through the day: travelled in the event's colour, filling in live red down the part on now
@@ -22246,8 +22260,8 @@ function renderSetlist(ev, head){
 
 /* ev.rota: who is at each stand, round by round — tabs by kind, a tile for each member (her photo, her name over it),
    a tap on a face lights her in every round. { day, where, kinds:[{k,th,en,c}], rounds:[{k,n,a,b,ids}] } */
-const rotaTile = id => { const m = getMember(id); if(!m) return ''; const g = getGroup(m.groupId);
-  return `<button class="rt-f${(state.oshi || []).includes(id) ? ' is-oshi' : ''}" data-action="rota-hl" data-id="${id}" style="--c:${g.color}">${m.photo ? `<img src="${escapeAttr(photoSm(m.photo))}" alt="" loading="lazy" decoding="async" ${imgFall(m.photo)}>` : ''}<span data-noloc>${escapeHtml(nickName(m))}</span></button>`; };
+const rotaTile = (id, j) => { const m = getMember(id); if(!m) return ''; const g = getGroup(m.groupId);
+  return `<button class="rt-f${(state.oshi || []).includes(id) ? ' is-oshi' : ''}" data-action="rota-hl" data-id="${id}" style="--c:${g.color}${j != null ? `;--j:${j}` : ''}">${m.photo ? `<img src="${escapeAttr(photoSm(m.photo))}" alt="" loading="lazy" decoding="async" ${imgFall(m.photo)}>` : ''}<span data-noloc>${escapeHtml(nickName(m))}</span></button>`; };
 // the rows for the picked day and tab; โอชิฉัน keeps the same page and dims everyone but the reader's oshi
 const rotaShow = root => { const k = root.dataset.k || 'all', d = root.dataset.day; let n = 0;
   root.classList.toggle('is-oshi-only', k === 'oshi');
@@ -22282,7 +22296,7 @@ const rotaGo = (root, id) => { const c = root.closest('.modal-glass-card'), m = 
 const rotaAnim = (root, c) => { if(matchMedia('(prefers-reduced-motion:reduce)').matches) return;
   root.classList.remove('rt-wave', 'rt-in'); void root.offsetWidth; root.classList.add(c);
   clearTimeout(root._rtAnim); root._rtAnim = setTimeout(() => root.classList.remove(c), 1100); };
-const rotaTiles = ids => `<div class="rt-g">${ids.map(rotaTile).join('')}</div>`;
+const rotaTiles = ids => `<div class="rt-g">${ids.map((id, j) => rotaTile(id, j)).join('')}</div>`;
 /* A takeover of an X account: who posts each evening, today's lit, and the way to the account itself */
 function renderTakeover(ev){
   const T = ev.takeover, en = isEN(), iso = toYmd(todayStart()), now = Date.now();
@@ -22528,7 +22542,7 @@ function renderSchedule(ev){
     const T = ev.dayTheme && r.day && ev.dayTheme[r.day];
     const th = T ? `<span class="es-theme">${T.dots.map(c => `<i style="background:${c}"></i>`).join('')}<span>${escapeHtml(en ? T.en : T.th)}</span></span>` : '';
     return `${close}<div class="es-day${T ? ' is-themed' : ''}" style="--d:${nDay++}${T ? `; --dt-bg:${T.bg}; --dt-ink:${T.ink}; --dt-c:${T.c}` : ''}"><p class="es-dayh">${escapeHtml(dayHead(r.day))}${th}</p>`; };
-  const flushBox = () => { if(box){ out += `${luPills}<div class="es-box${LU ? ' has-who' : ''}" data-rota>${box}${!LU && dayKey !== null ? '</div>' : ''}</div>`; box = ''; dayKey = null; } };
+  const flushBox = () => { if(box){ out += `${luPills}<div class="es-box${LU ? ' has-who es-play' : ''}" data-rota>${box}${!LU && dayKey !== null ? '</div>' : ''}</div>`; box = ''; dayKey = null; } };
   const flushNotes = () => { if(notes){ out += `<ul class="ev-detail">${notes}</ul>`; notes = ''; } };
   let nRow = 0;
   for(const r of items){
@@ -22546,7 +22560,7 @@ function renderSchedule(ev){
         : gs ? `<span class="es-name">${esWhat(ev, r.what)}</span><span class="es-sl-pill es-gs-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5h3l1.6-2.5h6.8L17 8.5h3v10H4z"/><circle cx="12" cy="13.2" r="3.3"/></svg>${en ? 'Preview' : 'จำลอง'}</span>`
         : `<span class="es-name">${esWhat(ev, r.what)}</span>`}<span class="es-st">${st}</span></span>
       <span class="es-bar"></span></${tag}>`;
-    if(LU && !r.day){ const w = luWho(r.what); box += alt ? w.replace(/class="es-who/g, 'class="es-who is-alt') : w; }
+    if(LU && !r.day){ const w = luWho(r.what); box += (alt ? w.replace(/class="es-who/g, 'class="es-who is-alt') : w).replace(/<div class="es-who/g, `<div style="--i:${nIn - 1}" class="es-who`); }
     if(r.sl) box += `<div class="es-sl" id="sl-${ev.id}"${open ? '' : ' hidden'}>${renderSetlist(ev)}</div>`;
   }
   flushBox(); flushNotes();
@@ -35505,6 +35519,7 @@ function bindDelegatedEvents(){
       root.dataset.k = k; rotaShow(root); rotaFitNames(root); }
     else if(action==='rota-day'){ const root = el.closest('[data-rota]'); root.dataset.day = id; root.querySelectorAll('.rt-day').forEach(x => x.classList.toggle('on', x === el)); rotaAnim(root, 'rt-in'); rotaShow(root); rotaFitNames(root); }
     else if(action==='rota-hl'){ const root = el.closest('[data-rota]'), same = root.dataset.hl === id;
+      root.classList.remove('es-play', 'es-swap');   // the opening's pop is done with once a face is tapped, so the tap's own motion shows
       if(same){ rotaClearHl(root); return; }
       // a grid rota (Lanna Smile Station): while one is lit, a tap on anyone else only lets her go — the next is lit by a tap after
       // that, so a big floating face is never swapped by a tap that missed (the owner's word, 25 Nov 2026)
@@ -35537,6 +35552,7 @@ function bindDelegatedEvents(){
       const es = el.closest('.es'), d = el.dataset.value;
       if(es){ es.querySelectorAll('.es-days .sl-day').forEach(b => { const on = b === el; b.classList.toggle('is-on', on); b.setAttribute('aria-selected', on); });
         es.querySelectorAll('.es-who').forEach(w => { w.hidden = w.dataset.day !== d; });
+        es.querySelectorAll('.es-box.has-who').forEach(b => { b.classList.remove('es-play', 'es-swap'); void b.offsetWidth; b.classList.add('es-swap'); });
         if(es.dataset.esDay){ es.dataset.esDay = d; schedTick(); } }   // the clock follows the day on show
     }
     else if(action==='sl-day'){
