@@ -2707,6 +2707,37 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
   @media (min-width:700px){ .rt-t .rt-c{ flex-direction:row; justify-content:flex-start; gap:8px; width:min(100%, 126px); margin:0 auto; } .rt-c span, .rt-c span.is-long{ font-size:12.5px; letter-spacing:0; } .rt-c span{ min-width:0; flex:1; text-align:left; } .rt-c span.is-long{ font-size:10px; overflow:hidden; max-width:100%; } .rt-t .rt-c.is-oshi i, .rt-t .rt-c i{ box-shadow:0 0 0 2px var(--c); } .rt-t .rt-c.is-oshi i{ box-shadow:0 0 0 2px #FFC83D; } .rt-t .rt-c.hl i{ box-shadow:0 0 0 3px #FFC83D; } .rt-t .rt-ln{ width:40px; font-size:12.5px; } .rt-t thead b{ font-size:14px; } .rt-t thead small{ font-size:11px; } }
   /* A grid rota (Lanna Smile Station's table): the names lead, each a pill with a small face, so a round reads as a list of names; a tap
      on her (rota-hl) floats her face up out of the pill (the owner's word, 25 Nov 2026). Nothing in the table changes size. */
+  /* the sideways grid (Lanna Smile Station, 5 Dec 2026): booths down the side, times across, scrolled sideways; the booth's name stays at
+     the left; the round on now is lit in its booth's colour with a ring round the column, the rounds over are dimmed */
+  .rt-grid.is-x .rt-xs{ overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:none; padding:0 0 4px; }
+  .rt-grid.is-x .rt-xs::-webkit-scrollbar{ display:none; }
+  .rt-grid.is-x .rt-t{ width:max-content; min-width:100%; table-layout:auto; border-collapse:separate; border-spacing:0; }
+  .rt-grid.is-x .rt-t th[data-from], .rt-grid.is-x .rt-t td{ width:118px; min-width:118px; }
+  .rt-grid.is-x .rt-t tr:nth-child(n) .rt-booth{ position:sticky; left:0; z-index:3; width:92px; min-width:92px; max-width:92px; overflow-wrap:anywhere; padding:6px 6px; text-align:left; font-size:11px; line-height:1.2; font-weight:800;
+    color:var(--ink); background:color-mix(in srgb, var(--b) 24%, #fff); box-shadow:4px 0 8px -6px rgba(0,0,0,.35); }
+  :root[data-theme="dark"] .rt-grid.is-x .rt-t tr:nth-child(n) .rt-booth{ background:color-mix(in srgb, var(--b) 30%, #1E1729); }
+  .rt-grid.is-x .rt-t thead tr:nth-child(n) .rt-booth{ background:var(--card); box-shadow:none; color:var(--ink-soft); font-size:10px; }
+  .rt-grid.is-x .rt-t tbody .rt-booth{ border-left:4px solid var(--b); border-radius:var(--r-sm) 0 0 var(--r-sm); }
+  /* the booth's name stands on its side, read from the foot up, so the column stays narrow (the owner, 5 Dec 2026) */
+  .rt-grid.is-x .rt-t tr:nth-child(n) .rt-booth{ width:34px; min-width:34px; max-width:none; padding:6px 3px; text-align:center; }
+  .rt-grid.is-x .rt-t tbody .rt-booth span{ display:inline-block; writing-mode:vertical-rl; transform:rotate(180deg); text-align:center; font-size:10px; line-height:1.15; white-space:nowrap; }
+  .rt-grid.is-x .rt-t thead tr:nth-child(n) .rt-booth{ font-size:0; }
+  .rt-grid.is-x .rt-t thead th[data-from]{ background:color-mix(in srgb, var(--b) 22%, transparent); border-radius:var(--r-sm) var(--r-sm) 0 0; }
+  .rt-grid.is-x .rt-t tbody td{ vertical-align:top; padding:6px 4px; background:color-mix(in srgb, var(--b) 9%, transparent); }
+  .rt-grid.is-x .rt-t tbody tr:nth-child(even) td{ background:color-mix(in srgb, var(--b) 16%, transparent); }
+  .rt-grid.is-x .rt-t .rt-cg{ display:flex; flex-direction:column; align-items:flex-start; gap:4px; }
+  .rt-grid.is-x .rt-t .rt-cg .rt-c{ max-width:100%; }
+  .rt-grid.is-x .rt-t .rt-cg .rt-c span.is-long{ font-size:11px; letter-spacing:-.4px; }
+  .rt-grid.is-x .rt-t .is-done{ opacity:.4; }
+  .rt-grid.is-x .rt-t thead th.is-now{ background:var(--b); color:#fff; }
+  .rt-grid.is-x .rt-t thead th.is-now small{ background:none; color:#fff; }
+  .rt-grid.is-x .rt-t thead th.is-now::before{ content:'● NOW'; display:block; font-size:9px; letter-spacing:.06em; margin-bottom:1px; }
+  :root[lang="th"] .rt-grid.is-x .rt-t thead th.is-now::before{ content:'● กำลังจัด'; }
+  .rt-grid.is-x .rt-t tbody td.is-now{ background:color-mix(in srgb, var(--b) 34%, transparent); box-shadow:inset 2px 0 0 var(--b), inset -2px 0 0 var(--b); }
+  .rt-grid.is-x .rt-t tbody tr:last-child td.is-now{ box-shadow:inset 2px 0 0 var(--b), inset -2px 0 0 var(--b), inset 0 -2px 0 var(--b); }
+  .rt-grid.is-x .rt-t tbody td.is-now .rt-c{ background:color-mix(in srgb, var(--c) 26%, #fff); box-shadow:0 2px 6px -2px rgba(0,0,0,.3), inset 0 0 0 1px color-mix(in srgb, var(--c) 55%, transparent); }
+  :root[data-theme="dark"] .rt-grid.is-x .rt-t tbody td.is-now .rt-c{ background:color-mix(in srgb, var(--c) 40%, #1E1729); }
+  .rt-grid.is-x .rt-t .rt-cg .rt-c.hl i{ transform:translate(0, -14px) scale(2.2); }   /* a smaller float: the scroll box would cut a big one off */
   .rt-grid .rt-t .rt-cg{ gap:4px; align-items:center; }   /* the lit one grows alone: the others in its line keep their own height */
   .rt-grid .rt-t .rt-cg .rt-c{ position:relative; display:inline-flex; flex-direction:row; align-items:center; gap:6px; width:auto; max-width:100%; aspect-ratio:auto;
     margin:0; padding:3px 10px 3px 3px; border-radius:var(--r-pill); overflow:visible; background:color-mix(in srgb, var(--c) 20%, rgba(255,255,255,.06));
@@ -22293,6 +22324,7 @@ const rotaCell = id => { const m = getMember(id); if(!m) return ''; const g = ge
    far as they must to be read whole (the owner, 25 Nov 2026). Run when a sheet is drawn, a day or tab is shown, and the window is resized. */
 function rotaFitNames(root){
   if(!root) return;
+  rotaScrollNow(root);
   // one size for the whole table, so the names read as one list: the largest every (not long) name fits at; a long name gets its own
   const fits = (sp, fs) => { sp.style.fontSize = fs + 'px'; return sp.scrollWidth <= sp.clientWidth + .5; };
   requestAnimationFrame(() => root.querySelectorAll('.rt-grid.is-c3').forEach(t => {
@@ -22302,6 +22334,13 @@ function rotaFitNames(root){
       list.forEach(sp => { sp.style.fontSize = fs + 'px'; });
     }
   }));
+}
+// a sideways grid opens on the round on now, else the next to come (it scrolls only its own box, never the page)
+function rotaScrollNow(root){
+  requestAnimationFrame(() => root.querySelectorAll('.rt-grid.is-x .rt-xs').forEach(x => { if(!x.offsetWidth) return;
+    const ths = [...x.querySelectorAll('thead th[data-from]')], now = Date.now(), th = ths.find(t => +t.dataset.to > now);
+    const lab = x.querySelector('thead .rt-booth');
+    x.scrollLeft = th ? Math.max(0, th.getBoundingClientRect().left - x.getBoundingClientRect().left + x.scrollLeft - (lab ? lab.offsetWidth : 0)) : x.scrollWidth; }));
 }
 let _rotaFitT = 0;
 addEventListener('resize', () => { clearTimeout(_rotaFitT); _rotaFitT = setTimeout(() => rotaFitNames(document.querySelector('.ov-layer')), 150); });
@@ -22359,25 +22398,21 @@ function renderRota(ev){
       <div class="rt-h"><span class="rt-kind">${escapeHtml(en ? K.en : K.th)}</span><em></em></div>
       <table class="rt-t"><thead><tr><th class="rt-ln">${en ? 'Lane' : 'เลน'}</th>${list.map(r => `<th${cls(r)}${stateOf(r).on ? ` style="--p:${((now - at(r.a, D)) / (at(r.b, D) - at(r.a, D))).toFixed(3)}"` : ''} data-from="${at(r.a, D)}" data-to="${at(r.b, D)}"><small>${r.ge ? 'Senbatsu' : `${en ? 'R' : 'รอบ'} ${r.n}`}</small><b>${r.a}</b><small>–${r.b}</small></th>`).join('')}</tr></thead>
       <tbody>${Array.from({ length:n }, (_, i) => `<tr style="--r:${i}"><th class="rt-ln">${i + 1}</th>${list.map((r, c) => `<td${cls(r)} style="--i:${c}">${r.ids[i] ? rotaCell(r.ids[i]) : '<span class="rt-empty">–</span>'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`; };
-  // a grid rota (Lanna Smile Station, the poster's own table): time down the side, a column for each station or group, the members of the round in each cell
+  /* a grid rota (Lanna Smile Station): a row for each booth, down the side, and a column for each time across the top, to scroll sideways
+     (the owner, 5 Dec 2026: the poster's own table, time down the side, was turned on its side); the column on now is lit and follows the
+     clock (rotaTick, as a lanes table's), and the table opens scrolled to it (rotaScrollNow) */
   const gridTable = (g0, D) => { const rs = rounds.filter(r => dayOf(r) === D && g0.cols.includes(r.k)); if(!rs.length) return '';
-    const g = { ...g0, cols: g0.cols.filter(k => rs.some(r => r.k === k)) };   // a day shows only the columns it has rounds in (Lanna's 5 Dec booth splits in two, 6 Dec does not)
+    const cols = g0.cols.filter(k => rs.some(r => r.k === k));   // a day shows only the booths it has rounds in (Lanna's 5 Dec Hachi Cha splits in two, 6 Dec does not)
     const slots = [...new Set(rs.map(r => r.a + '|' + r.b))].sort();
-    // a table of one column (Hachi Cha) has the room for each round on one line on a phone, as on the poster: as many across as its biggest
-    // round (up to 6); on a wide screen the tiles carry the name beside the face, so three across (--per-w) and a short line keeps to the
-    // columns above it — a round of 5 was three and two left floating in the middle (the owner, 25 Nov 2026)
-    const per = g.cols.length >= 3 ? 2 : g.cols.length === 2 ? 3 : Math.min(6, Math.max(3, ...rs.map(r => r.ids.length)));
-    // each member has a cell of her own, ruled off as on the poster (the owner, 25 Nov 2026): so many cells a line on a phone (cm) and
-    // on a wide screen (cw) — a station's cell is too narrow on a phone for two names side by side, so one a line there —, and blank cells to square off a short last line
-    const cm = g.cols.length >= 3 ? 1 : g.cols.length === 2 ? 2 : 3, cw = g.cols.length >= 3 ? 2 : g.cols.length === 2 ? 3 : per;
-    const fill = n => { const f = (k, cls) => `<span class="rt-fill ${cls}"></span>`.repeat((k - n % k) % k); return g.cols.length >= 3 ? f(cm, 'is-m') + f(cw, 'is-w') : ''; };
-    const head = g.cols.map(k => { const K = kind(k); return `<th style="--b:${K.c}"><small>${escapeHtml(en ? K.en : K.th)}</small></th>`; }).join('');
-    const body = slots.map(sl => { const [a, b] = sl.split('|'), done = at(b, D) <= now, on = !done && at(a, D) <= now;
-      return `<tr${done ? ' class="is-done"' : on ? ' class="is-now"' : ''}><th class="rt-ln rt-time">${a}–${b}</th>${g.cols.map(k => { const r = rs.find(x => x.k === k && x.a === a && x.b === b);
-        return `<td style="--b:${kind(k).c}">${r ? `<div class="rt-cg" style="--per:${per}; --per-w:${Math.min(per, 3)}; --cm:${cm}; --cw:${cw}">${r.ids.map(rotaCell).join('')}${fill(r.ids.length)}</div>` : '<span class="rt-empty">–</span>'}</td>`; }).join('')}</tr>`; }).join('');
-    return `<div class="rt-row rt-tbl rt-grid${g.cols.length >= 3 ? ' is-c3' : ''}" data-d="${D}" data-k="${g.k}" data-oshi="${hasOshi(rs.flatMap(r => r.ids))}" style="--b:${g.c}">
-      <div class="rt-h"><span class="rt-kind">${escapeHtml(en ? g.en : g.th)}</span><em></em></div>
-      <table class="rt-t"><thead><tr><th class="rt-ln">${en ? 'Time' : 'เวลา'}</th>${head}</tr></thead><tbody>${body}</tbody></table></div>`; };
+    const st = (a, b) => { const done = at(b, D) <= now, on = !done && at(a, D) <= now; return done ? ' class="is-done"' : on ? ' class="is-now"' : ''; };
+    const head = slots.map(sl => { const [a, b] = sl.split('|'), on = st(a, b).includes('now');
+      return `<th${st(a, b)} data-from="${at(a, D)}" data-to="${at(b, D)}"${on ? ` style="--p:${((now - at(a, D)) / (at(b, D) - at(a, D))).toFixed(3)}"` : ''}><b>${a}</b><small>–${b}</small></th>`; }).join('');
+    const body = cols.map((k, ri) => { const K = kind(k);
+      return `<tr style="--r:${ri}; --b:${K.c}"><th class="rt-ln rt-booth" scope="row"><span>${escapeHtml(en ? K.en : K.th)}</span></th>${slots.map((sl, c) => { const [a, b] = sl.split('|'), r = rs.find(x => x.k === k && x.a === a && x.b === b);
+        return `<td${st(a, b)} style="--i:${c}">${r ? `<div class="rt-cg">${r.ids.map(rotaCell).join('')}</div>` : '<span class="rt-empty">–</span>'}</td>`; }).join('')}</tr>`; }).join('');
+    return `<div class="rt-row rt-tbl rt-grid is-x" data-d="${D}" data-k="${g0.k}" data-oshi="${hasOshi(rs.flatMap(r => r.ids))}" style="--b:${g0.c}">
+      <div class="rt-h"><span class="rt-kind">${escapeHtml(en ? g0.en : g0.th)}</span><em></em></div>
+      <div class="rt-xs"><table class="rt-t"><thead><tr><th class="rt-ln rt-booth">${en ? 'Booth' : 'บูธ'}</th>${head}</tr></thead><tbody>${body}</tbody></table></div></div>`; };
   const seen = new Set();
   // a `ge` round joins the table of the kind that comes just before it
   const geOf = r => { const i = rounds.indexOf(r); for(let j = i - 1; j >= 0; j--) if(!rounds[j].ge) return rounds[j]; return null; };
