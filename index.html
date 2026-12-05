@@ -13528,7 +13528,8 @@ function activeMembers(){ return state.members.filter(m=>!m.graduated); }
 /* An event that sells its own ticket (Lanna Smile Station's Digital Event Ticket, 21 Nov 2026) carries a shop: but it is
    still an outing, with a day and a time: it stays on the home page, the calendar's pictures, a member's sheet and the
    rest. Only a shop item with no time of its own (merchandise, pre-orders, a book) is kept out of those lists. */
-const shopOnly = e => !!e.shop && (e.period || !e.time);
+// a dated event with a venue is an event even before its times are out (the fansign of 12–13 Dec 2026 had dropped off the home page)
+const shopOnly = e => !!e.shop && (e.period || (!e.time && !e.venue));
 function escapeAttr(s){ return (s==null?'':s.toString()).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
 function escapeHtml(s){ return escapeAttr(s); }
 
@@ -17816,7 +17817,8 @@ function renderHomeDash(ge){
   const en = isEN();
   const d = new Date(Date.now() + 7 * 3600000), M = monthsShort(), iso = d.toISOString().slice(0, 10);
   const WD = en ? ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'] : ['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสฯ','ศุกร์','เสาร์'];
-  const wk = new Date(d.getTime() + 6 * 86400000).toISOString().slice(0, 10);
+  // the next 7 days count from tomorrow, so today + 7 is in (a Saturday a week on was missing on the Saturday before, 5 Dec 2026)
+  const wk = new Date(d.getTime() + 7 * 86400000).toISOString().slice(0, 10);
   const week = SEED_SCHEDULE.filter(e => !e.period && !e.cancelled && e.start <= wk && eventLastDay(e) >= iso).length;
   const mem = activeMembers(), nb = mem.filter(m => m.groupId === 'bnk48').length;
   const tile = (attrs, cls, icon, big, label, small) => `<button class="dash-t ${cls}" ${attrs}>
