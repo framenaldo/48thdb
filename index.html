@@ -8133,16 +8133,18 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
   /* the scope switch, in the top row beside จัดหน้า and แชร์ and as tall as they are: two halves of one width, the thumb slides */
   html[data-ui="new"] #main .nu-page .nu-scope{ position:relative; display:grid; grid-template-columns:1fr 1fr; gap:0; flex:none; width:auto; height:44px;
     margin:0; padding:0; border-radius:999px; background:var(--nu-track); border:0; box-shadow:none; overflow:visible; }
+  /* the thumb follows data-on on the switch itself, set at the touch (scopeSwitchNow) before the page under it is drawn again:
+     a :has() on the pressed button left it standing on Safari on the iPhone (the owner, 6 Dec 2026) */
   html[data-ui="new"] #main .nu-page .nu-scope::before{ content:''; position:absolute; top:3px; bottom:3px; left:3px; width:calc(50% - 3px); border-radius:999px;
-    background:var(--nu-thumb); box-shadow:0 2px 8px rgba(28,19,41,.12); transition:transform .5s var(--nu-spring); }
-  html[data-ui="new"] #main .nu-page .nu-scope:has(.scope-btn:nth-child(2).is-on)::before{ transform:translateX(100%); }
+    background:var(--nu-thumb); box-shadow:0 2px 8px rgba(28,19,41,.12); transition:transform .38s var(--nu-spring); will-change:transform; }
+  html[data-ui="new"] #main .nu-page .nu-scope[data-on="1"]::before{ transform:translateX(100%); }
   html[data-ui="new"] #main .nu-page .nu-scope .scope-btn{ position:relative; z-index:1; height:44px; padding:0 13px; border:0; border-radius:999px;
     background:transparent; box-shadow:none; color:var(--nu-ink); font-size:13px; font-weight:600; white-space:nowrap; }
   html[data-ui="new"] #main .nu-page .nu-scope .scope-btn:not(.is-on){ color:var(--nu-soft); }
   /* a phone: จัดหน้า is a round icon, and so is แชร์ when the switch is beside it, so the row holds "วันนี้ที่ 48" on one line down to 360px */
   @media (max-width:479px){
-    html[data-ui="new"] #main .nu-page .nu-top :is([data-action="lay-edit"], .feed-head-btns:has(.nu-scope) [data-action="share"]){ width:44px; padding:0; justify-content:center; }
-    html[data-ui="new"] #main .nu-page .nu-top .feed-head-btns:has(.nu-scope) [data-action="share"] span{ display:none; }
+    html[data-ui="new"] #main .nu-page .nu-top :is([data-action="lay-edit"], .has-scope [data-action="share"]){ width:44px; padding:0; justify-content:center; }
+    html[data-ui="new"] #main .nu-page .nu-top .has-scope [data-action="share"] span{ display:none; }
     html[data-ui="new"] #main .nu-page .nu-scope .scope-btn{ padding:0 11px; }
   }
   @media (max-width:359px){
@@ -25088,7 +25090,7 @@ function renderFeedHeadNew(today, nowOn, overToday){
   return `<header class="feed-head nu-head">
       <div class="nu-top">
         <h1 class="nu-eyebrow">วันนี้ที่ 48</h1>
-        <span class="feed-head-btns">${state.oshi.length ? `<span class="feed-scope nu-scope" role="group" aria-label="ขอบเขตที่แสดง"><button class="scope-btn${state.oshiOnly?'':' is-on'}" data-action="set-oshi-only" data-id="0">ทั้งหมด</button><button class="scope-btn${state.oshiOnly?' is-on':''}" data-action="set-oshi-only" data-id="1">โอชิฉัน</button></span>` : ''}${canLayout() ? `<span class="lay-tip-anchor"><button class="page-share-btn" data-action="lay-edit" data-id="home" title="จัดหน้า" aria-label="จัดหน้า">${ICONS.layout}<span>จัดหน้า</span></button>${layoutTip('signed')}</span>` : ''}
+        <span class="feed-head-btns${state.oshi.length ? ' has-scope' : ''}">${state.oshi.length ? `<span class="feed-scope nu-scope" role="group" aria-label="ขอบเขตที่แสดง" data-on="${state.oshiOnly ? 1 : 0}"><button class="scope-btn${state.oshiOnly?'':' is-on'}" data-action="set-oshi-only" data-id="0" aria-pressed="${!state.oshiOnly}">ทั้งหมด</button><button class="scope-btn${state.oshiOnly?' is-on':''}" data-action="set-oshi-only" data-id="1" aria-pressed="${!!state.oshiOnly}">โอชิฉัน</button></span>` : ''}${canLayout() ? `<span class="lay-tip-anchor"><button class="page-share-btn" data-action="lay-edit" data-id="home" title="จัดหน้า" aria-label="จัดหน้า">${ICONS.layout}<span>จัดหน้า</span></button>${layoutTip('signed')}</span>` : ''}
         <button class="page-share-btn" data-action="share" title="แชร์" aria-label="แชร์">${ICONS.share}<span>แชร์</span></button></span>
       </div>
       <p class="nu-date" data-noloc><span>${d1}</span><span>${d2}</span></p>
@@ -30380,6 +30382,27 @@ function morphSheet(layer, oldSrc, newSrc){
   A.innerHTML = oldSrc; B.innerHTML = newSrc;
   return morphKids(layer, [...layer.children], A.content, B.content, 0, null);
 }
+/* The all / my oshi switch answers the touch by itself: its halves and thumb are set on the spot, and the page it filters is
+   drawn again only after that frame is on screen, so a redraw never holds the thumb up (on the iPhone the switch seemed stuck,
+   the owner, 6 Dec 2026). morphKids then sets the same switch in place (scopeCopy) instead of drawing a new one, so the slide
+   runs on to its end. */
+function scopeSwitchNow(el, on){
+  const box = el.closest('.feed-scope'); if(!box) return;
+  if(box.classList.contains('nu-scope')) box.dataset.on = on ? '1' : '0';
+  box.querySelectorAll('[data-action="set-oshi-only"]').forEach(b => { const me = (b.dataset.id === '1') === on; b.classList.toggle('is-on', me); b.setAttribute('aria-pressed', String(me)); });
+}
+let _scopeTok = 0;
+function scopeRedrawSoon(){
+  const t = ++_scopeTok;
+  requestAnimationFrame(() => setTimeout(() => { if(t !== _scopeTok) return; renderMain(); replaceHistory(); }, 0));
+}
+function scopeCopy(live, n){
+  const lb = live.querySelectorAll('.scope-btn'), nb = n.querySelectorAll('.scope-btn');
+  if(lb.length !== nb.length) return false;
+  for(const at of n.attributes) if(live.getAttribute(at.name) !== at.value) live.setAttribute(at.name, at.value);
+  lb.forEach((b, i) => { if(b.className !== nb[i].className) b.className = nb[i].className; const p = nb[i].getAttribute('aria-pressed'); if(p != null && b.getAttribute('aria-pressed') !== p) b.setAttribute('aria-pressed', p); });
+  return true;
+}
 function morphMain(main, oldSrc, newSrc){
   const A = document.createElement('template'), B = document.createElement('template');
   A.innerHTML = oldSrc; B.innerHTML = newSrc;
@@ -30404,6 +30427,8 @@ function morphKids(parent, live, oldP, newP, depth, before){
     const o = oldK[i], l = live[i];
     // the home page's vote card changes its figures in place (gecHomePaint), never by being drawn again
     if(o && l && !used.has(i) && _morphSameLang && n.matches('.gec-teaser.is-home') && o.matches('.gec-teaser.is-home') && l.matches('.gec-teaser.is-home')){ used.add(i); out.push(l); return; }
+    // the home page's all / my oshi switch is set in place, so a thumb already sliding (scopeSwitchNow) slides on
+    if(o && l && !used.has(i) && _morphSameLang && n.matches('.nu-scope') && o.matches('.nu-scope') && l.matches('.nu-scope') && scopeCopy(l, n)){ used.add(i); out.push(l); return; }
     if(o && !used.has(i) && depth < 6 && shallowSig(o) === shallowSig(n) && morphKids(l, [...l.children], o, n, depth + 1, null)){ used.add(i); out.push(l); return; }
     out.push(document.importNode(n, true));
   });
@@ -37104,7 +37129,8 @@ function bindDelegatedEvents(){
     else if(action==='set-oshi-only'){
       state.oshiOnly = id === '1';
       state.calDay = null;   // the day that was open may not survive the filter
-      renderMain(); replaceHistory();
+      scopeSwitchNow(el, state.oshiOnly);   // the switch answers the finger at once ...
+      scopeRedrawSoon();                    // ... and the page under it follows after that frame is on screen
     }
     else if(action==='nav-calendar'){
       state.view = 'calendar';
