@@ -25145,9 +25145,10 @@ function nuDashKinds(c){
     shop: sl => {
       const to = e => e.shop && e.shop.to ? String(e.shop.to).slice(0, 10) : '';
       const closeToday = shopOpen.filter(e => to(e) === iso).length, soonest = shopOpen.map(to).filter(Boolean).sort()[0], first = shopPics[0];
-      const foot = !shops ? (en ? 'none open now' : 'ยังไม่มีร้านเปิด') : closeToday ? `<b class="is-hot">${en ? `${closeToday} closing today` : `ปิดวันนี้ ${closeToday} ร้าน`}</b>`
-        : soonest ? (en ? `first closes ${dm(soonest)}` : `ร้านแรกปิด ${dm(soonest)}`) : '';
-      return T(`data-tile="${sl}" data-kind="shop" data-action="nav-shop"`, 'nu-shop', en ? 'Open shops' : 'ร้านค้าที่เปิดอยู่', shops ? nuNum(shops) : '–', shops ? (en ? 'shops' : 'ร้าน') : '', foot,
+      // counted as things on sale, not shops (the owner's word, 6 Dec 2026)
+      const foot = !shops ? (en ? 'nothing on sale now' : 'ยังไม่มีสินค้าขาย') : closeToday ? `<b class="is-hot">${en ? `${closeToday} closing today` : `ปิดขายวันนี้ ${closeToday} อย่าง`}</b>`
+        : soonest ? (en ? `first closes ${dm(soonest)}` : `ปิดขายเร็วสุด ${dm(soonest)}`) : '';
+      return T(`data-tile="${sl}" data-kind="shop" data-action="nav-shop"`, 'nu-shop', en ? 'On sale now' : 'สินค้าที่ขายอยู่', shops ? nuNum(shops) : '–', shops ? (en ? 'items' : 'อย่าง') : '', foot,
         first ? `<span class="nu-t-x nu-t-img"><img src="${escapeAttr(evThumb(first.poster.img))}" alt="" loading="lazy" decoding="async"></span>` : '');
     },
     gal: sl => `<button class="dash-t nu-t nu-gal" data-tile="${sl}" data-kind="gal" data-action="nav-gallery">${cover ? `<img class="nu-t-cover" src="${cover}" alt="" loading="lazy" decoding="async">` : ''}
