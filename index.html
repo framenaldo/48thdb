@@ -7945,7 +7945,8 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
   html[data-mslide="1"] .lv-box .lv-go{ display:none; }
   /* ---- Preview: the new look (?ui=new on one device, kept; ?ui=off back; html[data-ui="new"], set before the first paint and in
      cdShopSync, uiNew). The home page is drawn with the pieces of the mock-up the owner chose and asked to have as it is (the canvas
-     "48thDb หน้าแรก — โมเดิร์น motion แบบ Apple", 6 Dec 2026; renderFeedNew): one column, 520px at most on a wide screen, IBM Plex
+     "48thDb หน้าแรก — โมเดิร์น motion แบบ Apple", 6 Dec 2026; renderFeedNew): one column on a phone (520px at most up to 959px), a
+     page laid out for a computer from 960px (the block at the end), IBM Plex
      Sans + IBM Plex Sans Thai (both stop at 700), a flat pink page, white cards with soft shadows, big type. Everywhere: the LED line
      is a one-line ribbon above the header that changes every 4 s (renderTicker, nuRibShow), and the bottom bar floats on every screen
      with names under line icons (the rail is left to a phone on its side, which has no height for it). Motion, where the browser ties
@@ -8074,6 +8075,8 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
   html[data-ui="new"] #main .nu-page .is-schedule{ margin-top:40px; }
   html[data-ui="new"] #main .nu-page .is-past{ margin-top:28px; }
   html[data-ui="new"] #main .nu-page :is(.lay-invite, .is-feedback){ margin-top:12px; }
+  /* while the page is arranged every zone wears a frame and a name tag above it: the feedback card needs a zone's room then */
+  html[data-ui="new"] body.lay-editing #main .nu-page .is-feedback{ margin-top:36px; }
   html[data-ui="new"] #main .nu-page :is(.today-hero-block, .is-schedule, .is-periods, .is-over-today){ display:block; columns:auto; }
   html[data-ui="new"] #main .nu-page .today-hero-block{ scroll-margin-top:calc(var(--head-h, 62px) + 12px); }
   html[data-ui="new"] #main .nu-page .feed-block > .section-label{ display:block; margin:0 0 14px; padding:0; font-size:24px; line-height:1.3; font-weight:700;
@@ -8214,6 +8217,7 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
   html[data-ui="new"] #main .nu-page .tl-lock{ font-size:14px; font-weight:600; color:var(--nu-soft); }
   html[data-ui="new"] #main .nu-page .tl-ghost{ flex:0 0 270px; height:150px; border-radius:22px; background:var(--nu-hair) !important; border:0 !important; box-shadow:none; }
   html[data-ui="new"] #main .nu-page .tl-ghost-strip{ height:32px; background:var(--nu-hair); }
+  html[data-ui="new"] #main .nu-page .nu-tl-nav{ display:none; }   /* ‹ › are for a computer (the block at the end); a phone swipes the row */
 
   /* the faces of the week: round photos in a hairline ring, names under them */
   html[data-ui="new"] #main .nu-page .trend-row{ flex-wrap:nowrap; gap:14px; margin:0 -20px; padding:4px 20px 6px; }
@@ -8493,6 +8497,117 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
   }
   @media (prefers-reduced-motion:reduce){
     html[data-ui="new"] #main .nu-page *, html[data-ui="new"] #main .nu-page *::before, html[data-ui="new"] #ticker-slot *{ animation:none !important; }
+  }
+
+  /* ---- the home page on a computer, from 960px (the owner's word, 6 Dec 2026: the phone's column looked like a phone there). 1160px
+     at most, the header's contents lined up with it. The head runs across the page: the day, what is on and the countdown on the
+     left, today's posters on the right. Under it two columns, the page's own (feed-main) and a narrower side (feed-side: the faces
+     of the week, birthdays, on this day, the calendar, the invitation and the feedback card), each in the reader's own order
+     (applyLayout; a zone moves within its column, as in the current look). Today's cards and the open runs lie in a grid, the rows
+     that ran to the phone's edge stop at the column's, and from 1100px the dashboard is a big square with its tiles two by two
+     beside it. Last in the sheet, so it wins over the phone's rules; a phone never sees any of it. ---- */
+  @media (min-width:960px){
+    html[data-ui="new"]:has(#main .nu-page) #app > header.top{ padding-left:calc((100% - min(100% - 80px, 1160px)) / 2 + var(--rail, 0px));
+      padding-right:calc((100% - min(100% - 80px, 1160px)) / 2); }
+    html[data-ui="new"] #app > header.top .search-box{ flex:0 1 460px; margin-inline:auto; }
+    html[data-ui="new"] #main:has(.nu-page){ max-width:1240px; padding-left:40px; padding-right:40px; }
+    html[data-ui="new"] .site-foot{ max-width:1240px; }
+
+    /* the head */
+    html[data-ui="new"] #main .nu-page .nu-head{ display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); column-gap:clamp(32px, 4.6vw, 72px);
+      align-items:start; padding-top:20px; }
+    html[data-ui="new"] #main .nu-page .nu-head > *{ grid-column:1; min-width:0; }
+    html[data-ui="new"] #main .nu-page .nu-head > .nu-top{ grid-column:1 / -1; grid-row:1; }
+    html[data-ui="new"] #main .nu-page .nu-head > .nu-date{ grid-row:2; margin-top:22px; font-size:clamp(50px, 4.8vw, 68px); line-height:1.16; letter-spacing:-.025em; }
+    html[data-ui="new"] #main .nu-page .nu-head > .nu-sum{ grid-row:3; margin-top:16px; font-size:20px; }
+    html[data-ui="new"] #main .nu-page .nu-head > .nu-cd{ grid-row:4; margin-top:30px; }
+    html[data-ui="new"] #main .nu-page .nu-head > .nu-scope{ grid-row:5; max-width:440px; margin-top:16px; }
+    html[data-ui="new"] #main .nu-page .nu-head > .nu-stack{ grid-column:2; grid-row:2 / span 4; height:460px; margin:6px 0 0; }
+    html[data-ui="new"] #main .nu-page .nu-stack-in{ width:min(100%, 520px); bottom:52px; }
+    html[data-ui="new"] #main .nu-page .nu-post.is-a{ left:2%; top:46px; width:min(310px, 60%); border-radius:24px; }
+    html[data-ui="new"] #main .nu-page .nu-post.is-b{ right:2%; top:4px; width:min(250px, 48%); border-radius:22px; }
+    html[data-ui="new"] #main .nu-page .nu-stack:not(.is-two) .nu-post.is-a{ left:50%; top:8px; width:min(330px, 66%); }
+    html[data-ui="new"] #main .nu-page .nu-chip{ height:44px; padding:0 20px; font-size:15px; }
+    /* nothing with a poster today: the countdown takes the right-hand side */
+    html[data-ui="new"] #main .nu-page .nu-head:not(:has(> .nu-stack)) > .nu-cd{ grid-column:2; grid-row:2 / span 2; align-self:end; margin-top:0; }
+
+    /* the two columns */
+    html[data-ui="new"] #main .nu-page .feed-cols{ display:grid; grid-template-columns:minmax(0, 1fr) clamp(300px, 27vw, 368px);
+      column-gap:clamp(28px, 3.4vw, 52px); align-items:start; }
+    html[data-ui="new"] #main .nu-page :is(.feed-main, .feed-side){ display:flex; flex-direction:column; min-width:0; position:static; }
+    html[data-ui="new"] #main .nu-page .feed-block{ margin-top:56px; }
+    html[data-ui="new"] #main .nu-page :is(.is-gevote, .feed-ge, .feed-dash, .is-trend){ margin-top:48px; }
+    html[data-ui="new"] #main .nu-page .is-past{ margin-top:40px; }
+    html[data-ui="new"] #main .nu-page :is(.lay-invite, .is-feedback){ margin-top:16px; }
+    html[data-ui="new"] #main .nu-page .feed-block > .section-label{ margin-bottom:16px; font-size:28px; }
+
+    /* rows that ran to the phone's edge stop at the column's (a little room left for the cards' shadows) */
+    html[data-ui="new"] #main .nu-page :is(.tl-locked, .tl-row){ margin-left:-6px; margin-right:-6px; padding-left:6px; padding-right:6px; }
+    html[data-ui="new"] #main .nu-page :is(.nu-hrow > *, .tl-row > .tl-card){ animation:none; }
+    /* the iAM48 posts: whole cards only, two to the column (three from 1280px), so the column's edge never cuts one; ‹ › beside the
+       heading page through them (nuTlPage), a trackpad stops on a card's edge, and the names of the posts in the app wrap */
+    html[data-ui="new"] #main .nu-page .is-iamtl{ position:relative; }
+    html[data-ui="new"] #main .nu-page .is-iamtl:has(> .nu-tl-nav) > .section-label{ padding-right:100px; }
+    html[data-ui="new"] #main .nu-page .nu-tl-nav:not([hidden]){ display:flex; gap:8px; position:absolute; top:-2px; right:0; }
+    html[data-ui="new"] body.lay-editing #main .nu-page .nu-tl-nav{ display:none; }
+    html[data-ui="new"] #main .nu-page .nu-tl-go{ display:grid; place-items:center; width:40px; height:40px; padding:0; border-radius:999px;
+      border:1px solid var(--nu-line); background:var(--nu-card); color:var(--nu-ink); box-shadow:var(--nu-shadow); cursor:pointer;
+      transition:scale .32s var(--nu-spring), translate .32s var(--nu-spring), opacity .2s; }
+    html[data-ui="new"] #main .nu-page .nu-tl-go svg{ width:18px; height:18px; }
+    html[data-ui="new"] #main .nu-page .nu-tl-go:disabled{ opacity:.35; box-shadow:none; cursor:default; }
+    html[data-ui="new"] #main .nu-page .nu-tl-go:not(:disabled):active{ scale:.92; transition-duration:.09s; }
+    @media (hover:hover) and (pointer:fine){
+      html[data-ui="new"] #main .nu-page .nu-tl-go:not(:disabled):hover{ translate:0 -2px; box-shadow:var(--nu-shadow-lift); }
+      html[data-ui="new"] #main .nu-page .tl-row{ scroll-snap-type:x mandatory !important; }
+    }
+    /* room inside the row for the cards' shadows and their lift under a mouse, given back by the margins; at the sides half the gap, so
+       the row's edge falls as far from a shown card as from the next one and cuts neither one's shadow into a line */
+    html[data-ui="new"] #main .nu-page .tl-row{ gap:16px; margin:-8px -8px -16px; padding:12px 8px 34px; scroll-padding-inline:8px; scrollbar-width:none; }
+    /* and a shadow that has faded before it gets there: the page's 20px blur reached past the row's edge and was cut into a line beside a card */
+    html[data-ui="new"] #main .nu-page .tl-row{ --tl-sh:0 4px 10px -2px rgba(28,19,41,.08); --tl-sh-up:0 8px 14px -4px rgba(28,19,41,.13); }
+    :root[data-theme="dark"][data-ui="new"] #main .nu-page .tl-row{ --tl-sh:0 4px 10px -2px rgba(0,0,0,.34); --tl-sh-up:0 8px 14px -4px rgba(0,0,0,.48); }
+    html[data-ui="new"] #main .nu-page .tl-row > .tl-card{ box-shadow:var(--tl-sh); }
+    @media (hover:hover) and (pointer:fine){ html[data-ui="new"] #main .nu-page .tl-row > .tl-card:hover{ box-shadow:var(--tl-sh-up); } }
+    html[data-ui="new"] #main .nu-page .tl-row > .tl-card{ flex:0 0 calc((100% - 16px) / 2); min-width:0; scroll-snap-align:start; }
+    html[data-ui="new"] #main .nu-page .tl-row .tl-text{ overflow-wrap:anywhere; }   /* a run of emoji with no space held its card wider than the rest */
+    html[data-ui="new"] #main .nu-page .tl-locked{ flex-wrap:wrap; row-gap:8px; overflow:visible; }
+    /* today's cards and the open runs in a grid; one alone lies on its side, its picture on the left */
+    html[data-ui="new"] #main .nu-page .nu-hrow{ display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap:18px;
+      margin:0; padding:0 0 4px; overflow:visible; scroll-snap-type:none; }
+    html[data-ui="new"] #main .nu-page .nu-hrow.is-one{ grid-template-columns:minmax(0, 1fr); }
+    html[data-ui="new"] #main .nu-page .nu-hrow.is-one > .nu-tcard{ display:grid; grid-template-columns:minmax(0, 46%) minmax(0, 1fr); }
+    html[data-ui="new"] #main .nu-page .nu-hrow.is-one .nu-tcard-pic{ height:auto; min-height:300px; }
+    html[data-ui="new"] #main .nu-page .nu-hrow.is-one .nu-tcard-pic img{ height:100%; }
+    html[data-ui="new"] #main .nu-page .nu-hrow.is-one .nu-tcard-b{ padding:24px 26px 26px; }
+    html[data-ui="new"] #main .nu-page .nu-hrow.is-one .nu-tcard-t{ font-size:24px; }
+    /* one open run: its poster on the left at its own shape, the name and the days left beside it */
+    html[data-ui="new"] #main .nu-page .nu-pers:not(.nu-hrow) .nu-per-main{ display:flex; align-items:center; }
+    html[data-ui="new"] #main .nu-page .nu-pers:not(.nu-hrow) .nu-per-pic{ flex:none; width:min(44%, 300px); }
+    html[data-ui="new"] #main .nu-page .nu-pers:not(.nu-hrow) .nu-per-b{ flex:1; min-width:0; padding:24px 28px; }
+    html[data-ui="new"] #main .nu-page .nu-pers:not(.nu-hrow) .nu-per-t b{ font-size:24px; }
+    html[data-ui="new"] #main .nu-page .nu-pers:not(.nu-hrow) .nu-per-n b{ font-size:44px; }
+    html[data-ui="new"] #main .nu-page .nu-pers:not(.nu-hrow) .nu-per-cta{ margin-top:16px; }
+
+    /* the side column: the faces four to a row, the birthdays two to a row, the band no wider than the column */
+    html[data-ui="new"] #main .nu-page .trend-row{ display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); justify-items:center; gap:18px 6px;
+      margin:0; padding:4px 0 0; overflow:visible; }
+    html[data-ui="new"] #main .nu-page .feed-side .feed-block > .section-label{ font-size:24px; }
+    html[data-ui="new"] #main .nu-page .nu-bds{ display:grid; grid-template-columns:repeat(auto-fill, minmax(164px, 1fr)); gap:8px; margin:0; padding:4px 0 0; overflow:visible; }
+    html[data-ui="new"] #main .nu-page .nu-bd{ min-width:0; gap:8px; padding:5px 10px 5px 5px; }
+    html[data-ui="new"] #main .nu-page .nu-bd-face{ width:36px; height:36px; }
+    html[data-ui="new"] #main .nu-page .nu-bd-t{ min-width:0; }
+    html[data-ui="new"] #main .nu-page :is(.nu-bd-t b, .nu-bd-t small){ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    html[data-ui="new"] #main .nu-page .is-otd{ margin-left:0; margin-right:0; }
+    html[data-ui="new"] #main .nu-page .nu-otd{ padding:30px 24px 28px; }
+    html[data-ui="new"] #main .nu-page .nu-otd-t{ font-size:20px; }
+  }
+  @media (min-width:1100px){
+    html[data-ui="new"] #main .nu-page .dash{ grid-template-columns:minmax(0, 1.25fr) repeat(2, minmax(0, 1fr)); grid-auto-rows:minmax(168px, auto); }
+    html[data-ui="new"] #main .nu-page .dash > .dash-ge{ grid-column:1; grid-row:1 / span 2; min-height:0; }
+    html[data-ui="new"] #main .nu-page .dash > .dash-t{ height:auto; min-height:168px; }
+  }
+  @media (min-width:1280px){
+    html[data-ui="new"] #main .nu-page .tl-row > .tl-card{ flex-basis:calc((100% - 32px) / 3); }
   }
 </style>
 <script>
@@ -16293,9 +16408,31 @@ function renderTimelineZone(){
   const strip = locked.length ? `<div class="tl-locked"><span class="tl-locked-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>${en ? 'In the app only' : uiNew ? 'เฉพาะในแอป' : 'โพสต์เฉพาะในแอป'}</span>${
     locked.map(([p, m]) => { const g = getGroup(m.groupId) || {};
       return `<a class="tl-chip" style="--c:${g.color || 'var(--bnk)'}" href="${TL_POST(p.n)}" target="_blank" rel="noopener">${renderAvatar(m, 'avatar-sm', g.color)}<b>${escapeHtml(nickName(m))}</b><small data-ago="${escapeAttr(p.at)}">${tlAgo(p.at)}</small></a>`; }).join('')}</div>` : '';
-  return `<section class="feed-block is-iamtl">${tlHead}
+  // the new look on a computer: ‹ › beside the heading page through the posts a whole card at a time (nuTlPage); a phone swipes the row instead
+  const nav = uiNew && open.length > 1 ? `<span class="nu-tl-nav" hidden><button class="nu-tl-go" data-action="tl-page" data-id="-1" aria-label="${en ? 'Back' : 'ย้อนกลับ'}" disabled>${NU_TL_CHEV[0]}</button><button class="nu-tl-go" data-action="tl-page" data-id="1" aria-label="${en ? 'More posts' : 'ดูโพสต์ต่อ'}">${NU_TL_CHEV[1]}</button></span>` : '';
+  return `<section class="feed-block is-iamtl">${tlHead}${nav}
     <div class="tl-frame">${strip}${open.length ? `<div class="tl-row">${open.map(([p, m]) => tlCard(p, m)).join('')}</div>` : ''}</div></section>`;
 }
+/* ‹ › over the iAM48 posts in the new look on a computer, where the column holds whole cards only (two, three from 1280px) and a
+   card cut by the column's edge read as broken (the owner, 6 Dec 2026): shown only while the row runs past the column, each greyed
+   at its end, and a press moves on by as many cards as are on show */
+const NU_TL_CHEV = ['M15 5l-7 7 7 7', 'M9 5l7 7-7 7'].map(d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`);
+function nuTlNav(row){
+  const zone = row.closest('.is-iamtl'), nav = zone && zone.querySelector('.nu-tl-nav'); if(!nav) return;
+  const max = row.scrollWidth - row.clientWidth, [back, more] = nav.children;
+  nav.hidden = max < 4;
+  back.disabled = row.scrollLeft < 4; more.disabled = row.scrollLeft > max - 4;
+}
+function nuTlNavAll(){ if(uiNew) document.querySelectorAll('#main .is-iamtl .tl-row').forEach(nuTlNav); }
+function nuTlPage(btn, dir){
+  const zone = btn.closest('.is-iamtl'), row = zone && zone.querySelector('.tl-row'), cards = row ? row.children : [];
+  if(cards.length < 2) return;
+  const step = cards[1].offsetLeft - cards[0].offsetLeft, per = Math.max(1, Math.round(row.clientWidth / step));
+  const to = Math.min(Math.max(Math.round(row.scrollLeft / step) + dir * per, 0), Math.max(0, cards.length - per));
+  row.scrollTo({ left:to * step, behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
+document.addEventListener('scroll', e => { const t = e.target; if(t && t.classList && t.classList.contains('tl-row')) nuTlNav(t); }, { capture:true, passive:true });
+addEventListener('resize', nuTlNavAll);
 /* Asking questions in the search (ถามเว็บได้) needs the Worker's /ask; until a
    Worker that has it is deployed the search stays as it was. A GET there answers
    405 from a Worker that has it. */
@@ -24629,9 +24766,10 @@ function renderFeedHeadNew(today, nowOn, overToday){
     </header>`;
 }
 /* ---- The home page in the new look (?ui=new), drawn with the mock-up's own pieces (the canvas "48thDb หน้าแรก — โมเดิร์น
-   motion แบบ Apple", which the owner asked to have as it is, 6 Dec 2026) from the live data: one column, 520px at most on a
-   wide screen, the zones in LAYOUT_ZONES order. Every zone keeps its class and every dashboard tile its data-tile, so
-   arranging the page, hiding zones and picking tiles work as before. ---- */
+   motion แบบ Apple", which the owner asked to have as it is, 6 Dec 2026) from the live data: one column on a phone, the zones
+   in LAYOUT_ZONES order; on a computer the head across the page and two columns under it, the page's own (feed-main) and a
+   narrower side (feed-side), as the owner asked the same day. Every zone keeps its class and every dashboard tile its
+   data-tile, so arranging the page, hiding zones and picking tiles work as before. ---- */
 function nuHead(main, sub){ return `<h2 class="section-label">${main}${sub ? ` <span class="nu-h-sub">${sub}</span>` : ''}</h2>`; }
 // a whole number that counts up as it comes into view (CSS, where the browser ties motion to the scroll); the figure itself
 // stays in the page for screen readers and for browsers without it
@@ -24872,23 +25010,24 @@ function renderFeedNew(){
     ${geLive ? '' : gecHomeCard(en)}
     ${(() => { const ge = renderHomeGE(); return ge.includes('feed-dash') ? ge : ge + renderHomeDash(null); })()}
     ${renderTimelineZone()}
-    ${renderTrendZone()}
     ${renderFeedFanFest(mine)}
     ${todayZone}
     ${geLive ? gecHomeCard(en) : ''}
     ${overZone}
     ${perZone}
     ${homeExtraZone('oshi')}
-    ${bdToday}
-    ${bdNext}
     ${schedZone}
     ${homeExtraZone('gallery')}
+    ${pastZone}
+    </div><aside class="feed-side">
+    ${renderTrendZone()}
+    ${bdToday}
+    ${bdNext}
     ${otdZone}
     ${calZone}
-    ${pastZone}
     ${layoutTip('guest')}
     <section class="feed-block is-feedback">${renderFeedbackCard('feed')}</section>
-    </div><aside class="feed-side"></aside></div>
+    </aside></div>
   </div>`;
 }
 function renderFeed(){
@@ -30716,7 +30855,7 @@ function renderMain(){
   attachMainEvents();
   startBirthdayFireworks();
   geHeroFx();
-  requestAnimationFrame(bindEdgeFades); requestAnimationFrame(bindTodaySlides);   // it measures the chips, which forces a layout; after the rest of this draw there is only one
+  requestAnimationFrame(bindEdgeFades); requestAnimationFrame(bindTodaySlides); requestAnimationFrame(nuTlNavAll);   // it measures the chips, which forces a layout; after the rest of this draw there is only one
   bindPosterZoom();
   bindOrgZoom();
   applyPageMeta();
@@ -37294,6 +37433,8 @@ function bindDelegatedEvents(){
       state.nuSoonAll = !state.nuSoonAll;
       renderMain();
     }
+    // the new look's ‹ › over the iAM48 posts on a computer
+    else if(action==='tl-page'){ nuTlPage(el, Number(id) < 0 ? -1 : 1); }
     // the new look's pill under today's posters: down to today's events
     else if(action==='nu-today'){
       const t = document.querySelector('#main .today-hero-block') || document.querySelector('#main .is-over-today');
