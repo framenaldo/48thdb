@@ -8091,7 +8091,7 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
     html[data-ui="new"] #main .nu-page :is(.nu-hrow, .nu-bds, .trend-row, .tl-row){ scrollbar-width:thin; scrollbar-color:var(--nu-line) transparent; }
   }
 
-  /* the head: the day large, what is on, today's posters leaning on each other, the next event counting down, the scope switch */
+  /* the head: the top row (the scope switch, จัดหน้า, แชร์), the day large, what is on, today's posters leaning on each other, the next event counting down */
   html[data-ui="new"] #main .nu-page .nu-head{ margin:0; padding:10px 0 0; background:none; border:0; box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none; }
   html[data-ui="new"] #main .nu-page .nu-top{ display:flex; align-items:center; justify-content:space-between; gap:12px; }
   html[data-ui="new"] #main .nu-page .nu-eyebrow{ margin:0; font-size:15px; line-height:1.4; font-weight:700; color:var(--nu-pink); letter-spacing:0; }
@@ -8130,14 +8130,25 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
     font-size:40px; line-height:1.05; font-weight:700; letter-spacing:-.02em; color:var(--nu-ink); }
   html[data-ui="new"] #main .nu-page .nu-u.is-s .cd-cell b{ color:var(--nu-pink); }
   html[data-ui="new"] #main .nu-page .nu-u .cd-cell b.is-flip{ animation:nuTick .5s var(--nu-out); }
-  html[data-ui="new"] #main .nu-page .nu-scope{ position:relative; display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:0; width:100%;
-    margin:14px 0 0; padding:4px; border-radius:999px; background:var(--nu-track); border:0; box-shadow:none; overflow:visible; }
-  html[data-ui="new"] #main .nu-page .nu-scope::before{ content:''; position:absolute; top:4px; bottom:4px; left:4px; width:calc(50% - 4px); border-radius:999px;
-    background:var(--nu-thumb); box-shadow:0 2px 10px rgba(28,19,41,.12); transition:transform .5s var(--nu-spring); }
+  /* the scope switch, in the top row beside จัดหน้า and แชร์ and as tall as they are: two halves of one width, the thumb slides */
+  html[data-ui="new"] #main .nu-page .nu-scope{ position:relative; display:grid; grid-template-columns:1fr 1fr; gap:0; flex:none; width:auto; height:44px;
+    margin:0; padding:0; border-radius:999px; background:var(--nu-track); border:0; box-shadow:none; overflow:visible; }
+  html[data-ui="new"] #main .nu-page .nu-scope::before{ content:''; position:absolute; top:3px; bottom:3px; left:3px; width:calc(50% - 3px); border-radius:999px;
+    background:var(--nu-thumb); box-shadow:0 2px 8px rgba(28,19,41,.12); transition:transform .5s var(--nu-spring); }
   html[data-ui="new"] #main .nu-page .nu-scope:has(.scope-btn:nth-child(2).is-on)::before{ transform:translateX(100%); }
-  html[data-ui="new"] #main .nu-page .nu-scope .scope-btn{ position:relative; z-index:1; height:44px; padding:0 8px; border:0; border-radius:999px;
-    background:transparent; box-shadow:none; color:var(--nu-ink); font-size:14px; font-weight:600; }
+  html[data-ui="new"] #main .nu-page .nu-scope .scope-btn{ position:relative; z-index:1; height:44px; padding:0 13px; border:0; border-radius:999px;
+    background:transparent; box-shadow:none; color:var(--nu-ink); font-size:13px; font-weight:600; white-space:nowrap; }
   html[data-ui="new"] #main .nu-page .nu-scope .scope-btn:not(.is-on){ color:var(--nu-soft); }
+  /* a phone: จัดหน้า is a round icon, and so is แชร์ when the switch is beside it, so the row holds "วันนี้ที่ 48" on one line down to 360px */
+  @media (max-width:479px){
+    html[data-ui="new"] #main .nu-page .nu-top :is([data-action="lay-edit"], .feed-head-btns:has(.nu-scope) [data-action="share"]){ width:44px; padding:0; justify-content:center; }
+    html[data-ui="new"] #main .nu-page .nu-top .feed-head-btns:has(.nu-scope) [data-action="share"] span{ display:none; }
+    html[data-ui="new"] #main .nu-page .nu-scope .scope-btn{ padding:0 11px; }
+  }
+  @media (max-width:359px){
+    html[data-ui="new"] #main .nu-page .nu-top .feed-head-btns{ gap:6px; }
+    html[data-ui="new"] #main .nu-page .nu-scope .scope-btn{ padding:0 8px; }
+  }
 
   /* the dashboard: the latest releases on a dark band across the column, then four tiles two by two, each a name, one big figure,
      what it means, and a picture or bars where the mock-up has them */
@@ -8426,13 +8437,12 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
   @media (prefers-reduced-motion:no-preference){
     /* the head rises in once when the site opens (html.booted, about .9 s), the posters tilt up into place */
     html[data-ui="new"].booted #main .nu-top, html[data-ui="new"].booted #main .nu-date span, html[data-ui="new"].booted #main .nu-sum,
-    html[data-ui="new"].booted #main .nu-cd, html[data-ui="new"].booted #main .nu-scope{ animation:nuUp .7s var(--nu-out) backwards; }
+    html[data-ui="new"].booted #main .nu-cd{ animation:nuUp .7s var(--nu-out) backwards; }
     html[data-ui="new"].booted #main .nu-date span:first-child{ animation-delay:.05s; }
     html[data-ui="new"].booted #main .nu-date span + span{ animation-delay:.1s; }
     html[data-ui="new"].booted #main .nu-sum{ animation-delay:.14s; }
     html[data-ui="new"].booted #main .nu-stack{ animation:nuTilt .8s var(--nu-out) .08s backwards; }
     html[data-ui="new"].booted #main .nu-cd{ animation-delay:.18s; }
-    html[data-ui="new"].booted #main .nu-scope{ animation-delay:.2s; }
     /* what is on now pings; the ribbon's line comes up as it changes */
     html[data-ui="new"] :is(#main .nu-page .nu-dot, #main .nu-page .nu-pill-dot, #ticker-slot .nu-rib-dot.is-live)::before{ content:''; position:absolute; inset:0;
       border-radius:50%; background:inherit; animation:nuPing 1.8s var(--nu-out) infinite; }
@@ -8515,14 +8525,13 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
 
     /* the head */
     html[data-ui="new"] #main .nu-page .nu-head{ display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); column-gap:clamp(32px, 4.6vw, 72px);
-      align-items:start; padding-top:20px; }
+      grid-template-rows:auto auto auto auto minmax(0, 1fr); align-items:start; padding-top:20px; }   /* the last row takes the posters' extra height */
     html[data-ui="new"] #main .nu-page .nu-head > *{ grid-column:1; min-width:0; }
     html[data-ui="new"] #main .nu-page .nu-head > .nu-top{ grid-column:1 / -1; grid-row:1; }
     html[data-ui="new"] #main .nu-page .nu-head > .nu-date{ grid-row:2; margin-top:22px; font-size:clamp(40px, 3.4vw, 50px); line-height:1.16; letter-spacing:-.025em; }
     html[data-ui="new"] #main .nu-page .nu-head > .nu-sum{ grid-row:3; margin-top:16px; font-size:20px; }
     html[data-ui="new"] #main .nu-page .nu-head > .nu-cd{ grid-row:4; margin-top:30px; }
-    html[data-ui="new"] #main .nu-page .nu-head > .nu-scope{ grid-row:5; max-width:440px; margin-top:16px; }
-    html[data-ui="new"] #main .nu-page .nu-head > .nu-stack{ grid-column:2; grid-row:2 / span 4; height:460px; margin:6px 0 0; }
+    html[data-ui="new"] #main .nu-page .nu-head > .nu-stack{ grid-column:2; grid-row:2 / -1; height:460px; margin:6px 0 0; }
     html[data-ui="new"] #main .nu-page .nu-stack-in{ width:min(100%, 520px); bottom:52px; }
     html[data-ui="new"] #main .nu-page .nu-post.is-a{ left:2%; top:46px; width:min(310px, 60%); border-radius:24px; }
     html[data-ui="new"] #main .nu-page .nu-post.is-b{ right:2%; top:4px; width:min(250px, 48%); border-radius:22px; }
@@ -12950,6 +12959,7 @@ const EN = {
   'ตำแหน่ง': 'Positions',
   'สมาชิกทั้งหมด': 'All members',
   'เฉพาะโอชิของฉัน': 'My oshi only',
+  'โอชิฉัน': 'My oshi',
   'ขอบเขตที่แสดง': 'What to show',
   'เรียงตามชื่อ': 'Sort by name',
   'กัปตันวง': 'Group captain',
@@ -25057,7 +25067,9 @@ function feedSummary(nowOn){
 }
 /* The home page's head in the new look (?ui=new, uiNew): the day set large, a line on what is on, the posters of today's
    events leaning on each other (they part as the page scrolls; a tap opens one), a pill down to today's events, the next
-   event counting down and the scope switch. Nothing in it changes by the second: cdTick fills the clock. */
+   event counting down. The scope switch (all / my oshi) sits in the top row beside จัดหน้า and แชร์, above everything it filters,
+   so a press never moves it: under it the line, the posters and the countdown may change or go (the owner, 6 Dec 2026; it stood
+   under the countdown and jumped). Nothing in it changes by the second: cdTick fills the clock. */
 function renderFeedHeadNew(today, nowOn, overToday){
   const en = isEN(), all = [...nowOn, ...overToday], n = all.length;
   const d1 = en ? `${EN_DAYS[today.getDay()]} ${today.getDate()}` : `${['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'][today.getDay()]}ที่ ${today.getDate()}`;
@@ -25076,17 +25088,13 @@ function renderFeedHeadNew(today, nowOn, overToday){
   return `<header class="feed-head nu-head">
       <div class="nu-top">
         <h1 class="nu-eyebrow">วันนี้ที่ 48</h1>
-        <span class="feed-head-btns">${canLayout() ? `<span class="lay-tip-anchor"><button class="page-share-btn" data-action="lay-edit" data-id="home" title="จัดหน้า" aria-label="จัดหน้า">${ICONS.layout}<span>จัดหน้า</span></button>${layoutTip('signed')}</span>` : ''}
+        <span class="feed-head-btns">${state.oshi.length ? `<span class="feed-scope nu-scope" role="group" aria-label="ขอบเขตที่แสดง"><button class="scope-btn${state.oshiOnly?'':' is-on'}" data-action="set-oshi-only" data-id="0">ทั้งหมด</button><button class="scope-btn${state.oshiOnly?' is-on':''}" data-action="set-oshi-only" data-id="1">โอชิฉัน</button></span>` : ''}${canLayout() ? `<span class="lay-tip-anchor"><button class="page-share-btn" data-action="lay-edit" data-id="home" title="จัดหน้า" aria-label="จัดหน้า">${ICONS.layout}<span>จัดหน้า</span></button>${layoutTip('signed')}</span>` : ''}
         <button class="page-share-btn" data-action="share" title="แชร์" aria-label="แชร์">${ICONS.share}<span>แชร์</span></button></span>
       </div>
       <p class="nu-date" data-noloc><span>${d1}</span><span>${d2}</span></p>
       <p class="nu-sum" data-noloc>${escapeHtml(sum)}</p>
       ${stack}
       ${renderNextCountdown()}
-      ${state.oshi.length ? `<div class="feed-scope nu-scope" role="group" aria-label="ขอบเขตที่แสดง">
-        <button class="scope-btn${state.oshiOnly?'':' is-on'}" data-action="set-oshi-only" data-id="0">ทั้งหมด</button>
-        <button class="scope-btn${state.oshiOnly?' is-on':''}" data-action="set-oshi-only" data-id="1">เฉพาะโอชิของฉัน</button>
-      </div>` : ''}
     </header>`;
 }
 /* ---- The home page in the new look (?ui=new), drawn with the mock-up's own pieces (the canvas "48thDb หน้าแรก — โมเดิร์น
