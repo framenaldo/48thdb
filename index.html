@@ -8545,7 +8545,8 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
     html[data-ui="new"] #main .nu-page :is(.tl-locked, .tl-row){ margin-left:-6px; margin-right:-6px; padding-left:6px; padding-right:6px; }
     html[data-ui="new"] #main .nu-page :is(.nu-hrow > *, .tl-row > .tl-card){ animation:none; }
     /* the iAM48 posts: whole cards only, two to the column (three from 1280px), so the column's edge never cuts one; ‹ › beside the
-       heading page through them (nuTlPage), a trackpad stops on a card's edge, and the names of the posts in the app wrap */
+       heading page through them (nuTlPage), and the names of the posts in the app wrap. A trackpad or wheel moves the row freely:
+       no scroll snap, which pulled it back to a card's edge (the owner, 6 Dec 2026, as the phone's did on 28 Nov) */
     html[data-ui="new"] #main .nu-page .is-iamtl{ position:relative; }
     html[data-ui="new"] #main .nu-page .is-iamtl:has(> .nu-tl-nav) > .section-label{ padding-right:100px; }
     html[data-ui="new"] #main .nu-page .nu-tl-nav:not([hidden]){ display:flex; gap:8px; position:absolute; top:-2px; right:0; }
@@ -8558,7 +8559,8 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
     html[data-ui="new"] #main .nu-page .nu-tl-go:not(:disabled):active{ scale:.92; transition-duration:.09s; }
     @media (hover:hover) and (pointer:fine){
       html[data-ui="new"] #main .nu-page .nu-tl-go:not(:disabled):hover{ translate:0 -2px; box-shadow:var(--nu-shadow-lift); }
-      html[data-ui="new"] #main .nu-page .tl-row{ scroll-snap-type:x mandatory !important; }
+      /* while anything scrolls (bindScrollPressGuard) the cards passing under the pointer do not lift and drop one after another */
+      html[data-ui="new"] body.is-scrolling #main .nu-page .tl-row > .tl-card{ pointer-events:none; }
     }
     /* room inside the row for the cards' shadows and their lift under a mouse, given back by the margins; at the sides half the gap, so
        the row's edge falls as far from a shown card as from the next one and cuts neither one's shadow into a line */
@@ -8568,7 +8570,7 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
     :root[data-theme="dark"][data-ui="new"] #main .nu-page .tl-row{ --tl-sh:0 4px 10px -2px rgba(0,0,0,.34); --tl-sh-up:0 8px 14px -4px rgba(0,0,0,.48); }
     html[data-ui="new"] #main .nu-page .tl-row > .tl-card{ box-shadow:var(--tl-sh); }
     @media (hover:hover) and (pointer:fine){ html[data-ui="new"] #main .nu-page .tl-row > .tl-card:hover{ box-shadow:var(--tl-sh-up); } }
-    html[data-ui="new"] #main .nu-page .tl-row > .tl-card{ flex:0 0 calc((100% - 16px) / 2); min-width:0; scroll-snap-align:start; }
+    html[data-ui="new"] #main .nu-page .tl-row > .tl-card{ flex:0 0 calc((100% - 16px) / 2); min-width:0; }
     html[data-ui="new"] #main .nu-page .tl-row .tl-text{ overflow-wrap:anywhere; }   /* a run of emoji with no space held its card wider than the rest */
     html[data-ui="new"] #main .nu-page .tl-locked{ flex-wrap:wrap; row-gap:8px; overflow:visible; }
     /* today's cards and the open runs in a grid; one alone lies on its side, its picture on the left */
@@ -16419,9 +16421,9 @@ function renderTimelineZone(){
 const NU_TL_CHEV = ['M15 5l-7 7 7 7', 'M9 5l7 7-7 7'].map(d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`);
 function nuTlNav(row){
   const zone = row.closest('.is-iamtl'), nav = zone && zone.querySelector('.nu-tl-nav'); if(!nav) return;
-  const max = row.scrollWidth - row.clientWidth, [back, more] = nav.children;
-  nav.hidden = max < 4;
-  back.disabled = row.scrollLeft < 4; more.disabled = row.scrollLeft > max - 4;
+  const max = row.scrollWidth - row.clientWidth, [back, more] = nav.children, set = (el, k, v) => { if(el[k] !== v) el[k] = v; };
+  // it runs on every scrolled frame, so a state is only written when it changes
+  set(nav, 'hidden', max < 4); set(back, 'disabled', row.scrollLeft < 4); set(more, 'disabled', row.scrollLeft > max - 4);
 }
 function nuTlNavAll(){ if(uiNew) document.querySelectorAll('#main .is-iamtl .tl-row').forEach(nuTlNav); }
 function nuTlPage(btn, dir){
