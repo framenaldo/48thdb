@@ -8390,6 +8390,14 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
   html[data-ui="new"] #main .nu-page .cal-cell{ aspect-ratio:auto; height:46px; gap:3px; border-radius:14px; }
   html[data-ui="new"] #main .nu-page .cal-num{ font-size:15px; font-weight:400; color:var(--nu-ink); font-variant-numeric:tabular-nums; }
   html[data-ui="new"] #main .nu-page .cal-cell:not(.has-any) .cal-num{ opacity:1; }
+  /* the calendar page: two lanes of bars at most, the rest counted on the day (renderCalendarPage, LANE_CAP) */
+  html[data-ui="new"] #main .calp-plus{ font-size:9.5px; font-weight:700; line-height:6px; color:var(--nu-soft); letter-spacing:-.02em; }
+  /* the Works page's lists (songs, concerts, films …) sit in a card like every other block of the page (the owner, 7 Dec 2026); the CD
+     shop's own panes win where that scene is on */
+  html[data-ui="new"]:not([data-cdshop="1"]) #main :is(.disc-col > .timeline, .timeline.mw-list){ background:var(--lg-card, var(--card));
+    border:1px solid var(--lg-rim, var(--line)); box-shadow:var(--lg-hi, none), var(--lg-drop, none); border-radius:18px; padding:18px 14px 0 42px; }
+  html[data-ui="new"]:not([data-cdshop="1"]) #main :is(.disc-col > .timeline, .timeline.mw-list)::before{ left:21px; top:24px; bottom:24px; }
+  html[data-ui="new"] #main .calp-more.is-span{ padding:0 0 0 2px; font-weight:700; color:var(--nu-soft); }
   html[data-ui="new"] #main .nu-page .cal-cell.is-gone .cal-num{ color:var(--nu-soft); }
   html[data-ui="new"] #main .nu-page .cal-dots{ gap:0; height:5px; }
   html[data-ui="new"] #main .nu-page .cal-dots i{ width:5px; height:5px; background:var(--nu-dot); }
@@ -16408,6 +16416,31 @@ function renderCalendarPage(){
     return ev.poster && ev.poster.accent || (g ? g.color : 'var(--ink-soft)'); };
   const mark = (ev, iso) => ev.period ? (iso === ev.start ? (en ? 'opens · ' : 'เปิด · ') : (en ? 'closes · ' : 'ปิด · ')) : '';
 
+  // Bars for the stretches, the way a phone calendar draws a trip: one lane
+  // each, kept for the whole month, cut into a piece per week.
+  const mine = filteringByOshi();
+  const monthFirst = `${key}-01`, monthLast = `${key}-${String(daysInMonth).padStart(2,'0')}`;
+  const spans = SEED_SCHEDULE.filter(ev => ev.period && ev.start <= monthLast && eventLastDay(ev) >= monthFirst)
+    .filter(ev => !mine || hasMyOshi(ev))
+    .sort((a, b) => a.start.localeCompare(b.start) || eventLastDay(b).localeCompare(eventLastDay(a)));
+  const spanLabel = ev => ev.bar || eventShortName(ev);
+  const spanColour = ev => eventIconName(ev) === 'token' ? TL_TRACKS.vote.color : colourOf(ev);
+  const laneEnds = [];
+  const laneOf = new Map();
+  for(const ev of spans){
+    let lane = laneEnds.findIndex(end => end < ev.start);
+    if(lane < 0) lane = laneEnds.length;
+    laneEnds[lane] = eventLastDay(ev);
+    laneOf.set(ev.id, lane);
+  }
+  // In the new look at most two lanes are drawn (the owner, 7 Dec 2026: a month of pre-orders stacked five or six bars in
+  // every day); the rest are counted on each day as +N and are in the list under the month and the day's sheet.
+  const LANE_CAP = uiNew ? 2 : Infinity;
+  const hidOn = {};
+  for(const ev of spans){
+    if(laneOf.get(ev.id) < LANE_CAP) continue;
+    for(let d = Math.max(1, ev.start < monthFirst ? 1 : +ev.start.slice(8)), z = eventLastDay(ev) > monthLast ? daysInMonth : +eventLastDay(ev).slice(8); d <= z; d++) hidOn[d] = (hidOn[d] || 0) + 1;
+  }
   const cells = [];
   for(let i=0; i<lead; i++) cells.push(`<div class="calp-cell is-empty" style="grid-column:${i + 1}"></div>`);
   for(let day=1; day<=daysInMonth; day++){
@@ -16428,30 +16461,13 @@ function renderCalendarPage(){
     const dow = (lead + day - 1) % 7;
     cells.push(`<button class="${cls.join(' ')}" style="grid-column:${dow + 1}" data-action="open-day" data-id="${iso}"${dow===0||dow===6 ? ' data-weekend="1"' : ''}>
       <span class="calp-num">${day}</span>
-      <span class="calp-items">${items.slice(0, MAX).join('')}${items.length > MAX ? `<span class="calp-more">+${items.length - MAX}</span>` : ''}</span>
-      <span class="calp-dots">${dotColours.map(c => `<i style="background:${c}"></i>`).join('')}</span>
+      <span class="calp-items">${items.slice(0, MAX).join('')}${items.length > MAX ? `<span class="calp-more">+${items.length - MAX}</span>` : ''}${hidOn[day] ? `<span class="calp-more is-span">+${hidOn[day]} ${en ? 'running' : 'ที่เปิดอยู่'}</span>` : ''}</span>
+      <span class="calp-dots">${dotColours.map(c => `<i style="background:${c}"></i>`).join('')}${hidOn[day] ? `<b class="calp-plus" aria-label="${en ? `${hidOn[day]} more running` : `อีก ${hidOn[day]} รายการที่เปิดอยู่`}">+${hidOn[day]}</b>` : ''}</span>
     </button>`);
   }
   const tail = (7 - (lead + daysInMonth) % 7) % 7;
   for(let i=0; i<tail; i++) cells.push(`<div class="calp-cell is-empty" style="grid-column:${7 - tail + i + 1}"></div>`);
 
-  // Bars for the stretches, the way a phone calendar draws a trip: one lane
-  // each, kept for the whole month, cut into a piece per week.
-  const mine = filteringByOshi();
-  const monthFirst = `${key}-01`, monthLast = `${key}-${String(daysInMonth).padStart(2,'0')}`;
-  const spans = SEED_SCHEDULE.filter(ev => ev.period && ev.start <= monthLast && eventLastDay(ev) >= monthFirst)
-    .filter(ev => !mine || hasMyOshi(ev))
-    .sort((a, b) => a.start.localeCompare(b.start) || eventLastDay(b).localeCompare(eventLastDay(a)));
-  const spanLabel = ev => ev.bar || eventShortName(ev);
-  const spanColour = ev => eventIconName(ev) === 'token' ? TL_TRACKS.vote.color : colourOf(ev);
-  const laneEnds = [];
-  const laneOf = new Map();
-  for(const ev of spans){
-    let lane = laneEnds.findIndex(end => end < ev.start);
-    if(lane < 0) lane = laneEnds.length;
-    laneEnds[lane] = eventLastDay(ev);
-    laneOf.set(ev.id, lane);
-  }
   const dayNum = iso => iso < monthFirst ? 1 : iso > monthLast ? daysInMonth : +iso.slice(8);
   const weeks = [];
   for(let w = 0; w * 7 < cells.length; w++){
@@ -16462,6 +16478,7 @@ function renderCalendarPage(){
       const a = Math.max(dayNum(ev.start), firstDay, 1), b = Math.min(dayNum(eventLastDay(ev)), lastDay, daysInMonth);
       if(a > b) continue;
       const lane = laneOf.get(ev.id);
+      if(lane >= LANE_CAP) continue;
       lanes = Math.max(lanes, lane + 1);
       const starts = ev.start >= monthFirst && +ev.start.slice(8) === a;
       const ends = eventLastDay(ev) <= monthLast && +eventLastDay(ev).slice(8) === b;
@@ -29385,12 +29402,18 @@ function renderSingleDetail(){
   <div class="release-page">
   <div class="page-top-row"><button class="back-btn" data-action="go-back">← กลับ</button>
     <button class="page-share-btn" data-action="share" title="แชร์" aria-label="แชร์">${ICONS.share}<span>แชร์</span></button></div>
+  ${uiNew ? /* the new look: the one page header every page wears (pageHead), the release's line in its pill */ `
+  <header class="feed-head page-head single-page-head">
+    <p class="feed-today">${workGroups(s).map(id => linkGroup(getGroup(id))).join(' × ')} · ${workLabel(s)} · ${s.year}</p>
+    <h1 class="feed-title">${escapeHtml(s.title)}</h1>
+    ${s.alt ? `<p class="feed-note">${escapeHtml(s.alt)}</p>` : ''}${s.note ? `<p class="feed-note">${escapeHtml(s.note)}</p>` : ''}
+  </header>` : `
   <div class="single-head" style="--c:${g.color}">
     <div class="timeline-year">${workGroups(s).map(id => linkGroup(getGroup(id))).join(' × ')} · ${workLabel(s)} · ${s.year}</div>
     <h1>${escapeHtml(s.title)}</h1>
     ${s.alt?`<p class="single-th">${escapeHtml(s.alt)}</p>`:''}
     ${s.note?`<p class="muted-note">${escapeHtml(s.note)}</p>`:''}
-  </div>
+  </div>`}
   ${GALLERY.filter(r => r.work === s.id).map(r => renderGalleryTeaser(r.id)).join('')}
   ${(()=>{ // an album lists its singles; a single should lead back to its album too
     if(isAlbum) return '';
