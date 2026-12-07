@@ -8550,7 +8550,8 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
     html[data-ui="new"]:has(#main .nu-page) #app > header.top{ padding-left:calc((100% - min(100% - 80px, 1160px)) / 2 + var(--rail, 0px));
       padding-right:calc((100% - min(100% - 80px, 1160px)) / 2); }
     html[data-ui="new"] #app > header.top .search-box{ flex:0 1 460px; margin-inline:auto; }
-    html[data-ui="new"] #main:has(.nu-page){ max-width:1240px; padding-left:40px; padding-right:40px; }
+    /* the home page runs the width of the screen, as the shop does (the owner, 7 Dec 2026: the 1240px column left wide margins) */
+    html[data-ui="new"] #main:has(.nu-page){ max-width:none; padding-left:clamp(40px, 3.2vw, 64px); padding-right:clamp(40px, 3.2vw, 64px); }
     html[data-ui="new"] .site-foot{ max-width:1240px; }
 
     /* the head */
@@ -8786,6 +8787,11 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
   @media (min-width:1024px){
     html[data-ui="new"] #main .shop{ max-width:none; }
     html[data-ui="new"] #main .shop-grid{ grid-template-columns:repeat(auto-fill, minmax(min(100%, 400px), 1fr)); }
+  }
+
+  /* the header follows the wide pages out to their edges (home and shop), its logo and buttons over the page's own (7 Dec 2026) */
+  @media (min-width:960px) and (hover:hover) and (pointer:fine){
+    html[data-ui="new"]:is(:has(#main .nu-page), :has(#main > .shop)) #app > header.top{ --gn-pad:clamp(40px, 3.2vw, 64px); padding-left:calc(var(--gn-pad) + var(--rail, 0px)); padding-right:var(--gn-pad); }
   }
 </style>
 <script>
