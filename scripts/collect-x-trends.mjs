@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 /* X (Twitter) trends in Thailand for กำลังมาแรง — a trial from 7 Dec 2026, only kept, not yet scored on the site.
+ * Runs on the owner's Mac (launchd com.48thdb.xtrends, 11:23 and 23:23, ~/Library/Application Support/48thdb-xtrends):
+ * trends24.in refuses GitHub's servers (403), so a workflow cannot read it.
  *
  * X's own API is paid, so this reads trends24.in's public page for Thailand (its robots.txt allows it; use=reference,
  * no AI training), which shows the trending list hour by hour for about the last day. Each run keeps every trend that
