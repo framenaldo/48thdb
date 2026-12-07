@@ -8729,7 +8729,9 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
   /* the local nav (`nuLocalNav`): a slim bar stuck under the header, the page's name, the tab it is on, a chevron
      that drops the tabs as a list; from 960px the tabs lie in the bar */
   .nu-ln{ display:none; }
-  html[data-ui="new"] .nu-ln{ display:block; position:sticky; top:var(--head-h, 62px); z-index:16; margin:-6px -20px 18px; }
+  /* right under the header, scrolled or not (the owner, 7 Dec 2026: a gap of main's top padding showed above it) */
+  html[data-ui="new"] .nu-ln{ display:block; position:sticky; top:var(--head-h, 62px); z-index:16; margin:-20px -20px 18px; }   /* right under the header: main's top padding is 20px, 16px to 640px */
+  @media (max-width:640px){ html[data-ui="new"] .nu-ln{ margin:-16px -16px 18px; } }
   html[data-ui="new"] .nu-ln.is-bare{ position:relative; top:auto; }   /* a bare bar (the profile) does not stick; `top` would only push it down over the page */
   html[data-ui="new"] .nu-ln-bar{ position:relative; z-index:2; display:flex; align-items:center; gap:10px; min-height:52px; padding:0 20px;
     background:color-mix(in srgb, var(--nu-page) 82%, transparent); -webkit-backdrop-filter:blur(20px) saturate(170%); backdrop-filter:blur(20px) saturate(170%);
@@ -8769,8 +8771,9 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
   html[data-ui="new"] .nu-ln-cta svg{ width:17px; height:17px; }
   html[data-ui="new"]:has(.nu-ln:not(.is-bare)) .thead-sticky-outer{ top:calc(var(--head-h, 62px) + 52px); }
   @media (min-width:960px){
-    html[data-ui="new"] .nu-ln{ margin-left:0; margin-right:0; }
-    html[data-ui="new"] .nu-ln-bar{ padding:0 4px; gap:28px; border-radius:0; }
+    /* the bar runs from one edge of the screen to the other, its words over the page's own edges (the owner, 7 Dec 2026) */
+    html[data-ui="new"] .nu-ln{ margin:-20px -20px 18px; }
+    html[data-ui="new"] .nu-ln-bar{ padding:0 24px; gap:28px; border-radius:0; }
     html[data-ui="new"] :is(.nu-ln-btn, .nu-ln-veil){ display:none; }
     html[data-ui="new"] .nu-ln-title{ cursor:default; }
     html[data-ui="new"] .nu-ln-list{ position:static; display:flex; gap:24px; margin-left:auto; padding:0; background:none; -webkit-backdrop-filter:none; backdrop-filter:none;
@@ -8792,6 +8795,11 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
   /* the header follows the wide pages out to their edges (home and shop), its logo and buttons over the page's own (7 Dec 2026) */
   @media (min-width:960px) and (hover:hover) and (pointer:fine){
     html[data-ui="new"]:is(:has(#main .nu-page), :has(#main > .shop)) #app > header.top{ --gn-pad:calc((100% - min(100% - 80px, 1440px)) / 2); padding-left:calc(var(--gn-pad) + var(--rail, 0px)); padding-right:var(--gn-pad); }
+  }
+
+  @media (min-width:1024px){   /* main's side padding there is clamp(24px, 3.2vw, 64px) */
+    html[data-ui="new"] .nu-ln{ margin-left:calc(-1 * clamp(24px, 3.2vw, 64px)); margin-right:calc(-1 * clamp(24px, 3.2vw, 64px)); }
+    html[data-ui="new"] .nu-ln-bar{ padding-left:calc(clamp(24px, 3.2vw, 64px) + 4px); padding-right:calc(clamp(24px, 3.2vw, 64px) + 4px); }
   }
 </style>
 <script>
