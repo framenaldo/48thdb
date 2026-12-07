@@ -8759,6 +8759,9 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
   /* the page's own tab rows give way to the bar */
   html[data-ui="new"] :is(.sub-tabs.mem-tabs, .stats-bar .subtab-bar){ display:none; }
   html[data-ui="new"] .stats-bar{ display:none; }
+  /* the Works page's category tiles give way to the bar too (the owner's word, 7 Dec 2026); the counts move into its list */
+  html[data-ui="new"] .wk-cats{ display:none; }
+  html[data-ui="new"] .nu-ln-n{ margin-left:8px; color:var(--nu-soft); font-size:13px; font-weight:500; }
   html[data-ui="new"] .nu-ln-cta{ order:3; display:inline-grid; place-items:center; flex:none; width:36px; height:36px; padding:0; border:0; border-radius:50%;
     background:var(--nu-pink); color:#fff; cursor:pointer; transition:transform .15s ease; }
   html[data-ui="new"] .nu-ln-cta:active{ transform:scale(.92); }
@@ -30061,13 +30064,19 @@ const MEDIA_SORTS = {
     ['แฟนมีตและแฟนเฟสติวัล', 'Fanmeets and fan festivals', w => ['fanmeet', 'fanfest', 'trip'].includes(w.note)], ['เทศกาลและงานพิเศษ', 'Festivals and special events', () => true]],
 };
 
-function renderDiscography(){
-  const en = isEN(), cat = WORKS_CATS.some(c => c.id === state.worksCat) ? state.worksCat : 'music';
+// how many in each tab of the Works page, for the group picked
+function worksCounts(){
   const inGroupW = w => state.groupFilter === 'all' || mediaGroups(w).includes(state.groupFilter);
   const inGroupS = x => state.groupFilter === 'all' || workGroups(x).includes(state.groupFilter);
   // the music tab counts songs, as the stats page does (the owner's word, 22 Nov 2026); the others count works
   const n = { music: songCatalog().filter(t => inGroupS(t.work)).length };
   SEED_MEDIA.forEach(w => { if(inGroupW(w)){ const k = mediaCat(w); n[k] = (n[k] || 0) + 1; } });
+  return n;
+}
+function renderDiscography(){
+  const en = isEN(), cat = WORKS_CATS.some(c => c.id === state.worksCat) ? state.worksCat : 'music';
+  const inGroupW = w => state.groupFilter === 'all' || mediaGroups(w).includes(state.groupFilter);
+  const n = worksCounts();
   const cats = `<div class="wk-cats" role="tablist">${WORKS_CATS.map(c => `<button class="wk-cat${c.id === cat ? ' is-on' : ''}" data-action="works-cat" data-value="${c.id}" role="tab" aria-selected="${c.id === cat}">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${c.icon}</svg>
       <span><b>${en ? c.en : c.th}</b><small>${n[c.id] || 0}</small></span></button>`).join('')}</div>`;
@@ -31220,7 +31229,8 @@ function nuLocalNav(view){
     items = STATS_TABS.map(t => ({ on: state.statsTab === t.id, label: t.label, attrs: `data-action="stats-tab" data-value="${t.id}"` }));
   else if(view === 'discography'){
     const cat = WORKS_CATS.some(c => c.id === state.worksCat) ? state.worksCat : 'music';
-    items = WORKS_CATS.map(c => ({ on: c.id === cat, label: en ? c.en : c.th, attrs: `data-action="works-cat" data-value="${c.id}"` }));
+    const n = worksCounts();
+    items = WORKS_CATS.map(c => ({ on: c.id === cat, label: en ? c.en : c.th, n: n[c.id] || 0, attrs: `data-action="works-cat" data-value="${c.id}"` }));
   }
   const cur = items.find(i => i.on);
   const chev = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
@@ -31229,7 +31239,7 @@ function nuLocalNav(view){
       <h1 class="nu-ln-title"${items.length ? ' data-action="ln-toggle"' : ''}>${en ? h[1] : h[0]}</h1>
       ${view === 'stats' ? `<button class="nu-ln-cta" data-action="share" title="แชร์สถิติ" aria-label="แชร์สถิติ">${ICONS.share}</button>` : ''}
       ${items.length ? `<button class="nu-ln-btn" data-action="ln-toggle" aria-expanded="false"><span class="nu-ln-cur">${escapeHtml(cur ? cur.label : '')}</span>${chev}</button>
-      <ul class="nu-ln-list">${items.map(i => `<li><button class="nu-ln-item${i.on ? ' is-on' : ''}" ${i.attrs}${i.on ? ' aria-current="page"' : ''}>${escapeHtml(i.label)}</button></li>`).join('')}</ul>` : ''}
+      <ul class="nu-ln-list">${items.map(i => `<li><button class="nu-ln-item${i.on ? ' is-on' : ''}" ${i.attrs}${i.on ? ' aria-current="page"' : ''}>${escapeHtml(i.label)}${i.n != null ? `<small class="nu-ln-n">${i.n}</small>` : ''}</button></li>`).join('')}</ul>` : ''}
     </div>
     <div class="nu-ln-veil" data-action="ln-toggle" aria-hidden="true"></div>
   </nav>`;
