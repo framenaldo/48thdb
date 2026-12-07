@@ -31244,6 +31244,10 @@ function nuLocalNav(view){
     <div class="nu-ln-veil" data-action="ln-toggle" aria-hidden="true"></div>
   </nav>`;
 }
+/* Where each swipe of pictures stands (a sheet's posters), so a redraw that rebuilds the sheet puts them back where the reader
+   left them: a background update (the sign-in, counts arriving) threw the posters back to the first (the owner, 7 Dec 2026). */
+function trackKeep(root){ const m = new Map(); root && root.querySelectorAll('[data-track]').forEach((t, i) => { if(t.scrollLeft) m.set(i, t.scrollLeft); }); return m; }
+function trackPut(root, m){ if(!root || !m.size) return; root.querySelectorAll('[data-track]').forEach((t, i) => { if(m.has(i) && !t.scrollLeft){ t.style.scrollBehavior = 'auto'; t.scrollLeft = m.get(i); t.style.scrollBehavior = ''; } }); }
 function renderMain(){
   if(typeof teeBackCheck === 'function') teeBackCheck();
   // selectedSingle only means anything on the single view. Clearing it here
@@ -31305,6 +31309,7 @@ function renderMain(){
   main.classList.toggle('sheet-still', sheetKey === _sheetKeyDrawn && !!main.querySelector('.modal-backdrop, .modal-glass-card'));
   _sheetKeyDrawn = sheetKey;
   const layer = main.querySelector(':scope > .ov-layer'), sig = pageSig(page) + '\u0000' + JSON.stringify(state.layout || null) + state.lang;
+  const tracks = trackKeep(layer);
   if(layer && !state.layoutEdit && sig === _drawnPage && state.view === _lastRenderedView){
     main.querySelectorAll('[data-ago]').forEach(el => { el.textContent = tlAgo(el.dataset.ago); });
     /* the same sheet drawn again (the clock, a background update) keeps what has not changed — a swipe through the
@@ -31312,6 +31317,7 @@ function renderMain(){
     const sameSheet = main.classList.contains('sheet-still') && _drawnOver != null;
     if(!(sameSheet && over === _drawnOver) && !(sameSheet && morphSheet(layer, _drawnOver, over))) layer.innerHTML = over;
     _drawnOver = over;
+    trackPut(layer, tracks);
     _hsShown = !!layer.querySelector('.modal-scroll .hs');
     if(keep && keep.id === state.selectedId){ const ns = layer.querySelector('.is-member-sheet .modal-scroll'); if(ns) ns.scrollTop = keep.top; }
     paintSheetGrads(layer);
@@ -31339,6 +31345,7 @@ function renderMain(){
   _drawnOver = over;
   if(morphLayer && morphMain(main, oldSrc, page)){ morphLayer.innerHTML = over; if(state.view === 'feed') gecHomePaint(); }
   else main.innerHTML = page + `<div class="ov-layer">${over}</div>`;
+  if(state.view === _lastRenderedView) trackPut(main.querySelector(':scope > .ov-layer'), tracks);
   _hsShown = !!main.querySelector('.modal-scroll .hs');
   if(keep && keep.id === state.selectedId){ const ns = main.querySelector('.is-member-sheet .modal-scroll'); if(ns) ns.scrollTop = keep.top; }
   paintSheetGrads(main);
