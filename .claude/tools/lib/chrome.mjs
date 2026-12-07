@@ -54,7 +54,7 @@ export async function openChrome(){
 /* The screen: its size, touch or mouse, light or dark (the page follows prefers-color-scheme until a reader picks one). */
 export async function device(c, { width = 390, height = 844, scale = 2, mobile = true, theme = 'light', reduced = false } = {}){
   await c.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: scale, mobile });
-  await c.send('Emulation.setTouchEmulationEnabled', { enabled: mobile, maxTouchPoints: mobile ? 5 : 0 });
+  await c.send('Emulation.setTouchEmulationEnabled', mobile ? { enabled:true, maxTouchPoints:5 } : { enabled:false });   // Chrome refuses 0 touch points
   await c.send('Emulation.setEmulatedMedia', { features: [
     { name: 'prefers-color-scheme', value: theme === 'dark' ? 'dark' : 'light' },
     { name: 'prefers-reduced-motion', value: reduced ? 'reduce' : 'no-preference' }] });
