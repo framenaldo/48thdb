@@ -14,8 +14,9 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const a = html.indexOf('const SEED_MEMBERS'), b = html.indexOf('const SEED_GRADUATED');
 const MEMBERS = new Function(html.slice(a, b) + ';return SEED_MEMBERS')().filter((m) => !m.graduated);
