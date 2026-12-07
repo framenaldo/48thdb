@@ -37176,6 +37176,8 @@ function bindDelegatedEvents(){
     const anchor = e.target.closest('a[href]');
     if(anchor && anchor !== el && el.contains(anchor)) return;
     const action = el.dataset.action;
+    // a tab picked from the local nav's list closes the list (it stayed down under the new page: the owner, 7 Dec 2026)
+    if(action !== 'ln-toggle'){ const ln = el.closest('.nu-ln.is-open'); if(ln){ ln.classList.remove('is-open'); ln.querySelector('.nu-ln-btn')?.setAttribute('aria-expanded', 'false'); } }
     if(state.layoutEdit && el.dataset.tile) return;   // arranging: a tile is picked up, not opened
     _sheetY = sheetScrollTop();   // where the open sheet stood, before this tap redraws it away
     const id = el.dataset.id;
