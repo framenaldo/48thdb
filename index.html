@@ -24400,6 +24400,79 @@ const askMemberRow = (m, kind) => { const g = getGroup(m.groupId);
   return `<button class="sr-row" style="--c:${g.color}" data-action="open-member" data-id="${m.id}">
     <span class="sr-kind">${escapeHtml(kind)}</span><span class="sr-main">${escapeHtml(nickName(m))}</span>
     <span class="sr-sub">${escapeHtml(g.name)}${m.gen ? ` · ${isEN() ? 'Gen ' + m.gen : 'รุ่น ' + m.gen}` : ''}</span></button>`; };
+/* What a question asks about a named member, read from its own words (the AI's
+   intent misses these: "ฮูพอายุห่างจากลูกเกดเท่าไหร่" came back as songs). */
+const ASK_TOPICS = [
+  ['age', /อายุ|แก่กว่า|เด็กกว่า|เกิดก่อน|เกิดหลัง|ห่างกัน.*ปี|ห่าง.*ปี|กี่ขวบ|\bage\b|\bolder\b|\byounger\b|how old/i],
+  ['height', /สูง|เตี้ย|ตัวเล็ก|ส่วนสูง|\btall|\bheight|\bshort(er|est)?\b|ซม\./i],
+  ['birthday', /วันเกิด|เกิดวัน|เกิดเมื่อ|เกิดปี|เกิดเดือน|birthday|born/i],
+  ['team', /ทีม(?!งาน)|\bteam\b/i],
+  ['gen', /รุ่น(?:ที่|ไหน|อะไร|เดียวกัน)|รุ่น\s*\?|\bgen(eration)?\b/i],
+  ['hometown', /มาจาก|บ้านเกิด|จังหวัดอะไร|คนที่ไหน|อยู่จังหวัด|hometown|where .*from/i],
+  ['hobby', /งานอดิเรก|ชอบทำอะไร|ชอบอะไร|hobb(y|ies)|\blikes?\b/i],
+  ['blood', /กรุ๊ปเลือด|หมู่เลือด|เลือดกรุ๊ป|blood/i],
+  ['name', /ชื่อจริง|ชื่อเต็ม|นามสกุล|real name|full name/i],
+];
+const askTopic = q => (ASK_TOPICS.find(([, re]) => re.test(q)) || [])[0] || null;
+function askYmdGap(a, b){                       // a ≤ b: whole years, months, days between two dates
+  let y = b.getFullYear() - a.getFullYear(), mo = b.getMonth() - a.getMonth(), d = b.getDate() - a.getDate();
+  if(d < 0){ mo--; d += new Date(b.getFullYear(), b.getMonth(), 0).getDate(); }
+  if(mo < 0){ y--; mo += 12; }
+  return [y, mo, d];
+}
+function askFacts(q, people, en, fmtDay){
+  const topic = askTopic(q);
+  if(!topic || !people.length) return null;
+  const t = todayStart(), who = askMention, names = askNames(people, en);
+  const age = m => { const b = parseYmd(m.birthday); let a = t.getFullYear() - b.getFullYear(); if(t.getMonth() < b.getMonth() || (t.getMonth() === b.getMonth() && t.getDate() < b.getDate())) a--; return a; };
+  const grid = list => `<div class="grid-mini grid-mini-oshi">${list.map(m => renderMiniCard(m)).join('')}</div>`;
+  const none = (what, list) => ({ line: en ? `No ${what} on record for ${askNames(list, en)}` : `ยังไม่มีข้อมูล${what}ของ ${askNames(list, en)}`, html: grid(people) });
+  const each = (has, say, what) => { const k = people.filter(has); if(!k.length) return none(what, people);
+    const miss = people.filter(m => !has(m));
+    return { line: k.map(say).join('<br>') + (miss.length ? '<br>' + (en ? `No ${what} on record for ${askNames(miss, en)}` : `ยังไม่มีข้อมูล${what}ของ ${askNames(miss, en)}`) : ''), html: grid(people) }; };
+
+  if(topic === 'age' || (topic === 'birthday' && people.length > 1)){
+    const k = people.filter(m => m.birthday);
+    if(k.length < people.length && k.length < 2) return none(en ? 'birthday' : 'วันเกิด', people.filter(m => !m.birthday));
+    if(k.length === 1 || people.length === 1){ const m = k[0];
+      return { line: en ? `${who(m)} ${m.graduated ? 'was born' : `is ${age(m)}, born`} on ${fmtDay(m.birthday)}` : `${who(m)} ${m.graduated ? '' : `อายุ ${age(m)} ปี · `}เกิด ${fmtDay(m.birthday)}`, html: grid(people) }; }
+    const s = [...k].sort((a, b) => a.birthday.localeCompare(b.birthday));
+    if(s.length === 2){
+      const [o, y] = s, [gy, gm, gd] = askYmdGap(parseYmd(o.birthday), parseYmd(y.birthday));
+      const days = Math.round((parseYmd(y.birthday) - parseYmd(o.birthday)) / 864e5);
+      if(!days) return { line: en ? `${who(o)} and ${who(y)} were born on the same day, ${fmtDay(o.birthday)}` : `${who(o)} กับ ${who(y)} เกิดวันเดียวกัน ${fmtDay(o.birthday)}`, html: grid(s) };
+      const gap = en ? [gy && `${gy} year${gy > 1 ? 's' : ''}`, gm && `${gm} month${gm > 1 ? 's' : ''}`, gd && `${gd} day${gd > 1 ? 's' : ''}`].filter(Boolean).join(' ')
+        : [gy && `${gy} ปี`, gm && `${gm} เดือน`, gd && `${gd} วัน`].filter(Boolean).join(' ');
+      return { line: en ? `${who(o)} is older than ${who(y)} by ${gap}<br><small>${nickName(o)} ${fmtDay(o.birthday)} · ${nickName(y)} ${fmtDay(y.birthday)}</small>`
+        : `${who(o)} อายุมากกว่า ${who(y)} ${gap}<br><small>${escapeHtml(nickName(o))} เกิด ${fmtDay(o.birthday)} · ${escapeHtml(nickName(y))} เกิด ${fmtDay(y.birthday)}</small>`, html: grid(s) };
+    }
+    return { line: (en ? 'Oldest to youngest: ' : 'เรียงจากอายุมากไปน้อย: ') + s.map(m => `${who(m)} (${fmtDay(m.birthday)})`).join(' · '), html: grid(s) };
+  }
+  if(topic === 'height'){
+    const k = people.filter(m => m.height);
+    if(people.length === 2 && k.length === 2){
+      const [a, b] = [...k].sort((x, y) => y.height - x.height), d = a.height - b.height;
+      return { line: d ? (en ? `${who(a)} (${a.height} cm) is ${d} cm taller than ${who(b)} (${b.height} cm)` : `${who(a)} (${a.height} ซม.) สูงกว่า ${who(b)} (${b.height} ซม.) ${d} ซม.`)
+        : (en ? `${who(a)} and ${who(b)} are the same height, ${a.height} cm` : `${who(a)} กับ ${who(b)} สูงเท่ากัน ${a.height} ซม.`), html: grid([a, b]) };
+    }
+    return each(m => m.height, m => en ? `${who(m)}: ${m.height} cm` : `${who(m)} สูง ${m.height} ซม.`, en ? 'height' : 'ส่วนสูง');
+  }
+  if(topic === 'birthday') return each(m => m.birthday, m => { const d = daysUntilBirthday(m, t);
+    return en ? `${who(m)} was born on ${fmtDay(m.birthday)}${m.graduated ? '' : ` · ${d === 0 ? 'birthday today 🎂' : `birthday in ${d} days`}`}`
+      : `${who(m)} เกิด ${fmtDay(m.birthday)}${m.graduated ? '' : ` · ${d === 0 ? 'วันเกิดวันนี้ 🎂' : `อีก ${d} วันถึงวันเกิด`}`}`; }, en ? 'birthday' : 'วันเกิด');
+  if(topic === 'team') return each(m => getTeam(m.teamId), m => { const tm = getTeam(m.teamId), g = getGroup(m.groupId);
+    return en ? `${who(m)}${m.graduated ? ' was' : ' is'} in ${escapeHtml(tm.name.replace(/^เด็กฝึก \((.+)\)$/, '$1'))} · ${escapeHtml(g.name)}` : `${who(m)} ${m.graduated ? 'เคยอยู่' : 'อยู่'} ${escapeHtml(tm.name)} · ${escapeHtml(g.name)}`; }, en ? 'team' : 'ทีม');
+  if(topic === 'gen'){
+    if(people.length > 1 && people.every(m => m.gen) && new Set(people.map(m => m.groupId + m.gen)).size === 1)
+      return { line: en ? `${names} are all ${getGroup(people[0].groupId).name} Gen ${people[0].gen}` : `${names} เป็น ${getGroup(people[0].groupId).name} รุ่น ${people[0].gen} เหมือนกัน`, html: grid(people) };
+    return each(m => m.gen, m => en ? `${who(m)}: ${getGroup(m.groupId).name} Gen ${m.gen}` : `${who(m)} ${getGroup(m.groupId).name} รุ่น ${m.gen}`, en ? 'generation' : 'รุ่น');
+  }
+  if(topic === 'hometown') return each(m => m.hometown, m => en ? `${who(m)} is from ${escapeHtml(m.hometown)}` : `${who(m)} มาจาก${escapeHtml(m.hometown)}`, en ? 'hometown' : 'บ้านเกิด');
+  if(topic === 'hobby') return each(m => m.hobby || m.likes, m => en ? `${who(m)}: ${escapeHtml([m.hobby, m.likes].filter(Boolean).join(' · '))}` : `${who(m)} ${m.hobby ? 'งานอดิเรก ' + escapeHtml(m.hobby) : ''}${m.hobby && m.likes ? ' · ' : ''}${m.likes ? 'ชอบ ' + escapeHtml(m.likes) : ''}`, en ? 'hobbies' : 'งานอดิเรก');
+  if(topic === 'blood') return each(m => m.blood, m => en ? `${who(m)}: blood type ${escapeHtml(m.blood)}` : `${who(m)} กรุ๊ปเลือด ${escapeHtml(m.blood)}`, en ? 'blood type' : 'กรุ๊ปเลือด');
+  if(topic === 'name') return each(m => m.realName || m.realNameTh, m => `${who(m)} ${escapeHtml(en ? m.realName || m.realNameTh : m.realNameTh || m.realName)}`, en ? 'real name' : 'ชื่อจริง');
+  return null;
+}
 /* The answer: a line saying it, and the site's own cards. null when the query
    holds nothing this can answer. */
 function askAnswer(q, P){
@@ -24410,6 +24483,8 @@ function askAnswer(q, P){
   const cards = (list, cap, draw) => list.slice(0, cap).map(draw).join('') + (list.length > cap ? `<p class="sr-more">${en ? `and ${list.length - cap} more` : `และอีก ${list.length - cap} รายการ`}</p>` : '');
   const fmtDay = s => { const d = parseYmd(s); return en ? `${d.getDate()} ${EN_MONTHS[d.getMonth()]} ${d.getFullYear()}` : `${d.getDate()} ${MONTH_NAMES[d.getMonth()]} ${d.getFullYear() + 543}`; };
   const intent = P.intent === 'other' && people.length && P.when ? 'events' : P.intent;
+  // a fact about a named member (her age, height, team …) wins over the AI's reading, unless it asks about events, a month's birthdays or a ranking
+  if(people.length && !P.when && !P.sort && !P.month){ const f = askFacts(q, people, en, fmtDay); if(f) return f; }
 
   if(intent === 'events'){
     const [from, to, label, open] = askRange(P.when, P.month);
