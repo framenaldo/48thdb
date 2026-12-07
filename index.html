@@ -7056,6 +7056,16 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
     transition:color .25s var(--ease-out), transform .34s var(--ease-spring);
   }
   .glass-nav{ position:fixed; }
+  /* on a touch screen the menu bar tucks down out of sight while the reader scrolls down the page and comes back on the
+     way up (navTuck; the owner, 7 Dec 2026). Its own transform centres it, so it moves by translate. */
+  @media (hover:none) and (pointer:coarse){
+    .glass-nav{ transition:translate .34s cubic-bezier(.2,.8,.2,1), opacity .26s ease; }
+    html.nav-tuck .glass-nav{ translate:0 calc(100% + 32px + env(safe-area-inset-bottom)); opacity:0; pointer-events:none; transition-duration:.28s, .2s; }
+  }
+  @media (hover:none) and (pointer:coarse) and (prefers-reduced-motion:reduce){
+    .glass-nav{ transition:opacity .2s ease; }
+    html.nav-tuck .glass-nav{ translate:none; }
+  }
   .gnav-blob{
     position:absolute; left:0; top:50%; height:44px; margin-top:-22px; z-index:0; pointer-events:none;
     border-radius:var(--r-pill); background:rgba(255,255,255,calc(.82*var(--glass-k)));
@@ -15528,19 +15538,45 @@ function navPin(){
   // its own gap above the home bar is measured with the bar where the stylesheet puts it (a stuck bar must not set it);
   // after that a scroll only reads where the bar is and moves it when it is off: clearing it first on every scrolled
   // frame made the phone lay the page out again each frame (4 Dec 2026)
-  if(!_navPinGap){ unpin(); const r0 = nav.getBoundingClientRect();
+  if(!_navPinGap){ if(document.documentElement.classList.contains('nav-tuck')) return; unpin(); const r0 = nav.getBoundingClientRect();
     if(getComputedStyle(nav).position !== 'fixed' || !r0.height || r0.height > r0.width) return;
     _navPinGap = Math.min(48, Math.max(0, innerHeight - r0.bottom)); }
   const cs = getComputedStyle(nav), r = nav.getBoundingClientRect();
   if(cs.position !== 'fixed' || !r.height || r.height > r.width){ unpin(); return; }   // hidden, or the rail down the side
+  // where it stands without the tuck (navTuck moves it down by translate, which the box above includes)
+  const ty = cs.translate && cs.translate !== 'none' ? parseFloat(cs.translate.split(' ')[1]) || 0 : 0;
   const top = vv.offsetTop + vv.height - r.height - _navPinGap;
-  if(Math.abs(top - r.top) > 1){ nav.style.bottom = 'auto'; nav.style.top = Math.round(top) + 'px'; }
+  if(Math.abs(top - (r.top - ty)) > 1){ nav.style.bottom = 'auto'; nav.style.top = Math.round(top) + 'px'; }
 }
 const navPinSoon = () => { if(!_navPinRaf) _navPinRaf = requestAnimationFrame(navPin); };
 if(window.visualViewport && matchMedia('(hover:none) and (pointer:coarse)').matches){
   visualViewport.addEventListener('resize', navPinSoon); visualViewport.addEventListener('scroll', navPinSoon);
   addEventListener('scroll', navPinSoon, { passive:true }); addEventListener('orientationchange', () => { _navPinGap = null; navPinSoon(); });
   addEventListener('pageshow', navPinSoon); document.addEventListener('visibilitychange', navPinSoon);
+}
+/* The menu bar tucks away while the reader scrolls down a page and comes back as soon as they scroll up, near the top
+   and at the very end of the page (the owner, 7 Dec 2026). Touch screens only, and only the bar along the bottom
+   (not the rail a phone on its side gets); a little travel in one direction is needed first, so a finger's wobble
+   does nothing. */
+let _tuckY = 0, _tuckRun = 0, _tuckRaf = 0;
+function navTuck(){
+  _tuckRaf = 0;
+  const root = document.documentElement, y = Math.max(0, scrollY), d = y - _tuckY; _tuckY = y;
+  if(!d) return;
+  if((d > 0) !== (_tuckRun > 0)) _tuckRun = 0;
+  _tuckRun += d;
+  const nav = document.querySelector('.glass-nav'), end = root.scrollHeight - innerHeight;
+  const bar = nav && nav.offsetWidth > nav.offsetHeight;
+  let tuck = root.classList.contains('nav-tuck');
+  if(!bar || y < 80 || y > end - 8 || document.body.classList.contains('lay-editing')) tuck = false;
+  else if(_tuckRun > 36) tuck = true;
+  else if(_tuckRun < -24) tuck = false;
+  if(tuck !== root.classList.contains('nav-tuck')) root.classList.toggle('nav-tuck', tuck);
+}
+if(matchMedia('(hover:none) and (pointer:coarse)').matches){
+  addEventListener('scroll', () => { if(!_tuckRaf) _tuckRaf = requestAnimationFrame(navTuck); }, { passive:true });
+  // a new page starts with the bar in view
+  addEventListener('popstate', () => document.documentElement.classList.remove('nav-tuck'));
 }
 
 function renderGroupPills(){
