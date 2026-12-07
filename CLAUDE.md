@@ -318,7 +318,7 @@ cards, so nothing in it is made up. Names are found in the question first
 (`askMembers` — the model misspells Thai names, and a two-letter Thai name or a
 short English one counts only when the model read it as a name too). It answers
 events, birthdays, members (group, generation, hometown, hobby, tallest, youngest)
-and songs (who sings, centres, the latest single); anything else says so. A question about a named member's age, height, birthday, team, generation, hometown, hobby, blood type or real name is read from its own words (`ASK_TOPICS`, `askFacts`) and wins over the AI's intent: two names give the age gap in years, months and days, or the height gap ("ฮูพอายุห่างจากลูกเกดเท่าไหร่" came back as their songs, 7 Dec 2026). Hidden
+and songs (who sings, centres, the latest single); anything else says so. A question about a named member's age, height, birthday, team, generation, hometown, hobby, blood type or real name is read from its own words (`ASK_TOPICS`, `askFacts`) and wins over the AI's intent: two names give the age gap in years, months and days, or the height gap ("ฮูพอายุห่างจากลูกเกดเท่าไหร่" came back as their songs, 7 Dec 2026). Captains' posts too (`role`; the site has no appointment dates, so "who was first" is said to be unknown). A nickname that is an everyday word (ก่อน, เมษา, นาย … `ASK_WORDY`) counts only when the AI read it as a name, and never as the question's last word ("…กัปตันก่อน?" found Korn). A question about someone the data cannot answer says so (`askDunno`) instead of "0 songs". Hidden
 until `GET /ask` answers 405 (`checkAI`). A morning summary written by AI on the
 home page (สรุปวันนี้) was tried and taken off at the owner's word — don't bring it
 back unasked.

@@ -24319,7 +24319,10 @@ function askSoon(q){
 }
 const askFold = s => String(s || '').toLowerCase().normalize('NFC').replace(/[่-์]/g, '').replace(/\s+/g, '');
 // Thai nicknames of two letters (อร, จิว) and short English ones (New, View) are everyday words too
-const askShortName = n => /[ก-๙]/.test(n) ? n.replace(/[ัิ-ฺ็-๎]/g, '').length <= 2 : n.length <= 4;
+// and nicknames that are everyday words (ก่อน "before", เมษา "April", นาย, แก้ว …) count only when the AI read them as a name
+const ASK_WORDY = new Set(['ก่อน', 'นาย', 'เมษา', 'แก้ว', 'เพลิน', 'จ๋า', 'เนย', 'สาวน้อย', 'ขวัญ', 'เปี่ยม', 'แคน', 'ฝ้าย', 'เค้ก', 'นานา', 'ตาหวาน', 'สตางค์', 'ปันผล', 'น้ำใส', 'ฟ้าใส', 'อุ้ม', 'มีน', 'ออม', 'ปัญ', 'วี', 'นิว', 'วิว', 'โรส', 'มิลค์', 'อีฟ', 'เอิร์น', 'แอล', 'Music'].map(n => n.toLowerCase()));
+const ASK_WORDY_F = new Set([...ASK_WORDY].map(askFold));
+const askShortName = n => ASK_WORDY.has(n.toLowerCase()) || (/[ก-๙]/.test(n) ? n.replace(/[ัิ-ฺ็-๎]/g, '').length <= 2 : n.length <= 4);
 function askEdits(a, b){
   if(Math.abs(a.length - b.length) > 1) return 2;
   const row = [...Array(b.length + 1).keys()];
@@ -24347,12 +24350,14 @@ function askMembers(q, said){
     if(i < 0) continue;
     if(/^[a-z]/.test(n) && (/[a-z]/.test(rest[i - 1] || '') || /[a-z]/.test(rest[i + n.length] || ''))) continue;
     if(short && !ai.some(a => a === n || a.startsWith(n))) continue;
+    // an everyday word at the very end is the word ("…กัปตันก่อน?"), not the member
+    if(ASK_WORDY_F.has(n) && /^[?？!.\s]*(ไหม|มั้ย|หรือเปล่า|รึเปล่า|คะ|ครับ|นะ)?[?？!.\s]*$/.test(rest.slice(i + n.length))) continue;
     found.push(m); at.set(m.id, i); rest = rest.slice(0, i) + '·'.repeat(n.length) + rest.slice(i + n.length);
   }
   found.sort((a, b) => at.get(a.id) - at.get(b.id));       // in the order the question names them
   for(const a of ai){
     if(found.some(f => [f.nameTh, f.name].some(n => { const k = askFold(n); return k && (a === k || a.startsWith(k)); }))) continue;
-    const hit = keys.find(([n]) => n.length >= 3 && (a === n || askEdits(a, n) <= 1));
+    const hit = keys.find(([n]) => n.length >= 3 && !ASK_WORDY_F.has(n) && (a === n || askEdits(a, n) <= 1));   // an everyday word was weighed in the text above
     if(hit && !found.includes(hit[1])) found.push(hit[1]);
   }
   return found;
@@ -24406,6 +24411,7 @@ const ASK_TOPICS = [
   ['age', /อายุ|แก่กว่า|เด็กกว่า|เกิดก่อน|เกิดหลัง|ห่างกัน.*ปี|ห่าง.*ปี|กี่ขวบ|\bage\b|\bolder\b|\byounger\b|how old/i],
   ['height', /สูง|เตี้ย|ตัวเล็ก|ส่วนสูง|\btall|\bheight|\bshort(er|est)?\b|ซม\./i],
   ['birthday', /วันเกิด|เกิดวัน|เกิดเมื่อ|เกิดปี|เกิดเดือน|birthday|born/i],
+  ['role', /กัปตัน|ตำแหน่ง|ผู้จัดการวง|ชิไฮนิน|captain|manager|shihainin/i],
   ['team', /ทีม(?!งาน)|\bteam\b/i],
   ['gen', /รุ่น(?:ที่|ไหน|อะไร|เดียวกัน)|รุ่น\s*\?|\bgen(eration)?\b/i],
   ['hometown', /มาจาก|บ้านเกิด|จังหวัดอะไร|คนที่ไหน|อยู่จังหวัด|hometown|where .*from/i],
@@ -24470,6 +24476,19 @@ function askFacts(q, people, en, fmtDay){
   if(topic === 'hometown') return each(m => m.hometown, m => en ? `${who(m)} is from ${escapeHtml(m.hometown)}` : `${who(m)} มาจาก${escapeHtml(m.hometown)}`, en ? 'hometown' : 'บ้านเกิด');
   if(topic === 'hobby') return each(m => m.hobby || m.likes, m => en ? `${who(m)}: ${escapeHtml([m.hobby, m.likes].filter(Boolean).join(' · '))}` : `${who(m)} ${m.hobby ? 'งานอดิเรก ' + escapeHtml(m.hobby) : ''}${m.hobby && m.likes ? ' · ' : ''}${m.likes ? 'ชอบ ' + escapeHtml(m.likes) : ''}`, en ? 'hobbies' : 'งานอดิเรก');
   if(topic === 'blood') return each(m => m.blood, m => en ? `${who(m)}: blood type ${escapeHtml(m.blood)}` : `${who(m)} กรุ๊ปเลือด ${escapeHtml(m.blood)}`, en ? 'blood type' : 'กรุ๊ปเลือด');
+  if(topic === 'role'){
+    const roles = m => { const r = Object.keys(CAPTAIN_LABELS).filter(k => isCaptainType(m, k)).map(k => {
+        const th = CAPTAIN_LABELS[k] + (k.startsWith('team') ? ' ' + getTeam(m.teamId).name : ' ' + getGroup(m.groupId).name);
+        return en ? (EN[CAPTAIN_LABELS[k]] || CAPTAIN_LABELS[k]) + (k.startsWith('team') ? ' of ' + getTeam(m.teamId).name : ' of ' + getGroup(m.groupId).name) : th; });
+      SHIHAININ.filter(s => s.memberId === m.id).forEach(s => r.push(en ? `Shihainin of ${getGroup(s.groupId).name} (${s.current ? 'from ' + fmtDay(s.from) : fmtDay(s.from) + ' – ' + fmtDay(s.to)})`
+        : `ชิไฮนิน (ผู้จัดการวง) ${getGroup(s.groupId).name} ${s.current ? 'ตั้งแต่ ' + fmtDay(s.from) : fmtDay(s.from) + ' – ' + fmtDay(s.to)}`));
+      return r; };
+    const first = /ก่อน|แรก|ครั้งแรก|เมื่อไ|ตั้งแต่|first|when|since|earlier/i.test(q);
+    const lines = people.map(m => { const r = roles(m);
+      return r.length ? `${who(m)} ${en ? 'is' : 'เป็น'} ${r.join(' · ')}` : (en ? `${who(m)} holds no captain's post now` : `${who(m)} ตอนนี้ไม่ได้ดำรงตำแหน่งกัปตัน`); });
+    if(first && people.some(m => roles(m).some(r => !/ชิไฮนิน|Shihainin/.test(r)))) lines.push(`<small>${en ? 'The site has no dates for captain appointments yet, so it cannot say who was first.' : 'เว็บยังไม่มีวันที่รับตำแหน่งกัปตัน จึงบอกไม่ได้ว่าใครได้ก่อน'}</small>`);
+    return { line: lines.join('<br>'), html: grid(people) };
+  }
   if(topic === 'name') return each(m => m.realName || m.realNameTh, m => `${who(m)} ${escapeHtml(en ? m.realName || m.realNameTh : m.realNameTh || m.realName)}`, en ? 'real name' : 'ชื่อจริง');
   return null;
 }
@@ -24485,6 +24504,18 @@ function askAnswer(q, P){
   const intent = P.intent === 'other' && people.length && P.when ? 'events' : P.intent;
   // a fact about a named member (her age, height, team …) wins over the AI's reading, unless it asks about events, a month's birthdays or a ranking
   if(people.length && !P.when && !P.sort && !P.month){ const f = askFacts(q, people, en, fmtDay); if(f) return f; }
+  if(!people.length && askTopic(q) === 'role'){         // who holds the captains' posts now
+    const rows = [];
+    for(const g of GROUPS.filter(g => !group || g.id === group)){
+      const by = n => activeMembers().find(m => m.groupId === g.id && m.name === n);
+      const add = (label, n) => { const m = n && by(n); if(m) rows.push([m, label]); };
+      add(en ? 'Group captain' : 'กัปตันวง', g.captain); add(en ? 'Group vice-captain' : 'รองกัปตันวง', g.viceCaptain);
+      TEAMS.filter(t => t.groupId === g.id && t.captain).forEach(t => { add((en ? 'Captain · ' : 'กัปตัน · ') + t.name, t.captain); add((en ? 'Vice-captain · ' : 'รองกัปตัน · ') + t.name, t.viceCaptain); });
+      SHIHAININ.filter(s => s.groupId === g.id && s.current).forEach(s => { const m = getMember(s.memberId); if(m) rows.push([m, en ? 'Shihainin' : 'ชิไฮนิน (ผู้จัดการวง)']); });
+    }
+    if(rows.length) return { line: rows.filter(([, l]) => /^(กัปตันวง|Group captain)$/.test(l)).map(([m]) => `${askMention(m)} ${en ? 'is the captain of' : 'เป็นกัปตันวง'} ${getGroup(m.groupId).name}`).join('<br>') || (en ? 'Captains now' : 'กัปตันตอนนี้'),
+      html: cards(rows, 20, ([m, l]) => askMemberRow(m, l)) };
+  }
 
   if(intent === 'events'){
     const [from, to, label, open] = askRange(P.when, P.month);
@@ -24578,6 +24609,7 @@ function askAnswer(q, P){
           html: askTrackRow(t) + (ms.length ? `<div class="grid-mini grid-mini-oshi">${ms.map(m => renderMiniCard(m, t.centers.includes(m.id))).join('')}</div>` : '') };
       }
     }
+    if(people.length && !/เพลง|ร้อง|เซ็นเตอร์|เซนเตอร์|ซิงเกิล|อัลบั้ม|เอ็มวี|song|sing|cent(er|re)|single|album|\bmv\b/i.test(q) && !P.center) return askDunno(people, en);
     if(people.length){
       // two or more named: the songs they all sing (or are all the centre of)
       const m = people[0], list = worksOf(m.id, 'all').filter(t => !P.center || t.centre)
@@ -24598,9 +24630,12 @@ function askAnswer(q, P){
     }
     return null;
   }
-  if(people.length) return { line: askNames(people, en), html: `<div class="grid-mini grid-mini-oshi">${people.map(m => renderMiniCard(m)).join('')}</div>` };
+  if(people.length) return askTopic(q) || ASK_HINT.test(q) ? askDunno(people, en) : { line: askNames(people, en), html: `<div class="grid-mini grid-mini-oshi">${people.map(m => renderMiniCard(m)).join('')}</div>` };
   return null;
 }
+// a question about someone that the site's data cannot answer: say so, and open her page
+const askDunno = (people, en) => ({ line: en ? `The site's data can't answer this one yet · here is ${askNames(people, en)}` : `คำถามนี้ยังตอบจากข้อมูลในเว็บไม่ได้ · ดูหน้าของ ${askNames(people, en)}`,
+  html: `<div class="grid-mini grid-mini-oshi">${people.map(m => renderMiniCard(m)).join('')}</div>` });
 function renderAskBlock(q, total){
   if(!_aiOn) return '';
   const en = isEN(), here = _ask && _ask.q === q ? _ask : null;
