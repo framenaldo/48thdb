@@ -66,7 +66,7 @@ export async function device(c, { width = 390, height = 844, scale = 2, mobile =
 export async function prepare(c, { lang = 'mix', ui = '', extra = '' } = {}){
   if(c._prep) await c.send('Page.removeScriptToEvaluateOnNewDocument', { identifier: c._prep }).catch(() => {});
   const L = lang === 'th' || lang === 'en' ? `localStorage.setItem('48thdb-lang2','${lang}')` : `localStorage.removeItem('48thdb-lang2')`;
-  const U = ui === 'new' || ui === 'glass' ? `localStorage.setItem('48thdb-ui','${ui}')` : ui === 'off' ? `localStorage.removeItem('48thdb-ui')` : '';
+  const U = ui === 'new' || ui === 'glass' ? `localStorage.setItem('48thdb-ui','${ui}')` : ui === 'old' ? `localStorage.setItem('48thdb-ui','old')` : ui === 'off' ? `localStorage.removeItem('48thdb-ui')` : '';
   c._prep = (await c.send('Page.addScriptToEvaluateOnNewDocument', { source: `try{ ${L}; ${U}; }catch(e){}\n${extra}` })).identifier;
 }
 
