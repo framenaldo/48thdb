@@ -24496,6 +24496,14 @@ function askFacts(q, people, en, fmtDay){
    holds nothing this can answer. */
 function askAnswer(q, P){
   const en = isEN(), iso = toYmd(todayStart());
+  // a province in the question that is some member's hometown, not an event's place: "เมมเบอร์จังหวัดชลบุรี", "ใครเป็นคนเชียงใหม่"
+  if(!P.hometown && P.intent !== 'events' && !/งาน|อีเวนต์|อีเว้นท์|event|โรดโชว์|roadshow|คอนเสิร์ต|concert|ไลฟ์|live|ป๊อปอัป|pop ?up/i.test(q)){
+    const fq = askFold(q).replace(/กทม/g, 'กรุงเทพ');
+    const home = [...new Set(state.members.map(m => m.hometown).filter(Boolean))].find(h => { const k = askFold(h).replace(/^จังหวัด/, '').replace(/ฯ$/, ''); return k.length >= 3 && fq.includes(k); });
+    if(home) P = { ...P, intent: 'members', hometown: home.replace(/ฯ$/, ''), place: null };
+    else { const w = q.match(/(?:มาจาก|บ้านเกิด(?:ที่|อยู่)?|จังหวัด)\s*(?:จังหวัด)?\s*([ก-๙]{3,})/);      // a province nobody is from
+      if(w) P = { ...P, intent: 'members', hometown: w[1].replace(/(บ้าง|ไหม|มั้ย|ใคร|กี่คน|มี|คะ|ครับ|นะ)+$/, ''), place: null }; }
+  }
   const people = askMembers(q, P.members);
   const group = /bnk|cgm|บีเอ็นเค|ซีจีเอ็ม/i.test(q) ? P.group : null;
   const inGroup = m => !group || m.groupId === group;
@@ -24594,7 +24602,7 @@ function askAnswer(q, P){
         html: cards(list, 10, m => askMemberRow(m, fmtDay(m.birthday).replace(/ \d{4}$/, ''))) };
     }
     if(!bits.length) return null;
-    if(!list.length) return { line: en ? `No member on record ${bits.join(' · ')}` : `ยังไม่มีสมาชิกที่บันทึกไว้ว่า${bits.join(' · ')}`, html: '' };
+    if(!list.length) return { line: en ? `No member on record ${bits.join(' · ')}` : `ในข้อมูลของเว็บยังไม่มีสมาชิก${/^[A-Za-z]/.test(bits[0]) ? ' ' : ''}${bits.join(' · ')}`, html: '' };
     return { line: en ? `${bits.join(' · ')}: ${list.length} member${list.length === 1 ? '' : 's'}` : `${bits.join(' · ')} ${list.length} คน`,
       html: list.length ? `<div class="grid-mini grid-mini-oshi">${list.slice(0, 40).map(m => renderMiniCard(m)).join('')}</div>` : '' };
   }
