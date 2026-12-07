@@ -506,6 +506,13 @@ the sheets and the 3D poster headlessly and reports page errors. Walk every view
 an event sheet, and check the console is clean. Take a screenshot for anything
 visual — the owner reviews on a phone, so check it at phone width.
 
+Three project skills carry the owner's most frequent asks (built at the owner's word, 7 Dec 2026): `/event` (add or
+update an event, shop or booth; data, so it goes live once checked), `/phone-bug` (reproduce a phone problem on real
+WebKit in the iOS Simulator, fix, prove before/after) and `/preview` (a look change, shown at phone width and pushed
+only on "ขึ้นเลย"), in `.claude/skills/`. Their tools are in `.claude/tools/` (its README): phone-width pictures and
+clips in light and dark, test servers A (8824) and B (8825) for a before and an after side by side, and a probe that
+times each press on screen.
+
 **Background choice (My layout).** The default is `plain` (the pink & mint look, also what an empty `bg` means): the owner thinks most readers like it plain (8 Nov). "ฉากประจำหน้า" (`bg:'scene'`) is an opt-in swatch for signed-in readers and turns the dressed pages' scenes on (`bgScenes()` gates the `data-*` flags in `cdShopSync`, which `applyBackground` calls); guests see no scenes. Any colour/photo swatch also keeps them off. Usage is counted anonymously through /hit: `bg-pick:<key>` per tap and `bg-now:<key>` once a day per signed-in device (`bgHit`); the owner's visitors card labels them with `bgLabel`. Counts start from 8 Nov 2026. The `?cdshop=off`-style switches still apply on top.
 
 **Rows on a phone run to the screen's edge; on a wide screen they are laid out for the mouse** (the owner's choice, 8 Nov 2026). Today's events (`.today-slide`, `todaySlideOn`, `bindTodaySlides`) are a row of cards to swipe with dots under it, the iAM48 posts (`.tl-frame`) have no frame and the birthday row (`.bday-next.is-bleed`) has no fade: each row gets `margin 0 -20px` and the same padding back (main's side padding is 20px), so the next card is cut by the screen, never by an invisible wall. From 1024px up today's events lie in a grid, the birthday chips sit in the side column and wrap, and the iAM48 posts stay in a framed panel (the rows slide under its rounded edge). Never put a fade on these rows — it made the first card's text unreadable. `?evslide=off` turns the swipe row off on one device (kept, `=on` back).

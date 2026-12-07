@@ -6,15 +6,20 @@
  * working directory at import time, which this sandbox refuses; this serves
  * from an absolute root instead and never asks.
  *
- * Run: node .claude/serve.mjs [port]   (the "48thDb site" launch config does).
+ * Run: node .claude/serve.mjs [port] [folder]   (the "48thDb site" launch config does).
+ * The folder is what to serve instead of this checkout: the "48thDb test A" and
+ * "48thDb test B" configs serve .claude/test-a and .claude/test-b, links that
+ * .claude/tools/test-root.mjs points at a worktree (before / after a change).
  */
 import { createServer } from 'node:http';
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
-import { extname, join, normalize, sep } from 'node:path';
+import { extname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const ROOT = fileURLToPath(new URL('..', import.meta.url)).replace(/\/$/, '');
+const HERE = fileURLToPath(new URL('..', import.meta.url)).replace(/\/$/, '');
+// taken as written, not through the link, so the link can be moved while the server runs
+const ROOT = process.argv[3] ? resolve(HERE, process.argv[3]).replace(/\/$/, '') : HERE;
 const PORT = Number(process.argv[2]) || 8823;
 
 const TYPES = {
@@ -76,6 +81,11 @@ createServer(async (req, res) => {
     if (req.method === 'HEAD') { res.end(); return; }
     createReadStream(file).pipe(res);
   } catch (err) {
+    // a test server whose link is not set yet
+    if (err && err.code === 'ENOENT' && ROOT !== HERE) {
+      res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }).end(`Nothing at ${ROOT} yet: node .claude/tools/test-root.mjs <a|b> <folder>`);
+      return;
+    }
     res.writeHead(500, { 'content-type': 'text/plain; charset=utf-8' }).end(String(err));
   }
 }).listen(PORT, () => console.log(`Serving ${ROOT} on http://localhost:${PORT}`));
