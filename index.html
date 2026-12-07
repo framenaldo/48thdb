@@ -8725,6 +8725,59 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
     html[data-ui="new"] #app > header.top :is(.nu-fly-bg, .nu-gn-fly.is-closing .nu-fly-bg, .nu-gn-fly.is-closing .nu-fly-in), html[data-ui="new"] .nu-gn-veil{ transition:none !important; }
     html[data-ui="new"] #app > header.top .nu-gn-fly :is(.nu-fly-h, li){ animation:none !important; }
   }
+  /* the local nav (`nuLocalNav`): a slim bar stuck under the header, the page's name, the tab it is on, a chevron
+     that drops the tabs as a list; from 960px the tabs lie in the bar */
+  .nu-ln{ display:none; }
+  html[data-ui="new"] .nu-ln{ display:block; position:sticky; top:var(--head-h, 62px); z-index:16; margin:-6px -20px 18px; }
+  html[data-ui="new"] .nu-ln.is-bare{ position:relative; }
+  html[data-ui="new"] .nu-ln-bar{ position:relative; z-index:2; display:flex; align-items:center; gap:10px; min-height:52px; padding:0 20px;
+    background:color-mix(in srgb, var(--nu-page) 82%, transparent); -webkit-backdrop-filter:blur(20px) saturate(170%); backdrop-filter:blur(20px) saturate(170%);
+    border-bottom:1px solid var(--nu-hair); }
+  html[data-ui="new"] .nu-ln-title{ margin:0; flex:none; color:var(--nu-ink); font-size:21px; font-weight:700; line-height:1.2; letter-spacing:-.01em; cursor:pointer; }
+  html[data-ui="new"] .nu-ln.is-bare .nu-ln-title{ cursor:default; }
+  html[data-ui="new"] .nu-ln-btn{ display:inline-flex; align-items:center; gap:6px; margin-left:auto; min-height:36px; padding:0 8px 0 14px; border:1px solid var(--nu-line);
+    border-radius:999px; background:var(--nu-card, var(--card)); color:var(--nu-ink); font:inherit; font-size:14px; font-weight:600; cursor:pointer;
+    box-shadow:var(--nu-shadow-sm); transition:transform .15s ease; }
+  html[data-ui="new"] .nu-ln-btn:active{ transform:scale(.95); }
+  html[data-ui="new"] .nu-ln-btn svg{ width:18px; height:18px; color:var(--nu-pink); transition:transform .32s cubic-bezier(.32,.72,0,1); }
+  html[data-ui="new"] .nu-ln.is-open .nu-ln-btn svg{ transform:rotate(180deg); }
+  html[data-ui="new"] .nu-ln-list{ position:absolute; left:0; right:0; top:100%; margin:0; padding:8px 20px 18px; list-style:none;
+    background:color-mix(in srgb, var(--nu-page) 94%, transparent); -webkit-backdrop-filter:blur(20px) saturate(170%); backdrop-filter:blur(20px) saturate(170%);
+    border-bottom:1px solid var(--nu-hair); box-shadow:0 18px 30px -18px rgba(28,19,41,.35);
+    transform-origin:50% 0; transform:translateY(-8px); opacity:0; visibility:hidden; pointer-events:none;
+    transition:transform .3s cubic-bezier(.32,.72,0,1), opacity .2s ease, visibility 0s linear .3s; }
+  html[data-ui="new"] .nu-ln.is-open .nu-ln-list{ transform:none; opacity:1; visibility:visible; pointer-events:auto; transition:transform .34s cubic-bezier(.32,.72,0,1), opacity .2s ease; }
+  html[data-ui="new"] .nu-ln-item{ position:relative; display:block; width:100%; margin:0; padding:11px 0 11px 18px; border:0; background:none; color:var(--nu-soft);
+    font:inherit; font-size:17px; font-weight:500; text-align:left; cursor:pointer; transition:color .15s ease, transform .15s ease; }
+  html[data-ui="new"] .nu-ln-item:active{ transform:scale(.98); transform-origin:0 50%; }
+  html[data-ui="new"] .nu-ln-item.is-on{ color:var(--nu-ink); font-weight:700; }
+  html[data-ui="new"] .nu-ln-item.is-on::before{ content:''; position:absolute; left:0; top:50%; width:3px; height:20px; margin-top:-10px; border-radius:2px; background:var(--nu-pink); }
+  html[data-ui="new"] .nu-ln-veil{ position:fixed; inset:0; z-index:1; background:rgba(28,19,41,.14); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
+    opacity:0; visibility:hidden; transition:opacity .3s ease, visibility 0s linear .3s; }
+  html[data-ui="new"][data-theme="dark"] .nu-ln-veil{ background:rgba(0,0,0,.4); }
+  html[data-ui="new"] .nu-ln.is-open .nu-ln-veil{ opacity:1; visibility:visible; transition:opacity .3s ease; }
+  /* the page's own tab rows give way to the bar */
+  html[data-ui="new"] :is(.sub-tabs.mem-tabs, .stats-bar .subtab-bar){ display:none; }
+  html[data-ui="new"] .stats-bar{ display:none; }
+  html[data-ui="new"] .nu-ln-cta{ order:3; display:inline-grid; place-items:center; flex:none; width:36px; height:36px; padding:0; border:0; border-radius:50%;
+    background:var(--nu-pink); color:#fff; cursor:pointer; transition:transform .15s ease; }
+  html[data-ui="new"] .nu-ln-cta:active{ transform:scale(.92); }
+  html[data-ui="new"] .nu-ln-cta svg{ width:17px; height:17px; }
+  html[data-ui="new"]:has(.nu-ln:not(.is-bare)) .thead-sticky-outer{ top:calc(var(--head-h, 62px) + 52px); }
+  @media (min-width:960px){
+    html[data-ui="new"] .nu-ln{ margin-left:0; margin-right:0; }
+    html[data-ui="new"] .nu-ln-bar{ padding:0 4px; gap:28px; border-radius:0; }
+    html[data-ui="new"] :is(.nu-ln-btn, .nu-ln-veil){ display:none; }
+    html[data-ui="new"] .nu-ln-title{ cursor:default; }
+    html[data-ui="new"] .nu-ln-list{ position:static; display:flex; gap:24px; margin-left:auto; padding:0; background:none; -webkit-backdrop-filter:none; backdrop-filter:none;
+      border:0; box-shadow:none; transform:none; opacity:1; visibility:visible; pointer-events:auto; }
+    html[data-ui="new"] .nu-ln-item{ padding:15px 0; font-size:14px; }
+    html[data-ui="new"] .nu-ln-item.is-on::before{ left:0; right:0; top:auto; bottom:0; width:auto; height:2px; margin:0; }
+    html[data-ui="new"] .nu-ln-item:hover{ color:var(--nu-ink); }
+  }
+  @media (prefers-reduced-motion:reduce){
+    html[data-ui="new"] :is(.nu-ln-list, .nu-ln-veil, .nu-ln-btn svg){ transition:none !important; }
+  }
 </style>
 <script>
   /* Runs before first paint: follow the OS. A tap on the switch holds only for this visit (sessionStorage). */
@@ -25818,7 +25871,7 @@ function renderDetailModal(){
 function renderMembersTabs(){
   const tab = (view, label) =>
     `<button class="sub-tab${state.view===view?' active':''}" data-action="sub-tab" data-view="${view}">${label}</button>`;
-  return `<div class="sub-tabs">${tab('browse','สมาชิกทั้งหมด')}${tab('org','ตำแหน่ง')}${tab('groups','ประวัติวง')}</div>`;
+  return `<div class="sub-tabs mem-tabs">${tab('browse','สมาชิกทั้งหมด')}${tab('org','ตำแหน่ง')}${tab('groups','ประวัติวง')}</div>`;
 }
 
 function renderGroups(){
@@ -31152,6 +31205,35 @@ function pageHead(view){
   const en = isEN();
   return `<header class="feed-head page-head"><p class="feed-today">48thDb</p><h1 class="feed-title">${en ? h[1] : h[0]}</h1>${(en ? h[3] : h[2]) ? `<p class="feed-note">${escapeHtml(en ? h[3] : h[2])}</p>` : ''}</header>`;
 }
+/* The new look's local nav (the owner's word, 7 Dec 2026, from apple.com's product bar): in place of the page's
+   header card and its row of tabs, one slim bar that sticks under the header — the page's name, the tab it is on,
+   and a chevron that drops the page's tabs as a list (`nuLocalNav`, action `ln-toggle`). From 960px the tabs lie
+   in the bar itself. The page's own tab rows stay in the markup and are hidden by the look. */
+function nuLocalNav(view){
+  const h = PAGE_HEADS[view]; if(!h) return '';
+  const en = isEN();
+  let items = [];
+  if(view === 'browse' || view === 'org' || view === 'groups')
+    items = [['browse', 'สมาชิกทั้งหมด'], ['org', 'ตำแหน่ง'], ['groups', 'ประวัติวง']]
+      .map(([v, t]) => ({ on: state.view === v, label: t, attrs: `data-action="sub-tab" data-view="${v}"` }));
+  else if(view === 'stats')
+    items = STATS_TABS.map(t => ({ on: state.statsTab === t.id, label: t.label, attrs: `data-action="stats-tab" data-value="${t.id}"` }));
+  else if(view === 'discography'){
+    const cat = WORKS_CATS.some(c => c.id === state.worksCat) ? state.worksCat : 'music';
+    items = WORKS_CATS.map(c => ({ on: c.id === cat, label: en ? c.en : c.th, attrs: `data-action="works-cat" data-value="${c.id}"` }));
+  }
+  const cur = items.find(i => i.on);
+  const chev = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+  return `<nav class="nu-ln${items.length ? '' : ' is-bare'}" aria-label="${escapeAttr(en ? h[1] : h[0])}">
+    <div class="nu-ln-bar">
+      <h1 class="nu-ln-title"${items.length ? ' data-action="ln-toggle"' : ''}>${en ? h[1] : h[0]}</h1>
+      ${view === 'stats' ? `<button class="nu-ln-cta" data-action="share" title="แชร์สถิติ" aria-label="แชร์สถิติ">${ICONS.share}</button>` : ''}
+      ${items.length ? `<button class="nu-ln-btn" data-action="ln-toggle" aria-expanded="false"><span class="nu-ln-cur">${escapeHtml(cur ? cur.label : '')}</span>${chev}</button>
+      <ul class="nu-ln-list">${items.map(i => `<li><button class="nu-ln-item${i.on ? ' is-on' : ''}" ${i.attrs}${i.on ? ' aria-current="page"' : ''}>${escapeHtml(i.label)}</button></li>`).join('')}</ul>` : ''}
+    </div>
+    <div class="nu-ln-veil" data-action="ln-toggle" aria-hidden="true"></div>
+  </nav>`;
+}
 function renderMain(){
   if(typeof teeBackCheck === 'function') teeBackCheck();
   // selectedSingle only means anything on the single view. Clearing it here
@@ -31170,16 +31252,16 @@ function renderMain(){
     state.view==='gelive' ? renderGEAdmin() :
     state.view==='shop' ? renderShopPage() :
     state.view==='calendar' ? renderCalendarPage() :
-    state.view==='browse' ? pageHead('browse') + renderBrowse() :
-    state.view==='groups' ? pageHead('groups') + renderGroups() :
-    state.view==='org' ? pageHead('org') + renderOrgChart() :
-    state.view==='discography' ? pageHead('discography') + renderDiscography() :
-    state.view==='stats' ? pageHead('stats') + renderStats() :
+    state.view==='browse' ? (uiNew ? nuLocalNav('browse') : pageHead('browse')) + renderBrowse() :
+    state.view==='groups' ? (uiNew ? nuLocalNav('groups') : pageHead('groups')) + renderGroups() :
+    state.view==='org' ? (uiNew ? nuLocalNav('org') : pageHead('org')) + renderOrgChart() :
+    state.view==='discography' ? (uiNew ? nuLocalNav('discography') : pageHead('discography')) + renderDiscography() :
+    state.view==='stats' ? (uiNew ? nuLocalNav('stats') : pageHead('stats')) + renderStats() :
     state.view==='single' ? renderSingleDetail() :
     state.view==='gallery' ? renderGallery() :
     state.view==='quiz' ? renderQuiz() :
     state.view==='tag' ? renderTagPage() :
-    state.view==='profile' ? pageHead('profile') + renderProfile() :
+    state.view==='profile' ? (uiNew ? nuLocalNav('profile') : pageHead('profile')) + renderProfile() :
     state.view==='auth' ? renderAuth() :
     state.view==='editprofile' ? renderEditProfile() :
     renderForm());
@@ -37853,6 +37935,10 @@ function bindDelegatedEvents(){
       renderMain(); dayScroll(); pushHistory();
     }
     else if(action==='day-go') dayGo(id);
+    else if(action==='ln-toggle'){
+      const ln = el.closest('.nu-ln'), open = ln.classList.toggle('is-open');
+      ln.querySelector('.nu-ln-btn')?.setAttribute('aria-expanded', open);
+    }
     else if(action==='sub-tab'){
       state.view = el.dataset.view;
       leaveOverlays();
