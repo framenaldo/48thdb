@@ -1,0 +1,33 @@
+# A trial from 7 Dec 2026: twice a day, the X (Twitter) trends in Thailand that name BNK48, CGM48 or a current member
+# (scripts/collect-x-trends.mjs, from trends24.in's hourly lists). Only kept in scripts/x-trends/ — not deployed, not scored.
+name: X trends (trial)
+
+on:
+  schedule:
+    - cron: '23 4,16 * * *'     # 11:23 and 23:23 Thai time; the page shows about the last day, so two runs miss no hour
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Read the trends
+        run: node scripts/collect-x-trends.mjs
+      - name: Keep them
+        if: always()
+        run: |
+          [ -z "$(git status --porcelain -- scripts/x-trends/)" ] && { echo "Nothing new."; exit 0; }
+          git config user.name  "48thdb-bot"
+          git config user.email "48thdb-bot@users.noreply.github.com"
+          git add scripts/x-trends/
+          git commit -m "X trends: the day's lists (trial)"
+          git pull --rebase
+          git push
