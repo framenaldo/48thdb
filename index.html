@@ -14204,6 +14204,7 @@ function sharedThaiNicks(){
   });
   return shared;
 }
+const MIX_PLAIN = ['เพื่อน', 'สุดยอดไปเลย', 'ให้ฉันได้รู้', 'เธอก็คือฉัน', 'Cheers', 'Happy New Year'];
 function buildMix(){
   MIX = {}; const subs = new Map();
   const shared = sharedThaiNicks();
@@ -14220,6 +14221,9 @@ function buildMix(){
     if(x !== w.title){ MIX[w.title] = x; if(w.title.length >= 6) subs.set(w.title, x); }
   });
   Object.values(SEED_SENBATSU).flat().forEach(t => { const x = mixTitle(t.track); if(x !== t.track){ MIX[t.track] = x; if(t.track.length >= 6) subs.set(t.track, x); } });
+  // a title that is also an everyday word is swapped only when it stands alone, never inside running text
+  // (a hobby read "คุยกับTomodachi (เพื่อน)", the owner, 8 Dec 2026)
+  MIX_PLAIN.forEach(w => subs.delete(w));
   // longest first, so a title is not half-replaced by a shorter one inside it
   MIX_SUBS = [...subs.entries()].sort((a, b) => b[0].length - a[0].length);
 }
