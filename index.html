@@ -6479,6 +6479,13 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
     padding:2px 7px; border-radius:var(--r-pill);
     background:var(--danger); color:var(--paper);
   }
+  .evm-tag{
+    font-size:10px; font-weight:900; letter-spacing:.08em;
+    padding:2px 7px; border-radius:var(--r-pill);
+    background:var(--ink); color:var(--paper);
+  }
+  .evm-plabel{ font-weight:700; opacity:.8; white-space:nowrap; }
+  .evm-tag, .evm-price .evm-amount{ white-space:nowrap; }
   .evm-poster-btn{
     display:block; width:100%; padding:0; border:0; background:none; cursor:zoom-in;
   }
@@ -11403,6 +11410,7 @@ const SEED_SCHEDULE = [
   { id:'ev-cnx-original-stage', logo:'cnx', start:'2027-01-29', end:'2027-01-31', time:'17:00',
     title:'CGM48 The Original Stage "สถานีเชียงใหม่" 1st Stage + Cheki', short:'The Original Stage',
     venue:'Muan More Space', groups:['cgm48'], price:'1,000',
+    prices:[{ label:'Boxset & Cheki', price:'4,800', tag:'LIMITED EDITION' }],
     sales:{ from:'2026-12-19T12:00' },
     ticketUrl:'https://app.bnk48.com/performance',
     related:['ev-cnx-original-stage-boxset','ev-cnx-lanna-smile','ev-cnx-exhibition','ev-cnx-book-fansign'],
@@ -11417,7 +11425,7 @@ const SEED_SCHEDULE = [
     info:['Premiere Stage: วันศุกร์รอบ 17:00 น. · เสาร์–อาทิตย์รอบ 11:00 และ 17:00 น.',
       'บัตร 1,000 บาท เริ่มจำหน่าย 19 ธ.ค. 2026 12:00 น. ทาง Theater & Concert ในแอป iAM48',
       'ได้รับ: Poster A3 (รูปรวม), รูปที่ระลึกหลังจบการแสดง, สิทธิ์เข้าชมการแสดง 1 ที่นั่ง',
-      'Cheki Event ของผู้ซื้อ Special Boxset จัดที่ Muan More Space หลังจบการแสดง เมมเบอร์คนละ 2 รอบ จำกัดรอบละ 60 คน',
+      'Cheki Event ของผู้ซื้อ Special Boxset & Cheki (Limited Edition 4,800 บาท พรีออเดอร์ทาง iAM Shop 19 ธ.ค. 2026 – 28 ม.ค. 2027) จัดที่ Muan More Space หลังจบการแสดง เมมเบอร์คนละ 2 รอบ จำกัดรอบละ 60 คน',
       'เงื่อนไขต่าง ๆ เป็นไปตามที่บริษัทฯ กำหนด'] },
   { id:'ev-cnx-original-stage-boxset', logo:'cnx', start:'2026-12-19', end:'2027-01-28', period:true, bar:'Pre-Order: สถานีเชียงใหม่ Special Boxset & Cheki',
     title:'CGM48 The Original Stage "สถานีเชียงใหม่" Special Boxset & Cheki · Pre-Order', short:'Special Boxset & Cheki',
@@ -11425,6 +11433,7 @@ const SEED_SCHEDULE = [
       price:'4,800 บาท', from:'2026-12-19T12:00', to:'2027-01-28T23:59',
       deliver:'29 มี.ค. 2027 เป็นต้นไป', shopName:'iAM Shop' },
     groups:['cgm48'],
+    prices:[{ label:'Boxset & Cheki', price:'4,800', tag:'LIMITED EDITION' }],
     related:['ev-cnx-original-stage'],
     poster:{ accent:'#2F6F8F', surface:'#EDF4F9', ink:'#1B2F44', img:'posters/cnx-original-stage-boxset.jpg', w:1639, h:2048 },
     info:['พรีออเดอร์ทาง iAM Shop ในแอป iAM48 19 ธ.ค. 2026 12:00 – 28 ม.ค. 2027 23:59 น.',
@@ -24127,6 +24136,7 @@ function renderEventModal(){
             : ev.price
             ? `<span class="evm-price">${ICONS.ticket}<span class="evm-amount">${escapeHtml(ev.price)} บาท</span>${ev.priceTok ? bnkTok(ev.priceTok) : ''}</span>`
             : ''}
+          ${(ev.prices || []).map(x => `<span class="evm-price">${ICONS.ticket}${x.label ? `<span class="evm-plabel">${escapeHtml(x.label)}</span>` : ''}<span class="evm-amount">${escapeHtml(x.price)} บาท</span>${x.tag ? `<span class="evm-tag">${escapeHtml(x.tag)}</span>` : ''}</span>`).join('')}
         </div>
         ${ev.logo && evScene(ev) !== 'kimi' ? renderSongLogo(ev.logo, 'evm-logo', true) : ''}
         <h2 class="evm-title">${escapeHtml(ev.title)}</h2>
