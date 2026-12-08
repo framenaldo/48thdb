@@ -28610,11 +28610,13 @@ function renderStatsTimeline(){
   // election, singles, albums and special singles, members joining, promoted,
   // moving and taking the Shihainin post, and graduations.
   const en = isEN(), years = {};
-  const slot = y => (years[y] = years[y] || { debuts:[], singles:[], albums:[], specials:[], people:[], grads:[], ge:null });
+  const slot = y => (years[y] = years[y] || { debuts:[], singles:[], albums:[], specials:[], stages:[], people:[], grads:[], ge:null });
   GROUPS.forEach(g => slot(+g.debut.slice(0, 4)).debuts.push(g));
   SEED_SINGLES.forEach(s => slot(s.year).singles.push(s));
   SEED_ALBUMS.forEach(a => slot(a.year).albums.push(a));
   (typeof SEED_SPECIALS !== 'undefined' ? SEED_SPECIALS : []).forEach(s => slot(s.year || +String(s.date).slice(0, 4)).specials.push(s));
+  // theater stages, on the day each opened (8 Dec 2026: the timeline had none)
+  (typeof SEED_STAGES !== 'undefined' ? SEED_STAGES : []).forEach(s => slot(s.year || +String(s.date).slice(0, 4)).stages.push(s));
   state.members.filter(m => m.graduated).forEach(m => slot(+m.graduated.slice(0, 4)).grads.push(m));
   pastEvents().filter(r => ['join', 'promote', 'transfer', 'shihainin'].includes(r.kind)).forEach(r => slot(r.year).people.push(r));
   // the election this site follows, with the latest result once there is one
@@ -28652,6 +28654,9 @@ function renderStatsTimeline(){
         ${GROUPS.map(g => works(e.singles.filter(s => s.groupId === g.id), [en ? '' : 'ซิงเกิล', 'single'], g)).join('')}
         ${GROUPS.map(g => works(e.albums.filter(a => a.groupId === g.id), [en ? '' : 'อัลบั้ม', 'album'], g)).join('')}
         ${specialRows}
+        ${GROUPS.map(g => e.stages.filter(s => s.groupId === g.id).sort((a, b) => String(a.date).localeCompare(String(b.date)))
+          .map(s => row(g.color, `${s.team && s.team !== g.name ? `${escapeHtml(s.team)} ` : ''}${linkGroup(g)} ${en ? 'opened the stage' : 'เปิดสเตจ'}
+            ${linkWork(s)}${s.alt ? ` <span class="ev-names" style="display:inline">${escapeHtml(s.alt)}</span>` : ''} · ${formatDate(s.date)}`)).join('')).join('')}
         ${GROUPS.map(g => {
           const out = [];
           const joined = people('join', g);
