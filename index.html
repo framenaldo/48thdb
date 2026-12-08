@@ -11405,9 +11405,9 @@ const SEED_SCHEDULE = [
     venue:'Muan More Space', groups:['cgm48'], price:'1,000',
     sales:{ from:'2026-12-19T12:00' },
     ticketUrl:'https://app.bnk48.com/performance',
-    related:['ev-cnx-original-stage-boxset','ev-cnx-lanna-smile','ev-cnx-exhibition','ev-cnx-book-fansign'],
-    poster:{ accent:'#2F6F8F', surface:'#EDF4F9', ink:'#1B2F44', img:'posters/cgm48-chiang-mai-station.jpg', w:1638, h:2048,
-      more:[{ img:'posters/cnx-original-stage-boxset.jpg', w:1639, h:2048, th:'Premiere Stage และ Special Boxset & Cheki', en:'Premiere Stage and Special Boxset & Cheki' }] },
+    related:['ev-cnx-lanna-smile','ev-cnx-exhibition','ev-cnx-book-fansign'],
+    poster:{ accent:'#2F6F8F', surface:'#EDF4F9', ink:'#1B2F44', img:'posters/cnx-original-stage-boxset.jpg', w:1639, h:2048, th:'Premiere Stage และ Special Boxset & Cheki', en:'Premiere Stage and Special Boxset & Cheki',
+      more:[{ img:'posters/cgm48-chiang-mai-station.jpg', w:1638, h:2048, th:'ประกาศ The Original Stage สถานีเชียงใหม่', en:'The Original Stage "Chiang Mai Station" announcement' }] },
     detail:[
       '29 ม.ค. 17:00 Premiere Stage',
       '30 ม.ค. 11:00 Premiere Stage',
@@ -11419,7 +11419,7 @@ const SEED_SCHEDULE = [
       'ได้รับ: Poster A3 (รูปรวม), รูปที่ระลึกหลังจบการแสดง, สิทธิ์เข้าชมการแสดง 1 ที่นั่ง',
       'Cheki Event ของผู้ซื้อ Special Boxset จัดที่ Muan More Space หลังจบการแสดง เมมเบอร์คนละ 2 รอบ จำกัดรอบละ 60 คน',
       'เงื่อนไขต่าง ๆ เป็นไปตามที่บริษัทฯ กำหนด'] },
-  { id:'ev-cnx-original-stage-boxset', logo:'cnx', start:'2026-12-19', end:'2027-01-28', period:true, bar:'Pre-Order: สถานีเชียงใหม่ Special Boxset & Cheki',
+  { id:'ev-cnx-original-stage-boxset', logo:'cnx', start:'2026-12-19', end:'2027-01-28', period:true, shopItem:true, bar:'Pre-Order: สถานีเชียงใหม่ Special Boxset & Cheki',
     title:'CGM48 The Original Stage "สถานีเชียงใหม่" Special Boxset & Cheki · Pre-Order', short:'Special Boxset & Cheki',
     shop:{ name:'CGM48 The Original Stage "สถานีเชียงใหม่" Special Boxset & Cheki', kind:'สินค้า', withName:true,
       price:'4,800 บาท', from:'2026-12-19T12:00', to:'2027-01-28T23:59',
@@ -14483,6 +14483,7 @@ function activeMembers(){ return state.members.filter(m=>!m.graduated); }
    rest. Only a shop item with no time of its own (merchandise, pre-orders, a book) is kept out of those lists. */
 // a dated event with a venue is an event even before its times are out (the fansign of 12–13 Dec 2026 had dropped off the home page)
 const shopOnly = e => !!e.shop && (e.period || (!e.time && !e.venue));
+const shopItem = e => !!e.shopItem;   // merch sold in the shop only: never shown as an event or a run (the owner, 8 Dec 2026)
 function escapeAttr(s){ return (s==null?'':s.toString()).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
 function escapeHtml(s){ return escapeAttr(s); }
 
@@ -16440,7 +16441,7 @@ function filteringByOshi(){ return state.oshiOnly && state.oshi.length > 0; }
 function calendarIndex(){
   const events = {}, births = {};
   const mine = filteringByOshi();
-  SEED_SCHEDULE.filter(ev => !mine || hasMyOshi(ev))
+  SEED_SCHEDULE.filter(ev => !shopItem(ev) && (!mine || hasMyOshi(ev)))
     // A period marks the day it opens and the day it closes; a dot on every
     // day of a six-week vote would hide the days something actually happens.
     .forEach(ev => (ev.period ? [...new Set([ev.start, eventLastDay(ev)])] : eventDays(ev))
@@ -16543,7 +16544,7 @@ function renderCalendarPage(){
   // each, kept for the whole month, cut into a piece per week.
   const mine = filteringByOshi();
   const monthFirst = `${key}-01`, monthLast = `${key}-${String(daysInMonth).padStart(2,'0')}`;
-  const spans = SEED_SCHEDULE.filter(ev => ev.period && ev.start <= monthLast && eventLastDay(ev) >= monthFirst)
+  const spans = SEED_SCHEDULE.filter(ev => ev.period && !shopItem(ev) && ev.start <= monthLast && eventLastDay(ev) >= monthFirst)
     .filter(ev => !mine || hasMyOshi(ev))
     .sort((a, b) => a.start.localeCompare(b.start) || eventLastDay(b).localeCompare(eventLastDay(a)));
   const spanLabel = ev => ev.bar || eventShortName(ev);
@@ -17816,6 +17817,7 @@ const FEST_EVENT = {
   'ev-ge6-live-talk-1026': { word:'Live Talk', sub:'GE2026 · FINAL RESULTS' },
   'ev-ge6-live-talk-1109': { word:'Live Talk', sub:'GE2026 · FINAL RESULTS' },
   'ev-cgm-time-to-play-ep1': { word:'Time to Play!', sub:'YOUTUBE PREMIERE · EP.1' },
+  'ev-cnx-original-stage': { word:'The Original Stage', sub:'CGM48 · PREMIERE STAGE' },
   'ev-bnk-7th-gen-audition': { word:'Audition', sub:'BNK48 · 7TH GENERATION' },
   'ev-fame-fanmeet':   { word:"Fame's Airline", sub:'FANMEET · BOARDING PASS', motif:'planes' },
   'ev-hoop-bday-said': { sub:'THEATER SHOW' },
@@ -21641,7 +21643,7 @@ function renderDayModal(){
   const kept = steps.filter(({ it }) => !it.ev || !shown.has(it.ev));
   steps.length = 0; steps.push(...kept);
   const byStep = new Set(steps.map(({ it }) => it.ev).filter(Boolean));
-  const open = covering.filter(e => (e.period || shopOnly(e)) && !shown.has(e.id) && !byStep.has(e.id));
+  const open = covering.filter(e => (e.period || shopOnly(e)) && !shopItem(e) && !shown.has(e.id) && !byStep.has(e.id));
 
   // Laid out like a phone calendar's day: the week across the top, what has no
   // hour of its own in an all-day row, the rest placed on the hours.
@@ -25596,7 +25598,7 @@ function renderFeedNew(){
   const overToday = running.filter(e => !e.period && doneForToday(e, iso));
   _feedLiveKey = nowOn.map(e => e.id).join(',');
   const voteLive = SEED_SCHEDULE.some(e => e.id === GE_PAGE.vote && e.start <= iso && eventLastDay(e) >= iso);
-  const periods = running.filter(e => e.period && !(voteLive && e.id === GE_PAGE.vote));
+  const periods = running.filter(e => e.period && !shopItem(e) && !(voteLive && e.id === GE_PAGE.vote));
   const soon = events.filter(e => e.start > iso || (e.cancelled && eventLastDay(e) >= iso));
   const past = events.filter(e => eventLastDay(e) < iso).reverse();
   const otd = onThisDay(today, mine);
@@ -25686,7 +25688,7 @@ function renderFeed(){
   const overToday = running.filter(e => !e.period && doneForToday(e, iso));
   _feedLiveKey = nowOn.map(e => e.id).join(',');
   const voteLive = SEED_SCHEDULE.some(e => e.id === GE_PAGE.vote && e.start <= iso && eventLastDay(e) >= iso);
-  const periods = running.filter(e => e.period && !(voteLive && e.id === GE_PAGE.vote));
+  const periods = running.filter(e => e.period && !shopItem(e) && !(voteLive && e.id === GE_PAGE.vote));
   const soon = events.filter(e => e.start > iso || (e.cancelled && eventLastDay(e) >= iso));
   const past = events.filter(e => eventLastDay(e) < iso).reverse();
   const otd = onThisDay(today, mine);
@@ -33440,7 +33442,7 @@ async function drawTodayCard(g, url){
   shareText(g, heading, P, 282, '800 32px "Noto Sans Thai", sans-serif', '#fff');
 
   const bdays = activeMembers().filter(m => m.birthday && m.birthday.slice(5) === iso.slice(5));
-  const open = SEED_SCHEDULE.filter(e => e.period && e.start <= iso && eventLastDay(e) >= iso);
+  const open = SEED_SCHEDULE.filter(e => e.period && !shopItem(e) && e.start <= iso && eventLastDay(e) >= iso);
   const reserve = (bdays.length ? 170 : 0) + (open.length ? 60 + Math.min(open.length, 3) * 54 : 0);
   const cardH = 196, gap = 16, y0 = 306;
   const fit = Math.max(1, Math.floor((SHARE_H - 170 - y0 - reserve + gap) / (cardH + gap)));
