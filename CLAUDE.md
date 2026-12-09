@@ -451,6 +451,8 @@ translated. Everything else in Thai.
 
 **The home page's GE2026 summary** (the owner's choice, 18 Nov 2026): short — the Kami 7 and the link to all 36 (`GE_HOME_SHORT`) — and gone by itself on 1 Dec 2026 (`GE_HOME_UNTIL`, `geHomeOver`); from then the dashboard's big square shows the latest releases (by date, digital and special singles too) unless the reader picked another, and a dashboard slot never repeats what the big square or an earlier slot shows.
 
+**General Election (9 Dec 2026, the owner's word)**: the menus say General Election (GE on the bottom bar) and open `/elections` (view `elections`, `renderElections`): every election as a card, No. 1 each year, most often in the Senbatsu, and a page a year (`/elections/2025` …, `state.geYear`, drawn by `renderGEHistory(en, id)`); 2026 opens the GE2026 page, which has a way back (`.ge-allel`). A new election goes in `GE_HISTORY`.
+
 **After the GE2026 (16 Nov 2026)** the owner took the candidate card (poster and clip) off the member sheet; past results stay ("ผลเลือกตั้งที่ผ่านมา" on the sheet, the GE page's results tab). Other GE2026 spots (header menu, home tile, the page itself) are not yet taken off: ask which.
 
 **Election results.** The rounds are called **ผลด่วน 1 / ผลด่วน 2 / ผลสุดท้าย** —
