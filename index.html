@@ -8810,6 +8810,40 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
     html[data-ui="new"] .nu-ln{ margin-left:calc(-1 * clamp(24px, 3.2vw, 64px)); margin-right:calc(-1 * clamp(24px, 3.2vw, 64px)); }
     html[data-ui="new"] .nu-ln-bar{ padding-left:calc(clamp(24px, 3.2vw, 64px) + 4px); padding-right:calc(clamp(24px, 3.2vw, 64px) + 4px); }
   }
+
+  /* General Election: every election on one page (9 Dec 2026) */
+  .el-page{ display:flex; flex-direction:column; gap:14px; }
+  .el-intro{ background:var(--card); border:1px solid var(--line); border-radius:22px; padding:18px 20px; }
+  .el-intro h2{ margin:0 0 6px; font-size:22px; }
+  .el-intro p{ margin:0; color:var(--ink-soft); line-height:1.6; }
+  .el-cards, .el-rows{ display:flex; flex-direction:column; background:var(--card); border:1px solid var(--line); border-radius:22px; overflow:clip; }
+  .el-card{ display:grid; grid-template-columns:64px 1fr 14px; gap:12px; align-items:center; text-align:left; padding:16px 16px; background:none; border:0; border-top:1px solid var(--line); color:inherit; font:inherit; cursor:pointer; }
+  .el-card:first-child{ border-top:0; }
+  .el-card:active{ transform:scale(.985); }
+  .el-yr{ display:flex; flex-direction:column; align-items:center; }
+  .el-yr b{ font-size:22px; line-height:1.1; }
+  .el-yr small{ font-size:11.5px; color:var(--ink-soft); }
+  .el-card.is-now .el-yr b{ color:#B3121E; }
+  .el-body{ display:flex; flex-direction:column; gap:3px; min-width:0; }
+  .el-t{ font-size:15.5px; line-height:1.35; }
+  .el-body > small{ color:var(--ink-soft); font-size:12.5px; }
+  .el-top{ display:flex; align-items:center; gap:8px; margin:6px 0 2px; }
+  .el-top > span{ display:flex; flex-direction:column; line-height:1.2; }
+  .el-top small{ font-size:11px; color:var(--ink-soft); }
+  .el-face, .el-row-f{ width:34px; height:34px; border-radius:50%; flex:none; object-fit:cover; }
+  .el-go{ color:var(--ink-soft); font-size:20px; }
+  .el-ones{ display:flex; gap:10px; overflow-x:auto; padding:2px 20px 6px; margin:0 -20px; scrollbar-width:none; }
+  .el-one{ flex:none; display:flex; flex-direction:column; align-items:center; gap:4px; width:86px; padding:12px 6px; background:var(--card); border:1px solid var(--line); border-radius:18px; color:inherit; font:inherit; cursor:pointer; }
+  .el-one:active, .el-row:active{ transform:scale(.97); }
+  .el-one-f{ width:56px; height:56px; border-radius:50%; object-fit:cover; }
+  .el-one b{ font-size:13.5px; } .el-one small{ font-size:11.5px; color:var(--ink-soft); }
+  .el-row{ display:grid; grid-template-columns:34px 1fr auto auto; gap:10px; align-items:center; text-align:left; padding:10px 16px; background:none; border:0; border-top:1px solid var(--line); color:inherit; font:inherit; cursor:pointer; }
+  .el-row:first-child{ border-top:0; }
+  .el-row small{ color:var(--ink-soft); font-size:12px; }
+  .el-n{ font-weight:700; color:var(--accent, #E4457E); font-size:13.5px; }
+  .el-back{ align-self:flex-start; }
+  .el-page > .gel-hist{ margin-top:0 !important; padding-top:0 !important; border-top:0 !important; }
+  @media (hover:hover) and (pointer:fine){ .el-card:hover, .el-row:hover{ background:var(--paper-dim, rgba(0,0,0,.03)); } .el-one:hover{ transform:translateY(-2px); } }
 </style>
 <script>
   /* Runs before first paint: follow the OS. A tap on the switch holds only for this visit (sessionStorage). */
@@ -12993,7 +13027,7 @@ let state = {
   favoritesOnly:false, oshiOnly:false, selectedId:null, editingId:null,
   account:null, profileMenuOpen:false, langMenuOpen:false, setMenuOpen:false, _justToggledOshi:null, genFilter:'all', captainFilter:'all',
   showGraduated:false,
-  statsTab:'overview', advOpen:false, selectedSingle:null, discTab:'singles', worksCat:'music', stagesOpen:{},
+  statsTab:'overview', geYear:null, advOpen:false, selectedSingle:null, discTab:'singles', worksCat:'music', stagesOpen:{},
   ageMin:'', ageMax:'', heightMin:'', heightMax:'', birthMonth:'all',
   theme: document.documentElement.dataset.theme || 'light'
 };
@@ -14325,6 +14359,7 @@ const PAGE_META = {
   timeline: ['Senbatsu General Election 2026 (GE2026)', 'Senbatsu General Election 2026 (GE2026)', 'ข้อมูลการเลือกตั้ง GE2026 ของ BNK48 และ CGM48 ผู้สมัคร กำหนดการ และผลคะแนน', 'BNK48 and CGM48 GE2026: candidates, schedule and results.'],
   results:  ['ผลเลือกตั้ง GE2026', 'GE2026 results', 'ผลการเลือกตั้ง Senbatsu General Election 2026 ทุกรอบ ผลด่วน 1 ผลด่วน 2 และผลสุดท้าย', 'Senbatsu General Election 2026 results, every round.'],
   vote:     ['ยอดโหวต GE2026 สด จากบล็อกเชน', 'GE2026 live vote count from the blockchain', 'ยอดโหวต GE2026 นับสดจากบล็อกเชน จำนวนโทเคน ครั้ง และกระเป๋าที่โหวต', 'The GE2026 vote counted live from the blockchain: tokens, votes and wallets.'],
+  elections:['General Election — การเลือกตั้งเซ็มบัตสึ BNK48 และ CGM48 ทุกครั้ง', 'BNK48 & CGM48 Senbatsu General Elections', 'ผลการเลือกตั้งเซ็มบัตสึของ BNK48 และ CGM48 ทุกครั้งตั้งแต่ปี 2019 อันดับ 1 คะแนน และเพลงของแต่ละกลุ่ม', 'Every BNK48 and CGM48 Senbatsu General Election since 2019: the ranks, the scores and the songs each band sang'],
   gesongs:  ['เพลงที่ผู้สมัคร GE2026 อยากได้', 'Songs the GE2026 candidates wished for', 'เพลงที่ผู้สมัคร GE2026 แต่ละคนอยากได้ถ้าได้เข้าเซ็มบัตสึ', 'The songs each GE2026 candidate wished for.'],
 };
 function applyPageMeta(){
@@ -14334,7 +14369,9 @@ function applyPageMeta(){
   if(!PAGE_META[key]) key = 'feed';
   const row = PAGE_META[key];
   let title = en ? row[1] : row[0], desc = (en ? row[3] : row[2]) || (en ? (EN[META_DESC_TH] || META_DESC_TH) : META_DESC_TH);
-  let path = urlForSnapshot({ view: state.view, geTab: state.geTab, galleryId: state.galleryId });
+  let path = urlForSnapshot({ view: state.view, geTab: state.geTab, galleryId: state.galleryId, geYear: state.geYear });
+  if(key === 'elections' && state.geYear && elYearOf(state.geYear)){ const e = elYearOf(state.geYear); title = e.title;
+    desc = en ? `${e.title}: the full results, rank by rank` : `ผล ${e.title} ครบทุกอันดับ`; }
   if(key === 'gallery'){ const g = galRoom(state.galleryId);
     title = `${en ? 'Gallery' : 'แกลเลอรี'} ${g.title}`; desc = en ? g.note.en : g.note.th; }
   if(state.view === 'tag' && state.tagOf){ title = '#' + tagLabel(state.tagOf);
@@ -15254,7 +15291,7 @@ function renderSetMenu(){
   const go = (action, icon, label, extra) => `<button class="set-go" data-action="${action}"><span class="set-gi">${icon}</span>${label}${extra || ''}</button>`;
   return `<div class="set-menu" role="menu">
     <div class="set-goes">
-      ${go('open-ge', ICONS.ballot, 'GE2026')}
+      ${go('nav-elections', ICONS.ballot, 'General Election')}
       ${go('nav-calendar', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>', en ? 'Calendar' : 'ปฏิทิน')}
       ${go('nav-gallery', ICONS.gallery, en ? 'Gallery' : 'แกลเลอรี')}
       ${go('nav-shop', ICONS.shop, en ? 'Shop' : 'ร้านค้า', shops ? `<span class="shop-dot">${shops}</span>` : '')}
@@ -15297,7 +15334,7 @@ const NU_GN = [
   { k:'works',    th:'ผลงาน',    en:'Works',    href:'/works' },
   { k:'calendar', th:'ปฏิทิน',   en:'Calendar', href:'/calendar' },
   { k:'stats',    th:'สถิติ',     en:'Stats',    href:'/stats' },
-  { k:'ge',       th:'GE2026',   en:'GE2026',   href:'/ge2026' },
+  { k:'ge',       th:'General Election', en:'General Election', href:'/elections' },
   { k:'gallery',  th:'แกลเลอรี', en:'Gallery',  href:'/gallery' },
   { k:'shop',     th:'ร้านค้า',   en:'Shop',     href:'/shop', plain:true },
 ];
@@ -15324,6 +15361,7 @@ function nuGoState(dest){
     case 'works': return Object.assign({ view:'discography' }, a ? { worksCat:a } : null, a === 'music' ? { discTab:b || 'singles' } : null);
     case 'stats': return Object.assign({ view:'stats' }, a ? { statsTab:a } : null);
     case 'ge': return { view:'timeline', timelineId:'ge2026', geTab:a || 'overview' };
+    case 'el': return { view:'elections', geYear:a || null };
     case 'gallery': return Object.assign({ view:'gallery' }, a ? { galleryId:a } : null);
     case 'calendar': return Object.assign({ view:'calendar' }, a === 'next' ? { calMonth:shiftMonth(toYmd(todayStart()).slice(0, 7), 1), calDay:null }
       : a ? { calMonth:null, calDay:null } : null);
@@ -15394,7 +15432,9 @@ function nuFlyCols(k){
     const has = (typeof geCanEnter === 'function' && geCanEnter()) || GE_ROUNDS.some(r => geHasData(r.id) || ((state.geRounds || {})[r.id] || {}).live);
     const shut = typeof gecClosed === 'function' && gecClosed();
     return [
-      { h:'GE2026', big:true, items:[ { t:L('ภาพรวม', 'Overview'), go:'ge:overview' }, { t:L('ผู้สมัคร', 'Candidates'), go:'ge:candidates' },
+      { h:'General Election', big:true, items:[ { t:L('ทุกครั้ง', 'All elections'), go:'el' }, { t:'2026', go:'ge:overview' },
+        ...[...GE_HISTORY].reverse().map(e => ({ t:e.date.slice(0, 4), go:'el:' + e.date.slice(0, 4) })) ] },
+      { h:'GE2026', items:[ { t:L('ภาพรวม', 'Overview'), go:'ge:overview' }, { t:L('ผู้สมัคร', 'Candidates'), go:'ge:candidates' },
         ...(has ? [{ t:L('ผลเลือกตั้ง', 'Results'), go:'ge:results' }] : []), { t:shut ? L('โหวต', 'Voting') : L('โหวตสด', 'Live Voting'), go:'ge:chain' },
         { t:L('กำหนดการ', 'Schedule'), go:'ge:timeline' } ] },
       { h:L('ผู้สมัคร', 'The candidates'), items:[ { t:L('เพลงที่อยากได้', 'Songs they want'), go:'ge:songs' } ] } ];
@@ -15470,7 +15510,7 @@ function nuGnSync(){
   const head = nuGnHead();
   if(!head) return;
   const v = state.view;
-  const cur = ['browse', 'groups', 'org'].includes(v) ? 'members' : v === 'discography' || v === 'single' ? 'works' : v === 'timeline' ? 'ge'
+  const cur = ['browse', 'groups', 'org'].includes(v) ? 'members' : v === 'discography' || v === 'single' ? 'works' : v === 'timeline' || v === 'elections' ? 'ge'
     : ['calendar', 'stats', 'gallery', 'shop'].includes(v) ? v : null;
   head.querySelectorAll('.nu-gn-i').forEach(li => { const on = li.dataset.k === cur, a = li.querySelector('.nu-gn-a');
     if(li.classList.contains('is-on') !== on) li.classList.toggle('is-on', on);
@@ -15589,7 +15629,7 @@ const NAV_CATALOG = [
   { value:'oshi', view:'browse', fav:true, icon:ICONS.favorites, th:'โอชิ', en:'My oshi' },
   { value:'calendar', view:'calendar', fav:false, icon:ICONS.calendar, th:'ปฏิทิน', en:'Calendar' },
   { value:'gallery', view:'gallery', fav:false, icon:ICONS.gallery, th:'แกลเลอรี', en:'Gallery' },
-  { value:'ge', view:'timeline', fav:false, icon:ICONS.ballot, th:'GE2026', en:'GE2026' },
+  { value:'ge', view:'elections', fav:false, icon:ICONS.ballot, th:'เลือกตั้ง', en:'Election' },
   { value:'shop', view:'shop', fav:false, icon:ICONS.shop, th:'ร้านค้า', en:'Shop' },
 ];
 const NAV_DEFAULT = ['feed','groups','discography','stats'];
@@ -15604,7 +15644,7 @@ function currentNavValue(){
   if(state.view==='browse' && state.favoritesOnly && has('oshi')) return 'oshi';
   if(state.view==='calendar' && has('calendar')) return 'calendar';
   if(state.view==='gallery' && has('gallery')) return 'gallery';
-  if(state.view==='timeline' && has('ge')) return 'ge';
+  if((state.view==='timeline' || state.view==='elections') && has('ge')) return 'ge';
   if(state.view==='shop' && has('shop')) return 'shop';
   if(state.view==='browse') return state.favoritesOnly ? 'oshi' : 'groups';
   if(state.view==='groups' || state.view==='org') return 'groups';
@@ -19911,8 +19951,8 @@ function geHistDate(iso, en){
   const d = parseYmd(iso);
   return en ? `${d.getDate()} ${EN_MONTHS[d.getMonth()]} ${d.getFullYear()}` : `${d.getDate()} ${MONTH_NAMES[d.getMonth()]} ${d.getFullYear() + 543}`;
 }
-function renderGEHistory(en){
-  const e = geHistOf(state.geHist);
+function renderGEHistory(en, fixed){
+  const e = geHistOf(fixed || state.geHist);
   const top = Math.max(...e.rows.map(r => r[1] || 0));
   const unit = e.unit === 'votes' ? (en ? 'votes' : 'โหวต') : 'Token';
   const picks = `<div class="sub-tabs gel-rounds gel-hist-picks">${[...GE_HISTORY].reverse().map(x =>
@@ -19938,14 +19978,67 @@ function renderGEHistory(en){
   const s = SEED_SINGLES.find(x => x.id === e.single);
   const where = e.online ? (en ? 'announced online (postponed by COVID-19)' : 'ประกาศผลทางออนไลน์ (เลื่อนจากเดิมเพราะโควิด-19)') : (e.venue ? escapeHtml(e.venue) : '');
   return `<div class="gel-hist" data-hold="hist">
-    <h2 class="section-label">${en ? 'Earlier elections' : 'ผลเลือกตั้งครั้งก่อน'}</h2>
-    ${picks}
+    ${fixed ? '' : `<h2 class="section-label">${en ? 'Earlier elections' : 'ผลเลือกตั้งครั้งก่อน'}</h2>
+    ${picks}`}
     <div class="gel-strip gel-hist-head">
       <h2>${escapeHtml(e.title)}</h2>
       <small>${geHistDate(e.date, en)}${where ? ' · ' + where : ''}</small>
       <small>${en ? `Decided BNK48's ${s ? s.num : ''}th single · ${e.rows.length} ranks · counted in ${unit}` : `เลือกเซ็มบัตสึซิงเกิลที่ ${s ? s.num : ''} ของ BNK48 · ประกาศ ${e.rows.length} อันดับ · ${e.unit === 'votes' ? 'นับเป็นจำนวนโหวต' : 'นับเป็น Token'}`}</small>
     </div>
     <div class="gel-bands">${bands}</div>
+  </div>`;
+}
+
+/* General Election (the owner's word, 9 Dec 2026): one page for every election, /elections, with a page a year
+   (/elections/2025 …); GE2026 keeps its own page (/ge2026), reached from here. The menus say General Election. */
+const GE6_META = { id:'ge2026', n:6, title:'BNK48 & CGM48 Senbatsu General Election 2026', date:'2026-11-14', venue:'MCC Hall, The Mall Lifestore Bangkapi', unit:'tokens', bands:[12,12,12] };
+function geAllElections(){
+  const out = GE_HISTORY.map(e => ({ ...e, year:+e.date.slice(0, 4) }));
+  let field = [];
+  try{ if(typeof geAnnounced === 'function' && geAnnounced(GE_FINAL_ID) >= GE_SEATS) field = geFinalField().slice().sort((a, b) => a.n - b.n); }catch(e){}
+  out.push({ ...GE6_META, year:2026, rows:field.map(x => [x.id, x.v]), now:true });
+  return out;
+}
+const elYearOf = y => GE_HISTORY.find(e => e.date.slice(0, 4) === String(y));
+function elTotal(e){ return e.id === 'ge2026' && typeof GEC_FINAL !== 'undefined' ? GEC_FINAL.sum : e.rows.reduce((t, r) => t + (r[1] || 0), 0); }
+function renderElections(){
+  const en = isEN(), y = state.geYear, one = y ? elYearOf(y) : null;
+  const head = uiNew ? nuLocalNav('elections') : pageHead('elections');
+  if(one) return head + `<div class="el-page">${renderGEHistory(en, one.id)}
+    <button class="chip chip-link el-back" data-action="el-year" data-value="">${en ? '‹ All elections' : '‹ ดูทุกครั้ง'}</button></div>`;
+  const all = geAllElections(), N = x => Math.round(x).toLocaleString('en-US');
+  const unitOf = e => e.unit === 'votes' ? (en ? 'votes' : 'โหวต') : 'Token';
+  const face = (m, cls) => geFace(m, cls);
+  const cards = [...all].reverse().map(e => {
+    const top = e.rows[0] && getMember(e.rows[0][0]), sum = elTotal(e);
+    const where = e.online ? (en ? 'announced online' : 'ประกาศผลออนไลน์') : escapeHtml(e.venue || '');
+    const act = e.now ? 'data-action="open-ge"' : `data-action="el-year" data-value="${e.year}"`;
+    return `<button class="el-card${e.now ? ' is-now' : ''}" ${act}>
+      <span class="el-yr"><b>${e.year}</b><small>${en ? `GE${e.n}` : `ครั้งที่ ${e.n}`}</small></span>
+      <span class="el-body"><b class="el-t">${escapeHtml(e.title)}</b>
+        <small>${geHistDate(e.date, en)}${where ? ' · ' + where : ''}</small>
+        ${top ? `<span class="el-top">${face(top, 'el-face')}<span><small>${en ? 'No. 1' : 'อันดับ 1'}</small><b>${escapeHtml(nickName(top))}</b></span></span>` : ''}
+        <small class="el-sum">${sum ? `${en ? 'Counted' : 'ยอดรวม'} ${N(sum)} ${unitOf(e)}` : ''}${e.rows.length ? ` · ${en ? `${e.rows.length} ranked` : `ประกาศ ${e.rows.length} อันดับ`}` : ''}</small></span>
+      <span class="el-go" aria-hidden="true">›</span></button>`;
+  }).join('');
+  // every No. 1, and who made the Senbatsu most often (the first band of each election)
+  const ones = all.filter(e => e.rows[0]).map(e => ({ e, m:getMember(e.rows[0][0]) })).filter(x => x.m);
+  const sen = {};
+  all.forEach(e => e.rows.slice(0, e.bands[0]).forEach(r => { sen[r[0]] = (sen[r[0]] || 0) + 1; }));
+  const senTop = Object.entries(sen).sort((a, b) => b[1] - a[1]).filter(([, n]) => n > 1).slice(0, 10).map(([id, n]) => ({ m:getMember(id), n })).filter(x => x.m);
+  const total = all.length;
+  return head + `<div class="el-page">
+    <section class="el-intro">
+      <h2>Senbatsu General Election</h2>
+      <p>${en ? `Fans vote for who sings the next single. BNK48 held its first in 2019; from 2025 CGM48 runs in it too. GE1–2 counted votes, GE3 onward Token. ${total} elections so far.`
+        : `แฟน ๆ โหวตเลือกว่าใครได้ร้องซิงเกิลถัดไป BNK48 จัดครั้งแรกปี 2019 และตั้งแต่ปี 2025 CGM48 ร่วมด้วย ครั้งที่ 1–2 นับเป็นโหวต ตั้งแต่ครั้งที่ 3 นับเป็น Token รวมแล้ว ${total} ครั้ง`}</p>
+    </section>
+    <h2 class="section-label">${en ? 'Every election' : 'ทุกครั้ง'}</h2>
+    <div class="el-cards">${cards}</div>
+    ${ones.length ? `<h2 class="section-label">${en ? 'Every No. 1' : 'อันดับ 1 ทุกครั้ง'}</h2>
+    <div class="el-ones">${ones.map(({ e, m }) => `<button class="el-one" data-action="open-member" data-id="${m.id}">${face(m, 'el-one-f')}<b>${escapeHtml(nickName(m))}</b><small>${e.year}</small></button>`).join('')}</div>` : ''}
+    ${senTop.length ? `<h2 class="section-label">${en ? 'Most often in the Senbatsu' : 'ติดเซ็มบัตสึบ่อยที่สุด'}</h2>
+    <div class="el-rows">${senTop.map(({ m, n }) => `<button class="el-row" data-action="open-member" data-id="${m.id}">${face(m, 'el-row-f')}<b>${escapeHtml(nickName(m))}</b><small>${getGroup(m.groupId).name}</small><span class="el-n">${en ? `${n} times` : `${n} ครั้ง`}</span></button>`).join('')}</div>` : ''}
   </div>`;
 }
 /* Her own line of past ranks, on her sheet: each election she ranked in. */
@@ -31413,6 +31506,7 @@ const PAGE_HEADS = {
   discography:['ผลงาน', 'Works', 'เพลง คอนเสิร์ต ภาพยนตร์ ซีรีส์ MV และโฆษณา', 'Songs, concerts, films, series, MVs and ads'],
   stats:      ['สถิติ', 'Stats', 'ตัวเลขของทั้งสองวงจากข้อมูลในเว็บ', 'Both groups in numbers, from the site\'s own data'],
   profile:    ['โปรไฟล์', 'Profile', '', ''],
+  elections:  ['General Election', 'General Election', 'การเลือกตั้งเซ็มบัตสึทุกครั้ง', 'Every Senbatsu General Election'],
 };
 function pageHead(view){
   const h = PAGE_HEADS[view]; if(!h) return '';
@@ -31437,6 +31531,10 @@ function nuLocalNav(view){
     const n = worksCounts();
     items = WORKS_CATS.map(c => ({ on: c.id === cat, label: en ? c.en : c.th, n: n[c.id] || 0, attrs: `data-action="works-cat" data-value="${c.id}"` }));
   }
+  else if(view === 'elections')
+    items = [{ on: !state.geYear, label: en ? 'All' : 'ทุกครั้ง', attrs: 'data-action="el-year" data-value=""' },
+      { on: false, label: '2026', attrs: 'data-action="open-ge"' },
+      ...[...GE_HISTORY].reverse().map(e => { const y = e.date.slice(0, 4); return { on: String(state.geYear) === y, label: y, attrs: `data-action="el-year" data-value="${y}"` }; })];
   const cur = items.find(i => i.on);
   const chev = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
   return `<nav class="nu-ln${items.length ? '' : ' is-bare'}" aria-label="${escapeAttr(en ? h[1] : h[0])}">
@@ -31468,6 +31566,7 @@ function renderMain(){
     (state.query.trim() ? renderSearch() :
     state.view==='feed' ? renderFeed() :
     state.view==='timeline' ? renderGEPage() :
+    state.view==='elections' ? renderElections() :
     state.view==='gelive' ? renderGEAdmin() :
     state.view==='shop' ? renderShopPage() :
     state.view==='calendar' ? renderCalendarPage() :
@@ -31958,12 +32057,12 @@ function attachMainEvents(){
 // the browser/phone back button alike.
 const NAV_KEYS = ['view','selectedId','selectedEvent','editingId','favoritesOnly','oshiOnly','query','groupFilter','compareWith','comparePicking','calMonth','calDay',
   'teamFilter','genFilter','captainFilter','showGraduated','sortBy','sortDir',
-  'statsTab','advOpen','ageMin','ageMax','heightMin','heightMax','birthMonth','selectedSingle','discTab','worksCat','posterOf','geClip','timelineId','dayOf','geTab','bdayScope','livesScope','livesGroup','songScope','songGroup','bdayGroup','galleryId','bioOf','tagOf','quizMode'];
+  'statsTab','advOpen','ageMin','ageMax','heightMin','heightMax','birthMonth','selectedSingle','discTab','worksCat','posterOf','geClip','timelineId','dayOf','geTab','geYear','bdayScope','livesScope','livesGroup','songScope','songGroup','bdayGroup','galleryId','bioOf','tagOf','quizMode'];
 
 // A screen worth linking to gets a query string, so a shared link reopens
 // exactly what the sender was looking at. Only the query changes — the path
 // stays put, which is what lets this work on static hosting with no rewrites.
-const SHAREABLE_VIEWS = ['feed','browse','groups','org','discography','stats','timeline','shop','calendar','gallery','quiz'];
+const SHAREABLE_VIEWS = ['feed','browse','groups','org','discography','stats','timeline','shop','calendar','gallery','quiz','elections'];
 
 // Read at load time. The first history entry is written before the member list
 // has arrived, and writing it derives the address from a state that is still
@@ -32006,6 +32105,7 @@ function urlForSnapshot(snap){
     if(snap.view === 'discography'){ path = '/works/' + (snap.worksCat === 'music' || !snap.worksCat ? 'songs' : snap.worksCat); if((snap.worksCat === 'music' || !snap.worksCat) && snap.discTab && snap.discTab !== 'singles') path += '/' + snap.discTab; }
     else if(snap.view === 'stats' && snap.statsTab && snap.statsTab !== 'overview') path = '/stats/' + snap.statsTab;
     else if(snap.view === 'quiz' && snap.quizMode && snap.quizMode !== 'birth') path = '/quiz/' + snap.quizMode;
+    else if(snap.view === 'elections' && snap.geYear) path = '/elections/' + snap.geYear;
   }
   const q = p.toString();
   return path + (q ? '?' + q : '') ;
@@ -32057,6 +32157,9 @@ function applyUrlToState(){
   if(view === 'vote'){ state.view = 'timeline'; state.timelineId = 'ge2026'; state.geTab = 'chain'; return; }
   if(view === 'gesongs'){ state.view = 'timeline'; state.timelineId = 'ge2026'; state.geTab = 'songs'; return; }
   if(view === 'gelive'){ state.view = 'gelive'; return; }
+  if(view === 'elections'){ const y = seg[1];
+    if(y === '2026'){ state.view = 'timeline'; state.timelineId = 'ge2026'; state.geTab = 'overview'; return; }
+    state.view = 'elections'; state.geYear = y && elYearOf(y) ? y : null; return; }
   if(view === 'gechain'){ state.view = 'timeline'; state.geTab = 'chain'; return; }   // the owner's old copy, now the public tab
   if(view === 'profile'){ state.view = 'profile'; return; }
   if(view === 'gallery'){ state.view = 'gallery'; state.galleryId = galRoom(p.get('g') || seg[1]).id; return; }
@@ -37524,6 +37627,12 @@ function bindDelegatedEvents(){
       state.query = '';
       render(); pushHistory();
     }
+    else if(action==='nav-elections' || action==='el-year'){
+      state.view = 'elections'; state.geYear = action === 'el-year' && el.dataset.value ? el.dataset.value : null;
+      state.selectedEvent = null; state.selectedId = null; state.editingId = null;
+      state.query = '';
+      render(); pushHistory(); window.scrollTo(0, 0);
+    }
     else if(action==='nav-quiz'){
       state.view = 'quiz';
       state.selectedEvent = null; state.selectedId = null; state.editingId = null;
@@ -37653,6 +37762,8 @@ function bindDelegatedEvents(){
     else if(action==='open-ge-hist'){
       state.geHist = el.dataset.value;
       state.selectedId = null; state.selectedEvent = null; state.dayOf = null;
+      const he = GE_HISTORY.find(x => x.id === el.dataset.value);
+      if(he){ state.view = 'elections'; state.geYear = he.date.slice(0, 4); render(); pushHistory(); window.scrollTo(0, 0); return; }
       state.view = 'timeline'; state.timelineId = 'ge2026'; state.geTab = 'results';
       render(); pushHistory();
       requestAnimationFrame(() => { const h = document.querySelector('.gel-hist'); if(!h) return;

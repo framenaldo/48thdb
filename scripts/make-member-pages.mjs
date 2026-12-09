@@ -232,7 +232,7 @@ ${groups.map(g => sect(`อดีตสมาชิก ${g}`, people.filter(p =>
 `);
 
 // the page's own views at their clean addresses; each sets its own canonical (applyPageMeta)
-const VIEWS = ['members', 'works/songs', 'works/concert', 'works/event', 'works/film', 'works/series', 'works/special', 'works/mv', 'works/ad', 'stats', 'calendar', 'groups', 'gallery', 'ge2026', 'results', 'vote', 'gesongs', 'quiz'];
+const VIEWS = ['members', 'works/songs', 'works/concert', 'works/event', 'works/film', 'works/series', 'works/special', 'works/mv', 'works/ad', 'stats', 'calendar', 'groups', 'gallery', 'ge2026', 'results', 'vote', 'gesongs', 'quiz', 'elections', 'elections/2025', 'elections/2023', 'elections/2022', 'elections/2020', 'elections/2019'];
 put('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 <url><loc>${ORIGIN}/</loc></url>
