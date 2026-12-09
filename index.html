@@ -8682,7 +8682,7 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
       transition:background-color .25s ease, border-color .25s ease; }
     html[data-ui="new"] #app > header.top .search-box{ flex:0 1 250px; min-width:140px; margin:0 0 0 6px; }
     @media (max-width:1099px){ html[data-ui="new"] #app > header.top .search-box{ flex-basis:190px; } }   /* room for the row at 960px in English */
-    html[data-ui="new"] #app > header.top .set-go:is([data-action="open-ge"], [data-action="nav-calendar"], [data-action="nav-gallery"], [data-action="nav-shop"]){ display:none; }
+    html[data-ui="new"] #app > header.top .set-go:is([data-action="open-ge"], [data-action="nav-elections"], [data-action="nav-calendar"], [data-action="nav-gallery"], [data-action="nav-shop"]){ display:none; }
     html[data-ui="new"] #app > header.top .nu-gn{ display:flex; align-self:stretch; flex:1 1 auto; min-width:0; justify-content:center; }
     html[data-ui="new"] #app > header.top .nu-gn-list{ display:flex; align-items:stretch; margin:0; padding:0; list-style:none; }
     html[data-ui="new"] #app > header.top .nu-gn-i{ position:relative; display:flex; align-items:center; }
@@ -8842,6 +8842,7 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
   .el-row small{ color:var(--ink-soft); font-size:12px; }
   .el-n{ font-weight:700; color:var(--accent, #E4457E); font-size:13.5px; }
   .el-back{ align-self:flex-start; }
+  .ge-page > .ge-allel{ display:inline-flex; margin:0 0 12px; position:relative; z-index:2; }
   .el-page > .gel-hist{ margin-top:0 !important; padding-top:0 !important; border-top:0 !important; }
   @media (hover:hover) and (pointer:fine){ .el-card:hover, .el-row:hover{ background:var(--paper-dim, rgba(0,0,0,.03)); } .el-one:hover{ transform:translateY(-2px); } }
 </style>
@@ -15629,7 +15630,7 @@ const NAV_CATALOG = [
   { value:'oshi', view:'browse', fav:true, icon:ICONS.favorites, th:'โอชิ', en:'My oshi' },
   { value:'calendar', view:'calendar', fav:false, icon:ICONS.calendar, th:'ปฏิทิน', en:'Calendar' },
   { value:'gallery', view:'gallery', fav:false, icon:ICONS.gallery, th:'แกลเลอรี', en:'Gallery' },
-  { value:'ge', view:'elections', fav:false, icon:ICONS.ballot, th:'เลือกตั้ง', en:'Election' },
+  { value:'ge', view:'elections', fav:false, icon:ICONS.ballot, th:'GE', en:'GE' },
   { value:'shop', view:'shop', fav:false, icon:ICONS.shop, th:'ร้านค้า', en:'Shop' },
 ];
 const NAV_DEFAULT = ['feed','groups','discography','stats'];
@@ -18861,7 +18862,7 @@ function renderGEPage(){
             : `<b>${escapeHtml(e.shop.name)}</b>`}<small>${escapeHtml(e.shop.price)}</small></span></button>`).join('')}</div>` : ''}`;
   }
 
-  return `<section class="ge-page" style="--ge:${GE_PAGE.red}">${hero}
+  return `<section class="ge-page" style="--ge:${GE_PAGE.red}"><button class="chip chip-link ge-allel" data-action="nav-elections">‹ ${en ? 'General Election · every year' : 'General Election · ทุกปี'}</button>${hero}
     ${slim ? '' : `<div class="ge-share-row"><button class="page-share-btn" data-action="share" title="แชร์" aria-label="แชร์">${ICONS.share}<span>แชร์</span></button></div>`}
     ${liveBanner}${tabs}${body}</section>`;
 }
@@ -20035,7 +20036,7 @@ function renderElections(){
     </section>
     <h2 class="section-label">${en ? 'Every election' : 'ทุกครั้ง'}</h2>
     <div class="el-cards">${cards}</div>
-    ${ones.length ? `<h2 class="section-label">${en ? 'Every No. 1' : 'อันดับ 1 ทุกครั้ง'}</h2>
+    ${ones.length ? `<h2 class="section-label">${en ? 'No. 1 each year' : 'อันดับ 1 แต่ละปี'}</h2>
     <div class="el-ones">${ones.map(({ e, m }) => `<button class="el-one" data-action="open-member" data-id="${m.id}">${face(m, 'el-one-f')}<b>${escapeHtml(nickName(m))}</b><small>${e.year}</small></button>`).join('')}</div>` : ''}
     ${senTop.length ? `<h2 class="section-label">${en ? 'Most often in the Senbatsu' : 'ติดเซ็มบัตสึบ่อยที่สุด'}</h2>
     <div class="el-rows">${senTop.map(({ m, n }) => `<button class="el-row" data-action="open-member" data-id="${m.id}">${face(m, 'el-row-f')}<b>${escapeHtml(nickName(m))}</b><small>${getGroup(m.groupId).name}</small><span class="el-n">${en ? `${n} times` : `${n} ครั้ง`}</span></button>`).join('')}</div>` : ''}
