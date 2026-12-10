@@ -6262,6 +6262,7 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
   @keyframes fest-glint{ 0%{ background-position:160% 0; } 16%, 100%{ background-position:-60% 0; } }
   /* the single's lettering, in the olive ink of its posters */
   .evm-fest-song{ width:min(260px, 74%); margin:2px auto 4px; color:var(--fest-ink); }
+  .evm-fest.is-logobn .evm-fest-song{ width:min(270px, 64%); }   /* a release's own logo on an event's banner stays clear of the share and close buttons */
   /* the pen (penWrite): the logo waits hidden while its canvas is written, and comes back plain when it is done */
   [data-wr-t]{ position:relative; }
   .wr-cv{ position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
@@ -18047,9 +18048,17 @@ const FX2_EVENT = {
   'ev-concert-2026': { img:'logos/journey-of-dreams.png', tm:'logos/journey-of-dreams-t.png', sub:'CONCERT', glint:true },
   'ev-election-results': { img:GE_PAGE_LOGO, tm:'logos/ge2026-logo-t.png', sub:'FINAL RESULTS', glint:true },
 };
+/* An event with a release's logo (Chiang Mai Station, Kimi's School Tour …) wears that logo on its banner, as Kimi's roadshows
+   wear theirs, and says under it what the event is (the owner's word, 10 Dec 2026): from LOGO_SUB, else the title's words after
+   the release's name. The title line then drops its own copy of the logo. */
+const LOGO_SUB = {
+  'ev-cnx-original-stage':'THE ORIGINAL STAGE · 1ST STAGE + CHEKI', 'ev-cnx-original-stage-boxset':'SPECIAL BOXSET & CHEKI · PRE-ORDER',
+};
+const logoSub = ev => LOGO_SUB[ev.id] || (String(ev.title || '').split(/["\u201D]/).pop().replace(/^[\s·:\-–]+/, '').trim().toUpperCase());
+const logoBanner = ev => fxNew() && !!ev.logo && SONG_LOGOS[ev.logo] && evScene(ev) !== 'kimi' && !FX2_EVENT[ev.id] && !(ev.fest && (ev.fest.word || ev.fest.img));
 function renderEventBanner(ev){
   const k = festKind(ev);
-  const dress = !fxNew() ? {} : FX2_EVENT[ev.id] || (evScene(ev) === 'kimi' ? { song:'kimiwavy', fx:'', sub:k === 'popup' ? 'POP UP LIVE' : k === 'online' ? 'MEETING YOU ONLINE' : 'ROADSHOW' } : {});
+  const dress = !fxNew() ? {} : FX2_EVENT[ev.id] || (logoBanner(ev) ? { song:ev.logo, fx:'', sub:logoSub(ev), lb:true } : evScene(ev) === 'kimi' ? { song:'kimiwavy', fx:'', sub:k === 'popup' ? 'POP UP LIVE' : k === 'online' ? 'MEETING YOU ONLINE' : 'ROADSHOW' } : {});
   const own = { ...(FEST_EVENT[ev.id] || {}), ...(ev.fest || {}), ...dress };
   const K = { ...FEST_KINDS[k], ...own }, en = isEN();
   festTypekit();
@@ -18067,7 +18076,7 @@ function renderEventBanner(ev){
   // more than fit: none at all — the line-up is listed further down the sheet
   const long = sub.length > 18, thSub = /[\u0E00-\u0E7F]/.test(sub);
   return `
-  <div class="evm-fest is-${k}${own.own ? ` pal-${K.pal}` : ev.poster ? ' is-postered' : ` pal-${K.pal}`}${faces ? '' : ' is-bare'}${K.word.length > 8 ? ' is-wide' : ''}${K.word.length > 13 ? ' is-longword' : ''}" aria-hidden="false">
+  <div class="evm-fest is-${k}${K.lb ? ' is-logobn' : ''}${own.own ? ` pal-${K.pal}` : ev.poster ? ' is-postered' : ` pal-${K.pal}`}${faces ? '' : ' is-bare'}${K.word.length > 8 ? ' is-wide' : ''}${K.word.length > 13 ? ' is-longword' : ''}" aria-hidden="false">
     ${K.fx === 'beams' ? '<span class="evm-fest-beams" aria-hidden="true"><i></i><i></i></span>' : ''}
     ${K.fx === 'rays' ? '<span class="evm-fest-rays" aria-hidden="true"></span>' : ''}
     ${K.fx === 'bunting' ? renderFestBunting() : ''}
@@ -24314,7 +24323,7 @@ function renderEventModal(){
             : ''}
           ${(ev.prices || []).map(x => `<span class="evm-price">${ICONS.ticket}${x.label ? `<span class="evm-plabel">${escapeHtml(x.label)}</span>` : ''}<span class="evm-amount">${escapeHtml(x.price)} บาท</span>${x.tag ? `<span class="evm-tag">${escapeHtml(x.tag)}</span>` : ''}</span>`).join('')}
         </div>
-        ${ev.logo && evScene(ev) !== 'kimi' ? renderSongLogo(ev.logo, 'evm-logo', true) : ''}
+        ${ev.logo && evScene(ev) !== 'kimi' && !logoBanner(ev) ? renderSongLogo(ev.logo, 'evm-logo', true) : ''}
         <h2 class="evm-title">${escapeHtml(ev.title)}</h2>
         <hr class="evm-rule">
         ${ev.venue ? (ev.venues || [ev.venue]).map(v => `<a class="evm-venue evm-map" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(v)}"
