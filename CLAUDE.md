@@ -217,9 +217,9 @@ Everything else is in forum/README.md.
   in either mode (the Halloween pop-up); its banner word is set in FC Jong Pen
   Suk (Fontcraft, free for non-commercial use), cut down to Thai and Latin in
   `fonts/fc-jong-pen-suk.woff2`.
-  A roadshow's banner word is TT Ricordi Allegria from Adobe Fonts (kit
-  `umx5wsc`, its stylesheet fetched only when a roadshow banner is drawn; the
-  script stays as the fallback).
+  Every banner word is TT Ricordi Allegria from Adobe Fonts (kit `umx5wsc`, its stylesheet fetched when a banner is
+  drawn; the owner's word, 10 Dec 2026 — Pacifico before), the Halloween ones excepted. Book + Fansign's reads
+  "Exhibition Book + Fansign", broken before the plus.
 - Events dressed like Shock Me Girls (`evScene`, `FX2_EVENT`, `data-fx` on the root, on for everyone; `?fx=off`
   turns it off on one device): the release's own lettering on the banner, the sheet in its artwork's colours, only a
   little movement. Kimi to Doko's roadshows, pop-ups and Meeting You Online wear its sky (scene `kimi`, clouds drifting
