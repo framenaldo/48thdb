@@ -6222,8 +6222,8 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
 
   .evm-fest-word{
     position:relative; display:block;
-    font-family:'Pacifico', 'Noto Sans Thai', cursive;
-    font-size:42px; line-height:1.25; color:var(--fest-ink);
+    font-family:'tt-ricordi-allegria', Georgia, 'Noto Sans Thai', serif; font-weight:500; letter-spacing:.01em;   /* every banner word in the serif (the owner's word, 10 Dec 2026); Pacifico before */
+    font-size:44px; line-height:1.2; color:var(--fest-ink);
     text-shadow:0 2px 6px color-mix(in srgb, rgba(255,255,255,.55) 60%, transparent);
   }
   .evm-fest-sub{
@@ -6318,7 +6318,6 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
   /* the script's tails (p, y, g) would dip into the line under it; the birthday one keeps its tuck */
   .evm-fest:not(.is-birthday) .evm-fest-sub{ margin-top:7px; }
   .evm-fest.is-roadshow{ padding-top:34px; }
-  .evm-fest.is-serif .evm-fest-word{ font-family:'tt-ricordi-allegria', Georgia, 'Noto Sans Thai', serif; font-weight:500; font-size:44px; letter-spacing:.01em; line-height:1.2; }
   .evm-fest.is-roadshow .evm-fest-word{ font-family:'tt-ricordi-allegria', 'Pacifico', 'Noto Sans Thai', cursive; font-weight:500;
     font-size:46px; letter-spacing:.01em; line-height:1.2; text-shadow:0 2px 6px color-mix(in srgb, rgba(255,255,255,.4) 60%, transparent); }
   :root[data-theme="dark"] .evm-fest.is-roadshow .evm-fest-word{ text-shadow:0 2px 6px color-mix(in srgb, rgba(0,0,0,.35) 60%, transparent); }
@@ -17932,7 +17931,7 @@ const FEST_EVENT = {
   'ev-ge6-live-talk-1109': { word:'Live Talk', sub:'GE2026 · FINAL RESULTS' },
   'ev-cgm-time-to-play-ep1': { word:'Time to Play!', sub:'YOUTUBE PREMIERE · EP.1' },
   'ev-cnx-original-stage': { word:'The Original Stage', sub:'CGM48 · PREMIERE STAGE' },
-  'ev-cnx-book-fansign': { word:'Exhibition Book +\u00a0Fansign', sub:'CGM48 · สถานีเชียงใหม่', font:'serif' },   // the poster's own serif, not the script (the owner's word, 10 Dec 2026)
+  'ev-cnx-book-fansign': { word:'Exhibition Book +\u00a0Fansign', sub:'CGM48 · สถานีเชียงใหม่' },
   'ev-bnk-7th-gen-audition': { word:'Audition', sub:'BNK48 · 7TH GENERATION' },
   'ev-fame-fanmeet':   { word:"Fame's Airline", sub:'FANMEET · BOARDING PASS', motif:'planes' },
   'ev-hoop-bday-said': { sub:'THEATER SHOW' },
@@ -18053,7 +18052,7 @@ function renderEventBanner(ev){
   const dress = !fxNew() ? {} : FX2_EVENT[ev.id] || (evScene(ev) === 'kimi' ? { song:'kimiwavy', fx:'', sub:k === 'popup' ? 'POP UP LIVE' : k === 'online' ? 'MEETING YOU ONLINE' : 'ROADSHOW' } : {});
   const own = { ...(FEST_EVENT[ev.id] || {}), ...(ev.fest || {}), ...dress };
   const K = { ...FEST_KINDS[k], ...own }, en = isEN();
-  if(k === 'roadshow' || K.font === 'serif') festTypekit();
+  festTypekit();
   const sub = own.sub != null ? own.sub : (k === 'birthday' || k === 'tee' ? K.sub : festRelease(ev) || K.sub);
   // who is on: the birthday girls; else the line-up, the viewer's oshi first
   const ids = k === 'birthday' && (ev.celebrants || []).length ? ev.celebrants : (ev.lead || ev.members || []);   // `lead`: the few faces for the banner when the line-up is long
@@ -18068,7 +18067,7 @@ function renderEventBanner(ev){
   // more than fit: none at all — the line-up is listed further down the sheet
   const long = sub.length > 18, thSub = /[\u0E00-\u0E7F]/.test(sub);
   return `
-  <div class="evm-fest is-${k}${own.own ? ` pal-${K.pal}` : ev.poster ? ' is-postered' : ` pal-${K.pal}`}${faces ? '' : ' is-bare'}${K.word.length > 8 ? ' is-wide' : ''}${K.word.length > 13 ? ' is-longword' : ''}${K.font === 'serif' ? ' is-serif' : ''}" aria-hidden="false">
+  <div class="evm-fest is-${k}${own.own ? ` pal-${K.pal}` : ev.poster ? ' is-postered' : ` pal-${K.pal}`}${faces ? '' : ' is-bare'}${K.word.length > 8 ? ' is-wide' : ''}${K.word.length > 13 ? ' is-longword' : ''}" aria-hidden="false">
     ${K.fx === 'beams' ? '<span class="evm-fest-beams" aria-hidden="true"><i></i><i></i></span>' : ''}
     ${K.fx === 'rays' ? '<span class="evm-fest-rays" aria-hidden="true"></span>' : ''}
     ${K.fx === 'bunting' ? renderFestBunting() : ''}
@@ -32721,7 +32720,7 @@ function shareFestTheme(ev){
   const hasPoster = !!(ev.poster && ev.poster.img) && !own.own;
   return { K, k, sub, pal: SHARE_PAL[K.pal] || SHARE_PAL.grape, hasPoster };
 }
-const shareFestFont = (K, k) => K.pal === 'blood' ? '"FC Jong Pen Suk"' : k === 'roadshow' || K.font === 'serif' ? '"tt-ricordi-allegria", "Pacifico"' : '"Pacifico"';
+const shareFestFont = (K, k) => K.pal === 'blood' ? '"FC Jong Pen Suk"' : '"tt-ricordi-allegria", Georgia';
 /* who is on: faces with names in rows, sized to the number; a whole-group line-up is said, not drawn */
 async function shareEventPeople(g, ev, x, y, w, maxH, ink, dark, compact){
   const en = isEN();
