@@ -31,7 +31,9 @@ import { pushRoute, pushTick } from './push.js';
 import { checkinRoute } from './checkin.js';
 import { roomRoute } from './room.js';
 import { socialRoute } from './social.js';
+import { onlineRoute } from './online.js';
 export { CatRoom } from './room.js';
+export { Online } from './online.js';
 
 const JSON_HEADERS = {
   'content-type': 'application/json; charset=utf-8',
@@ -900,6 +902,8 @@ export default {
       return new Response(null, { headers: { ...JSON_HEADERS, 'access-control-allow-headers': 'authorization, content-type',
         'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-max-age': '86400' } });
     }
+    const online = await onlineRoute(request, env, new URL(request.url), { owner: isOwner, headers: JSON_HEADERS });   // who is on the site now, for the owner (online.js)
+    if (online) return online;
     const pushed = await pushRoute(request, env, new URL(request.url));
     if (pushed) return pushed;
     const checked = await checkinRoute(request, env, new URL(request.url), { claims: firebaseClaims, owner: isOwner, headers: JSON_HEADERS });
