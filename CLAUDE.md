@@ -483,6 +483,8 @@ there are no circles, ask instead of guessing which part they meant.
 **Analytics.** Cloudflare Web Analytics is set up with automatic injection —
 never add a beacon snippet to the page, or every visit is counted twice.
 
+**Share cards in the new look, for everyone** (the owner's word, 10 Dec 2026; `?share=old` keeps the old cards on one device, kept, `?share=new` back; `shareLook`): apple.com's manner in IBM Plex Sans Thai — a quiet ground, panels with no rim, the pink only as an accent. Light (#F5F5F7) or dark (black) follows the reader's mode, and the share sheet's สว่าง | มืด pills pick the other for that card (`_shareDark`, `nsTheme`; the owner liked both and asked for both). Member, event, today, release (`nsSingleCard`, the title song's MV on top), view milestone and page cards are drawn anew (`ns…Card`); the stats cards, a stats box and หาโอชิ keep their layout and read colour and type from `SK` (`shareSkinNs`; `SK.w(a)` is what was white at alpha a). The GE2026 cards, the gallery's room and the booth and lane plans keep their own artwork, as their pages do.
+
 ## Service worker
 
 `sw.js` keeps the page network-first so a deploy reaches everyone; Firestore is
