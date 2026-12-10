@@ -34471,10 +34471,261 @@ async function drawGECCard(g, sub){
   }
 }
 
+/* ===== Share cards in the new look (apple.com's manner; the owner's word, 10 Dec 2026). A preview for now:
+   `?share=new` (light) or `?share=dark` turns it on for one device, kept; `?share=old` back. One quiet ground, the type
+   doing the work (IBM Plex Sans Thai, as on the page), white panels with no rim and a soft shadow, the pink only as
+   an accent. Cards without a new design yet are drawn as before. */
+const shareLook = (() => { try{ const q = new URLSearchParams(location.search).get('share');
+  if(q === 'new' || q === 'dark' || q === 'old') localStorage.setItem('48thdb-share', q);
+  return localStorage.getItem('48thdb-share') || 'old'; }catch(e){ return 'old'; } })();
+const NS_FONT = '"IBM Plex Sans Thai", "IBM Plex Sans", "Noto Sans Thai", sans-serif';
+const nsF = (w, s) => `${w} ${s}px ${NS_FONT}`;
+function nsTheme(){
+  return shareLook === 'dark'
+    ? { bg:'#000000', card:'#1C1C1E', card2:'#2C2C2E', ink:'#F5F5F7', soft:'#A1A1A6', faint:'#86868B', accent:'#FF5C93', dark:true }
+    : { bg:'#F5F5F7', card:'#FFFFFF', card2:'#F5F5F7', ink:'#1D1D1F', soft:'#6E6E73', faint:'#86868B', accent:'#E4457E', dark:false };
+}
+async function nsFonts(){ try{ await Promise.all(['400', '500', '600', '700'].flatMap(w => [document.fonts.load(`${w} 40px "IBM Plex Sans Thai"`, 'กขค'), document.fonts.load(`${w} 40px "IBM Plex Sans"`, 'ABC')])); }catch(e){} }
+function nsBg(g, t){ g.fillStyle = t.bg; g.fillRect(0, 0, SHARE_W, SHARE_H); }
+function nsPanel(g, t, x, y, w, h, r = 40){
+  g.save(); if(!t.dark){ g.shadowColor = 'rgba(0,0,0,.07)'; g.shadowBlur = 36; g.shadowOffsetY = 10; }
+  g.fillStyle = t.card; shareRound(g, x, y, w, h, r); g.fill(); g.restore();
+}
+function nsQuotes(lines){   // a line that ends on an opening quote hands it to the next line
+  for(let i = 0; i < lines.length - 1; i++) if(/\s"$/.test(lines[i])){ lines[i] = lines[i].slice(0, -1).trimEnd(); lines[i + 1] = '"' + lines[i + 1]; }
+  return lines;
+}
+function nsFit(g, text, w, size, min, weight = 700){ let f = size; g.font = nsF(weight, f);
+  while(g.measureText(text).width > w && f > min){ f -= 2; g.font = nsF(weight, f); } return f; }
+function nsText(g, text, x, y, w, s, colour, align = 'left'){ g.font = nsF(w, s); g.fillStyle = colour; g.textAlign = align; g.textBaseline = 'alphabetic'; g.fillText(text, x, y); g.textAlign = 'left'; }
+async function nsFooter(g, t, url){
+  const logo = await shareLogo(t.ink);
+  if(logo) g.drawImage(logo, 72, SHARE_H - 122, 116, 67);
+  nsText(g, url.replace(/^https?:\/\//, '').replace(/\?.*$/, '').replace(/index\.html$/, ''), SHARE_W - 72, SHARE_H - 76, 500, 26, t.faint, 'right');
+}
+/* a number tile: the label small and grey, the value large, a line under it */
+function nsStat(g, t, x, y, w, h, label, value, sub, col){
+  nsPanel(g, t, x, y, w, h, 32);
+  g.font = nsF(500, 24); nsText(g, shareWrap(g, label, w - 56, 1)[0], x + 28, y + 52, 500, 24, t.soft);
+  const f = nsFit(g, value, w - 56, 48, 26, 700);
+  if(g.measureText(value).width > w - 56){ g.font = nsF(700, 26); shareWrap(g, value, w - 56, 2).forEach((l, i) => nsText(g, l, x + 28, y + 90 + i * 32, 700, 26, col || t.ink)); }
+  else nsText(g, value, x + 28, y + 52 + f + 2, 700, f, col || t.ink);
+  if(sub){ g.font = nsF(500, 22); nsText(g, shareWrap(g, sub, w - 56, 1)[0], x + 28, y + h - 22, 500, 22, t.faint); }
+}
+function nsFace(g, m, im, x, y, size, ring){
+  shareFace(g, m, im, x, y, size, (getGroup(m.groupId) || {}).color || '#E4457E');
+  if(ring){ g.strokeStyle = ring; g.lineWidth = 5; g.beginPath(); g.arc(x + size / 2, y + size / 2, size / 2 + 5, 0, Math.PI * 2); g.stroke(); }
+}
+
+async function nsMemberCard(g, m, url){
+  const en = isEN(), t = nsTheme(), P = 72, W = SHARE_W - P * 2;
+  await shareEnsureData();
+  nsBg(g, t);
+  const grp = getGroup(m.groupId), team = getTeam(m.teamId);
+  // the photo, a large rounded square at the top right
+  const im = await shareLoad(m.photo), ph = 300, phx = SHARE_W - P - ph, phy = 84;
+  g.save(); shareRound(g, phx, phy, ph, ph, 64); g.clip();
+  if(im) shareCover(g, im, phx, phy, ph, ph); else { g.fillStyle = t.card2; g.fillRect(phx, phy, ph, ph); }
+  g.restore();
+  const tw = phx - P - 40;
+  nsText(g, `${en ? 'Profile' : 'โปรไฟล์'}${grp ? ' · ' + grp.name : ''}`, P, 128, 600, 30, t.accent);
+  const big = en ? m.name : (m.nameTh || m.name);
+  const fs = nsFit(g, big, tw, 120, 60, 700);
+  let y = 128 + 40 + fs * .95;
+  nsText(g, big, P, y, 700, fs, t.ink);
+  const second = en ? (m.nameTh || '') : (m.name || '');
+  if(second){ y += 44 + fs * .4; nsText(g, second, P, y, 500, 44, t.ink); }
+  const real = en ? (m.realName || m.realNameTh) : (m.realNameTh || m.realName);
+  if(real){ y += 46; g.font = nsF(400, 28); nsText(g, shareWrap(g, real, tw, 1)[0], P, y, 400, 28, t.soft); }
+  const gBadge = getGroupCaptainBadge(m), tBadge = getTeamCaptainBadge(m);
+  const tags = [team && team.name !== (grp && grp.name) ? team.name : null, m.gen ? (en ? `Gen ${m.gen}` : `รุ่น ${m.gen}`) : null,
+    gBadge ? (gBadge === 'C' ? (en ? 'Captain' : 'กัปตันวง') : (en ? 'Vice-captain' : 'รองกัปตันวง')) : tBadge ? (tBadge === 'C' ? (en ? 'Team captain' : 'กัปตันทีม') : (en ? 'Vice team captain' : 'รองกัปตันทีม')) : null,
+    m.graduated ? (en ? 'Graduated' : 'จบการศึกษา') : null].filter(Boolean);
+  if(tags.length){ y += 46; g.font = nsF(500, 28); nsText(g, shareWrap(g, tags.join('  ·  '), tw, 1)[0], P, y, 500, 28, t.soft); }
+
+  // four facts in a row
+  y = Math.max(y + 50, phy + ph + 50);
+  const age = calcAge(m.birthday);
+  const facts = [
+    [en ? 'Birthday' : 'วันเกิด', m.birthday ? formatDate(m.birthday) : '-', age != null && !m.graduated ? (en ? `${age} years old` : `อายุ ${age} ปี`) : ''],
+    [en ? 'Height' : 'ส่วนสูง', m.height ? `${m.height} ${en ? 'cm' : 'ซม.'}` : '-', ''],
+    [en ? 'Hometown' : 'บ้านเกิด', m.hometown || '-', ''],
+    m.club ? [en ? 'Football club' : 'ทีมที่เชียร์', m.club, ''] : [en ? 'Blood' : 'กรุ๊ปเลือด', m.blood || '-', ''],
+  ];
+  const fw = (W - 3 * 18) / 4, fh = 160;
+  facts.forEach(([l, v, s], i) => nsStat(g, t, P + i * (fw + 18), y, fw, fh, l, v, s));
+  y += fh + 60;
+
+  // songs
+  const main = worksOf(m.id), special = worksOf(m.id, 'special');
+  const centres = [...main, ...special].filter(w => w.centre).length, latest = main[0];
+  const sw = (W - 2 * 18) / 3, sh = 160;
+  nsText(g, en ? 'Songs' : 'ผลงานเพลง', P, y, 700, 36, t.ink); y += 28;
+  nsStat(g, t, P, y, sw, sh, en ? 'Songs' : 'เพลงที่ร่วมร้อง', String(main.length + special.length), special.length ? (en ? `${special.length} special` : `พิเศษ ${special.length} เพลง`) : '', t.accent);
+  nsStat(g, t, P + sw + 18, y, sw, sh, en ? 'Centre' : 'เป็นเซ็นเตอร์', String(centres), en ? 'songs' : 'เพลง');
+  nsStat(g, t, P + 2 * (sw + 18), y, sw, sh, en ? 'Latest' : 'ผลงานล่าสุด', latest ? trackShortName(latest.track) : '-', latest ? `${workLabel(latest.work)} · ${latest.work.year}` : '');
+  y += sh + 60;
+
+  // lives, or what she likes
+  const L = LIVES && LIVES.members && LIVES.members[m.id];
+  if(L && L.total && !m.graduated && y + 28 + sh <= SHARE_H - 160){
+    const rank = Object.entries(LIVES.members).filter(([id, x]) => x && x.total && getMember(id) && !getMember(id).graduated)
+      .sort((a, b) => b[1].total - a[1].total).findIndex(([id]) => id === m.id) + 1;
+    const DAYS = en ? ['Sundays','Mondays','Tuesdays','Wednesdays','Thursdays','Fridays','Saturdays'] : ['วันอาทิตย์','วันจันทร์','วันอังคาร','วันพุธ','วันพฤหัสฯ','วันศุกร์','วันเสาร์'];
+    const hr = L.hours ? L.hours.indexOf(Math.max(...L.hours)) : null, dd = L.days ? L.days.indexOf(Math.max(...L.days)) : null;
+    nsText(g, en ? 'Lives on iAM48' : 'ไลฟ์ใน iAM48', P, y, 700, 36, t.ink); y += 28;
+    nsStat(g, t, P, y, sw, sh, en ? 'All lives' : 'ไลฟ์ทั้งหมด', L.total.toLocaleString(), rank ? (en ? `#${rank} of the group` : `อันดับ ${rank} ของวง`) : '', t.accent);
+    nsStat(g, t, P + sw + 18, y, sw, sh, en ? 'Last 30 days' : '30 วันล่าสุด', String(L.last30 || 0), en ? 'lives' : 'ไลฟ์');
+    nsStat(g, t, P + 2 * (sw + 18), y, sw, sh, en ? 'Usually' : 'มักไลฟ์', hr != null ? `${String(hr).padStart(2, '0')}:00` : '-', dd != null ? DAYS[dd] : '');
+  } else {
+    const v = m.hobby || m.likes;
+    if(v && y + 160 <= SHARE_H - 160){
+      g.font = nsF(600, 32); const vl = shareWrap(g, v, W - 64, 2), hh = 96 + vl.length * 44;
+      nsPanel(g, t, P, y - 20, W, hh, 32);
+      nsText(g, m.hobby ? (en ? 'Hobbies' : 'งานอดิเรก') : (en ? 'Likes' : 'สิ่งที่ชอบ'), P + 32, y + 30, 500, 24, t.soft);
+      vl.forEach((l, i) => nsText(g, l, P + 32, y + 80 + i * 44, 600, 32, t.ink));
+    }
+  }
+  await nsFooter(g, t, url);
+}
+
+async function nsEventCard(g, ev, url){
+  const en = isEN(), t = nsTheme(), P = 72, W = SHARE_W - P * 2;
+  nsBg(g, t);
+  const year = +ev.start.slice(0, 4);
+  const when = `${eventDateLabel(ev)} ${en ? year : year + 543}${ev.time ? ` · ${ev.time}${en ? '' : ' น.'}` : ''}`;
+  const place = ev.venue || ev.online || '';
+  const T = shareFestTheme(ev);
+  const accent = t.accent;
+  // the words first (measured), then the poster takes the room above them
+  g.font = nsF(700, 56); const lines = nsQuotes(shareWrap(g, ev.title, W, 3));
+  g.font = nsF(400, 32); const placeLines = place ? shareWrap(g, place, W, 1) : [];
+  const peopleMax = 170, ph = shareEventPeopleH(ev, peopleMax, W, true);
+  const textH = 44 + lines.length * 68 + (placeLines.length ? 52 : 0) + (ph ? ph + 40 : 0);
+  const bottom = SHARE_H - 170, textTop = bottom - textH;
+  const im = T.hasPoster ? await shareLoad(ev.poster.img) : null;
+  if(im){
+    const box = shareContain(g, im, P, 72, W, textTop - 72 - 56);
+    g.save(); if(!t.dark){ g.shadowColor = 'rgba(0,0,0,.14)'; g.shadowBlur = 50; g.shadowOffsetY = 16; }
+    shareRound(g, box.x, box.y, box.w, box.h, 32); g.fillStyle = t.card; g.fill(); g.restore();
+    g.save(); shareRound(g, box.x, box.y, box.w, box.h, 32); g.clip(); g.drawImage(im, box.x, box.y, box.w, box.h); g.restore();
+  } else {
+    // no poster: the kind's word, set large in the page's own type
+    const word = (T.K && T.K.word) || (en ? 'Event' : 'อีเวนต์');
+    const mid = 72 + (textTop - 72 - 56) / 2;
+    const fs = nsFit(g, word, W, 150, 70, 700);
+    nsText(g, word, SHARE_W / 2, mid + fs * .3, 700, fs, t.ink, 'center');
+    if(T.sub){ g.font = nsF(600, 28); nsText(g, shareWrap(g, T.sub, W, 1)[0], SHARE_W / 2, mid + fs * .3 + 64, 600, 28, t.soft, 'center'); }
+  }
+  let y = textTop;
+  nsText(g, when, P, y + 30, 600, 30, accent); y += 44;
+  lines.forEach(l => { y += 68; nsText(g, l, P, y - 10, 700, 56, t.ink); });
+  if(placeLines.length){ y += 52; nsText(g, placeLines[0], P, y - 6, 400, 32, t.soft); }
+  if(ph) await shareEventPeople(g, ev, P, y + 30, W, peopleMax, t.ink, t.dark, true);
+  await nsFooter(g, t, url);
+}
+
+async function nsTodayCard(g, url){
+  const en = isEN(), t = nsTheme(), P = 72, W = SHARE_W - P * 2;
+  nsBg(g, t);
+  const iso = toYmd(todayStart()), now = new Date();
+  const DAYS_LONG = en ? ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'] : ['วันอาทิตย์','วันจันทร์','วันอังคาร','วันพุธ','วันพฤหัสบดี','วันศุกร์','วันเสาร์'];
+  nsText(g, `${DAYS_LONG[now.getDay()]}${en ? ' ' : 'ที่ '}${shareThaiDate(now)}`, P, 128, 600, 30, t.accent);
+  nsText(g, en ? 'Today at 48' : 'วันนี้ที่ 48', P, 276, 700, 116, t.ink);
+  const todays = SEED_SCHEDULE.filter(e => !e.period && !shopOnly(e) && !e.cancelled && e.start <= iso && eventLastDay(e) >= iso)
+    .sort((a, b) => (a.time || '99').localeCompare(b.time || '99'));
+  const upcoming = SEED_SCHEDULE.filter(e => !e.period && !shopOnly(e) && e.start > iso).sort((a, b) => a.start.localeCompare(b.start) || (a.time || '99').localeCompare(b.time || '99'));
+  const list = todays.length ? todays : upcoming;
+  nsText(g, todays.length ? (en ? `${todays.length} on today` : `งานวันนี้ ${todays.length} งาน`) : (en ? 'Nothing today. Coming up' : 'วันนี้ไม่มีงาน · งานถัดไป'), P, 338, 500, 32, t.soft);
+  const bdays = activeMembers().filter(m => m.birthday && m.birthday.slice(5) === iso.slice(5));
+  const open = SEED_SCHEDULE.filter(e => e.period && !shopItem(e) && e.start <= iso && eventLastDay(e) >= iso);
+  const reserve = (bdays.length ? 190 : 0) + (open.length ? 90 + Math.min(open.length, 3) * 58 : 0);
+  const rowH = 168, y0 = 376;
+  const fit = Math.max(1, Math.min(4, Math.floor((SHARE_H - 170 - y0 - reserve - 40) / rowH)));
+  const shown = list.slice(0, fit);
+  const posters = await Promise.all(shown.map(e => shareLoad(e.poster && e.poster.img)));
+  // one panel holds the events, a hairline between them
+  const panelH = shown.length * rowH + 16;
+  nsPanel(g, t, P, y0, W, panelH, 36);
+  shown.forEach((ev, i) => {
+    const y = y0 + 8 + i * rowH, th = rowH - 40;
+    if(i){ g.fillStyle = t.dark ? 'rgba(255,255,255,.1)' : 'rgba(0,0,0,.08)'; g.fillRect(P + 32 + th + 28, y, W - 64 - th - 28, 2); }
+    if(posters[i]){ g.save(); shareRound(g, P + 32, y + 20, th, th, 22); g.clip(); shareCover(g, posters[i], P + 32, y + 20, th, th); g.restore(); }
+    else { g.fillStyle = t.card2; shareRound(g, P + 32, y + 20, th, th, 22); g.fill(); }
+    const tx = P + 32 + th + 28, tw = W - 32 - (tx - P);
+    const slots = slotsOn(ev, iso);
+    const time = slots.length ? slots.map(s => `${s.time}–${s.until}`).join(', ') : (ev.time || '');
+    const top = todays.length ? (ev.end && ev.end !== ev.start ? `${en ? 'Day' : 'วันที่'} ${Math.round((parseYmd(iso) - parseYmd(ev.start)) / 864e5) + 1}/${Math.round((parseYmd(ev.end) - parseYmd(ev.start)) / 864e5) + 1}` : '') : eventDateLabel(ev);
+    const kick = [top, time && time + (en ? '' : ' น.')].filter(Boolean).join(' · ');
+    if(kick){ g.font = nsF(600, 24); nsText(g, shareWrap(g, kick, tw, 1)[0], tx, y + 52, 600, 24, t.accent); }
+    g.font = nsF(700, 32); const tl = shareWrap(g, ev.title, tw, 2);
+    tl.forEach((l, k) => nsText(g, l, tx, y + 96 + k * 40, 700, 32, t.ink));
+    const place = ev.venue || ev.online || '';
+    if(place && tl.length < 2){ g.font = nsF(400, 24); nsText(g, shareWrap(g, place, tw, 1)[0], tx, y + 136, 400, 24, t.soft); }
+  });
+  let y = y0 + panelH;
+  if(list.length > shown.length){ nsText(g, en ? `+ ${list.length - shown.length} more` : `+ อีก ${list.length - shown.length} งาน`, SHARE_W - P, y + 44, 600, 26, t.soft, 'right'); y += 30; }
+  y += 40;
+  if(bdays.length){
+    nsText(g, en ? 'Birthday today' : 'วันเกิดวันนี้', P, y + 34, 700, 34, t.ink);
+    const photos = await Promise.all(bdays.map(m => shareLoad(m.photo)));
+    bdays.slice(0, 4).forEach((m, i) => { const x = P + i * 236;
+      nsFace(g, m, photos[i], x, y + 62, 96, t.accent);
+      nsText(g, nickName(m), x + 116, y + 122, 600, 30, t.ink); });
+    y += 190;
+  }
+  // members out today, as far as the room goes
+  const floor = SHARE_H - 170 - (open.length ? 90 + Math.min(open.length, 3) * 58 : 0);
+  if(todays.length){
+    const ids = [...new Set(todays.flatMap(ev => { const s = slotsOn(ev, iso); return s.length ? s.flatMap(x => x.members) : (ev.members || []); }))].filter(getMember);
+    const size = 88, perRow = 8, gx = (W - perRow * size) / (perRow - 1), rh = size + 44;
+    const rows = Math.min(2, Math.floor((floor - y - 60) / rh)), cap = Math.max(0, rows) * perRow;
+    const faces = ids.length > cap ? ids.slice(0, Math.max(0, cap - 1)) : ids;
+    if(faces.length){
+      nsText(g, en ? `Out today · ${ids.length}` : `ออกงานวันนี้ · ${ids.length} คน`, P, y + 34, 700, 34, t.ink); y += 62;
+      const photos = await Promise.all(faces.map(id => shareLoad(getMember(id).photo)));
+      faces.forEach((id, i) => { const m = getMember(id), x = P + (i % perRow) * (size + gx), yy = y + Math.floor(i / perRow) * rh;
+        nsFace(g, m, photos[i], x, yy, size);
+        g.font = nsF(500, 20); nsText(g, shareWrap(g, nickName(m), size + gx - 4, 1)[0], x + size / 2, yy + size + 30, 500, 20, t.soft, 'center'); });
+      const used = Math.ceil(faces.length / perRow);
+      if(ids.length > faces.length){ const i = faces.length, x = P + (i % perRow) * (size + gx), yy = y + Math.floor(i / perRow) * rh;
+        g.fillStyle = t.card; g.beginPath(); g.arc(x + size / 2, yy + size / 2, size / 2, 0, Math.PI * 2); g.fill();
+        nsText(g, `+${ids.length - faces.length}`, x + size / 2, yy + size / 2 + 11, 700, 30, t.accent, 'center'); }
+      y += used * rh + 10;
+    }
+  }
+  if(open.length){
+    const yy = y + 60;
+    nsText(g, en ? 'Open now' : 'เปิดอยู่ตอนนี้', P, yy - 20, 700, 34, t.ink);
+    open.slice(0, 3).forEach((e, i) => { const ry = yy + i * 58;
+      nsPanel(g, t, P, ry, W, 48, 24);
+      g.font = nsF(600, 24); nsText(g, shareWrap(g, e.bar || eventShortName(e), W - 240, 1)[0], P + 24, ry + 33, 600, 24, t.ink);
+      const left = Math.round((parseYmd(eventLastDay(e)) - parseYmd(iso)) / 864e5);
+      nsText(g, en ? `${left} days left` : `เหลือ ${left} วัน`, P + W - 24, ry + 33, 600, 24, t.accent, 'right'); });
+  }
+  await nsFooter(g, t, url);
+}
+
+async function nsPageCard(g, title, url){
+  const t = nsTheme();
+  nsBg(g, t);
+  const logo = await shareLogo(t.ink);
+  if(logo) shareContain(g, logo, 290, 400, SHARE_W - 580, 300);
+  g.font = nsF(700, 72); shareWrap(g, title, SHARE_W - 200, 2).forEach((l, i) => nsText(g, l, SHARE_W / 2, 860 + i * 88, 700, 72, t.ink, 'center'));
+  nsText(g, isEN() ? 'The BNK48 & CGM48 fan database' : 'ฐานข้อมูลแฟน BNK48 และ CGM48', SHARE_W / 2, 860 + 88 * (title.length > 18 ? 2 : 1) + 10, 400, 32, t.soft, 'center');
+  nsText(g, url.replace(/^https?:\/\//, '').replace(/\?.*$/, ''), SHARE_W / 2, SHARE_H - 80, 500, 28, t.faint, 'center');
+}
+
 async function buildShareCard(sub){
   try{ await Promise.all(['500', '600', '700', '800'].map(w => document.fonts.load(`${w} 40px "Noto Sans Thai"`, 'กขABC'))); }catch(e){}
   const c = document.createElement('canvas'); c.width = SHARE_W; c.height = SHARE_H;
   const g = c.getContext('2d');
+  if(shareLook !== 'old'){
+    await nsFonts();
+    const nu = sub.kind === 'member' ? () => nsMemberCard(g, sub.m, sub.url) : sub.kind === 'event' ? () => nsEventCard(g, sub.ev, sub.url)
+      : sub.kind === 'today' ? () => nsTodayCard(g, sub.url) : !['box','gec','single','milestone','ge','geres','poster','ffplan','hsplan','stats','gallery','quiz'].includes(sub.kind) ? () => nsPageCard(g, sub.title.replace(/ — 48thDb$/, ''), sub.url) : null;
+    if(nu){ await nu(); return new Promise(res => c.toBlob(res, 'image/png')); }
+  }
   if(sub.kind === 'box') await drawBoxCard(g, sub);
   else if(sub.kind === 'gec') await drawGECCard(g, sub);
   else if(sub.kind === 'member') await drawMemberCard(g, sub.m, sub.url);
