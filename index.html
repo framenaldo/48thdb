@@ -8834,6 +8834,8 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
   .el-top small{ font-size:11px; color:var(--ink-soft); }
   .el-face, .el-row-f{ width:34px; height:34px; border-radius:50%; flex:none; object-fit:cover; }
   .el-go{ color:var(--ink-soft); font-size:20px; }
+  .el-climb .el-up{ font-weight:700; color:var(--teal, #2E8C82); font-size:.95em; }
+  .el-climb small + small{ margin-top:-2px; opacity:.8; }
   .el-ones{ display:flex; gap:10px; overflow-x:auto; padding:2px 20px 6px; margin:0 -20px; scrollbar-width:none; }
   .el-one{ flex:none; display:flex; flex-direction:column; align-items:center; gap:4px; width:86px; padding:12px 6px; background:var(--card); border:1px solid var(--line); border-radius:18px; color:inherit; font:inherit; cursor:pointer; }
   .el-one:active, .el-row:active{ transform:scale(.97); }
@@ -20066,7 +20068,12 @@ function renderElections(){
       <span class="el-go" aria-hidden="true">›</span></button>`;
   }).join('');
   // every No. 1, and who made the Senbatsu most often (the first band of each election)
-  const ones = all.filter(e => e.rows[0]).map(e => ({ e, m:getMember(e.rows[0][0]) })).filter(x => x.m);
+  // the biggest climbs from one election to the next, one per member (the owner's word, 10 Dec 2026)
+  const best = {};
+  all.forEach((e, i) => { if(!i) return; const was = Object.fromEntries(all[i - 1].rows.map((r, k) => [r[0], k + 1]));
+    e.rows.forEach((r, k) => { const p = was[r[0]], up = p ? p - (k + 1) : 0;
+      if(up > 0 && (!best[r[0]] || up > best[r[0]].up)) best[r[0]] = { up, from:p, to:k + 1, y0:all[i - 1].year, y1:e.year }; }); });
+  const climbs = Object.entries(best).sort((a, b) => b[1].up - a[1].up).slice(0, 8).map(([id, c]) => ({ m:getMember(id), ...c })).filter(x => x.m);
   const sen = {};
   all.forEach(e => e.rows.slice(0, e.bands[0]).forEach(r => { sen[r[0]] = (sen[r[0]] || 0) + 1; }));
   const senTop = Object.entries(sen).sort((a, b) => b[1] - a[1]).filter(([, n]) => n > 1).slice(0, 10).map(([id, n]) => ({ m:getMember(id), n })).filter(x => x.m);
@@ -20079,8 +20086,8 @@ function renderElections(){
     </section>
     <h2 class="section-label">${en ? 'Every election' : 'ทุกปี'}</h2>
     <div class="el-cards">${cards}</div>
-    ${ones.length ? `<h2 class="section-label">${en ? 'No. 1 each year' : 'อันดับ 1 แต่ละปี'}</h2>
-    <div class="el-ones">${ones.map(({ e, m }) => `<button class="el-one" data-action="open-member" data-id="${m.id}">${face(m, 'el-one-f')}<b>${escapeHtml(nickName(m))}</b><small>${e.year}</small></button>`).join('')}</div>` : ''}
+    ${climbs.length ? `<h2 class="section-label">${en ? 'Biggest climbs' : 'ไต่อันดับมากที่สุด'}</h2>
+    <div class="el-ones">${climbs.map(c => `<button class="el-one el-climb" data-action="open-member" data-id="${c.m.id}">${face(c.m, 'el-one-f')}<b>${escapeHtml(nickName(c.m))}</b><span class="el-up">▲ ${c.up}</span><small>#${c.from} → #${c.to}</small><small>${c.y0}–${c.y1}</small></button>`).join('')}</div>` : ''}
     ${senTop.length ? `<h2 class="section-label">${en ? 'Most often in the Senbatsu' : 'ติดเซ็มบัตสึบ่อยที่สุด'}</h2>
     <div class="el-rows">${senTop.map(({ m, n }) => `<button class="el-row" data-action="open-member" data-id="${m.id}">${face(m, 'el-row-f')}<b>${escapeHtml(nickName(m))}</b><small>${getGroup(m.groupId).name}</small><span class="el-n">${en ? `${n} times` : `${n} ครั้ง`}</span></button>`).join('')}</div>` : ''}
   </div>`;
