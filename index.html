@@ -15476,7 +15476,7 @@ function nuFlyCols(k){
     const has = (typeof geCanEnter === 'function' && geCanEnter()) || GE_ROUNDS.some(r => geHasData(r.id) || ((state.geRounds || {})[r.id] || {}).live);
     const shut = typeof gecClosed === 'function' && gecClosed();
     return [
-      { h:'General Election', big:true, items:[ { t:L('ทุกครั้ง', 'All elections'), go:'el' }, { t:'2026', go:'ge:overview' },
+      { h:'General Election', big:true, items:[ { t:L('ทุกปี', 'All elections'), go:'el' }, { t:'2026', go:'ge:overview' },
         ...[...GE_HISTORY].reverse().map(e => ({ t:e.date.slice(0, 4), go:'el:' + e.date.slice(0, 4) })) ] },
       { h:'GE2026', items:[ { t:L('ภาพรวม', 'Overview'), go:'ge:overview' }, { t:L('ผู้สมัคร', 'Candidates'), go:'ge:candidates' },
         ...(has ? [{ t:L('ผลเลือกตั้ง', 'Results'), go:'ge:results' }] : []), { t:shut ? L('โหวต', 'Voting') : L('โหวตสด', 'Live Voting'), go:'ge:chain' },
@@ -20049,7 +20049,7 @@ function renderElections(){
   const en = isEN(), y = state.geYear, one = y ? elYearOf(y) : null;
   const head = uiNew ? nuLocalNav('elections') : pageHead('elections');
   if(one) return head + `<div class="el-page">${renderGEHistory(en, one.id)}
-    <button class="chip chip-link el-back" data-action="el-year" data-value="">${en ? '‹ All elections' : '‹ ดูทุกครั้ง'}</button></div>`;
+    <button class="chip chip-link el-back" data-action="el-year" data-value="">${en ? '‹ All elections' : '‹ ดูทุกปี'}</button></div>`;
   const all = geAllElections(), N = x => Math.round(x).toLocaleString('en-US');
   const unitOf = e => e.unit === 'votes' ? (en ? 'votes' : 'โหวต') : 'Token';
   const face = (m, cls) => geFace(m, cls);
@@ -20077,7 +20077,7 @@ function renderElections(){
       <p>${en ? `Fans vote for who sings the next single. BNK48 held its first in 2019; from 2025 CGM48 runs in it too. GE1–2 counted votes, GE3 onward Token. ${total} elections so far.`
         : `แฟน ๆ โหวตเลือกว่าใครได้ร้องซิงเกิลถัดไป BNK48 จัดครั้งแรกปี 2019 และตั้งแต่ปี 2025 CGM48 ร่วมด้วย ครั้งที่ 1–2 นับเป็นโหวต ตั้งแต่ครั้งที่ 3 นับเป็น Token รวมแล้ว ${total} ครั้ง`}</p>
     </section>
-    <h2 class="section-label">${en ? 'Every election' : 'ทุกครั้ง'}</h2>
+    <h2 class="section-label">${en ? 'Every election' : 'ทุกปี'}</h2>
     <div class="el-cards">${cards}</div>
     ${ones.length ? `<h2 class="section-label">${en ? 'No. 1 each year' : 'อันดับ 1 แต่ละปี'}</h2>
     <div class="el-ones">${ones.map(({ e, m }) => `<button class="el-one" data-action="open-member" data-id="${m.id}">${face(m, 'el-one-f')}<b>${escapeHtml(nickName(m))}</b><small>${e.year}</small></button>`).join('')}</div>` : ''}
@@ -31576,7 +31576,7 @@ function nuLocalNav(view){
     items = WORKS_CATS.map(c => ({ on: c.id === cat, label: en ? c.en : c.th, n: n[c.id] || 0, attrs: `data-action="works-cat" data-value="${c.id}"` }));
   }
   else if(view === 'elections')
-    items = [{ on: !state.geYear, label: en ? 'All' : 'ทุกครั้ง', attrs: 'data-action="el-year" data-value=""' },
+    items = [{ on: !state.geYear, label: en ? 'All' : 'ทุกปี', attrs: 'data-action="el-year" data-value=""' },
       { on: false, label: '2026', attrs: 'data-action="open-ge"' },
       ...[...GE_HISTORY].reverse().map(e => { const y = e.date.slice(0, 4); return { on: String(state.geYear) === y, label: y, attrs: `data-action="el-year" data-value="${y}"` }; })];
   const cur = items.find(i => i.on);
