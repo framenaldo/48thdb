@@ -10,6 +10,11 @@
  *   GET  /social/trend  -> { now:{ m:n }, before:{ m:n }, oshiNow:{…}, oshiThen:{…} }   for กำลังมาแรง (kept an edge 10 minutes):
  *        sheet opens in the last 7 days and the 7 before, and the oshi counts now and about a week ago
  *
+ *   GET  /social/fav  -> { c:{ <key>:n } }   เพลงโปรด: how many readers hearted each song, stage, concert, film or series (kept at the edge for a minute)
+ *   POST /social/fav  { k, on }  Authorization: Bearer <Firebase ID token>  -> { n, on }
+ *   POST /social/fav/me {}       Authorization: Bearer <Firebase ID token>  -> { l:[keys] }   the reader's own hearts
+ *        KV fvc = { key: n }; fv:<uid hash> = that reader's keys (at most FAV_CAP). Never who hearted what.
+ *
  * Kept in KV IAM: gs:<event> = the going readers as short hashes of their uid (a list, so a reader counts once);
  * os:<uid hash> = that reader's oshi ids; osc = { member: n } worked out from them. No uid, name or e-mail is kept,
  * and nothing here says who is going or whose oshi is whom. Signed-in readers only, 60 writes an hour each.
@@ -18,7 +23,8 @@
  */
 
 const EV = /^ev-[\w-]{1,100}$/, MEM = /^[a-z]+-[\w-]{1,40}$/;
-const KEEP = 400 * 86400, PER_HOUR = 60;
+const KEEP = 400 * 86400, PER_HOUR = 60, FAV_HOUR = 600, FAV_CAP = 3000;
+const FAVK = /^(t:[\w-]{1,100}#\d{1,2}|w:[\w-]{1,100}|m:[a-z]{2,12}:[a-z0-9\u0E00-\u0E7F-]{1,120})$/;
 
 async function uidHash(uid) {
   const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('48thdb-social:' + uid));
@@ -79,6 +85,14 @@ export async function socialRoute(request, env, url, o) {
       await cache.put(key, res.clone());
       return res;
     }
+    if (url.pathname === '/social/fav' && request.method === 'GET') {
+      const cache = caches.default, key = new Request(url.origin + '/social/fav', { method: 'GET' });
+      const hit = await cache.match(key);
+      if (hit) return hit;
+      const res = new Response(JSON.stringify({ c: await readJson(env, 'fvc', {}) }), { headers: { ...H, 'cache-control': 'public, max-age=60' } });
+      await cache.put(key, res.clone());
+      return res;
+    }
     if (url.pathname === '/social/trend' && request.method === 'GET') {
       const cache = caches.default, key = new Request(url.origin + '/social/trend', { method: 'GET' });
       const hit = await cache.match(key);
@@ -102,8 +116,9 @@ export async function socialRoute(request, env, url, o) {
     const claims = await o.claims(request);
     if (!claims || (claims.firebase && claims.firebase.sign_in_provider === 'anonymous')) return say({ error: 'sign in' }, 401);
     const who = await uidHash(claims.sub);
-    const rk = `sr:${who}`, used = Number(await env.IAM.get(rk)) || 0;
-    if (used >= PER_HOUR) return say({ error: 'busy' }, 429);
+    const isFav = url.pathname.startsWith('/social/fav');
+    const rk = `${isFav ? 'fr' : 'sr'}:${who}`, used = Number(await env.IAM.get(rk)) || 0;
+    if (used >= (isFav ? FAV_HOUR : PER_HOUR)) return say({ error: 'busy' }, 429);
     await env.IAM.put(rk, String(used + 1), { expirationTtl: 3600 });
     const body = await request.json().catch(() => ({}));
 
@@ -116,6 +131,23 @@ export async function socialRoute(request, env, url, o) {
       if (!on && has) list.splice(list.indexOf(who), 1);
       if (on !== has) await env.IAM.put(`gs:${e}`, JSON.stringify(list), { expirationTtl: KEEP });
       return say({ n: list.length, on });
+    }
+    if (url.pathname === '/social/fav/me') return say({ l: await readJson(env, `fv:${who}`, []) });
+    if (url.pathname === '/social/fav') {
+      const k = String(body.k || ''), on = !!body.on;
+      if (!FAVK.test(k)) return say({ error: 'bad' }, 400);
+      const mine = await readJson(env, `fv:${who}`, []), has = mine.includes(k);
+      const c = await readJson(env, 'fvc', {});
+      if (on !== has) {
+        if (on && mine.length >= FAV_CAP) return say({ error: 'full' }, 400);
+        if (on) mine.push(k); else mine.splice(mine.indexOf(k), 1);
+        c[k] = Math.max(0, (c[k] || 0) + (on ? 1 : -1));
+        if (!c[k]) delete c[k];
+        await env.IAM.put('fvc', JSON.stringify(c));
+        if (mine.length) await env.IAM.put(`fv:${who}`, JSON.stringify(mine), { expirationTtl: KEEP });
+        else await env.IAM.delete(`fv:${who}`);
+      }
+      return say({ n: c[k] || 0, on });
     }
     if (url.pathname === '/social/oshi') {
       const ids = [...new Set((Array.isArray(body.ids) ? body.ids : []).filter((x) => typeof x === 'string' && MEM.test(x)))].slice(0, 80);

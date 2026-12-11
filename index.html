@@ -8149,6 +8149,26 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
   /* three: the first in front in the middle, the other two leaning out behind it on either side */
   /* the hand of today's posters (is-fan): left, turn and drop from --x --r --y set per card, the middle one in front */
   html[data-ui="new"] #main .nu-page .nu-stack.is-fan{ height:272px; }
+  /* เพลงโปรด (preview) */
+  .lv-btn{ display:inline-flex; align-items:center; gap:5px; height:34px; min-width:34px; padding:0 11px; margin:0; border-radius:99px; border:1px solid var(--line);
+    background:var(--card); color:var(--ink-soft); font:inherit; font-size:13px; font-weight:700; font-variant-numeric:tabular-nums; cursor:pointer; box-shadow:0 2px 0 var(--line); transition:transform .12s; }
+  .lv-btn .lv-h{ width:18px; height:18px; flex:none; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linejoin:round; transition:fill .15s, stroke .15s; }
+  .lv-btn.is-on{ border-color:color-mix(in srgb, var(--pink) 45%, transparent); background:color-mix(in srgb, var(--pink) 10%, var(--card)); color:var(--pink); }
+  .lv-btn.is-on .lv-h{ fill:var(--pink); stroke:var(--pink); animation:lvPop .35s ease-out; }
+  .lv-btn:active{ transform:translateY(2px) scale(.96); box-shadow:0 0 0 var(--line); }
+  @keyframes lvPop{ 40%{ transform:scale(1.35); } }
+  @media (prefers-reduced-motion: reduce){ .lv-btn.is-on .lv-h{ animation:none; } }
+  .trk-links .lv-btn{ margin-left:auto; }
+  .lv-row{ display:flex; align-items:center; gap:10px; margin:10px 0 2px; font-size:14px; font-weight:700; color:var(--ink-soft); }
+  .lv-demo{ margin:12px 0 0; padding:8px 12px; border-radius:12px; background:color-mix(in srgb, var(--pink) 12%, transparent); font-size:13px; font-weight:700; }
+  .lv-kinds{ margin:12px 0 6px; flex-wrap:wrap; }
+  .lv-list{ list-style:none; margin:8px 0 0; padding:0; border-radius:20px; background:var(--card); border:1px solid var(--line); box-shadow:0 3px 0 var(--line); overflow:hidden; }
+  .lv-list li{ display:grid; grid-template-columns:34px 1fr auto; align-items:center; gap:10px; padding:11px 14px; border-top:1px solid var(--line); }
+  .lv-list li:first-child{ border-top:0; }
+  .lv-no{ font-size:18px; font-weight:800; color:var(--ink-soft); text-align:center; font-variant-numeric:tabular-nums; }
+  .lv-list li.is-podium .lv-no{ color:var(--pink); font-size:22px; }
+  .lv-t{ display:flex; flex-direction:column; min-width:0; padding:0; border:0; background:none; text-align:left; color:inherit; font:inherit; cursor:pointer; }
+  .lv-t b{ font-size:15px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .lv-t small{ color:var(--ink-soft); font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   html[data-ui="new"] #main .nu-page .nu-stack.is-fan .nu-post.is-f{ left:calc(5% + (90% - var(--fw)) * var(--x)); top:calc(22px + var(--y)); width:var(--fw); aspect-ratio:4 / 5;
     rotate:var(--r); transform-origin:50% 120%; z-index:var(--z); border-radius:18px; box-shadow:var(--nu-shadow-b); }
   html[data-ui="new"] #main .nu-page .nu-post.is-text{ display:flex; align-items:flex-end; padding:12px; background:var(--card, #fff); color:var(--nu-ink); text-align:left; }
@@ -29917,7 +29937,7 @@ function renderSingleDetail(){
       <div class="track-head">
         <span class="track-tag ${i===0?'lead':''}">${tag}</span>
         <span class="track-name">${escapeHtml(t.track)}</span>
-        <span class="trk-links">${renderYouTube(s.id, i, t.track)}${renderSpotify(s.id, i, t.track)}${renderAppleMusic(s.id, i, t.track)}</span>
+        <span class="trk-links">${renderYouTube(s.id, i, t.track)}${renderSpotify(s.id, i, t.track)}${renderAppleMusic(s.id, i, t.track)}${!isStage && !t.dup && !t.again ? favBtn(favKeyT(s, i), isEN(), t.track) : ''}</span>
       </div>
       ${renderCredits(s.id, i)}
       ${from ? `<div class="track-sub">${isEN() ? 'On' : 'อยู่ใน'} <button class="link-inline" data-action="open-single" data-id="${from.id}">${escapeHtml(from.title)}</button></div>`
@@ -29949,6 +29969,7 @@ function renderSingleDetail(){
     ${s.note?`<p class="muted-note">${escapeHtml(s.note)}</p>`:''}
   </div>`}
   ${GALLERY.filter(r => r.work === s.id).map(r => renderGalleryTeaser(r.id)).join('')}
+  ${WORK_KIND(s) === 'stage' ? `<div class="lv-row">${favBtn(favKeyW(s), isEN(), s.title)}<span>${isEN() ? 'Favourite stage?' : 'สเตจโปรดของคุณ?'}</span></div>` : ''}
   ${(()=>{ // an album lists its singles; a single should lead back to its album too
     if(isAlbum) return '';
     const albums = SEED_ALBUMS.filter(a => (a.singles || []).includes(s.id));
@@ -30437,6 +30458,7 @@ const WORKS_CATS = [
   { id:'series', th:'ซีรีส์', en:'Series', icon:'<rect x="3" y="6.5" width="18" height="12" rx="2.2"/><path d="M8.5 21.5h7M9 2.8l3 3.5 3-3.5"/>' },
   { id:'special', th:'รายการพิเศษ', en:'Specials', icon:'<rect x="3" y="4" width="18" height="16" rx="2.2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/>' },
   { id:'mv', th:'MV', en:'MVs', icon:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/>' },
+  { id:'top', th:'ที่แฟนรักที่สุด', en:'Fan favourites', icon:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>' },
   { id:'ad', th:'โฆษณา', en:'Ads', icon:'<path d="M4 10v4a1 1 0 0 0 1 1h2l6.5 4.5V4.5L7 9H5a1 1 0 0 0-1 1z"/><path d="M17.5 9a4 4 0 0 1 0 6"/>' },
 ];
 // films are features and documentaries; short films, voice roles and the shows are the specials
@@ -30511,6 +30533,7 @@ function renderMediaCat(cat){
       <div class="timeline-title" data-noloc>${escapeHtml(w.title)}${w.alt ? ` <span class="title-alt">${escapeHtml(w.alt)}</span>` : ''}</div>
       ${who}
       ${w.ev && SEED_SCHEDULE.some(e => e.id === w.ev) ? `<button class="chip chip-link mw-ev" data-action="open-event" data-id="${w.ev}">${en ? 'The event →' : 'ดูงานนี้ →'}</button>` : ''}
+      ${['concert', 'film', 'series'].includes(w.kind) ? `<div class="lv-row">${favBtn(favKeyM(w), en, w.title)}</div>` : ''}
       ${w.yt || w.film || w.chan || w.watch ? mediaWatch(w, en) : ''}${mediaEps(w, en)}
     </div>`;
   };
@@ -30537,6 +30560,85 @@ const MEDIA_SORTS = {
     ['แฟนมีตและแฟนเฟสติวัล', 'Fanmeets and fan festivals', w => ['fanmeet', 'fanfest', 'trip'].includes(w.note)], ['เทศกาลและงานพิเศษ', 'Festivals and special events', () => true]],
 };
 
+/* ---- เพลงโปรด, fans' favourites (the owner's word, 11 Dec 2026): a signed-in reader hearts a song, a stage, a concert, a film
+   or a series — as many as they like. Only liking, never disliking: stars were tried and dropped so that nothing on the site
+   reads as a low mark for a member (the owner, 11 Dec 2026). A count shows once FAV_MIN people have hearted it, and the Works
+   tab ที่แฟนรักที่สุด (/works/top) lists the top FAV_TOP only — no bottom of the table. Nobody sees who hearted what.
+   Counts and each reader's own hearts live in the Worker (worker/social.js: GET /social/fav, POST /social/fav, /social/fav/me;
+   KV fvc and fv:<uid hash>); a copy of the reader's own in localStorage `48thdb-fav:<uid>`. Hidden until GET /social/fav
+   answers. Keys: t:<release>#<track index>, w:<stage id>, m:<kind>:<title slug> — never rename them, the counts hang on them.
+   Classes are lv-… (fav-btn is the members table's oshi button). */
+const FAV_MIN = 5, FAV_TOP = 20;
+const favKeyT = (w, i) => 't:' + w.id + '#' + i;
+const favKeyW = w => 'w:' + w.id;
+const favKeyM = w => 'm:' + w.kind + ':' + String(w.title).toLowerCase().replace(/[^a-z0-9฀-๿]+/g, '-').replace(/^-|-$/g, '').slice(0, 120);
+let _favC = null, _favAt = 0, _favBusy = false;
+const favMine = () => { const u = socUid(); if(!u) return {}; try{ return JSON.parse(localStorage.getItem('48thdb-fav:' + u) || '{}'); }catch(e){ return {}; } };
+const favKeep = m => { const u = socUid(); if(u) try{ localStorage.setItem('48thdb-fav:' + u, JSON.stringify(m)); }catch(e){} };
+function favLoad(){
+  if(_favBusy || Date.now() - _favAt < 60e3) return;
+  _favBusy = true; _favAt = Date.now();
+  fetch(`${LIVE_API}/social/fav`).then(r => r.ok ? r.json() : null).then(j => {
+    _favBusy = false;
+    if(!j || !j.c) return;
+    const was = JSON.stringify(_favC); _favC = j.c;
+    if(was !== JSON.stringify(_favC) && (state.view === 'discography' || state.view === 'single')) renderMain();
+  }).catch(() => { _favBusy = false; });
+}
+// after sign-in: the account's hearts, kept in the Worker
+async function favFromAccount(){
+  if(!socUid()) return;
+  try{
+    const tok = await fbAuth.currentUser.getIdToken();
+    const r = await fetch(`${LIVE_API}/social/fav/me`, { method:'POST', headers:{ authorization:'Bearer ' + tok, 'content-type':'application/json' }, body:'{}' });
+    const j = r.ok ? await r.json() : null;
+    if(!j || !Array.isArray(j.l)) return;
+    const m = {}; j.l.forEach(k => m[k] = 1);
+    if(JSON.stringify(m) !== JSON.stringify(favMine())){ favKeep(m); if(_favC && (state.view === 'discography' || state.view === 'single')) renderMain(); }
+  }catch(e){}
+}
+async function favToggle(k){
+  const en = isEN();
+  if(!socUid()){ toast(en ? 'Sign in first to keep your favourites' : 'เข้าสู่ระบบก่อน แล้วกดหัวใจเก็บเพลงโปรดได้เลย'); return; }
+  const mine = favMine(), on = !mine[k];
+  if(on) mine[k] = 1; else delete mine[k];
+  favKeep(mine);
+  if(_favC) _favC[k] = Math.max(0, (_favC[k] || 0) + (on ? 1 : -1));
+  renderMain();
+  try{
+    const tok = await fbAuth.currentUser.getIdToken();
+    const r = await fetch(`${LIVE_API}/social/fav`, { method:'POST', headers:{ authorization:'Bearer ' + tok, 'content-type':'application/json' }, body:JSON.stringify({ k, on }) });
+    const j = r.ok ? await r.json() : null;
+    if(j && typeof j.n === 'number' && _favC && _favC[k] !== j.n){ _favC[k] = j.n; renderMain(); }
+    if(!r.ok && r.status === 429) toast(en ? 'Too many at once — try again in a while' : 'กดถี่ไปนิด ลองใหม่อีกสักพักนะ');
+  }catch(e){}
+}
+function favStats(key){ return { n:(_favC && _favC[key]) || 0, mine:!!favMine()[key] }; }
+const favBtn = (key, en, label) => { favLoad(); if(!_favC) return ''; const f = favStats(key);
+  return `<button class="lv-btn${f.mine ? ' is-on' : ''}" data-action="fav-toggle" data-key="${escapeAttr(key)}" aria-pressed="${f.mine}" aria-label="${escapeAttr((f.mine ? (en ? 'Remove from favourites: ' : 'เอาออกจากเพลงโปรด: ') : (en ? 'Add to favourites: ' : 'เพิ่มเป็นเพลงโปรด: ')) + label)}"><svg class="lv-h" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3s-7.6-4.6-7.6-10.4A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.6 2.7c0 5.8-7.6 10.4-7.6 10.4z"/></svg>${f.n >= FAV_MIN ? `<span class="lv-n">${f.n.toLocaleString()}</span>` : ''}</button>`; };
+const FAV_KINDS = [
+  { k:'song', th:'เพลง', en:'Songs', list:() => [...SEED_SINGLES, ...SEED_ALBUMS, ...SEED_SPECIALS].flatMap(w => (SEED_SENBATSU[w.id] || []).map((t, i) => ({ t, i, w })))
+      .filter(({ t }) => !t.dup && !t.again).map(({ t, i, w }) => ({ key:favKeyT(w, i), t:t.track, sub:`${workGroups(w).map(id => getGroup(id).name).join(' × ')} · ${w.title}`, id:w.id })) },
+  { k:'stage', th:'สเตจ', en:'Stages', list:() => SEED_STAGES.map(w => ({ key:favKeyW(w), t:w.title, sub:`${workGroups(w).map(id => getGroup(id).name).join(' × ')}${w.year ? ' · ' + w.year : ''}`, id:w.id })) },
+  { k:'concert', th:'คอนเสิร์ต', en:'Concerts', list:() => SEED_MEDIA.filter(w => w.kind === 'concert').map(w => ({ key:favKeyM(w), t:w.title, sub:`${w.year || ''}` })) },
+  { k:'screen', th:'หนังและซีรีส์', en:'Films and series', list:() => SEED_MEDIA.filter(w => w.kind === 'film' || w.kind === 'series').map(w => ({ key:favKeyM(w), t:w.title, sub:`${w.year || ''}` })) },
+];
+function renderFavTop(){
+  const en = isEN(), kind = FAV_KINDS.find(x => x.k === state.favKind) || FAV_KINDS[0];
+  favLoad();
+  if(!_favC) return `<p class="muted-note" style="margin-top:14px;">${en ? 'Loading…' : 'กำลังโหลด…'}</p>`;
+  const rows = kind.list().map(x => ({ ...x, f:favStats(x.key) })).filter(x => x.f.n >= FAV_MIN).sort((a, b) => b.f.n - a.f.n).slice(0, FAV_TOP);
+  return `<div class="lv-top">
+    <div class="subtab-bar lv-kinds">${FAV_KINDS.map(x => `<button class="subtab ${x === kind ? 'active' : ''}" data-action="fav-kind" data-value="${x.k}">${en ? x.en : x.th}</button>`).join('')}</div>
+    ${rows.length ? '' : `<p class="lv-demo">${en ? `Nothing here yet: a work shows once ${FAV_MIN} people have hearted it. Tap ♥ on the songs you love.` : `ยังไม่มีผลงานที่มีคนกดหัวใจครบ ${FAV_MIN} คน กด ♥ ที่เพลงที่คุณชอบได้เลย`}</p>`}
+    <ol class="lv-list"${rows.length ? '' : ' hidden'}>${rows.map((x, i) => `<li${i < 3 ? ' class="is-podium"' : ''}>
+      <span class="lv-no">${i + 1}</span>
+      ${x.id ? `<button class="lv-t" data-action="open-single" data-id="${x.id}">` : '<span class="lv-t">'}<b data-noloc>${escapeHtml(x.t)}</b><small data-noloc>${escapeHtml(x.sub)}</small>${x.id ? '</button>' : '</span>'}
+      ${favBtn(x.key, en, x.t)}</li>`).join('')}</ol>
+    <p class="muted-note">${en ? `The ${FAV_TOP} with the most hearts. Tap ♥ on any song, stage or show to add your own — as many as you like.` : `${FAV_TOP} อันดับที่มีคนกดหัวใจมากที่สุด กด ♥ ที่เพลง สเตจ หรือผลงานไหนก็ได้ เลือกได้ไม่จำกัด`}</p>
+  </div>`;
+}
+
 // how many in each tab of the Works page, for the group picked
 function worksCounts(){
   const inGroupW = w => state.groupFilter === 'all' || mediaGroups(w).includes(state.groupFilter);
@@ -30544,6 +30646,7 @@ function worksCounts(){
   // the music tab counts songs, as the stats page does (the owner's word, 22 Nov 2026); the others count works
   const n = { music: songCatalog().filter(t => inGroupS(t.work)).length };
   SEED_MEDIA.forEach(w => { if(inGroupW(w)){ const k = mediaCat(w); n[k] = (n[k] || 0) + 1; } });
+  n.top = '';   // the ranking has no count of its own
   return n;
 }
 function renderDiscography(){
@@ -30552,9 +30655,10 @@ function renderDiscography(){
   const n = worksCounts();
   const cats = `<div class="wk-cats" role="tablist">${WORKS_CATS.map(c => `<button class="wk-cat${c.id === cat ? ' is-on' : ''}" data-action="works-cat" data-value="${c.id}" role="tab" aria-selected="${c.id === cat}">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${c.icon}</svg>
-      <span><b>${en ? c.en : c.th}</b><small>${n[c.id] || 0}</small></span></button>`).join('')}</div>`;
+      <span><b>${en ? c.en : c.th}</b><small>${n[c.id] ?? 0}</small></span></button>`).join('')}</div>`;
   const head = cats;   // the page's name is in the masthead (pageHead)
   return cat === 'music' ? head + renderMusicWorks()
+    : cat === 'top' ? head + renderFavTop()
     : head + `<div class="filter-bar">${renderGroupPills()}</div>${renderMediaCat(cat)}`;
 }
 
@@ -31704,7 +31808,7 @@ function nuLocalNav(view){
   else if(view === 'discography'){
     const cat = WORKS_CATS.some(c => c.id === state.worksCat) ? state.worksCat : 'music';
     const n = worksCounts();
-    items = WORKS_CATS.map(c => ({ on: c.id === cat, label: en ? c.en : c.th, n: n[c.id] || 0, attrs: `data-action="works-cat" data-value="${c.id}"` }));
+    items = WORKS_CATS.map(c => ({ on: c.id === cat, label: en ? c.en : c.th, n: n[c.id] ?? 0, attrs: `data-action="works-cat" data-value="${c.id}"` }));
   }
   else if(view === 'elections')
     items = [{ on: !state.geYear, label: en ? 'All' : 'ทุกปี', attrs: 'data-action="el-year" data-value=""' },
@@ -32257,7 +32361,7 @@ const BOOT_QUERY = location.search;
    A view's address is its slug; ?v=<view>, the older form, still opens it. */
 const BOOT_PATH = location.pathname;
 const VIEW_SLUG = { browse:'members', discography:'works', timeline:'ge2026' };
-const WORKS_SLUGS = ['concert','event','film','series','special','mv','ad'];   // each tab of the Works page is /works/<tab>; the songs are /works/songs (/works and the short /<tab> still open)
+const WORKS_SLUGS = ['concert','event','film','series','special','mv','ad','top'];   // each tab of the Works page is /works/<tab>; the songs are /works/songs (/works and the short /<tab> still open)
 const SLUG_VIEW = { music:'discography', ...Object.fromEntries(WORKS_SLUGS.map(c => [c, 'discography'])), ...Object.fromEntries(Object.entries(VIEW_SLUG).map(([v, sl]) => [sl, v])) };   // /music, the Works page's first address, still opens
 
 function urlForSnapshot(snap){
@@ -38840,6 +38944,8 @@ function bindDelegatedEvents(){
     // the new look's ‹ › over the iAM48 posts on a computer
     else if(action==='tl-page'){ nuTlPage(el, Number(id) < 0 ? -1 : 1); }
     // the new look's pill under today's posters: down to today's events
+    else if(action==='fav-toggle'){ favToggle(el.dataset.key); }
+    else if(action==='fav-kind'){ state.favKind = el.dataset.value; renderMain(); }
     else if(action==='nu-today'){
       const t = document.querySelector('#main .today-hero-block') || document.querySelector('#main .is-over-today');
       if(t) t.scrollIntoView({ behavior: geLessMotion() ? 'auto' : 'smooth', block:'start' });
@@ -39076,7 +39182,7 @@ async function init(){
     state.oshi = oshiData.oshi;
     state.kamiOshi = oshiData.kamiOshi;
     if(state.account && oshiData.avatar) state.account.avatar = oshiData.avatar;
-    if(state.account && state.account.loggedIn){ meowFromAccount(oshiData.meow || null); if(quizFromAccount(oshiData.quiz || null)) changed = true; if(ckFromAccount(oshiData.stamps || null)) changed = true; if(goFromAccount(oshiData.going || null, oshiData.goingAt)) changed = true; socialOshiSync(); }
+    if(state.account && state.account.loggedIn){ meowFromAccount(oshiData.meow || null); if(quizFromAccount(oshiData.quiz || null)) changed = true; if(ckFromAccount(oshiData.stamps || null)) changed = true; if(goFromAccount(oshiData.going || null, oshiData.goingAt)) changed = true; socialOshiSync(); favFromAccount(); }
     // the reader's own arrangement; a guest or someone signed out gets the site as it comes
     const lay = state.account ? (oshiData.layout || null) : null;
     if(JSON.stringify(lay) !== JSON.stringify(_authKnown ? state.layout : _bootLayout)) changed = true;
