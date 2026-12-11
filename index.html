@@ -8147,9 +8147,14 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
   html[data-ui="new"] #main .nu-page .nu-post.is-b{ right:8px; top:4px; width:min(178px, 48%); aspect-ratio:4 / 5; rotate:6deg; z-index:1; border-radius:18px; box-shadow:var(--nu-shadow-b); }
   html[data-ui="new"] #main .nu-page .nu-stack:not(.is-two) .nu-post.is-a{ left:50%; top:14px; width:min(232px, 62%); translate:-50% 0; rotate:-3deg; }
   /* three: the first in front in the middle, the other two leaning out behind it on either side */
-  html[data-ui="new"] #main .nu-page .nu-stack.is-three .nu-post.is-a{ left:50%; top:36px; width:min(206px, 54%); translate:-50% 0; rotate:-2deg; }
-  html[data-ui="new"] #main .nu-page .nu-stack.is-three .nu-post.is-b{ right:0; top:6px; width:min(160px, 42%); }
-  html[data-ui="new"] #main .nu-page .nu-post.is-c{ left:0; top:14px; width:min(160px, 42%); aspect-ratio:4 / 5; rotate:-8deg; z-index:1; border-radius:18px; box-shadow:var(--nu-shadow-b); }
+  /* the hand of today's posters (is-fan): left, turn and drop from --x --r --y set per card, the middle one in front */
+  html[data-ui="new"] #main .nu-page .nu-stack.is-fan{ height:272px; }
+  html[data-ui="new"] #main .nu-page .nu-stack.is-fan .nu-post.is-f{ left:calc(5% + (90% - var(--fw)) * var(--x)); top:calc(22px + var(--y)); width:var(--fw); aspect-ratio:4 / 5;
+    rotate:var(--r); transform-origin:50% 120%; z-index:var(--z); border-radius:18px; box-shadow:var(--nu-shadow-b); }
+  html[data-ui="new"] #main .nu-page .nu-post.is-text{ display:flex; align-items:flex-end; padding:12px; background:var(--card, #fff); color:var(--nu-ink); text-align:left; }
+  html[data-ui="new"] #main .nu-page .nu-post-t{ display:flex; flex-direction:column; gap:4px; font-size:14px; font-weight:700; line-height:1.3; }
+  html[data-ui="new"] #main .nu-page .nu-post-t b{ color:var(--pink); font-size:20px; font-variant-numeric:tabular-nums; }
+  html[data-ui="new"] #main .nu-page .nu-post-live{ position:absolute; left:9px; top:9px; width:12px; height:12px; border-radius:50%; background:#E5484D; box-shadow:0 0 0 3px #fff; }
   html[data-ui="new"] #main .nu-page .nu-chip{ position:absolute; left:50%; bottom:2px; z-index:3; translate:-50% 0; display:flex; align-items:center; gap:8px;
     height:40px; padding:0 16px; margin:0; border-radius:999px; white-space:nowrap; cursor:pointer;
     background:var(--nu-chip-glass); border:1px solid var(--nu-bar-edge); box-shadow:0 8px 24px rgba(28,19,41,.16);
@@ -8479,7 +8484,6 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
   @keyframes nuLift{ to{ transform:translateY(-36px) scale(.9); } }
   @keyframes nuFanA{ to{ transform:translateX(-14px) rotate(-6deg); } }
   @keyframes nuFanB{ to{ transform:translateX(16px) rotate(7deg); } }
-  @keyframes nuFanC{ to{ transform:translateX(-16px) rotate(-7deg); } }
   @keyframes nuFocus{ 0%, 100%{ opacity:.55; transform:scale(.93); } 38%, 62%{ opacity:1; transform:none; } }
   @keyframes nuPing{ to{ transform:scale(2.8); opacity:0; } }
   @keyframes nuTick{ from{ opacity:0; transform:translateY(.42em); } }
@@ -8504,11 +8508,11 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
     html[data-ui="new"] #ticker-slot .nu-rib-i.on .nu-rib-t{ animation:nuTick .5s var(--nu-out); }
     /* a press springs back */
     html[data-ui="new"] #main .nu-page :is(.dash > *, .nu-tcard, .nu-tcard-go, .nu-per-main, .nu-per-cta, button.nu-row, .nu-more, .nu-past, .nu-bd, .trend-face,
-      .tl-card, .tl-chip, .nu-otd-go, .cal-nav, .fb-face, .lay-tip-go, .nu-post, .nu-chip, .nu-cd, .page-share-btn, .nu-tface){
+      .tl-card, .tl-chip, .nu-otd-go, .cal-nav, .fb-face, .lay-tip-go, .nu-post, .nu-more, .nu-chip, .nu-cd, .page-share-btn, .nu-tface){
       transition:scale .32s var(--nu-spring), translate .32s var(--nu-spring), box-shadow .3s, background .2s; }
   }
   html[data-ui="new"] #main .nu-page :is(.nu-tcard-go, .nu-per-cta, .nu-more, .nu-past, .nu-bd, .trend-face, .tl-chip, .nu-otd-go, .cal-nav, .fb-face, .lay-tip-go,
-    .nu-post, .nu-chip, .page-share-btn, .nu-tface):active{ scale:.95; transition-duration:.09s; }
+    .nu-post, .nu-more, .nu-chip, .page-share-btn, .nu-tface):active{ scale:.95; transition-duration:.09s; }
   html[data-ui="new"] #main .nu-page :is(.dash > *, .nu-tcard, .nu-per-main, .tl-card, .nu-cd):active{ scale:.982; transition-duration:.09s; }
   /* a mouse lifts what can be pressed */
   @media (hover:hover) and (pointer:fine){
@@ -8523,8 +8527,6 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
       html[data-ui="new"] #main .nu-page .nu-stack-in{ animation:nuLift linear both; animation-timeline:scroll(root); animation-range:0 640px; }
       html[data-ui="new"] #main .nu-page .nu-stack.is-two .nu-post.is-a{ animation:nuFanA linear both; animation-timeline:scroll(root); animation-range:0 520px; }
       html[data-ui="new"] #main .nu-page .nu-stack.is-two .nu-post.is-b{ animation:nuFanB linear both; animation-timeline:scroll(root); animation-range:0 520px; }
-      html[data-ui="new"] #main .nu-page .nu-stack.is-three .nu-post.is-c{ animation:nuFanC linear both; animation-timeline:scroll(root); animation-range:0 520px; }
-      html[data-ui="new"] #main .nu-page .nu-stack.is-three .nu-post.is-a{ animation:none; }
       /* headings and cards rise in over their first 260px on screen (the page's own reveal is put aside for what this moves) */
       html[data-ui="new"] #main .nu-page :is(.feed-block > .section-label, .tl-locked, .tl-row, .nu-hrow, .nu-pers, .nu-rows, .nu-more, .nu-otd-k, .nu-otd-n,
         .cal-wrap, .nu-past, .lay-invite, .fb-card){ animation:nuRise linear both; animation-timeline:view(); animation-range:entry 0px entry 260px; }
@@ -8594,10 +8596,7 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
     html[data-ui="new"] #main .nu-page .nu-post.is-a{ left:2%; top:46px; width:min(310px, 60%); border-radius:24px; }
     html[data-ui="new"] #main .nu-page .nu-post.is-b{ right:2%; top:4px; width:min(250px, 48%); border-radius:22px; }
     html[data-ui="new"] #main .nu-page .nu-stack:not(.is-two) .nu-post.is-a{ left:50%; top:8px; width:min(330px, 66%); }
-    html[data-ui="new"] #main .nu-page .nu-stack.is-three .nu-post.is-a{ left:50%; top:60px; width:min(290px, 56%); }
-    html[data-ui="new"] #main .nu-page .nu-stack.is-three .nu-post.is-b{ right:0; top:4px; width:min(220px, 42%); }
-    html[data-ui="new"] #main .nu-page .nu-post.is-c{ left:0; top:20px; width:min(220px, 42%); border-radius:22px; }
-    html[data-ui="new"] #main .nu-page .nu-chip{ height:44px; padding:0 20px; font-size:15px; }
+      html[data-ui="new"] #main .nu-page .nu-chip{ height:44px; padding:0 20px; font-size:15px; }
     /* nothing with a poster today: the countdown takes the right-hand side */
     html[data-ui="new"] #main .nu-page .nu-head:not(:has(> .nu-stack)) > .nu-cd{ grid-column:2; grid-row:2 / span 2; align-self:end; margin-top:0; }
 
@@ -25584,14 +25583,28 @@ function renderFeedHeadNew(today, nowOn, overToday){
   const first = all.filter(e => e.time && /^\d{1,2}:\d{2}/.test(e.time)).map(e => e.time.slice(0, 5)).sort()[0];
   const sum = n ? (en ? `${n} ${n === 1 ? 'event' : 'events'} today${first ? ` — the first starts at ${first}` : ''}` : `วันนี้มี ${n} งาน${first ? ` — งานแรกเริ่ม ${first} น.` : ''}`)
     : (en ? 'Nothing on today' : 'วันนี้ไม่มีงาน');
-  // three posters at most: today's events, else a second picture of the one event (three since the owner, 11 Dec 2026: three events on and two shown)
-  const pics = all.filter(e => e.poster && e.poster.img).map(e => ({ e, img:e.poster.img, w:e.poster.w, h:e.poster.h }));
-  if(pics.length === 1 && (pics[0].e.poster.more || [])[0]){ const m = pics[0].e.poster.more[0]; pics.push({ e:pics[0].e, img:m.img, w:m.w, h:m.h }); }
-  const pic = (p, cls) => `<button class="nu-post ${cls}" data-action="open-event" data-id="${escapeAttr(p.e.id)}" aria-label="${escapeAttr((en ? 'Poster: ' : 'โปสเตอร์ ') + p.e.title)}">
-      <img src="${escapeAttr(evThumb(p.img))}" alt="" width="${p.w || 1200}" height="${p.h || 1200}" style="aspect-ratio:${p.w || 1}/${p.h || 1}" decoding="async" onerror="this.onerror=null;this.src='${escapeAttr(p.img)}'"></button>`;
-  const stack = pics.length ? `<div class="nu-stack${pics.length > 1 ? ' is-two' : ''}${pics.length > 2 ? ' is-three' : ''}"><div class="nu-stack-in">
-      ${pics[2] ? pic(pics[2], 'is-c') : ''}${pics[1] ? pic(pics[1], 'is-b') : ''}${pic(pics[0], 'is-a')}</div>
-      <button class="nu-chip" data-action="nu-today">${nowOn.length ? `<span class="nu-dot" aria-hidden="true"></span>${en ? `${nowOn.length} on now · See today ›` : `กำลังจัด ${nowOn.length} งาน · ดูงานวันนี้ ›`}` : (en ? 'See today ›' : 'ดูงานวันนี้ ›')}</button></div>` : '';
+  // one place for today's events (the owner, 11 Dec 2026: the posters up here and the cards further down said the same thing twice, and three posters left some out).
+  // every event of the day in the head, fanned like a hand of cards, and no list of today's events further down
+  const live = new Set(nowOn.map(e => e.id));
+  const pics = all.map(e => ({ e, img:e.poster && e.poster.img, w:e.poster && e.poster.w, h:e.poster && e.poster.h }));
+  if(pics.length === 1 && pics[0].img && (pics[0].e.poster.more || [])[0]){ const m = pics[0].e.poster.more[0]; pics.push({ e:pics[0].e, img:m.img, w:m.w, h:m.h, again:true }); }
+  const dot = p => !p.again && live.has(p.e.id) && live.size < all.length ? `<span class="nu-post-live" aria-hidden="true"></span>` : '';
+  const face = p => p.img ? `<img src="${escapeAttr(evThumb(p.img))}" alt="" width="${p.w || 1200}" height="${p.h || 1200}" style="aspect-ratio:${p.w || 1}/${p.h || 1}" decoding="async" onerror="this.onerror=null;this.src='${escapeAttr(p.img)}'">`
+    : `<span class="nu-post-t">${p.e.time ? `<b>${escapeHtml(p.e.time.slice(0, 5))}</b>` : ''}${escapeHtml(eventShortName(p.e))}</span>`;
+  const label = p => escapeAttr((p.img ? (en ? 'Poster: ' : 'โปสเตอร์ ') : '') + p.e.title + (live.has(p.e.id) ? (en ? ' · on now' : ' · กำลังจัด') : ''));
+  const pic = (p, cls, st) => `<button class="nu-post ${cls}${p.img ? '' : ' is-text'}" data-action="open-event" data-id="${escapeAttr(p.e.id)}" aria-label="${label(p)}"${st ? ` style="${st}"` : ''}>${face(p)}${dot(p)}</button>`;
+  let stack = '';
+  if(pics.length > 2){
+    // the hand: the first (on now) in the middle and in front, the rest outwards by turns; cards narrow and the hand opens wider as there are more
+    const k = pics.length, mid = (k - 1) / 2, slots = [...Array(k).keys()].sort((x, y) => Math.abs(x - mid) - Math.abs(y - mid) || y - x);
+    const w = Math.max(34, 58 - k * 4), spread = Math.min(26, 8 + k * 3);
+    stack = `<div class="nu-stack is-fan" style="--fw:${w}%"><div class="nu-stack-in">${pics.map((p, j) => {
+        const i = slots[j], t = k > 1 ? i / (k - 1) - .5 : 0;
+        return pic(p, 'is-f', `--x:${(i / (k - 1)).toFixed(3)};--r:${(t * spread).toFixed(1)}deg;--y:${Math.round(t * t * 4 * 34)}px;--z:${k - j}`);
+      }).join('')}</div></div>`;
+  } else if(pics.length){
+    stack = `<div class="nu-stack${pics.length > 1 ? ' is-two' : ''}"><div class="nu-stack-in">${pics[1] ? pic(pics[1], 'is-b') : ''}${pic(pics[0], 'is-a')}</div></div>`;
+  }
   return `<header class="feed-head nu-head">
       <div class="nu-top">
         <h1 class="nu-eyebrow">วันนี้ที่ 48</h1>
@@ -25811,9 +25824,10 @@ function renderFeedNew(){
   const inDays = n => n === 1 ? (en ? 'tomorrow' : 'พรุ่งนี้') : (en ? `in ${n} days` : `อีก ${n} วัน`);
   const count = (n, one, many, th) => en ? `${n} ${n === 1 ? one : many}` : `${n} ${th}`;
 
-  const todayZone = nowOn.length ? `<section class="feed-block today-hero-block">${nuHead(en ? 'Today' : 'งานวันนี้', count(nowOn.length, 'event', 'events', 'งาน'))}
+  const headHas = uiNew && !editing;   // the new look's head fans out every event of the day (renderFeedHeadNew)
+  const todayZone = nowOn.length && !headHas ? `<section class="feed-block today-hero-block">${nuHead(en ? 'Today' : 'งานวันนี้', count(nowOn.length, 'event', 'events', 'งาน'))}
     <div class="nu-hrow${nowOn.length === 1 ? ' is-one' : ''}">${(editing ? nowOn.slice(0, 1) : nowOn).map(e => renderTodayCardNew(e, iso)).join('')}</div>${layMore(nowOn)}</section>` : '';
-  const overZone = overToday.length ? `<section class="feed-block is-over-today">${nuHead(en ? 'Over for today' : 'จบไปแล้ววันนี้', count(overToday.length, 'event', 'events', 'งาน'))}
+  const overZone = overToday.length && !headHas ? `<section class="feed-block is-over-today">${nuHead(en ? 'Over for today' : 'จบไปแล้ววันนี้', count(overToday.length, 'event', 'events', 'งาน'))}
     <div class="nu-rows">${layShort(overToday).map(e => renderSoonRowNew(e, iso, true)).join('')}</div>${layMore(overToday)}</section>` : '';
   const perLeft = e => Math.max(0, dDays(eventLastDay(e))), perCta = e => (e.links || []).find(l => evCtaOn(e, l));
   const perSub = !periods.length ? '' : periods.length > 1 ? (en ? `${periods.length} open` : `${periods.length} รายการ`)
