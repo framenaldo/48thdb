@@ -25703,7 +25703,7 @@ function renderFeedHeadNew(today, nowOn, overToday){
   const live = new Set(nowOn.map(e => e.id));
   const pics = all.map(e => ({ e, img:e.poster && e.poster.img, w:e.poster && e.poster.w, h:e.poster && e.poster.h }));
   if(pics.length === 1 && pics[0].img && (pics[0].e.poster.more || [])[0]){ const m = pics[0].e.poster.more[0]; pics.push({ e:pics[0].e, img:m.img, w:m.w, h:m.h, again:true }); }
-  const dot = p => !p.again && live.has(p.e.id) && live.size < all.length ? `<span class="nu-post-live" aria-hidden="true"></span>` : '';
+  const dot = () => '';   // no red "on now" dot on the posters (the owner, 11 Dec 2026); the label still says กำลังจัด
   const face = p => p.img ? `<img src="${escapeAttr(evThumb(p.img))}" alt="" width="${p.w || 1200}" height="${p.h || 1200}" style="aspect-ratio:${p.w || 1}/${p.h || 1}" decoding="async" onerror="this.onerror=null;this.src='${escapeAttr(p.img)}'">`
     : `<span class="nu-post-t">${p.e.time ? `<b>${escapeHtml(p.e.time.slice(0, 5))}</b>` : ''}${escapeHtml(eventShortName(p.e))}</span>`;
   const label = p => escapeAttr((p.img ? (en ? 'Poster: ' : 'โปสเตอร์ ') : '') + p.e.title + (live.has(p.e.id) ? (en ? ' · on now' : ' · กำลังจัด') : ''));
