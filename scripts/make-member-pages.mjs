@@ -148,6 +148,7 @@ h2{font-size:18px;margin:22px 0 8px}ul{margin:0;padding-left:20px}
 .list img,.list .ph{width:36px;height:36px;border-radius:50%;object-fit:cover;background:var(--line);flex:none}.list b{display:block;line-height:1.2}.list small{color:var(--soft);font-size:12px}
 .bio p{margin:0 0 10px}.bio a{color:var(--mn);font-weight:700;text-decoration:none}.bio a.ht{color:var(--ht)}
 details.en{margin-top:4px}details.en summary{cursor:pointer;color:var(--soft);font-size:14px;font-weight:700;margin-bottom:8px}
+.ans{margin:14px 0 0;font-weight:700}h1 .th{font-weight:700;color:var(--soft)}
 .foot{margin-top:28px;font-size:13px;color:var(--soft);text-align:center}`;
 const HEAD = (title, desc, url, img) => `<!doctype html>
 <html lang="th"><head><meta charset="utf-8">
@@ -180,7 +181,11 @@ for(const p of people){
   const who = `${p.name}${p.th ? ` (${p.th})` : ''}`;
   const unit = [p.group, p.team].filter(Boolean).join(' ');
   const bio = bios[p.id] || {}, lead = `${who} ${p.graduated ? 'อดีตสมาชิก' : 'สมาชิก'} ${unit}${p.gen ? ` รุ่น ${p.gen}` : ''}`;
-  const desc = bio.thPlain ? `${lead} — ${clip(bio.thPlain, Math.max(80, 170 - lead.length))}` : [lead,
+  const M_FULL = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+  const bornTh = p.birthday ? (([y, m, d]) => `${d} ${M_FULL[m - 1]} ${y}`)(p.birthday.split('-').map(Number)) : '';
+  // what people type is her Thai name and วันเกิด or ประวัติ (the owner, 11 Dec 2026): one plain sentence that answers it, first on the page and in the description
+  const answer = [`${p.th || p.name} ${p.group}`, p.realTh && `ชื่อจริง ${p.realTh}`, bornTh && `เกิดวันที่ ${bornTh}`, p.hometown && `ที่${p.hometown}`].filter(Boolean).join(' ');
+  const desc = bio.thPlain ? `${answer} — ${clip(bio.thPlain, Math.max(80, 170 - answer.length))}` : [answer, lead,
     p.realTh || p.real ? `ชื่อจริง ${[p.realTh, p.real && `(${p.real})`].filter(Boolean).join(' ')}` : '',
     p.birthday ? `เกิด ${day(p.birthday)}` : '', p.hometown ? `บ้านเกิด ${p.hometown}` : '',
     p.graduated ? `จบการศึกษา ${day(p.graduated)}` : ''].filter(Boolean).join(' · ');
@@ -193,15 +198,16 @@ for(const p of people){
     ...(p.birthday ? { birthDate:p.birthday } : {}), ...(p.hometown ? { birthPlace:p.hometown } : {}),
     memberOf:{ '@type':'MusicGroup', name:p.group } };
   const img = photoSrc(p);
-  put(`m/${p.id}.html`, `${HEAD(`${who} ${p.group} — ประวัติ ชื่อจริง วันเกิด${p.songs.length ? ' เพลง' : ''} | 48thDb`, desc, url, `${ORIGIN}/photos/og/${p.id}.jpg`)}
+  put(`m/${p.id}.html`, `${HEAD(`${p.th ? `${p.th} ${p.name}` : p.name} ${p.group} — ประวัติ วันเกิด ชื่อจริง${p.songs.length ? ' เพลง' : ''} | 48thDb`, desc, url, `${ORIGIN}/photos/og/${p.id}.jpg`)}
 <script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>
 <script>if(/[?&]go\\b/.test(location.search)) location.replace(${JSON.stringify(site)});</script>
 </head><body><div class="wrap" style="--c:${esc(p.color)}">
 <div class="top"><a href="/">48thDb</a><a href="/m/">สมาชิกทั้งหมด</a></div>
 <main class="card">
   <div class="hero">${img ? `<img src="${esc(img)}" alt="${esc([p.name, p.th, p.group].filter(Boolean).join(' '))}" width="132" height="132">` : '<span class="ph"></span>'}
-    <div><h1>${esc(p.name)}</h1><p class="sub">${esc([p.th, p.realTh].filter(Boolean).join(' · '))}</p>
+    <div><h1>${esc(p.name)}${p.th ? ` <span class="th">${esc(p.th)}</span>` : ''} ${esc(p.group)}</h1><p class="sub">${esc(p.realTh || '')}</p>
     <div class="chips"><span class="chip g">${esc(p.group)}</span>${p.team ? `<span class="chip">${esc(p.team)}</span>` : ''}${p.gen ? `<span class="chip">รุ่น ${p.gen}</span>` : ''}${p.graduated ? '<span class="chip">จบการศึกษาแล้ว</span>' : ''}</div></div></div>
+  ${bornTh ? `<p class="ans">${esc(answer)}</p>` : ''}
   <a class="go" href="${site}">ดูโปรไฟล์เต็ม งาน และสถิติบน 48thDb →</a>
   ${bio.th ? `<h2>ประวัติย่อ</h2><div class="bio">${bio.th}</div>` : ''}
   ${bio.en ? `<details class="en" lang="en"${bio.th ? '' : ' open'}><summary>Biography in English</summary><div class="bio">${bio.en}</div></details>` : ''}
