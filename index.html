@@ -8171,6 +8171,21 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
   .lv-t b{ font-size:15px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .lv-t small{ color:var(--ink-soft); font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   html[data-ui="new"] #main .nu-page .nu-stack.is-fan .nu-post.is-f{ left:calc(5% + (90% - var(--fw)) * var(--x)); top:calc(22px + var(--y)); width:var(--fw); aspect-ratio:4 / 5;
     rotate:var(--r); transform-origin:50% 120%; z-index:var(--z); border-radius:18px; box-shadow:var(--nu-shadow-b); }
+  /* the deck (deckPaint): each card at --p from the middle, --a how far; the spring is the transition's overshoot */
+  html[data-ui="new"] #main .nu-page .nu-stack.is-deck{ height:300px; touch-action:pan-y; user-select:none; -webkit-user-select:none; }
+  html[data-ui="new"] #main .nu-page .nu-stack.is-deck .nu-stack-in{ bottom:26px; }
+  html[data-ui="new"] #main .nu-page .nu-post.is-d{ left:50%; top:14px; width:min(196px, 50%); aspect-ratio:4 / 5; border-radius:18px; box-shadow:var(--nu-shadow-b);
+    transform-origin:50% 110%; translate:calc(-50% + var(--p) * 58%) calc(var(--a) * 14px); rotate:calc(var(--p) * 8deg);
+    scale:calc(1 - var(--a) * .09); opacity:clamp(0, 2.2 - var(--a), 1);
+    transition:translate .62s cubic-bezier(.3, 1.32, .42, 1), rotate .62s cubic-bezier(.3, 1.32, .42, 1), scale .5s cubic-bezier(.3, 1.25, .45, 1), opacity .35s ease, box-shadow .3s; }
+  html[data-ui="new"] #main .nu-page .nu-stack.is-deck .nu-post.is-d[tabindex="0"]{ box-shadow:var(--nu-shadow-a); }
+  html[data-ui="new"] #main .nu-page .nu-stack.is-deck.is-drag .nu-post.is-d{ transition:none; }
+  html[data-ui="new"] #main .nu-page .nu-stack.is-deck .nu-post.is-d:active{ scale:calc(.96 - var(--a) * .09); transition-duration:.62s, .62s, .12s, .35s, .3s; }
+  html[data-ui="new"] #main .nu-page .nu-post.is-d img{ -webkit-user-drag:none; pointer-events:none; }
+  html[data-ui="new"] #main .nu-page .nu-deck-dots{ position:absolute; left:0; right:0; bottom:0; display:flex; justify-content:center; gap:6px; }
+  html[data-ui="new"] #main .nu-page .nu-deck-dots i{ width:6px; height:6px; border-radius:3px; background:var(--nu-soft); opacity:.35; transition:width .35s cubic-bezier(.3, 1.32, .42, 1), opacity .3s; }
+  html[data-ui="new"] #main .nu-page .nu-deck-dots i.is-on{ width:18px; opacity:.9; background:var(--pink); }
+  @media (prefers-reduced-motion: reduce){ html[data-ui="new"] #main .nu-page .nu-post.is-d{ transition:opacity .2s; } }
   html[data-ui="new"] #main .nu-page .nu-post.is-text{ display:flex; align-items:flex-end; padding:12px; background:var(--card, #fff); color:var(--nu-ink); text-align:left; }
   html[data-ui="new"] #main .nu-page .nu-post-t{ display:flex; flex-direction:column; gap:4px; font-size:14px; font-weight:700; line-height:1.3; }
   html[data-ui="new"] #main .nu-page .nu-post-t b{ color:var(--pink); font-size:20px; font-variant-numeric:tabular-nums; }
@@ -8616,6 +8631,8 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
     html[data-ui="new"] #main .nu-page .nu-post.is-a{ left:2%; top:46px; width:min(310px, 60%); border-radius:24px; }
     html[data-ui="new"] #main .nu-page .nu-post.is-b{ right:2%; top:4px; width:min(250px, 48%); border-radius:22px; }
     html[data-ui="new"] #main .nu-page .nu-stack:not(.is-two) .nu-post.is-a{ left:50%; top:8px; width:min(330px, 66%); }
+    html[data-ui="new"] #main .nu-page .nu-stack.is-deck .nu-stack-in{ bottom:34px; }
+    html[data-ui="new"] #main .nu-page .nu-post.is-d{ top:12px; width:min(300px, 56%); border-radius:24px; }
       html[data-ui="new"] #main .nu-page .nu-chip{ height:44px; padding:0 20px; font-size:15px; }
     /* nothing with a poster today: the countdown takes the right-hand side */
     html[data-ui="new"] #main .nu-page .nu-head:not(:has(> .nu-stack)) > .nu-cd{ grid-column:2; grid-row:2 / span 2; align-self:end; margin-top:0; }
@@ -25603,6 +25620,77 @@ function feedSummary(nowOn){
    event counting down. The scope switch (all / my oshi) sits in the top row beside จัดหน้า and แชร์, above everything it filters,
    so a press never moves it: under it the line, the posters and the countdown may change or go (the owner, 6 Dec 2026; it stood
    under the countdown and jumped). Nothing in it changes by the second: cdTick fills the clock. */
+/* ---- The deck of today's posters (the owner, 11 Dec 2026: "ทำการ์ดเลื่อนได้ไหม สไลด์เลื่อนได้ มี motion เลื่อนสวย").
+   Each card stands at a place p from the middle (0 in front, ±1 leaning out behind, further ones tucked away); a drag moves
+   every p by the same fraction under the finger, and the release lets the nearest card come to the middle on a spring
+   (a CSS transition with overshoot, so only translate, rotate, scale and opacity move). Three or more go round and round;
+   two stop at the ends with a little give. `?deck=off` keeps the fan on one device, kept, `=on` back. */
+const deckOn = (() => { try{ const q = new URLSearchParams(location.search).get('deck');
+  if(q === 'on' || q === 'off') localStorage.setItem('48thdb-deck', q);
+  return () => localStorage.getItem('48thdb-deck') !== 'off'; }catch(e){ return () => true; } })();
+let _deckAt = null, _deckDrag = null, _deckMoved = false;
+function deckPos(i, c, k){ let p = i - c; if(k > 2){ p = ((p % k) + k) % k; if(p > k / 2) p -= k; } return p; }
+function deckStyle(p){ const a = Math.min(Math.abs(p), 2.2);
+  return `--p:${p.toFixed(3)};--a:${a.toFixed(3)};z-index:${Math.round(20 - a * 5)}`; }
+function deckPaint(deck, c, live){
+  const cards = deck.querySelectorAll('.nu-post.is-d'), k = cards.length;
+  deck.classList.toggle('is-drag', !!live);
+  cards.forEach((el, i) => { let p = deckPos(i, Math.round(c), k) - (c - Math.round(c));
+    if(k <= 2){ p = i - c; } el.style.cssText = deckStyle(p); el.setAttribute('tabindex', Math.abs(p) < .5 ? '0' : '-1'); });
+  const n = ((Math.round(c) % k) + k) % k;
+  deck.querySelectorAll('.nu-deck-dots i').forEach((d, i) => d.classList.toggle('is-on', i === n));
+  return n;
+}
+function deckGo(deck, c){
+  const k = deck.querySelectorAll('.nu-post.is-d').length;
+  if(k <= 2) c = Math.max(0, Math.min(k - 1, c));
+  const n = deckPaint(deck, c, false);
+  deck._c = n; _deckAt = deck.querySelectorAll('.nu-post.is-d')[n].dataset.id;
+}
+function deckNow(deck){ if(deck._c != null) return deck._c;
+  const cards = [...deck.querySelectorAll('.nu-post.is-d')]; const i = cards.findIndex(el => Math.abs(parseFloat(el.style.getPropertyValue('--p'))) < .01);
+  return deck._c = Math.max(0, i); }
+document.addEventListener('pointerdown', e => {
+  const deck = e.target.closest && e.target.closest('.nu-stack.is-deck'); if(!deck || e.button > 0) return;
+  const card = deck.querySelector('.nu-post.is-d'); if(!card) return;
+  _deckMoved = false;
+  _deckDrag = { deck, x:e.clientX, y:e.clientY, c:deckNow(deck), step:card.offsetWidth * .9, on:false, id:e.pointerId, t:performance.now(), vx:0, lx:e.clientX, lt:performance.now() };
+}, { passive:true });
+document.addEventListener('pointermove', e => {
+  const d = _deckDrag; if(!d || e.pointerId !== d.id) return;
+  const dx = e.clientX - d.x, dy = e.clientY - d.y;
+  if(!d.on){ if(Math.abs(dx) < 8) return; if(Math.abs(dy) > Math.abs(dx)){ _deckDrag = null; return; }
+    d.on = true; _deckMoved = true; try{ d.deck.setPointerCapture(e.pointerId); }catch(err){} }
+  const now = performance.now(); d.vx = (e.clientX - d.lx) / Math.max(1, now - d.lt); d.lx = e.clientX; d.lt = now;
+  const k = d.deck.querySelectorAll('.nu-post.is-d').length;
+  let c = d.c - dx / d.step;
+  if(k <= 2){ if(c < 0) c = c * .3; if(c > k - 1) c = k - 1 + (c - k + 1) * .3; }   // the ends give a little
+  d.cur = c; deckPaint(d.deck, c, true);
+}, { passive:true });
+const deckUp = e => {
+  const d = _deckDrag; if(!d || e.pointerId !== d.id) return; _deckDrag = null;
+  if(!d.on) return;
+  const fling = Math.abs(d.vx) > .35 ? -Math.sign(d.vx) : 0;   // a quick flick goes on one more
+  let c = d.cur != null ? d.cur : d.c; c = Math.round(c + (Math.abs(c - Math.round(c)) < .5 && fling && Math.round(c) === d.c ? fling : 0));
+  c = Math.max(d.c - 1, Math.min(d.c + 1, c));   // one card a swipe, however far the finger went
+  deckGo(d.deck, c);
+};
+document.addEventListener('pointerup', deckUp, { passive:true });
+document.addEventListener('pointercancel', deckUp, { passive:true });
+// a drag is not a tap; a tap on a card at the side brings it round instead of opening it
+document.addEventListener('click', e => {
+  const deck = e.target.closest && e.target.closest('.nu-stack.is-deck'); if(!deck) return;
+  if(_deckMoved){ _deckMoved = false; e.preventDefault(); e.stopPropagation(); return; }
+  const card = e.target.closest('.nu-post.is-d'); if(!card) return;
+  const cards = [...deck.querySelectorAll('.nu-post.is-d')], i = cards.indexOf(card), c = deckNow(deck), p = deckPos(i, c, cards.length);
+  if(Math.abs(p) > .01){ e.preventDefault(); e.stopPropagation(); deckGo(deck, c + p); }
+}, true);
+document.addEventListener('keydown', e => {
+  if(e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  const deck = e.target.closest && e.target.closest('.nu-stack.is-deck'); if(!deck) return;
+  e.preventDefault(); deckGo(deck, deckNow(deck) + (e.key === 'ArrowRight' ? 1 : -1));
+  const on = deck.querySelectorAll('.nu-post.is-d')[deck._c]; on && on.focus({ preventScroll:true });
+});
 function renderFeedHeadNew(today, nowOn, overToday){
   const en = isEN(), all = [...nowOn, ...overToday], n = all.length;
   const d1 = en ? `${EN_DAYS[today.getDay()]} ${today.getDate()}` : `${['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'][today.getDay()]}ที่ ${today.getDate()}`;
@@ -25619,9 +25707,15 @@ function renderFeedHeadNew(today, nowOn, overToday){
   const face = p => p.img ? `<img src="${escapeAttr(evThumb(p.img))}" alt="" width="${p.w || 1200}" height="${p.h || 1200}" style="aspect-ratio:${p.w || 1}/${p.h || 1}" decoding="async" onerror="this.onerror=null;this.src='${escapeAttr(p.img)}'">`
     : `<span class="nu-post-t">${p.e.time ? `<b>${escapeHtml(p.e.time.slice(0, 5))}</b>` : ''}${escapeHtml(eventShortName(p.e))}</span>`;
   const label = p => escapeAttr((p.img ? (en ? 'Poster: ' : 'โปสเตอร์ ') : '') + p.e.title + (live.has(p.e.id) ? (en ? ' · on now' : ' · กำลังจัด') : ''));
-  const pic = (p, cls, st) => `<button class="nu-post ${cls}${p.img ? '' : ' is-text'}" data-action="open-event" data-id="${escapeAttr(p.e.id)}" aria-label="${label(p)}"${st ? ` style="${st}"` : ''}>${face(p)}${dot(p)}</button>`;
+  const pic = (p, cls, st, ex = '') => `<button class="nu-post ${cls}${p.img ? '' : ' is-text'}" data-action="open-event" data-id="${escapeAttr(p.e.id)}" aria-label="${label(p)}"${st ? ` style="${st}"` : ''}${ex}>${face(p)}${dot(p)}</button>`;
   let stack = '';
-  if(pics.length > 2){
+  if(pics.length > 1 && deckOn()){
+    // a deck to swipe (the owner, 11 Dec 2026): the one in the middle in front, its neighbours leaning out behind; a swipe or a
+    // tap on a side card brings the next one round to the middle on a spring, a tap on the middle one opens it (deckDown…)
+    const k = pics.length, c = Math.max(0, pics.findIndex(p => !p.again && p.e.id === _deckAt));
+    stack = `<div class="nu-stack is-deck" data-n="${k}"><div class="nu-stack-in">${pics.map((p, i) => pic(p, 'is-d', deckStyle(deckPos(i, c, k)), ` tabindex="${i === c ? 0 : -1}"`)).join('')}</div>
+      <div class="nu-deck-dots" aria-hidden="true">${pics.map((p, i) => `<i${i === c ? ' class="is-on"' : ''}></i>`).join('')}</div></div>`;
+  } else if(pics.length > 2){
     // the hand: the first (on now) in the middle and in front, the rest outwards by turns; cards narrow and the hand opens wider as there are more
     const k = pics.length, mid = (k - 1) / 2, slots = [...Array(k).keys()].sort((x, y) => Math.abs(x - mid) - Math.abs(y - mid) || y - x);
     const w = Math.max(34, 58 - k * 4), spread = Math.min(26, 8 + k * 3);
