@@ -11285,6 +11285,7 @@ const SEED_SCHEDULE = [
         set:'CGM48 Lanna Smile Station Set · 280 บาท', setLines:['Acrylic Keychain พี่ม่อน 1 ชิ้น (คละจาก 3 แบบ)', 'บัตรสะสมแสตมป์ 1 ใบ', 'ซื้อได้ที่จุด Merchandise ภายในงาน'],
         setLinesEn:['1 acrylic keychain of Phi Mon (one of 3)', '1 stamp card', 'Sold at the Merchandise point at the event'] } } },
   { id:'ev-cnx-exhibition', logo:'cnx', start:'2026-12-05', end:'2026-12-13',
+    noHome:'2026-12-12',   // off the home page once the Members Visit rounds are over; the exhibition runs on (the owner, 12 Dec 2026)
     gallery:'cnx',   // the gallery room of the song's concept pictures, a card on the sheet (the owner's word, 29 Nov 2026)
     title:'CGM48 "สถานีเชียงใหม่" Exhibition', short:'Station Exhibition',
     venue:'Chiang Mai Cultural Centre', groups:['cgm48'],
@@ -14647,6 +14648,8 @@ function activeMembers(){ return state.members.filter(m=>!m.graduated); }
    rest. Only a shop item with no time of its own (merchandise, pre-orders, a book) is kept out of those lists. */
 // a dated event with a venue is an event even before its times are out (the fansign of 12–13 Dec 2026 had dropped off the home page)
 const shopOnly = e => !!e.shop && (e.period || (!e.time && !e.venue));
+// off the home page: noHome:true always, or noHome:'<date>' from that day on (the event stays in the calendar and its own sheet)
+const offHome = (e, iso) => e.noHome === true || (typeof e.noHome === 'string' && iso >= e.noHome);
 const shopItem = e => !!e.shopItem;   // merch sold in the shop only: never shown as an event or a run (the owner, 8 Dec 2026)
 function escapeAttr(s){ return (s==null?'':s.toString()).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
 function escapeHtml(s){ return escapeAttr(s); }
@@ -15531,7 +15534,7 @@ function nuFlyCols(k){
   }
   if(k === 'calendar'){
     const iso = toYmd(todayStart()), M = monthsShort();
-    const evs = SEED_SCHEDULE.filter(e => !shopOnly(e) && !e.noHome && !e.cancelled && !e.period && eventLastDay(e) >= iso)
+    const evs = SEED_SCHEDULE.filter(e => !shopOnly(e) && !offHome(e, iso) && !e.cancelled && !e.period && eventLastDay(e) >= iso)
       .sort((a, b) => a.start.localeCompare(b.start) || (a.time || '99').localeCompare(b.time || '99')).slice(0, 5);
     const day = e => { if(e.start <= iso) return L('วันนี้', 'Today'); const [, m, d] = e.start.split('-').map(Number); return `${d} ${M[m - 1]}`; };
     return [
@@ -25930,7 +25933,7 @@ function renderFeedNew(){
   const withBday = activeMembers().filter(m => m.birthday).filter(m => !mine || isMyOshi(m));
   const todays = withBday.filter(m => m.birthday.slice(5) === iso.slice(5));
   const upcoming = withBday.map(m => ({ m, d: daysUntilBirthday(m, today) })).filter(x => x.d > 0).sort((a, b) => a.d - b.d).slice(0, 10);
-  const events = SEED_SCHEDULE.filter(e => !shopOnly(e) && !e.noHome && (!mine || hasMyOshi(e)))
+  const events = SEED_SCHEDULE.filter(e => !shopOnly(e) && !offHome(e, iso) && (!mine || hasMyOshi(e)))
     .slice().sort((a, b) => a.start.localeCompare(b.start) || (a.time || '99').localeCompare(b.time || '99'));
   const running = events.filter(e => !e.cancelled && e.start <= iso && eventLastDay(e) >= iso);
   const nowOn = running.filter(e => !e.period && !doneForToday(e, iso));
@@ -26026,7 +26029,7 @@ function renderFeed(){
     .filter(x => x.d > 0).sort((a,b) => a.d - b.d).slice(0, 10);
 
   // Things on sale have a shop of their own; the feed is for what happens.
-  const events = SEED_SCHEDULE.filter(e => !shopOnly(e) && !e.noHome && (!mine || hasMyOshi(e)))
+  const events = SEED_SCHEDULE.filter(e => !shopOnly(e) && !offHome(e, iso) && (!mine || hasMyOshi(e)))
     .slice().sort((a,b) => a.start.localeCompare(b.start) || (a.time || '99').localeCompare(b.time || '99'));
   const running = events.filter(e => !e.cancelled && e.start <= iso && eventLastDay(e) >= iso);
   const nowOn = running.filter(e => !e.period && !doneForToday(e, iso));
@@ -26666,7 +26669,7 @@ function renderFlashComposer(){
   const live = [...flashLive(state.flash), ...flashWaiting(state.flash)];
   const now = new Date(), day = toYmd(now), hm = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
   const iso = toYmd(todayStart());
-  const soon = SEED_SCHEDULE.filter(e => !shopOnly(e) && !e.noHome && eventLastDay(e) >= iso)
+  const soon = SEED_SCHEDULE.filter(e => !shopOnly(e) && !offHome(e, iso) && eventLastDay(e) >= iso)
     .sort((a, b) => a.start.localeCompare(b.start) || (a.time || '99').localeCompare(b.time || '99')).slice(0, 14);
   return `<div class="pd-head"><h3 class="section-label">ประกาศบนป้ายไฟ</h3>
       <span class="muted-note">ขึ้นบนป้ายไฟ LED ทุกเครื่องทันที</span></div>
@@ -30913,7 +30916,7 @@ function tickerItems(){
   }
 
   // 1. on now, or on later today
-  for(const e of SEED_SCHEDULE.filter(e => !e.period && !e.cancelled && e.start <= iso && eventLastDay(e) >= iso)){
+  for(const e of SEED_SCHEDULE.filter(e => !e.period && !e.cancelled && !offHome(e, iso) && e.start <= iso && eventLastDay(e) >= iso)){
     if(e.slots){
       const { current, next } = slotNow(e, iso);
       const s = current || next;
