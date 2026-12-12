@@ -11421,8 +11421,8 @@ const SEED_SCHEDULE = [
         { img:'posters/kimi-roadshow-paradise-1219-schedule.jpg', w:1500, h:1500, th:'กำหนดการ', en:'Schedule' },
         { img:'posters/kimi-roadshow-paradise-1219-zones.jpg', w:1500, h:1500, th:'ผังโซนและกฎ', en:'Zones and rules' }] },
     members:['bnk-saonoi','bnk-proud','bnk-niya','bnk-berry','bnk-fame','bnk-yoghurt','cgm-ploen','cgm-praifa','cgm-valentine','cgm-prae','cgm-namphet','cgm-nisha'],
-    seatPlan:{ layout:'rama9-roadshow', head:'ผังโซน (จำลอง)',
-      source:'ผังจำลองจากผังโซนที่ผู้จัดประกาศ วาดตามตำแหน่งของแต่ละโซน ไม่ได้ตามสัดส่วนจริงและไม่ใช่ผังทางการ',
+    seatPlan:{ layout:'paradise-roadshow', head:'ผังพื้นที่จัดงาน (จำลอง)',
+      source:'ผังจำลองจากผังโซนที่ผู้จัดประกาศ เวที ลำโพง และขนาดต่าง ๆ วาดตามเวทีโรดโชว์ทั่วไป (เวทีกว้างราว 9 ม.) ไม่ใช่ผังทางการ',
       zones:[
         { id:'Z1', label:'Zone 1', sections:['Z1'], color:'#5A5240', note:'โซนนั่งชมด้านใน ถ่ายด้วยโทรศัพท์มือถือเท่านั้น ยกไม่เกินระดับศีรษะ' },
         { id:'Z2', label:'Zone 2', sections:['Z2'], color:'#72AB52', note:'โซนช่างภาพ ใช้กล้องได้ทุกชนิดและใช้อุปกรณ์เสริมได้' },
@@ -22414,6 +22414,34 @@ SEAT_LAYOUTS['cnx-roadshow'] = (() => {
     props:spChairs('Z1', [...SP_FIVE(0.45, 0.65), ...SP_FIVE(4.5, 0.65)], 4.75, 5, 0.95),   // a 1 m aisle at the middle
   };
 })();
+/* Paradise Park, 1st FL Royal Park Plaza, 19–20 Dec 2026: the organiser's zone chart (the stage as wide as Zone 1, Zone 3 down
+   both sides and behind it, Zone 2 across the back) laid out in metres, with what a roadshow stage carries — about 9 m wide,
+   3.6 m deep and 0.8 m high, a screen behind, monitors on its edge, speakers on the floor at its front corners. No photo of
+   this floor yet: the sizes are a roadshow's usual ones. A sketch. */
+SEAT_LAYOUTS['paradise-roadshow'] = (() => {
+  const W = 9, dark = { top:'#151116', side:'#3a3139' }, steel = { top:'#9AA0A8', side:'#9AA0A8' };
+  const speaker = x => [
+    { pts:SP_RM(x, 3.0, 0.6, 0.6), h:0.6 * SP_M, ...dark },                                              // the sub
+    { pts:SP_RM(x + 0.26, 3.26, 0.08, 0.08), z0:0.6 * SP_M, h:1.2 * SP_M, ...steel },                      // the pole
+    { pts:SP_RM(x, 3.05, 0.6, 0.5), z0:1.8 * SP_M, h:0.8 * SP_M, ...dark, text:'ลำโพง', at:[(x + 0.3) * SP_M, 3.3 * SP_M] } ];
+  return {
+    cx:W / 2 * SP_M, cy:6.4 * SP_M, w:(W + 5.4) * SP_M, tightZ:true,
+    levels:{ floor:{ th:'พื้น', en:'Floor', m:0, cap:{ th:['พื้น'], en:['Floor'] } } },
+    captions:[], rules:[],
+    floor:SP_RM(-2.7, -1, W + 5.4, 14.6),
+    blocks:[
+      { pts:SP_RM(1.5, -0.35, W - 3, 0.2), h:3 * SP_M, ...SP_WALL },                                        // the screen
+      { pts:SP_RM(0, 0, W, 3.6), h:0.8 * SP_M, text:'STAGE', at:[W / 2 * SP_M, 1.7 * SP_M], big:true },   // the stage
+      ...[1.6, 3.6, 4.85, 6.85].map(x => ({ pts:SP_RM(x, 3.1, 0.55, 0.42), z0:0.8 * SP_M, h:0.3 * SP_M, ...dark })),   // monitors
+      ...speaker(-0.8), ...speaker(W + 0.2) ],
+    sections:{
+      Z1:{ level:'floor', pts:SP_RM(0, 3.8, W, 4.8), at:[W / 2 * SP_M, 6.2 * SP_M], text:'ZONE 1', under:true },
+      Z3L:{ level:'floor', pts:SP_RM(-1.7, 3.8, 1.6, 6.8), at:[-0.9 * SP_M, 7.2 * SP_M], text:'3', under:true },
+      Z3R:{ level:'floor', pts:SP_RM(W + 0.1, 3.8, 1.6, 6.8), at:[(W + 0.9) * SP_M, 7.2 * SP_M], text:'3', under:true },
+      Z3B:{ level:'floor', pts:SP_RM(0, 8.7, W, 1.9), at:[W / 2 * SP_M, 9.65 * SP_M], text:'ZONE 3', under:true },
+      Z2:{ level:'floor', pts:SP_RM(-1.7, 10.7, W + 3.4, 1.9), at:[W / 2 * SP_M, 11.65 * SP_M], text:'ZONE 2', under:true } },
+  };
+})();
 /* Terminal21 Rama 3, LG floor, Caribbean Village: the same zones again, from a
    photo of an earlier show there — a stage about 0.85 m high and narrower than
    the seats, a screen behind, a monitor or two on its edge, speakers stacked on
@@ -24327,6 +24355,49 @@ function fitTrack(t){
 }
 document.addEventListener('load', e => { const t = e.target.closest && e.target.closest('[data-track]'); if(t) fitTrack(t); }, true);
 window.addEventListener('resize', () => document.querySelectorAll('[data-track]').forEach(fitTrack));
+/* On a computer the posters turn one at a time: a sideways swipe on the trackpad, however small, moves to the next or the one
+   before, and the rest of that swipe (its glide) is spent on it; a mouse can drag them too. Left to the snap, a short trackpad
+   swipe was pulled back to the poster it started from (the owner, 12 Dec 2026). */
+const trackFine = matchMedia('(hover:hover) and (pointer:fine)');
+function trackTurn(t, dir){
+  const k = t.children.length, step = Math.max(1, trackStep(t));
+  const i = t._goal != null ? t._goal : Math.round(t.scrollLeft / step), n = Math.max(0, Math.min(k - 1, i + dir));
+  t._goal = n; t.scrollTo({ left:n * step, behavior:'smooth' });
+}
+document.addEventListener('wheel', e => {
+  const t = e.target.closest && e.target.closest('[data-track]'); if(!t || !trackFine.matches) return;
+  if(Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+  e.preventDefault();
+  clearTimeout(t._wq); t._wq = setTimeout(() => { t._wlock = false; t._wacc = 0; }, 220);
+  if(t._wlock) return;
+  t._wacc = (t._wacc || 0) + e.deltaX;
+  if(Math.abs(t._wacc) < 12) return;
+  t._wlock = true; trackTurn(t, t._wacc > 0 ? 1 : -1);
+}, { passive:false, capture:true });
+let _trackDrag = null;
+document.addEventListener('pointerdown', e => {
+  if(e.pointerType !== 'mouse' || e.button) return;
+  const t = e.target.closest && e.target.closest('[data-track]'); if(!t) return;
+  _trackDrag = { t, x:e.clientX, left:t.scrollLeft, on:false, id:e.pointerId };
+}, true);
+document.addEventListener('pointermove', e => {
+  const d = _trackDrag; if(!d || e.pointerId !== d.id) return;
+  const dx = e.clientX - d.x;
+  if(!d.on){ if(Math.abs(dx) < 6) return; d.on = true; d.t.style.scrollSnapType = 'none'; d.t.style.cursor = 'grabbing'; }
+  d.t.scrollLeft = d.left - dx;
+}, true);
+document.addEventListener('pointerup', e => {
+  const d = _trackDrag; if(!d || e.pointerId !== d.id) return; _trackDrag = null;
+  if(!d.on) return;
+  const t = d.t, dx = e.clientX - d.x, step = Math.max(1, trackStep(t)), from = Math.round(d.left / step);
+  t._dragged = Date.now(); t.style.cursor = '';
+  t._goal = from; trackTurn(t, Math.abs(dx) > step * .12 ? (dx < 0 ? 1 : -1) : 0);
+  const back = () => { t.style.scrollSnapType = ''; }; t.addEventListener('scrollend', back, { once:true }); setTimeout(back, 700);
+}, true);
+// a drag is not a click: the poster it ends on does not open full size
+document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('[data-track]');
+  if(t && t._dragged && Date.now() - t._dragged < 300){ e.preventDefault(); e.stopPropagation(); } }, true);
+document.addEventListener('dragstart', e => { if(e.target.closest && e.target.closest('[data-track]')) e.preventDefault(); }, true);
 function posterSlides(ev){
   const en = isEN(), p = ev.poster, list = [{ img:p.img, w:p.w, h:p.h, th:p.th, en:p.en }, ...(p.more || [])];
   const one = (x, i) => `<button class="evm-poster-btn${list.length > 1 ? ' evm-slide' : ''}" data-action="open-poster" data-id="${i ? `pm:${ev.id}:${i}` : ev.id}"
