@@ -18065,7 +18065,7 @@ const FEST_KINDS = {
   online:   { word:'Meeting You Online', sub:'ONLINE', motif:'bubbles', pal:'mint' },
   concert:  { word:'Concert', sub:'LIVE ON STAGE', motif:'stars', fx:'beams', pal:'night' },
   roadshow: { word:'Roadshow', sub:'MINI LIVE', motif:'notes', fx:'bunting', pal:'sun' },
-  popup:    { word:'Pop Up Live', sub:'LIVE', motif:'notes', pal:'mint' },
+  popup:    { word:'Pop Up Live', sub:'', motif:'notes', pal:'mint' },   // no LIVE under Pop Up Live again; ON TOUR for one on tour (festSub; the owner, 12 Dec 2026)
   premiere: { word:'Premiere', sub:'FIRST PERFORMANCE · MV', motif:'sparkles', fx:'beams', pal:'night' },
   special:  { word:'Special Event', sub:'LIVE TALK', motif:'sparkles', pal:'grape' },
   election: { word:'Election', sub:'SENBATSU GENERAL ELECTION 2026', motif:'stars', fx:'rays', pal:'gold' },
@@ -18223,7 +18223,7 @@ function renderEventBanner(ev){
   const own = { ...(FEST_EVENT[ev.id] || {}), ...(ev.fest || {}), ...dress };
   const K = { ...FEST_KINDS[k], ...own }, en = isEN();
   festTypekit();
-  const sub = own.sub != null ? own.sub : (k === 'birthday' || k === 'tee' ? K.sub : festRelease(ev) || K.sub);
+  const sub = own.sub != null ? own.sub : (k === 'birthday' || k === 'tee' ? K.sub : festRelease(ev) || (k === 'popup' && /on tour/i.test(ev.title || '') ? 'ON TOUR' : K.sub));
   // who is on: the birthday girls; else the line-up, the viewer's oshi first
   const ids = k === 'birthday' && (ev.celebrants || []).length ? ev.celebrants : (ev.lead || ev.members || []);   // `lead`: the few faces for the banner when the line-up is long
   const all = ids.map(getMember).filter(Boolean);
@@ -33181,7 +33181,7 @@ const SHARE_PAL = {   // [top, bottom, ink, panel text]
   sky:['#DCEEFC', '#B7D8F4', '#1F4E7A'], grape:['#EADFF7', '#CDB8EA', '#5B2E91'] };
 function shareFestTheme(ev){
   const own = { ...(FEST_EVENT[ev.id] || {}), ...(ev.fest || {}) }, k = festKind(ev), K = { ...FEST_KINDS[k], ...own };
-  const sub = own.sub != null ? own.sub : (k === 'birthday' || k === 'tee' ? K.sub : festRelease(ev) || K.sub);
+  const sub = own.sub != null ? own.sub : (k === 'birthday' || k === 'tee' ? K.sub : festRelease(ev) || (k === 'popup' && /on tour/i.test(ev.title || '') ? 'ON TOUR' : K.sub));
   const hasPoster = !!(ev.poster && ev.poster.img) && !own.own;
   return { K, k, sub, pal: SHARE_PAL[K.pal] || SHARE_PAL.grape, hasPoster };
 }
