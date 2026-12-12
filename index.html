@@ -29985,6 +29985,25 @@ const YT_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#FF0000
 let _lastTouch = 0, _calmT = 0, _calmJobs = [];
 ['pointerdown','touchstart','touchmove','wheel','keydown'].forEach(t =>
   addEventListener(t, () => { _lastTouch = Date.now(); }, { capture:true, passive:true }));
+/* A row moved sideways (posters in a sheet, today's cards, the iAM48 posts, a deck) is never redrawn under the finger: a redraw
+   that comes while a finger is on such a row, or while it is still gliding or snapping, waits until it has settled (swipeBusy,
+   in renderMain). Rebuilding the row in the middle of a swipe broke the gesture off and the snap pulled the pictures back
+   (the owner, 12 Dec 2026, again after two fixes that only put them back afterwards). */
+let _hzRow = null, _hzAt = 0, _tapAt = 0, _hzDeferT = 0;
+const _hzSeen = new Set();
+function hzRowOf(el){
+  for(let n = el; n && n.nodeType === 1 && n !== document.body; n = n.parentElement)
+    if(n.scrollWidth > n.clientWidth + 2){ const o = getComputedStyle(n).overflowX; if(o === 'auto' || o === 'scroll') return n; }
+  return null;
+}
+addEventListener('touchstart', e => { _hzRow = hzRowOf(e.target); }, { capture:true, passive:true });
+['touchend','touchcancel'].forEach(t => addEventListener(t, e => { if(!e.touches || !e.touches.length){ if(_hzRow) _hzAt = Date.now(); _hzRow = null; } }, { capture:true, passive:true }));
+addEventListener('scroll', e => { const t = e.target; if(!t || t.nodeType !== 1) return;
+  if(t.scrollLeft !== (t._hzX || 0)){ t._hzX = t.scrollLeft; _hzAt = Date.now(); _hzSeen.add(t); } }, { capture:true, passive:true });
+['click','popstate','keydown'].forEach(t => addEventListener(t, () => { _tapAt = Date.now(); }, { capture:true, passive:true }));
+function swipeBusy(){
+  return !!(_hzRow && _hzRow.isConnected) || (typeof _deckDrag !== 'undefined' && !!_deckDrag) || Date.now() - _hzAt < 450;
+}
 function calmRender(job){
   if(job) _calmJobs.push(job);
   clearTimeout(_calmT);
@@ -32011,6 +32030,17 @@ function nuLocalNav(view){
    left them: a background update (the sign-in, counts arriving) threw the posters back to the first (the owner, 7 Dec 2026). */
 /* It keeps the picture the swipe is heading for, not the spot it had reached: a redraw in the middle of a swipe put the pictures
    back half way and the snap pulled them back to the one before (the owner, 10 Dec 2026). */
+/* The same for every other row moved sideways on the page or in a sheet (today's cards, the iAM48 posts, a lane table…):
+   a redraw that builds the row anew puts it back where the reader left it, found again by its class and place. */
+function rowKeep(main){ const m = [];
+  _hzSeen.forEach(t => { if(!t.isConnected){ _hzSeen.delete(t); return; }
+    if(!main.contains(t) || t.matches('[data-track]') || !t.scrollLeft || !t.classList.length) return;
+    const c = t.classList[0], i = [...main.querySelectorAll('.' + CSS.escape(c))].indexOf(t);
+    if(i >= 0) m.push({ t, c, i, x:t.scrollLeft }); });
+  return m; }
+function rowPut(main, m){ m.forEach(({ t, c, i, x }) => { if(t.isConnected) return;
+  const n = main.querySelectorAll('.' + CSS.escape(c))[i]; if(!n || n.scrollLeft) return;
+  n.style.scrollBehavior = 'auto'; n.scrollLeft = x; n.style.scrollBehavior = ''; n._hzX = n.scrollLeft; _hzSeen.add(n); }); }
 function trackKeep(root){ const m = new Map(); root && root.querySelectorAll('[data-track]').forEach((t, i) => {
   if(!t.scrollLeft && t._goal == null) return;
   const f = t.scrollLeft / Math.max(1, trackStep(t));
@@ -32020,6 +32050,9 @@ function trackPut(root, m){ if(!root || !m.size) return; root.querySelectorAll('
   const k = m.get(i); t.style.scrollBehavior = 'auto'; t.scrollLeft = k * trackStep(t); t.style.scrollBehavior = ''; t._dot = k;
   t.parentElement.querySelectorAll('.evm-dot').forEach((d, j) => d.classList.toggle('on', j === k)); fitTrack(t); } }); }
 function renderMain(){
+  // a redraw nobody pressed for waits while a row is being swiped (swipeBusy); one the reader asked for goes at once
+  clearTimeout(_hzDeferT);
+  if(Date.now() - _tapAt > 400 && swipeBusy()){ _hzDeferT = setTimeout(renderMain, 300); return; }
   if(typeof teeBackCheck === 'function') teeBackCheck();
   // selectedSingle only means anything on the single view. Clearing it here
   // rather than in each caller keeps it from lingering in a history snapshot
@@ -32082,6 +32115,7 @@ function renderMain(){
   _sheetKeyDrawn = sheetKey;
   const layer = main.querySelector(':scope > .ov-layer'), sig = pageSig(page) + '\u0000' + JSON.stringify(state.layout || null) + state.lang;
   const tracks = trackKeep(layer);
+  const rows = rowKeep(main);
   if(layer && !state.layoutEdit && sig === _drawnPage && state.view === _lastRenderedView){
     main.querySelectorAll('[data-ago]').forEach(el => { el.textContent = tlAgo(el.dataset.ago); });
     /* the same sheet drawn again (the clock, a background update) keeps what has not changed — a swipe through the
@@ -32090,6 +32124,7 @@ function renderMain(){
     if(!(sameSheet && over === _drawnOver) && !(sameSheet && morphSheet(layer, _drawnOver, over))) layer.innerHTML = over;
     _drawnOver = over;
     trackPut(layer, tracks);
+    rowPut(main, rows);
     _hsShown = !!layer.querySelector('.modal-scroll .hs');
     if(keep && keep.id === state.selectedId){ const ns = layer.querySelector('.is-member-sheet .modal-scroll'); if(ns) ns.scrollTop = keep.top; }
     paintSheetGrads(layer);
@@ -32117,7 +32152,7 @@ function renderMain(){
   _drawnOver = over;
   if(morphLayer && morphMain(main, oldSrc, page)){ morphLayer.innerHTML = over; if(state.view === 'feed') gecHomePaint(); }
   else main.innerHTML = page + `<div class="ov-layer">${over}</div>`;
-  if(state.view === _lastRenderedView) trackPut(main.querySelector(':scope > .ov-layer'), tracks);
+  if(state.view === _lastRenderedView){ trackPut(main.querySelector(':scope > .ov-layer'), tracks); rowPut(main, rows); }
   _hsShown = !!main.querySelector('.modal-scroll .hs');
   if(keep && keep.id === state.selectedId){ const ns = main.querySelector('.is-member-sheet .modal-scroll'); if(ns) ns.scrollTop = keep.top; }
   paintSheetGrads(main);
