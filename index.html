@@ -9029,6 +9029,56 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
   @media (min-width:960px){ .nu-bd:has(.bdc-pill){ position:relative; } .bdc-pill{ position:absolute; left:26px; bottom:1px; margin:0; width:18px; height:18px; padding:0; justify-content:center; font-size:11px; line-height:1; box-shadow:0 0 0 2px var(--nu-card, var(--card)); }
     :is(.bdc-pill-t, .bdc-pill-c){ display:none; } .bdc-pill .bdc-up{ left:0; right:auto; } }
   @media (prefers-reduced-motion:reduce){ .bdc-fill, .bdc-go{ transition:none; } }
+
+  /* ---- An event as a page of its own (the owner's ask, 13 Dec 2026, from a mock-up they liked: "ทำเต็มจอ ไม่ต้องมีกรอบ"
+     like apple.com). On a phone or a tablet held upright the event sheet is no longer a card over the page: it takes the
+     whole screen with no frame, a bar across the top with กลับ, the event's name (once the banner has gone by:
+     `evp-solid`, set by the scroll listener beside renderEventModal) and แชร์. Everything inside the sheet is as before.
+     A phone on its side and a computer keep the sheet they had. Motion is transform and opacity only. ---- */
+  .evp-bar{ display:none; }
+  @keyframes evpIn{ from{ opacity:0; transform:translateY(26px); } to{ opacity:1; transform:none; } }
+  @media (max-width:1023px) and (min-height:541px){
+    .modal-backdrop:has(> .is-event-sheet){ padding:0; align-items:stretch; background:transparent;
+      backdrop-filter:none; -webkit-backdrop-filter:none; animation:none; }
+    .modal-glass-card.is-event-sheet{
+      --evp-h:calc(52px + env(safe-area-inset-top));
+      --evp-x:max(calc(18px + env(safe-area-inset-left)), calc((100vw - 720px) / 2));
+      width:100%; max-width:none; height:100%; max-height:none;
+      border:0; border-radius:0; box-shadow:none;
+      animation:evpIn .34s cubic-bezier(.22,1,.36,1);
+    }
+    .modal-glass-card.is-event-sheet > .modal-close-btn, .modal-glass-card.is-event-sheet > .modal-share-btn{ display:none; }
+    .modal-glass-card.is-event-sheet .modal-scroll{ flex:1 1 auto;
+      padding:var(--evp-h) var(--evp-x) calc(36px + env(safe-area-inset-bottom)); scroll-padding-top:var(--evp-h); }
+    .modal-glass-card.is-event-sheet .evm-fest{ border-radius:0;
+      margin:calc(-1 * var(--evp-h)) calc(-1 * var(--evp-x)) 0;
+      padding:calc(var(--evp-h) + 8px) var(--evp-x) 6px; }
+    .modal-glass-card.is-event-sheet .evm-fest::before{ border-radius:0; }
+
+    .is-event-sheet .evp-bar{ display:flex; align-items:center; gap:10px; position:absolute; top:0; left:0; right:0; z-index:4;
+      height:var(--evp-h); box-sizing:border-box;
+      padding:env(safe-area-inset-top) calc(12px + env(safe-area-inset-right)) 0 calc(12px + env(safe-area-inset-left)); }
+    /* its ground: the sheet's own colour, faded in once the banner has scrolled away (no blur over a moving page) */
+    .is-event-sheet .evp-bar::before{ content:''; position:absolute; inset:0; z-index:-1; pointer-events:none;
+      background:color-mix(in srgb, var(--paper) 94%, transparent);
+      border-bottom:1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+      opacity:0; transition:opacity .2s ease; }
+    .is-event-sheet:not(.is-postered) .evp-bar::before{ background:color-mix(in srgb, var(--card) 96%, transparent); }
+    .is-event-sheet.evp-solid .evp-bar::before{ opacity:1; }
+    .is-event-sheet .evp-bar :is(.evp-back, .evp-share){ position:static; flex:none; height:34px; margin:0; }
+    .is-event-sheet .evp-back{ width:auto; gap:2px; padding:0 13px 0 7px; border-radius:var(--r-pill);
+      font:inherit; font-size:15px; font-weight:600; line-height:1; }
+    .is-event-sheet .evp-back svg{ width:19px; height:19px; }
+    .is-event-sheet .evp-share{ width:34px; margin-left:auto; }
+    .is-event-sheet .evp-title{ flex:1 1 auto; min-width:0; text-align:center; font-size:15px; font-weight:700; color:var(--ink);
+      white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+      opacity:0; transform:translateY(6px); transition:opacity .2s ease, transform .2s ease; }
+    .is-event-sheet.evp-solid .evp-title{ opacity:1; transform:none; }
+    /* once the bar is solid its buttons sit on the sheet's colour, not over the banner */
+    .is-event-sheet.evp-solid .evp-bar :is(.evp-back, .evp-share){ --chrome-bg:transparent; --chrome-edge:transparent; --chrome-fg:var(--ink); box-shadow:none; }
+    .is-event-sheet .evp-bar :is(.evp-back, .evp-share){ transition:background-color .2s ease, color .2s ease, border-color .2s ease; }
+    .is-event-sheet .evp-bar :is(.evp-back, .evp-share):active{ transform:scale(.94); }
+  }
 </style>
 <script>
   /* Runs before first paint: follow the OS. A tap on the switch holds only for this visit (sessionStorage). */
@@ -13889,6 +13939,7 @@ const EN = {
   'ตารางงานที่จะถึง': 'Upcoming schedule',
   'ปฏิทิน': 'Calendar',
   'แชร์': 'Share',
+  'กลับ': 'Back',
   'ยังไม่มีงานที่ประกาศไว้ล่วงหน้า': 'No events announced yet',
   'ยังไม่มีงานที่โอชิของคุณไป — กด “ทั้งหมด” เพื่อดูทุกงาน': 'No events with your oshi — tap “All” to see everything',
   'ดูรายละเอียด': 'See details',
@@ -25048,6 +25099,13 @@ function renderEventModal(){
       <button class="modal-close-btn" data-action="close-modal" title="ปิด" aria-label="ปิด">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
       </button>
+      <div class="evp-bar">
+        <button class="modal-close-btn evp-back" data-action="close-modal" title="กลับ" aria-label="กลับ">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg><span>กลับ</span>
+        </button>
+        <span class="evp-title">${escapeHtml(eventShortName(ev))}</span>
+        <button class="modal-share-btn evp-share" data-action="share" title="แชร์" aria-label="แชร์">${ICONS.share}</button>
+      </div>
       <div class="modal-scroll">
         <div class="evm-layout has-media">
         <div class="evm-media">
@@ -25155,6 +25213,20 @@ function renderEventModal(){
     </div>
   </div>`;
 }
+
+
+/* An event's own page (phones and tablets held upright, the stylesheet's evp- block): its top bar turns solid and shows the
+   event's name once the banner has scrolled away. One listener for every sheet, so a sheet drawn again keeps working; the
+   scroll the script puts back after a redraw comes through here too. */
+document.addEventListener('scroll', e => {
+  const sc = e.target;
+  if(!sc || !sc.classList || !sc.classList.contains('modal-scroll')) return;
+  const card = sc.parentElement;
+  if(!card || !card.classList.contains('is-event-sheet')) return;
+  const fest = sc.querySelector('.evm-fest');
+  const at = fest ? Math.max(40, fest.offsetHeight - 64) : 16;
+  card.classList.toggle('evp-solid', sc.scrollTop > at);
+}, { capture:true, passive:true });
 
 
 /* A birthday only happens once a year, so the day's card gets fireworks.
