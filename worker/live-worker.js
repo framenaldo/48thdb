@@ -32,8 +32,10 @@ import { checkinRoute } from './checkin.js';
 import { roomRoute } from './room.js';
 import { socialRoute } from './social.js';
 import { onlineRoute } from './online.js';
+import { campaignRoute, campaignTick } from './campaign.js';
 export { CatRoom } from './room.js';
 export { Online } from './online.js';
+export { Campaigns } from './campaign.js';
 
 const JSON_HEADERS = {
   'content-type': 'application/json; charset=utf-8',
@@ -904,6 +906,8 @@ export default {
     }
     const online = await onlineRoute(request, env, new URL(request.url), { owner: isOwner, headers: JSON_HEADERS });   // who is on the site now, for the owner (online.js)
     if (online) return online;
+    const camp = await campaignRoute(request, env, new URL(request.url), JSON_HEADERS);   // the birthday campaigns in iAM48 (campaign.js)
+    if (camp) return camp;
     const pushed = await pushRoute(request, env, new URL(request.url));
     if (pushed) return pushed;
     const checked = await checkinRoute(request, env, new URL(request.url), { claims: firebaseClaims, owner: isOwner, headers: JSON_HEADERS });
@@ -1085,5 +1089,6 @@ export default {
     if (h >= 10 && h <= 16) ctx.waitUntil(check(true).catch(() => {}));
     ctx.waitUntil(iamLook(env, Math.floor(event.scheduledTime / 300000) % IAM_SLICES).catch(() => {}));
     ctx.waitUntil(ytCheck(env).catch(() => {}));
+    ctx.waitUntil(campaignTick(env).catch(() => {}));
   },
 };
