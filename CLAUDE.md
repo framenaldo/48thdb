@@ -278,6 +278,15 @@ A card shows the first three lines and one small picture and opens the post on
 iAM48; posts locked to the app ("Exclusive on iAM48") are a strip of names only and
 their content is never asked for. Never show or keep the gift senders' pictures. The walk once stalled twelve hours at a gap in the numbers (7 Nov 2026), not at a Cloudflare limit — see `blind` in `tlScan` and worker/README.md; a change to the Worker reaches visitors only when it is deployed with wrangler. A GitHub Actions job (`.github/workflows/check-timeline.yml`, 09:00, 15:00 and 21:00 Thai time) runs `node scripts/check-timeline.mjs`, which compares the site's posts with the app's pages and fails — so GitHub emails the owner — when a listed member's post is still missing seven minutes after first seen; run it by hand any time.
 
+**แคมเปญวันเกิดใน iAM48** (the owner's word, 13 Dec 2026; `renderBdc`, `renderBdcZone`, `openBdcSheet`, worker/campaign.js): fans give
+cookies in the app towards a member's birthday billboards, each campaign a public page (app.bnk48.com/campaign/<n>, numbers in one sequence,
+no list). One Durable Object reads the open ones (every 20 s while a page that shows them is open, 10 s for ten minutes after a move, else
+the five-minute cron) and sends the open pages a new total over a WebSocket; the figure is written in where it stands, no redraw. Her
+sheet has the full card; her birthday chip a 🎂🍪 pill with the days left; under the chips one line for all the open campaigns, or the
+reader's own oshi's card (Kami Oshi first). The tiers are read off each page: BNK48's third is 600,000 and CGM48's 500,000, with
+other billboards, so never write them in the page. Never rank the campaigns or set their totals side by side (the list goes by closing day and shows none),
+and nothing urges anyone to give: cookies cost money. The pages name no givers, and one move may be several gifts.
+
 ## Notifications: แจ้งเตือนงาน
 
 A reminder about 30 minutes before an event starts, from the ☰ menu (`openPushSheet`, `pushSubscribe`; hidden
