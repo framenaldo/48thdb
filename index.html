@@ -8613,25 +8613,26 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
       html[data-ui="new"] #main .nu-page .nu-bars i:nth-child(4){ animation-range:entry 42px entry 272px; }
       html[data-ui="new"] #main .nu-page .nu-bars i:nth-child(5){ animation-range:entry 56px entry 286px; }
       html[data-ui="new"] #main .nu-page .nu-bars i:nth-child(6){ animation-range:entry 70px entry 300px; }
-      /* the faces of the week pop in one by one, the birthdays rise one by one, the line of the past day is read out phrase by phrase */
+      /* the faces of the week pop in one by one, the birthdays rise one by one, the line of the past day is read out phrase by phrase;
+         all done by the time the whole section is on screen (`entry 100%`): tied to `cover` they stayed faded for a reader who stopped scrolling (13 Dec 2026) */
       html[data-ui="new"] #main .nu-page .is-trend{ view-timeline-name:--nutrend; }
-      html[data-ui="new"] #main .nu-page .trend-face{ animation:nuPop linear both; animation-timeline:--nutrend; animation-range:cover 5% cover 18%; }
-      html[data-ui="new"] #main .nu-page .trend-face:nth-child(2){ animation-range:cover 8% cover 21%; }
-      html[data-ui="new"] #main .nu-page .trend-face:nth-child(3){ animation-range:cover 11% cover 24%; }
-      html[data-ui="new"] #main .nu-page .trend-face:nth-child(4){ animation-range:cover 14% cover 27%; }
-      html[data-ui="new"] #main .nu-page .trend-face:nth-child(5){ animation-range:cover 17% cover 30%; }
-      html[data-ui="new"] #main .nu-page .trend-face:nth-child(6){ animation-range:cover 20% cover 33%; }
-      html[data-ui="new"] #main .nu-page .trend-face:nth-child(n+7){ animation-range:cover 23% cover 36%; }
+      html[data-ui="new"] #main .nu-page .trend-face{ animation:nuPop linear both; animation-timeline:--nutrend; animation-range:entry 25% entry 70%; }
+      html[data-ui="new"] #main .nu-page .trend-face:nth-child(2){ animation-range:entry 30% entry 75%; }
+      html[data-ui="new"] #main .nu-page .trend-face:nth-child(3){ animation-range:entry 35% entry 80%; }
+      html[data-ui="new"] #main .nu-page .trend-face:nth-child(4){ animation-range:entry 40% entry 85%; }
+      html[data-ui="new"] #main .nu-page .trend-face:nth-child(5){ animation-range:entry 45% entry 90%; }
+      html[data-ui="new"] #main .nu-page .trend-face:nth-child(6){ animation-range:entry 50% entry 95%; }
+      html[data-ui="new"] #main .nu-page .trend-face:nth-child(n+7){ animation-range:entry 55% entry 100%; }
       html[data-ui="new"] #main .nu-page .is-bday-next{ view-timeline-name:--nubday; }
-      html[data-ui="new"] #main .nu-page .nu-bd{ animation:nuRise linear both; animation-timeline:--nubday; animation-range:cover 6% cover 22%; }
-      html[data-ui="new"] #main .nu-page .nu-bd:nth-child(2){ animation-range:cover 10% cover 26%; }
-      html[data-ui="new"] #main .nu-page .nu-bd:nth-child(3){ animation-range:cover 14% cover 30%; }
-      html[data-ui="new"] #main .nu-page .nu-bd:nth-child(n+4){ animation-range:cover 18% cover 34%; }
+      html[data-ui="new"] #main .nu-page .nu-bd{ animation:nuRise linear both; animation-timeline:--nubday; animation-range:entry 30% entry 70%; }
+      html[data-ui="new"] #main .nu-page .nu-bd:nth-child(2){ animation-range:entry 40% entry 80%; }
+      html[data-ui="new"] #main .nu-page .nu-bd:nth-child(3){ animation-range:entry 50% entry 90%; }
+      html[data-ui="new"] #main .nu-page .nu-bd:nth-child(n+4){ animation-range:entry 60% entry 100%; }
       html[data-ui="new"] #main .nu-page .nu-otd{ view-timeline-name:--nuotd; }
-      html[data-ui="new"] #main .nu-page .nu-ph{ animation:nuFade linear both; animation-timeline:--nuotd; animation-range:cover 18% cover 30%; }
-      html[data-ui="new"] #main .nu-page .nu-ph:nth-child(2){ animation-range:cover 25% cover 37%; }
-      html[data-ui="new"] #main .nu-page .nu-ph:nth-child(3){ animation-range:cover 32% cover 44%; }
-      html[data-ui="new"] #main .nu-page .nu-ph:nth-child(n+4){ animation-range:cover 39% cover 51%; }
+      html[data-ui="new"] #main .nu-page .nu-ph{ animation:nuFade linear both; animation-timeline:--nuotd; animation-range:entry 46% entry 67%; }
+      html[data-ui="new"] #main .nu-page .nu-ph:nth-child(2){ animation-range:entry 57% entry 78%; }
+      html[data-ui="new"] #main .nu-page .nu-ph:nth-child(3){ animation-range:entry 68% entry 89%; }
+      html[data-ui="new"] #main .nu-page .nu-ph:nth-child(n+4){ animation-range:entry 79% entry 100%; }
       /* in a row that scrolls sideways the card in the middle comes forward */
       html[data-ui="new"] #main .nu-page :is(.nu-hrow > *, .tl-row > .tl-card){ animation:nuFocus linear both; animation-timeline:view(inline); animation-range:cover 0% cover 100%; }
     }
@@ -26366,13 +26367,14 @@ function renderFeedNew(){
   const first = soon.find(e => !e.cancelled), firstN = first ? dDays(first.start) : 0;
   const schedSub = first && firstN > 0 ? (firstN === 1 ? (en ? 'starts tomorrow' : 'เริ่มพรุ่งนี้') : (en ? `next in ${firstN} days` : `เริ่มอีก ${firstN} วัน`)) : '';
   // next year's events stay in sight on the home page even while the list is folded (the owner's word, 8 Dec 2026)
-  const shownSoon = editing ? layShort(soon) : state.nuSoonAll ? soon : soon.slice(0, NU_SOON);
-  const nyList = soon.filter(e => !e.cancelled && e.start.slice(0, 4) > iso.slice(0, 4) && !shownSoon.includes(e));
+  // and all of them under their year: the list above holds this year's only, so a January is never in two places (the owner, 13 Dec 2026)
+  const isNy = e => e.start.slice(0, 4) > iso.slice(0, 4), thisYear = editing ? soon : soon.filter(e => !isNy(e)), nyList = editing ? [] : soon.filter(isNy);
+  const shownSoon = editing ? layShort(soon) : state.nuSoonAll ? thisYear : thisYear.slice(0, NU_SOON), shownNy = state.nuSoonAll ? nyList : nyList.slice(0, 4);
   const nextYear = nyList.length && !editing ? `<div class="nu-ny"><h3 class="nu-ny-h">${en ? `Coming in ${nyList[0].start.slice(0, 4)}` : `งานปี ${nyList[0].start.slice(0, 4)}`}</h3>
-    <div class="nu-rows">${nyList.slice(0, 4).map(e => renderSoonRowNew(e, iso)).join('')}</div></div>` : '';
+    <div class="nu-rows">${shownNy.map(e => renderSoonRowNew(e, iso)).join('')}</div></div>` : '';
   const schedZone = `<section class="feed-block is-schedule">${nuHead(en ? 'Coming up' : 'ตารางงานที่จะถึง', schedSub)}
-    ${soon.length ? `<div class="nu-rows">${(editing ? layShort(soon) : state.nuSoonAll ? soon : soon.slice(0, NU_SOON)).map(e => renderSoonRowNew(e, iso)).join('')}</div>${layMore(soon)}${
-      !editing && soon.length > NU_SOON ? `<button class="nu-more" data-action="nu-soon-all" aria-expanded="${state.nuSoonAll ? 'true' : 'false'}">${state.nuSoonAll
+    ${soon.length ? `${shownSoon.length ? `<div class="nu-rows">${shownSoon.map(e => renderSoonRowNew(e, iso)).join('')}</div>` : ''}${layMore(soon)}${
+      !editing && (thisYear.length > NU_SOON || nyList.length > 4) ? `<button class="nu-more" data-action="nu-soon-all" aria-expanded="${state.nuSoonAll ? 'true' : 'false'}">${state.nuSoonAll
         ? (en ? 'Show fewer' : 'ย่อ') : (en ? `All ${soon.length} events ›` : `ตารางงานทั้งหมด ${soon.length} งาน ›`)}</button>` : ''}${nextYear}`
     : `<p class="muted-note">${mine ? 'ยังไม่มีงานที่โอชิของคุณไป — กด “ทั้งหมด” เพื่อดูทุกงาน' : 'ยังไม่มีงานที่ประกาศไว้ล่วงหน้า'}</p>`}</section>`;
   const otdZone = otd.rows.length ? `<section class="feed-block is-otd">${renderOtdNew(otd, today)}</section>` : '';
