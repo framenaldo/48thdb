@@ -9078,6 +9078,24 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
     .is-event-sheet.evp-solid .evp-bar :is(.evp-back, .evp-share){ --chrome-bg:transparent; --chrome-edge:transparent; --chrome-fg:var(--ink); box-shadow:none; }
     .is-event-sheet .evp-bar :is(.evp-back, .evp-share){ transition:background-color .2s ease, color .2s ease, border-color .2s ease; }
     .is-event-sheet .evp-bar :is(.evp-back, .evp-share):active{ transform:scale(.94); }
+
+    /* the page itself scrolls (html.evp-page, evpSync), not a box inside a fixed frame: so Safari's own bars fold away as
+       the page goes up, as on the home page, and there is no edge left to show (the owner, 13 Dec 2026: "ยังติดอยู่ที่มีกรอบ").
+       The page behind waits hidden, its place kept by the lock (state._savedScrollY), and the menus go with it. */
+    html.evp-page body.modal-locked{ position:static; overflow:visible; }
+    html.evp-page #app > :not(#main), html.evp-page #main > :not(.ov-layer), html.evp-page body > :not(#app):not(script){ display:none !important; }
+    html.evp-page #main{ padding:0 !important; margin:0 !important; max-width:none !important; min-height:0; }
+    html.evp-page .modal-backdrop:has(> .is-event-sheet){ position:relative; inset:auto; height:auto; min-height:100svh; overflow:visible; display:block; z-index:auto; }
+    html.evp-page .modal-glass-card.is-event-sheet{ height:auto; min-height:100svh; overflow:visible; border:0 !important; outline:0; box-shadow:none !important;
+      backdrop-filter:none; -webkit-backdrop-filter:none; }
+    html.evp-page .modal-glass-card.is-event-sheet .modal-scroll{ overflow:visible; height:auto; max-height:none; }
+    html.evp-page .is-event-sheet .evp-bar{ position:fixed; transition:transform .32s cubic-bezier(.22,1,.36,1); }
+    /* scrolling down tucks the bar away above the screen, a little way back up brings it back (as the home page's menu bar) */
+    html.evp-page.evp-tuck .is-event-sheet .evp-bar{ transform:translateY(-100%); }
+  }
+  @media (max-width:1023px) and (min-height:541px) and (prefers-reduced-motion:reduce){
+    html.evp-page .is-event-sheet .evp-bar{ transition:opacity .2s; }
+    html.evp-page.evp-tuck .is-event-sheet .evp-bar{ transform:none; opacity:0; pointer-events:none; }
   }
 </style>
 <script>
@@ -32048,11 +32066,38 @@ function syncBodyScrollLock(){
     document.body.style.top = `-${state._savedScrollY}px`;
   } else if(!shouldLock && isLocked){
     const y = state._savedScrollY || 0;
+    evpSync();   // the page comes back before it is scrolled to where it was
     document.body.classList.remove('modal-locked');
     document.body.style.top = '';
     scrollPageTo(y);
   }
+  evpSync();
 }
+/* An event as a page of its own on a phone or tablet held upright (the stylesheet's evp- block): while its sheet is the one
+   on top, the document scrolls the sheet and the page behind is hidden; a new event starts at its top. */
+const EVP_MQ = matchMedia('(max-width:1023px) and (min-height:541px)');
+let _evpAt = null, _evpY = 0;
+const evpOn = () => document.documentElement.classList.contains('evp-page');
+function evpSync(){
+  const top = document.querySelector('#main > .ov-layer > .modal-backdrop:last-child > .modal-glass-card');
+  const on = EVP_MQ.matches && !!state.selectedEvent && !!top && top.classList.contains('is-event-sheet');
+  const root = document.documentElement;
+  if(on !== root.classList.contains('evp-page')){ root.classList.toggle('evp-page', on); if(!on) root.classList.remove('evp-tuck'); }
+  const id = on ? state.selectedEvent : null;
+  if(id && id !== _evpAt){ window.scrollTo(0, 0); _evpY = 0; root.classList.remove('evp-tuck'); }
+  _evpAt = id;
+}
+EVP_MQ.addEventListener && EVP_MQ.addEventListener('change', () => evpSync());
+window.addEventListener('scroll', () => {
+  if(!evpOn()) return;
+  const y = Math.max(0, window.scrollY || 0), card = document.querySelector('.is-event-sheet'), root = document.documentElement;
+  if(card){ const fest = card.querySelector('.evm-fest'); card.classList.toggle('evp-solid', y > (fest ? Math.max(40, fest.offsetHeight - 64) : 16)); }
+  const max = document.documentElement.scrollHeight - innerHeight;
+  if(y < 80 || y >= max - 4){ root.classList.remove('evp-tuck'); _evpY = y; return; }
+  if(y > _evpY + 36){ root.classList.add('evp-tuck'); _evpY = y; }
+  else if(y < _evpY - 24){ root.classList.remove('evp-tuck'); _evpY = y; }
+  else if(root.classList.contains('evp-tuck') ? y > _evpY : y < _evpY) _evpY = y;   // follow the way it is going
+}, { passive:true });
 
 let _lastRenderedView = null, _drawnPage = null, _drawnSrc = null;
 const MORPH_VIEWS = new Set(['feed', 'timeline', 'browse', 'discography', 'stats', 'calendar', 'shop', 'groups', 'single', 'tag']);
@@ -38930,12 +38975,12 @@ function initHistory(){
     else render();
     restoreScroll((e.state && e.state.scrollY) || 0);
     const sy = e.state && e.state.sheetY;
-    if(sy){ const put = () => { const m = document.querySelector('.modal-scroll'); if(m) m.scrollTop = sy; }; put(); requestAnimationFrame(put); }
+    if(sy){ const put = () => { if(evpOn()){ window.scrollTo(0, sy); return; } const m = document.querySelector('.modal-scroll'); if(m) m.scrollTop = sy; }; put(); requestAnimationFrame(put); }
   });
 }
 
 // Call after a state change that lands the user on a different screen.
-const sheetScrollTop = () => { const m = document.querySelector('.modal-scroll'); return m ? m.scrollTop : 0; };
+const sheetScrollTop = () => { if(evpOn()) return window.scrollY || 0; const m = document.querySelector('.modal-scroll'); return m ? m.scrollTop : 0; };
 let _sheetY = 0;
 function pushHistory(){
   if(!_navReady) return;
