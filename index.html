@@ -8840,6 +8840,26 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
     html[data-ui="new"] #app > header.top :is(.nu-fly-bg, .nu-gn-fly.is-closing .nu-fly-bg, .nu-gn-fly.is-closing .nu-fly-in), html[data-ui="new"] .nu-gn-veil{ transition:none !important; }
     html[data-ui="new"] #app > header.top .nu-gn-fly :is(.nu-fly-h, li){ animation:none !important; }
   }
+  /* the account's list and the ☰ menu come down the same way on every screen (the owner's word, 13 Dec 2026, after apple.com): the card
+     grows down from its top, its rows fade into place one after another, the page behind blurs under a veil; all of it fades out again
+     (`nuDrop`). Only opacity and transforms move. */
+  .nu-dd-veil{ position:fixed; inset:0; z-index:19; background:rgba(28,19,41,.14); -webkit-backdrop-filter:blur(14px) saturate(150%); backdrop-filter:blur(14px) saturate(150%);
+    opacity:0; visibility:hidden; pointer-events:none; transition:opacity .26s ease, visibility 0s linear .26s; }
+  .nu-dd-veil.is-on{ opacity:1; visibility:visible; pointer-events:auto; transition:opacity .36s ease; }
+  :root[data-theme="dark"] .nu-dd-veil{ background:rgba(0,0,0,.42); }
+  html[data-ui="new"] .profile-slot-wrap .profile-dropdown{ top:calc(100% + 8px); }
+  html[data-ui="new"] header.top :is(.profile-dropdown, .set-menu).is-in{ isolation:isolate; background:none; border-color:transparent; box-shadow:none; }
+  html[data-ui="new"] header.top :is(.profile-dropdown, .set-menu).is-in::before{ content:''; position:absolute; inset:-1px; z-index:-1; border-radius:inherit; background:var(--paper);
+    border:1px solid var(--line); box-shadow:0 12px 32px rgba(0,0,0,.2); transform-origin:50% 0; animation:nuDdBg .46s cubic-bezier(.32,.72,0,1) both; }
+  html[data-ui="new"] header.top :is(.profile-dropdown, .set-menu).is-in .nu-dd-i{ animation:nuDdIn .46s var(--nu-out) both; animation-delay:calc(90ms + var(--i, 0) * 32ms); }
+  html[data-ui="new"] header.top :is(.profile-dropdown, .set-menu).is-out{ pointer-events:none; animation:nuDdOut .22s ease both; }
+  @keyframes nuDdBg{ from{ opacity:0; transform:scaleY(.12); } 40%{ opacity:1; } }
+  @keyframes nuDdIn{ from{ opacity:0; translate:0 -12px; } }
+  @keyframes nuDdOut{ to{ opacity:0; translate:0 -8px; } }
+  @media (prefers-reduced-motion:reduce){
+    .nu-dd-veil{ transition:none !important; }
+    html[data-ui="new"] header.top :is(.profile-dropdown, .set-menu), html[data-ui="new"] header.top :is(.profile-dropdown, .set-menu)::before, html[data-ui="new"] header.top .nu-dd-i{ animation:none !important; }
+  }
   /* the local nav (`nuLocalNav`): a slim bar stuck under the header, the page's name, the tab it is on, a chevron
      that drops the tabs as a list; from 960px the tabs lie in the bar */
   .nu-ln{ display:none; }
@@ -16036,7 +16056,28 @@ function accountAvatar(size){
     src ? `<img src="${escapeAttr(src)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}<span>${escapeHtml(initial)}</span></span>`;
 }
 
-function renderProfileSlot(){
+/* the account's list and the ☰ menu fade down as apple.com's menus do, and fade away again: the motion plays only when one has just
+   opened (a redraw with it open, e.g. after the light/dark switch, leaves it standing), and a closed one lingers as it fades */
+function nuDrop(){
+  if(!uiNew) return;
+  const was = nuDrop.k || null, k = state.profileMenuOpen ? 'p' : state.setMenuOpen ? 's' : null;
+  const el = k && document.querySelector(k === 'p' ? '#profile-slot .profile-dropdown' : '.set-wrap .set-menu:not(.is-out)');
+  const now = el ? k : null;
+  let v = document.querySelector('.nu-dd-veil');
+  if(now && !v){ v = document.createElement('div'); v.className = 'nu-dd-veil'; v.setAttribute('aria-hidden', 'true'); document.body.appendChild(v); void v.offsetHeight; }
+  if(v) v.classList.toggle('is-on', !!now);
+  if(was && was !== now && nuDrop.el && !matchMedia('(prefers-reduced-motion: reduce)').matches){
+    const old = nuDrop.el, box = document.querySelector(was === 'p' ? '.profile-slot-wrap' : '.set-wrap');
+    if(box){ old.classList.remove('is-in'); old.classList.add('is-out'); old.inert = true; box.appendChild(old); setTimeout(() => old.remove(), 230); }
+  }
+  if(now && now !== was){
+    el.querySelectorAll(now === 'p' ? ':scope > *' : '.set-go, .set-h, .set-seg, .lang-opt').forEach((x, i) => { x.classList.add('nu-dd-i'); x.style.setProperty('--i', i); });
+    el.classList.add('is-in');
+  }
+  nuDrop.k = now; nuDrop.el = el || null;
+}
+function renderProfileSlot(){ drawProfileSlot(); nuDrop(); }
+function drawProfileSlot(){
   const slot = document.getElementById('profile-slot');
   if(!slot) return;
   const loggedIn = state.account && state.account.loggedIn;
