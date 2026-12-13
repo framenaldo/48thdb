@@ -6981,6 +6981,16 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
   }
   .auth-error{ font-size:13px; color:var(--danger); background:var(--danger-soft); border-radius:var(--r-sm); padding:10px 12px; margin:0 0 12px; line-height:1.5; }
   .auth-switch{ font-size:13px; color:var(--ink-soft); margin-top:16px; }
+  /* the password card under the profile's form */
+  .pw-card{ max-width:420px; margin-top:26px; padding:18px; border:1px solid var(--line); border-radius:var(--r-card); background:var(--card); }
+  .pw-head{ display:flex; align-items:center; justify-content:space-between; gap:14px; }
+  .pw-head h3{ margin:0; font-family:var(--font); font-size:16px; font-weight:700; color:var(--ink); }
+  .pw-head p, .pw-note{ margin:3px 0 0; font-size:12.5px; line-height:1.5; color:var(--ink-soft); }
+  .pw-head .btn-secondary{ flex:none; white-space:nowrap; } .pw-card [hidden]{ display:none !important; }
+  .pw-card form{ margin-top:16px; } .pw-card .form-field{ margin-bottom:12px; }
+  .pw-show{ display:inline-flex; align-items:center; gap:8px; min-height:32px; font-size:13.5px; color:var(--ink); cursor:pointer; }
+  .pw-show input{ width:18px; height:18px; margin:0; accent-color:var(--bnk); }
+  .pw-card .action-row{ margin-top:14px; } .pw-card .pw-forgot{ text-align:left; margin:14px 0 0; } .pw-card label small{ font-size:11.5px; font-weight:500; } .pw-card #pw-status{ margin:14px 0 0; }
   .auth-error.is-ok{ color:#1F6B53; background:#E3F4EC; }
   :root[data-theme="dark"] .auth-error.is-ok{ color:#9FE0C6; background:rgba(46,140,130,.22); }
   .auth-forgot{ text-align:right; margin:0 0 4px; }
@@ -13864,6 +13874,8 @@ const EN = {
   'เข้าสู่ระบบเพื่อบันทึก Oshi ของคุณไว้ถาวร และเข้าจากอุปกรณ์ไหนก็ได้': 'Sign in to keep your oshi for good and reach them from any device',
   'เข้าสู่ระบบด้วย Google': 'Sign in with Google',
   'ลืมรหัสผ่าน?': 'Forgot password?',
+  'เปลี่ยนรูปโปรไฟล์': 'Change picture',
+  'รูปจะถูกครอปเป็นวงกลมและย่อขนาดให้อัตโนมัติ': 'It is cropped to a circle and made smaller for you',
   'อีเมลนี้มีบัญชีอยู่แล้ว ลองเข้าสู่ระบบแทน': 'This email already has an account — try signing in',
   'รูปแบบอีเมลไม่ถูกต้อง': 'That email address does not look right',
   'รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร': 'The password needs at least 6 characters',
@@ -29766,7 +29778,90 @@ function renderEditProfile(){
       <button type="button" id="edit-save-btn" class="btn-add">บันทึก</button>
       <button type="button" class="btn-secondary" data-action="nav" data-view="profile">ยกเลิก</button>
     </div>
-  </form>`;
+  </form>
+  ${renderPwCard()}`;
+}
+/* Changing the password (the owner's word, 13 Dec 2026). An account with a password gives the one it has and a new one twice. An account
+   that came in with Google has none: it may set one, after Google asks who it is again, and then signs in either way. Nothing is kept or
+   sent anywhere but Firebase, which signs the account's other devices out when a password changes. */
+const pwKind = u => { const ids = ((u && u.providerData) || []).map(p => p && p.providerId);
+  return !u || u.isAnonymous || !u.email ? '' : ids.includes('password') ? 'change' : ids.includes('google.com') ? 'set' : ''; };
+function renderPwCard(){
+  const u = typeof fbAuth !== 'undefined' && fbAuth ? fbAuth.currentUser : null, kind = pwKind(u), en = isEN(), open = !!state._pwOpen;
+  if(!kind) return '';
+  const set = kind === 'set';
+  const field = (id, label, ac, small) => `<div class="form-field"><label for="${id}">${label}${small ? ` <small class="muted-note">${small}</small>` : ''}</label><input id="${id}" type="password" autocomplete="${ac}" autocapitalize="off" spellcheck="false"></div>`;
+  return `<section class="pw-card" data-noloc>
+    <div class="pw-head"><div><h3>${en ? 'Password' : 'รหัสผ่าน'}</h3>
+      <p>${set ? (en ? 'You sign in with Google. Set a password to sign in with your email too.' : 'บัญชีนี้เข้าด้วย Google ตั้งรหัสผ่านเพิ่มได้ ถ้าอยากเข้าด้วยอีเมลด้วย')
+        : (en ? 'The one you sign in to 48thDb with.' : 'ใช้เข้าสู่ระบบ 48thDb คู่กับอีเมลของคุณ')}</p></div>
+      <button type="button" class="btn-secondary" id="pw-toggle" aria-expanded="${open}" aria-controls="pw-form"${open ? ' hidden' : ''}>${set ? (en ? 'Set password' : 'ตั้งรหัสผ่าน') : (en ? 'Change' : 'เปลี่ยนรหัสผ่าน')}</button></div>
+    <form id="pw-form" novalidate${open ? '' : ' hidden'}>
+      <input type="text" name="username" autocomplete="username" value="${escapeAttr(u.email)}" hidden>
+      ${set ? '' : field('pw-now', en ? 'Current password' : 'รหัสผ่านปัจจุบัน', 'current-password')}
+      ${field('pw-new', en ? 'New password' : 'รหัสผ่านใหม่', 'new-password', en ? '(at least 6 characters)' : '(อย่างน้อย 6 ตัว)')}
+      ${field('pw-again', en ? 'New password again' : 'ยืนยันรหัสผ่านใหม่', 'new-password')}
+      <label class="pw-show"><input type="checkbox" id="pw-show"><span>${en ? 'Show passwords' : 'แสดงรหัสผ่าน'}</span></label>
+      <p class="pw-note">${set ? (en ? 'Google will ask you to confirm it is you.' : 'Google จะให้ยืนยันตัวตนอีกครั้งก่อนตั้งรหัส') : (en ? 'Your other devices will be signed out.' : 'เปลี่ยนแล้ว อุปกรณ์อื่นที่เข้าบัญชีนี้ไว้จะต้องเข้าสู่ระบบใหม่')}</p>
+      <div class="action-row"><button type="submit" class="btn-add" id="pw-save">${en ? 'Save password' : 'บันทึกรหัสผ่าน'}</button>
+        <button type="button" class="btn-secondary" id="pw-cancel">${en ? 'Cancel' : 'ยกเลิก'}</button></div>
+      ${set ? '' : `<div class="auth-forgot pw-forgot"><button type="button" id="pw-forgot">${en ? 'Forgot your current password?' : 'ลืมรหัสผ่านปัจจุบัน?'}</button></div>`}
+    </form>
+    <p id="pw-status" class="auth-error" role="status" hidden></p>
+  </section>`;
+}
+function bindPwCard(){
+  const $ = id => document.getElementById(id), form = $('pw-form');
+  if(!form) return;
+  const en = isEN(), say = (text, ok) => { const p = $('pw-status'); if(!p) return; p.textContent = text || ''; p.hidden = !text; p.classList.toggle('is-ok', !!ok); };
+  const shown = on => { state._pwOpen = on; form.hidden = !on; $('pw-toggle').hidden = on; $('pw-toggle').setAttribute('aria-expanded', on); };
+  const clear = () => { form.reset(); form.querySelectorAll('.form-field input').forEach(i => { i.type = 'password'; }); };
+  // a redraw may keep these very nodes: one handler each, replaced and never added twice
+  $('pw-toggle').onclick = () => { say(''); shown(true); form.querySelector('.form-field input').focus(); };
+  $('pw-cancel').onclick = () => { clear(); say(''); shown(false); $('pw-toggle').focus(); };
+  $('pw-show').onchange = e => form.querySelectorAll('.form-field input').forEach(i => { i.type = e.target.checked ? 'text' : 'password'; });
+  const forgot = $('pw-forgot');
+  if(forgot) forgot.onclick = async () => {
+    const u = fbAuth.currentUser; if(!u || !u.email) return;
+    forgot.disabled = true; say('');
+    try{ fbAuth.languageCode = en ? 'en' : 'th'; await fbAuth.sendPasswordResetEmail(u.email);
+      say(en ? `A link to set a new password is on its way to ${u.email}. Check your spam folder too.` : `ส่งลิงก์ตั้งรหัสผ่านใหม่ไปที่ ${u.email} แล้ว ลองดูในโฟลเดอร์สแปมด้วย`, true);
+      setTimeout(() => { forgot.disabled = false; }, 30000);
+    }catch(err){ forgot.disabled = false; say(authErrorText(err)); }
+  };
+  form.onsubmit = async e => {
+    e.preventDefault();
+    const u = fbAuth.currentUser, kind = pwKind(u), btn = $('pw-save');
+    if(!kind || btn.disabled) return;
+    const now = kind === 'change' ? $('pw-now').value : '', next = $('pw-new').value, again = $('pw-again').value;
+    const stop = (id, text) => { say(text); $(id).focus(); };
+    if(kind === 'change' && !now) return stop('pw-now', en ? 'Type your current password' : 'ใส่รหัสผ่านปัจจุบันก่อน');
+    if(next.length < 6) return stop('pw-new', en ? 'The new password needs at least 6 characters' : 'รหัสผ่านใหม่ต้องมีอย่างน้อย 6 ตัว');
+    if(next !== again) return stop('pw-again', en ? 'The two new passwords do not match' : 'รหัสผ่านใหม่ทั้งสองช่องไม่ตรงกัน');
+    if(kind === 'change' && next === now) return stop('pw-new', en ? 'The new password is the same as the current one' : 'รหัสผ่านใหม่ซ้ำกับรหัสปัจจุบัน');
+    const label = btn.textContent; btn.disabled = true; btn.textContent = en ? 'Saving…' : 'กำลังบันทึก...'; say('');
+    let step = 'who';
+    try{
+      const A = firebase.auth;
+      if(kind === 'change'){ await u.reauthenticateWithCredential(A.EmailAuthProvider.credential(u.email, now)); step = 'save'; await u.updatePassword(next); }
+      else { const g = new A.GoogleAuthProvider(); g.setCustomParameters({ login_hint: u.email });   // first thing on the press, or Safari blocks the window
+        await u.reauthenticateWithPopup(g); step = 'save'; await u.updatePassword(next); }   // gives a Google account its password beside Google
+      clear(); btn.disabled = false; btn.textContent = label; shown(false);
+      const card = form.closest('.pw-card'); card.outerHTML = renderPwCard(); bindPwCard();
+      const done = document.getElementById('pw-status');
+      if(done){ done.hidden = false; done.classList.add('is-ok'); done.textContent = kind === 'set' ? (en ? 'Password set. You can now sign in with your email too.' : 'ตั้งรหัสผ่านแล้ว ครั้งหน้าเข้าด้วยอีเมลได้ด้วย') : (en ? 'Password changed.' : 'เปลี่ยนรหัสผ่านแล้ว'); }
+    }catch(err){
+      const c = (err && err.code) || '';
+      const wrong = step === 'who' && kind === 'change' && ['auth/wrong-password', 'auth/invalid-credential', 'auth/invalid-login-credentials'].includes(c);
+      const T = { 'auth/popup-closed-by-user':['ปิดหน้าต่าง Google ก่อนยืนยัน ลองใหม่อีกครั้ง', 'The Google window was closed before you confirmed. Try again.'],
+        'auth/cancelled-popup-request':['ปิดหน้าต่าง Google ก่อนยืนยัน ลองใหม่อีกครั้ง', 'The Google window was closed before you confirmed. Try again.'],
+        'auth/popup-blocked':['เบราว์เซอร์กันหน้าต่าง Google ไว้ อนุญาตป๊อปอัปแล้วลองใหม่', 'Your browser blocked the Google window. Allow pop-ups and try again.'],
+        'auth/user-mismatch':['เลือกบัญชี Google คนละบัญชีกับที่เข้าอยู่', 'That is a different Google account from the one you are signed in with.'] }[c];
+      btn.disabled = false; btn.textContent = label;
+      say(wrong ? (en ? 'The current password is not right' : 'รหัสผ่านปัจจุบันไม่ถูกต้อง') : T ? T[en ? 1 : 0] : authErrorText(err));
+      if(wrong){ $('pw-now').focus(); $('pw-now').select(); }
+    }
+  };
 }
 
 /* A video for each song, keyed by release and track position: the official MV
@@ -32796,6 +32891,7 @@ function attachMainEvents(){
     });
   }
 
+  bindPwCard();
   // a picked photo is cropped square, shrunk to 256px and kept until Save
   const avFile = document.getElementById('avatar-file');
   if(avFile){
