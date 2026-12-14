@@ -17672,7 +17672,7 @@ function loadLives(){
    locked to the app says only that there is one. */
 const TL_LS = '48thdb-tl';
 let IAMTL = (() => { try{ const c = JSON.parse(localStorage.getItem(TL_LS) || 'null'); return c && Array.isArray(c.posts) ? c : null; }catch(e){ return null; } })(), _tlTimer = null, _tlTried = false;
-const TL_POST = n => `https://app.bnk48.com/timeline/content-member-timeline/${n}`;
+const TL_POST = p => `https://app.bnk48.com/timeline/content-member-${p.ty ? 'batch-thankyou' : 'timeline'}/${p.n}`;   // ty: a Special Thanks, her letter to her fans, on a page of its own
 function refreshTimeline(){
   if(!_tlTimer) _tlTimer = setInterval(() => { if(!document.hidden) refreshTimeline(); }, 2 * 60000);   // the Worker walks every minute (Workers Paid, 10 Nov 2026)
   return fetch(`${LIVE_API}/timeline?t=${Math.floor(Date.now() / 60000)}`, { cache:'no-store' })
@@ -17840,8 +17840,8 @@ function tlCard(p, m){
     p.imgs.length > 1 ? `<i>+${p.imgs.length - 1}</i>` : ''}</span>` : '';
   const text = p.locked ? `<span class="tl-lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>${en ? 'In the iAM48 app only' : 'ดูได้เฉพาะในแอป'}</span>`
     : `<span class="tl-text" data-noloc>${escapeHtml(p.text || (p.video ? (en ? 'A new clip' : 'คลิปใหม่') : (en ? 'New photos' : 'รูปใหม่')))}</span>`;
-  return `<a class="tl-card${p.locked ? ' is-locked' : ''}" style="--c:${g.color || 'var(--bnk)'}" href="${TL_POST(p.n)}" target="_blank" rel="noopener">
-    <span class="tl-head">${renderAvatar(m, 'avatar-sm', g.color)}<span class="tl-who"><b>${escapeHtml(nickName(m))}</b><small data-ago="${escapeAttr(p.at)}">${tlAgo(p.at)}</small></span><span class="tl-app">iAM48</span></span>
+  return `<a class="tl-card${p.locked ? ' is-locked' : ''}" style="--c:${g.color || 'var(--bnk)'}" href="${TL_POST(p)}" target="_blank" rel="noopener">
+    <span class="tl-head">${renderAvatar(m, 'avatar-sm', g.color)}<span class="tl-who"><b>${escapeHtml(nickName(m))}</b><small data-ago="${escapeAttr(p.at)}">${tlAgo(p.at)}</small></span><span class="tl-app">${p.ty ? 'Special Thanks' : 'iAM48'}</span></span>
     <span class="tl-body">${text}${img}</span></a>`;
 }
 /* the home page's row: the newest posts, an oshi's only when the reader filters by oshi */
@@ -17852,12 +17852,13 @@ function renderTimelineZone(){
   if(!IAMTL && !_tlTried) return `<section class="feed-block is-iamtl is-wait" aria-hidden="true">${tlHead}
     <div class="tl-frame"><div class="tl-locked"><span class="tl-ghost-strip"></span></div><div class="tl-row">${'<span class="tl-card tl-ghost"></span>'.repeat(3)}</div></div></section>`;
   const all = ((IAMTL && IAMTL.posts) || []).map(p => [p, getMember(p.m)]).filter(([, m]) => m && (!mine || isMyOshi(m)));
-  const open = all.filter(([p]) => !p.locked).slice(0, 12), locked = all.filter(([p]) => p.locked && Date.now() - Date.parse(p.at) < 86400000).slice(0, 8);
+  // the newest twelve, and a Special Thanks for three days however many posts came after it: they are rare
+  const open = all.filter(([p]) => !p.locked).filter(([p], i) => i < 12 || p.ty && Date.now() - Date.parse(p.at) < 3 * 86400000), locked = all.filter(([p]) => p.locked && Date.now() - Date.parse(p.at) < 86400000).slice(0, 8);
   if(!open.length && !locked.length) return '';
   // posts locked to the app say no more than who posted: a strip of names over the row of posts that can be read
   const strip = locked.length ? `<div class="tl-locked"><span class="tl-locked-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>${en ? 'In the app only' : uiNew ? 'เฉพาะในแอป' : 'โพสต์เฉพาะในแอป'}</span>${
     locked.map(([p, m]) => { const g = getGroup(m.groupId) || {};
-      return `<a class="tl-chip" style="--c:${g.color || 'var(--bnk)'}" href="${TL_POST(p.n)}" target="_blank" rel="noopener">${renderAvatar(m, 'avatar-sm', g.color)}<b>${escapeHtml(nickName(m))}</b><small data-ago="${escapeAttr(p.at)}">${tlAgo(p.at)}</small></a>`; }).join('')}</div>` : '';
+      return `<a class="tl-chip" style="--c:${g.color || 'var(--bnk)'}" href="${TL_POST(p)}" target="_blank" rel="noopener">${renderAvatar(m, 'avatar-sm', g.color)}<b>${escapeHtml(nickName(m))}</b><small data-ago="${escapeAttr(p.at)}">${tlAgo(p.at)}</small></a>`; }).join('')}</div>` : '';
   // the new look on a computer: ‹ › beside the heading page through the posts a whole card at a time (nuTlPage); a phone swipes the row instead
   const nav = uiNew && open.length > 1 ? `<span class="nu-tl-nav" hidden><button class="nu-tl-go" data-action="tl-page" data-id="-1" aria-label="${en ? 'Back' : 'ย้อนกลับ'}" disabled>${NU_TL_CHEV[0]}</button><button class="nu-tl-go" data-action="tl-page" data-id="1" aria-label="${en ? 'More posts' : 'ดูโพสต์ต่อ'}">${NU_TL_CHEV[1]}</button></span>` : '';
   return `<section class="feed-block is-iamtl">${tlHead}${nav}
@@ -39651,7 +39652,6 @@ function bindDelegatedEvents(){
     else if(action==='lay-sheet') openZoneSheet();
     else if(action==='dash-kind'){ openDashKindSheet(id); }
     else if(action==='bdc-all'){ openBdcSheet(); }
-    else if(action==='tl-open'){ window.open(TL_POST(id), '_blank', 'noopener'); }
     else if(action==='focus-search'){ window.scrollTo(0, 0); const box = document.getElementById('search-input'); if(box) box.focus(); }
     else if(action==='dash-toggle'){
       if(state.layoutEdit !== 'home') return;
