@@ -9278,19 +9278,26 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
 
   /* the shop: the picture first */
   html[data-ui="new"] #main .shop-grid{ gap:16px; margin-top:0; }
-  html[data-ui="new"] #main .shop-card{ display:flex; flex-direction:column; gap:0; padding:0; overflow:clip; }
-  html[data-ui="new"] #main .shop-thumb{ width:100%; max-width:none; aspect-ratio:16 / 10; margin:0; border:0; border-radius:0; box-shadow:none; overflow:hidden; background:var(--nu-hair); }
+  /* the picture small at the top left with the name and price beside it, and what is left across the card under both: two to a
+     phone's screen and more (the owner, 14 Dec 2026, over a picture the card's whole width, which showed one and a half) */
+  .shop-top{ display:contents; }
+  html[data-ui="new"] #main .shop-card{ display:grid; grid-template-columns:104px minmax(0, 1fr); grid-template-rows:auto auto 1fr; gap:12px 14px; align-items:start; padding:16px; overflow:clip; }
+  html[data-ui="new"] #main .shop-card:not(:has(.shop-thumb)) .shop-top{ grid-column:1 / -1; }
+  html[data-ui="new"] #main .shop-thumb{ width:100%; max-width:none; aspect-ratio:4 / 5; margin:0; border:0; border-radius:14px; box-shadow:none; overflow:hidden; background:var(--nu-hair); }
   html[data-ui="new"] #main .shop-thumb img{ width:100%; height:100%; object-fit:cover; object-position:50% 22%; }
-  html[data-ui="new"] #main .shop-thumb.tee-mosaic{ grid-template-columns:repeat(2, 1fr); gap:1px; }
-  html[data-ui="new"] #main .shop-thumb.tee-mosaic > :nth-child(n+3){ display:none; }
-  html[data-ui="new"] #main .shop-body{ flex:1; display:flex; flex-direction:column; padding:16px 20px 20px; }
+  html[data-ui="new"] #main .shop-thumb.tee-mosaic{ grid-template-columns:repeat(2, 1fr); grid-template-rows:repeat(2, 1fr); gap:1px; }
+  html[data-ui="new"] #main .shop-body{ display:contents; } html[data-ui="new"] #main .shop-top{ display:block; min-width:0; }
+  html[data-ui="new"] #main .shop-logo{ width:min(150px, 100%); margin:4px 0 6px; }
   html[data-ui="new"] #main .shop-kind{ padding:0; background:none !important; color:color-mix(in srgb, var(--c) 78%, var(--nu-ink)); font-size:13px; font-weight:700; }
-  html[data-ui="new"] #main .shop-status{ margin-left:auto; font-size:13px; font-weight:600; }
-  html[data-ui="new"] #main .shop-title{ margin-top:6px; font-size:20px; line-height:1.35; font-weight:700; letter-spacing:-.01em; }
-  html[data-ui="new"] #main .shop-price{ margin-top:6px; font-size:17px; font-weight:700; color:var(--nu-ink); }
-  html[data-ui="new"] #main .shop-facts{ list-style:none; margin:8px 0 16px; padding:0; font-size:14px; line-height:1.6; color:var(--nu-soft); }
-  html[data-ui="new"] #main .shop-actions{ margin-top:auto; gap:6px 14px; align-items:center; } html[data-ui="new"] #main .shop-actions > *{ margin-top:0; margin-bottom:0; }
-  html[data-ui="new"] #main .shop-actions .shop-buy{ flex:1 1 160px; justify-content:center; min-height:46px; border-radius:999px; box-shadow:none; font-size:15px; font-weight:700; }
+  html[data-ui="new"] #main .shop-meta{ gap:0 10px; }
+  html[data-ui="new"] #main .shop-status{ margin-left:0; font-size:13px; font-weight:600; }
+  html[data-ui="new"] #main .shop-title{ margin-top:3px; font-size:17px; line-height:1.35; font-weight:700; letter-spacing:-.01em; }
+  html[data-ui="new"] #main .shop-price{ margin-top:4px; font-size:16px; font-weight:700; color:var(--nu-ink); }
+  html[data-ui="new"] #main .shop-price{ display:flex; flex-wrap:wrap; align-items:baseline; gap:0 6px; } html[data-ui="new"] #main .shop-price .bnk-tok{ flex-wrap:wrap; margin-left:0; row-gap:0; } html[data-ui="new"] #main .shop-price .bnk-baht{ margin-left:0; font-size:13px; }
+  html[data-ui="new"] #main .shop-facts{ grid-column:1 / -1; list-style:none; margin:0; padding:0; font-size:13.5px; line-height:1.6; color:var(--nu-soft); }
+  html[data-ui="new"] #main .shop-actions{ grid-column:1 / -1; align-self:end; margin:0; gap:6px 14px; align-items:center; } html[data-ui="new"] #main .shop-actions > *{ margin-top:0; margin-bottom:0; }
+  html[data-ui="new"] #main .shop-actions .shop-buy{ flex:1 1 160px; justify-content:center; min-height:42px; border-radius:999px; box-shadow:none; font-size:14.5px; font-weight:700; }
+  @media (min-width:960px){ html[data-ui="new"] #main .shop-card{ grid-template-columns:136px minmax(0, 1fr); gap:14px 18px; padding:20px; } html[data-ui="new"] #main .shop-title{ font-size:19px; } }
   html[data-ui="new"] #main .shop-actions .shop-open{ display:inline-flex; align-items:center; padding-block:0; flex:0 0 auto; margin-inline:auto; min-height:40px; font-size:14px; font-weight:600; color:var(--nu-pink); }
   html[data-ui="new"] #main .shop-card.is-over .shop-thumb{ filter:grayscale(.5); }
 
@@ -19383,11 +19390,13 @@ function renderShopPage(){
     return `<article class="shop-card tee-set is-${state} is-openable" style="--c:${e.poster ? e.poster.accent : 'var(--ink-soft)'}" data-action="tee-set" data-id="${escapeAttr(key)}">
       <span class="shop-thumb tee-mosaic">${set.slice(0, 4).map(x => `<img src="${escapeAttr(evThumb(x.e.poster.img))}" alt="" loading="lazy" decoding="async">`).join('')}</span>
       <div class="shop-body">
+        <div class="shop-top">
         <p class="shop-meta"><span class="shop-kind">${escapeHtml(s.kind)}</span><span class="shop-status">${status}</span></p>
         <h3 class="shop-title">${teeSetTitle(ms)}</h3>
         <p class="tee-sub">${ms.length} ${en ? 'members' : 'เมมเบอร์'} · ${groups.map(g => `${escapeHtml(g.name)} ${ms.filter(m => m.groupId === g.id).length}`).join(' · ')}</p>
         <div class="tee-faces">${ms.map(m => `<span class="tee-face" style="--g:${getGroup(m.groupId).color}" title="${escapeAttr(nickName(m))}">${m.photo ? `<img src="${escapeAttr(photoSm(m.photo))}" alt="" loading="lazy" decoding="async" ${imgFall(m.photo)}>` : ''}</span>`).join('')}</div>
         <p class="shop-price">${escapeHtml(s.price)} <small>${en ? 'each' : 'ต่อตัว'}</small></p>
+        </div>
         <ul class="shop-facts">
           <li>${en ? 'On sale' : 'สั่งซื้อ'} ${when(s.from)} – ${when(s.to)}</li>
           ${s.deliver ? `<li>ส่งสินค้า ${escapeHtml(s.deliver)}</li>` : ''}
@@ -19417,11 +19426,13 @@ function renderShopPage(){
           alt="${escapeAttr(s.name)}" loading="lazy" decoding="async">
       </span>` : ''}
       <div class="shop-body">
+        <div class="shop-top">
         <p class="shop-meta"><span class="shop-kind">${escapeHtml(s.kind)}</span>
           <span class="shop-status">${status}</span></p>
         ${e.logo ? renderSongLogo(e.logo, 'shop-logo') : ''}
         ${!e.logo || s.withName ? `<h3 class="shop-title">${escapeHtml(s.name)}</h3>` : ''}
         <p class="shop-price">${escapeHtml(s.price)}${s.tok ? bnkTok(s.tok) : ''}</p>
+        </div>
         <ul class="shop-facts">
           <li>${en ? 'On sale' : 'สั่งซื้อ'} ${when(s.from)} – ${when(s.to)}</li>
           ${s.deliver ? `<li>ส่งสินค้า ${escapeHtml(s.deliver)}</li>` : ''}
