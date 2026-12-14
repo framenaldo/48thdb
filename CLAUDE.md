@@ -502,7 +502,7 @@ never add a beacon snippet to the page, or every visit is counted twice. **Who i
 ## Service worker
 
 `sw.js` keeps the page network-first so a deploy reaches everyone; Firestore is
-never cached. Bump `VERSION` when editing it. Own images are served stale-first,
+never cached. When the host answers an error (it did for a moment after two deploys on 14 Dec 2026) the page is asked for once more, then the kept copy is shown, never the error. Bump `VERSION` when editing it. Own images are served stale-first,
 so **give a replaced image a new file name** rather than overwriting it, or
 devices that already hold it keep showing the old picture. `?sw=off` unregisters
 the worker and clears its caches — offer that link before suggesting anyone

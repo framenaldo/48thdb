@@ -7,7 +7,7 @@
  * and only falls back to the cache when the network cannot answer.
  */
 
-const VERSION = 'v16';
+const VERSION = 'v17';
 const PAGES = `48thdb-pages-${VERSION}`;
 const ASSETS = `48thdb-assets-${VERSION}`;
 
@@ -24,9 +24,12 @@ self.addEventListener('install', (event) => {
   // Take over as soon as the new worker is ready rather than waiting for every
   // tab to close, so a fix is not held hostage by a forgotten open tab.
   self.skipWaiting();
-  event.waitUntil(
-    caches.open(PAGES).then(cache => cache.addAll(['./', './index.html']).catch(() => {}))
-  );
+  // One copy of the page, with its build beside it (keepPage), so the next visit need not download it again. It is asked
+  // for at '/': the host answers /index.html with a redirect, and a redirected copy cannot be shown as a page.
+  event.waitUntil((async () => {
+    const res = await fetch('/');
+    if (res.ok && !res.redirected) await keepPage(await caches.open(PAGES), res);
+  })().catch(() => {}));
 });
 
 self.addEventListener('activate', (event) => {
@@ -73,12 +76,19 @@ async function pageFirst(request) {
       const [kept, stamp, live] = await Promise.all([cache.match('./index.html'), cache.match('./build').then(r => r ? r.text() : ''), liveBuild()]);
       if (kept && live && stamp === live) return kept;
     }
-    const fresh = await fetch(request);
+    let fresh = await fetch(request);
+    // The host can answer an error for a moment while a deploy is switching over (seen 14 Dec 2026). Ask once more; if it
+    // still cannot, the copy kept here is a better page than an error.
+    if (fresh.status >= 500) {
+      await new Promise(r => setTimeout(r, 400));
+      fresh = await fetch(request).catch(() => fresh);
+      if (fresh.status >= 500 && app) { const kept = await cache.match('./index.html'); if (kept) return kept; }
+    }
     // only the app itself is the offline copy — not /m/<id> or /p/<id>, which are pages of their own
     if (fresh && fresh.ok && !fresh.redirected && app && /text\/html/.test(fresh.headers.get('content-type') || '')) await keepPage(cache, fresh).catch(() => {});
     return fresh;
   } catch (err) {
-    return (await cache.match('./index.html')) || (await cache.match('./')) || Response.error();
+    return (await cache.match('./index.html')) || Response.error();
   }
 }
 
