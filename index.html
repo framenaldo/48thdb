@@ -32130,7 +32130,10 @@ function evpFly(card, y){
     return false;
   }
   const R = big.getBoundingClientRect(), box = mark.parentNode.getBoundingClientRect();
-  const tcx = box.left + box.width / 2, tcy = box.top + box.height / 2, tw = mark.offsetWidth || 1;
+  // the bar's own place, not where it is drawn: while it tucks away it moves, and measuring that moved the end of the
+  // flight with it, so the bar went up and came straight back down (the flicker the owner saw, 14 Dec 2026)
+  const head = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--evp-head')) || 0;
+  const tcx = box.left + box.width / 2, tcy = head + 26, tw = mark.offsetWidth || 1;
   const rcx = R.left + R.width / 2, rcy = R.top + R.height / 2, d = rcy - tcy;
   let p = d >= EVP_FLY ? 0 : d <= 0 ? 1 : 1 - d / EVP_FLY;
   if(EVP_RM.matches) p = p > .5 ? 1 : 0;
