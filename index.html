@@ -15865,9 +15865,9 @@ function loadTrend(){
     if(!j) return;
     const was = JSON.stringify(trendPick().map(x => x.m.id));
     TREND = j; try{ localStorage.setItem('48thdb-trend', JSON.stringify(j)); }catch(e){}
-    if(state.view === 'feed' && JSON.stringify(trendPick().map(x => x.m.id)) !== was){
-      const z = document.querySelector('.is-trend .trend-row'); if(z) z.outerHTML = trendRow();
-    }
+    // through a draw, never written into the page behind its back: the next draw moves faces by the last markup it made, and one swapped
+    // in by hand left a member twice and another missing (14 Dec 2026)
+    if(state.view === 'feed' && JSON.stringify(trendPick().map(x => x.m.id)) !== was) calmRender(() => renderMain());
   }).catch(() => {});
 }
 // a member's sheet opened: told to the Worker once per visit

@@ -282,7 +282,6 @@ const TL_URL = (n) => `https://app.bnk48.com/timeline/content-member-timeline/${
 // Special Thanks: a member's letter to her fans, numbered in the same sequence but on a page of its own (two in the week of 13 Dec 2026);
 // asked for every number the walk passes that is not an ordinary post, and kept with `ty`
 const TL_TY_URL = (n) => `https://app.bnk48.com/timeline/content-member-batch-thankyou/${n}`;
-const TL_TY_ONCE = [859880, 861107];   // passed before the walk knew of them; taken out once kept
 
 export function tlText(h) {
   return String(h || '').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '')
@@ -344,13 +343,12 @@ export async function tlScan(env, nowMs) {
   const got = [];
   for (let i = 0; i < asks.length; i += TL_BATCH)
     got.push(...await Promise.all(asks.slice(i, i + TL_BATCH).map((n) => tlProbe(n, now).catch((e) => ({ n, failed: true, status: String((e && e.message) || e).slice(0, 60) })))));
-  const kept = new Set(st.posts.map((p) => p.n));
-  const passed = got.filter((r) => r.gone && r.n <= from + step).map((r) => r.n).concat(TL_TY_ONCE.filter((n) => !kept.has(n)));
+  const passed = got.filter((r) => r.gone && r.n <= from + step).map((r) => r.n);
   for (let i = 0; i < passed.length; i += TL_BATCH)
     for (const t of await Promise.all(passed.slice(i, i + TL_BATCH).map((n) => tlProbe(n, now, true).catch((e) => ({ n, failed: true, status: String((e && e.message) || e).slice(0, 60) }))))) {
       if (t.gone) continue;
       const at = got.findIndex((r) => r.n === t.n);
-      if (at >= 0) got[at] = t; else if (t.post) got.push(t);
+      got[at] = t;
     }
   // a number that keeps failing (an error page, a refusal) is given up after three runs, so it cannot hold the walk forever
   st.fails = st.fails || {};
