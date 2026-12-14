@@ -282,9 +282,10 @@ their content is never asked for. Never show or keep the gift senders' pictures.
 cookies in the app towards a member's birthday billboards, each campaign a public page (app.bnk48.com/campaign/<n>, numbers in one sequence,
 no list). One Durable Object reads the open ones (every 20 s while a page that shows them is open, 10 s for ten minutes after a move, else
 the five-minute cron) and sends the open pages a new total over a WebSocket; the figure is written in where it stands, no redraw. Her
-sheet has the full card; her birthday chip a 🎂🍪 pill with the days left; under the chips one line for all the open campaigns, or the
-reader's own oshi's card (Kami Oshi first). The tiers are read off each page: BNK48's third is 600,000 and CGM48's 500,000, with
-other billboards, so never write them in the page. Never rank the campaigns or set their totals side by side (the list goes by closing day and shows none),
+sheet has the full card; her birthday chip a 🎂🍪 pill with the days left; under the chips every open campaign as a card in a row to
+swipe (`.bdc-row`, the other card rows' snap and motion; the owner's word, 14 Dec 2026, replacing one card and a "see all" line): the
+reader's own oshi first (Kami Oshi first), then by closing day. The tiers are read off each page: BNK48's third is 600,000 and CGM48's 500,000, with
+other billboards, so never write them in the page. Never rank the campaigns (the row and the list go by closing day, never by total),
 and nothing urges anyone to give: cookies cost money. The pages name no givers, and one move may be several gifts.
 
 ## Notifications: แจ้งเตือนงาน
