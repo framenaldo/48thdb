@@ -9083,7 +9083,7 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
        the page goes up, as on the home page, and there is no edge left to show (the owner, 13 Dec 2026: "ยังติดอยู่ที่มีกรอบ").
        The page behind waits hidden, its place kept by the lock (state._savedScrollY), and the menus go with it. */
     html.evp-page body.modal-locked{ position:static; overflow:visible; }
-    html.evp-page #app > :not(#main), html.evp-page #main > :not(.ov-layer), html.evp-page body > :not(#app):not(script){ display:none !important; }
+    html.evp-page #app > :not(#main):not(header.top), html.evp-page #main > :not(.ov-layer), html.evp-page body > :not(#app):not(script){ display:none !important; }
     html.evp-page #main{ padding:0 !important; margin:0 !important; max-width:none !important; min-height:0; }
     html.evp-page .modal-backdrop:has(> .is-event-sheet){ position:relative; inset:auto; height:auto; min-height:100svh; overflow:visible; display:block; z-index:auto; }
     html.evp-page .modal-glass-card.is-event-sheet{ height:auto; min-height:100svh; overflow:visible; border:0 !important; outline:0; box-shadow:none !important;
@@ -9091,7 +9091,12 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
     html.evp-page .modal-glass-card.is-event-sheet .modal-scroll{ overflow:visible; height:auto; max-height:none; }
     html.evp-page .is-event-sheet .evp-bar{ position:fixed; transition:transform .32s cubic-bezier(.22,1,.36,1); }
     /* scrolling down tucks the bar away above the screen, a little way back up brings it back (as the home page's menu bar) */
-    html.evp-page.evp-tuck .is-event-sheet .evp-bar{ transform:translateY(-100%); }
+    html.evp-page.evp-tuck .is-event-sheet .evp-bar{ transform:translateY(calc(-100% - var(--evp-head, 0px))); }
+    /* the site's own header (logo, search, menu) stays at the top the whole time, the event's bar under it
+       (the owner, 14 Dec 2026: "อยากให้มีเมนูด้านบนโชว์ตลอด"); only the event's bar tucks away, behind it */
+    html.evp-page #app > header.top{ position:fixed; top:0; left:0; right:0; z-index:60; }
+    html.evp-page .modal-glass-card.is-event-sheet{ --evp-h:calc(52px + var(--evp-head, 0px)); }
+    html.evp-page .is-event-sheet .evp-bar{ top:var(--evp-head, 0px); height:52px; padding-top:0; }
   }
   @media (max-width:1023px) and (min-height:541px) and (prefers-reduced-motion:reduce){
     html.evp-page .is-event-sheet .evp-bar{ transition:opacity .2s; }
@@ -32083,10 +32088,17 @@ function evpSync(){
   const on = EVP_MQ.matches && !!state.selectedEvent && !!top && top.classList.contains('is-event-sheet');
   const root = document.documentElement;
   if(on !== root.classList.contains('evp-page')){ root.classList.toggle('evp-page', on); if(!on) root.classList.remove('evp-tuck'); }
+  if(on) evpHead();
   const id = on ? state.selectedEvent : null;
   if(id && id !== _evpAt){ window.scrollTo(0, 0); _evpY = 0; root.classList.remove('evp-tuck'); }
   _evpAt = id;
 }
+/* the header's height, under which the event's bar sits (it changes with the safe area and the language) */
+function evpHead(){
+  const h = document.querySelector('#app > header.top');
+  document.documentElement.style.setProperty('--evp-head', (h ? Math.round(h.getBoundingClientRect().height) : 0) + 'px');
+}
+addEventListener('resize', () => { if(evpOn()) evpHead(); }, { passive:true });
 EVP_MQ.addEventListener && EVP_MQ.addEventListener('change', () => evpSync());
 window.addEventListener('scroll', () => {
   if(!evpOn()) return;
