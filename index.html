@@ -9064,7 +9064,7 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
       border-bottom:1px solid color-mix(in srgb, var(--ink) 12%, transparent);
       opacity:0; transition:opacity .2s ease; }
     .is-event-sheet:not(.is-postered) .evp-bar::before{ background:color-mix(in srgb, var(--card) 96%, transparent); }
-    .is-event-sheet.evp-solid .evp-bar::before{ opacity:1; }
+    .is-event-sheet .evp-bar.evp-solid::before{ opacity:1; }
     .is-event-sheet .evp-bar :is(.evp-back, .evp-share){ position:static; flex:none; height:34px; margin:0; }
     .is-event-sheet .evp-back{ width:auto; gap:2px; padding:0 13px 0 7px; border-radius:var(--r-pill);
       font:inherit; font-size:15px; font-weight:600; line-height:1; }
@@ -9073,19 +9073,38 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
     .is-event-sheet .evp-title{ flex:1 1 auto; min-width:0; text-align:center; font-size:15px; font-weight:700; color:var(--ink);
       white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
       opacity:0; transform:translateY(6px); transition:opacity .2s ease, transform .2s ease; }
-    .is-event-sheet.evp-solid .evp-title{ opacity:1; transform:none; }
+    .is-event-sheet .evp-bar.evp-solid .evp-title{ opacity:1; transform:none; }
     .is-event-sheet .evp-title.has-mark{ display:flex; justify-content:center; align-items:center; height:100%; overflow:visible; }
     /* the banner's logo floats up into the bar as the page scrolls (evpFly): the small copy is laid over the big one, which
        steps out, and rises and shrinks with the scroll into its place (the owner, 14 Dec 2026) */
     html.evp-page .is-event-sheet .evp-title.has-mark{ opacity:1; transform:none; transition:none; }
-    html.evp-page .is-event-sheet .evp-bar .evp-mark{ position:absolute; left:0; top:0; max-width:none; opacity:0; transform-origin:0 0;
-      will-change:transform; backface-visibility:hidden; }
+    html.evp-page .is-event-sheet .evp-bar .evp-fly{ position:absolute; left:0; top:0; width:0; height:0; opacity:0; will-change:translate, opacity; }
+    html.evp-page .is-event-sheet .evp-bar .evp-mark{ position:absolute; left:var(--fl, 0px); top:var(--ft, 0px); width:var(--fw, auto); height:var(--fh, 42px);
+      max-width:none; transform-origin:50% 50%; will-change:translate, scale; backface-visibility:hidden; }
     html.evp-page .is-event-sheet .evp-bar::before{ opacity:var(--evp-p, 0); transition:none; }
     html.evp-page .is-event-sheet .evm-fest .evp-gone{ visibility:hidden !important; }
+    /* Where the browser can tie an animation to the scroll, it moves the logo itself, frame by frame with the page, and the
+       script only measures once (evpFly sets the numbers, class evp-css): on the iPhone the script's own updates came only
+       every sixth frame or so while a finger dragged the page (the owner's recording, 14 Dec 2026). The path is the same:
+       across, straight; up, quick then settling (an ease-out that is exactly the script's curve); smaller, straight. */
+    @supports (animation-timeline: scroll()){
+      html.evp-page .is-event-sheet.evp-css .evp-bar .evp-fly{
+        animation:evp-fx linear both, evp-on linear forwards; animation-timeline:scroll(root), scroll(root);
+        animation-range:var(--fys) var(--fye), var(--fys) var(--fye); }
+      html.evp-page .is-event-sheet.evp-css .evp-bar .evp-mark{
+        animation:evp-fy cubic-bezier(.3333,.6667,.6667,1) both, evp-fs linear both, evp-fc linear both; animation-timeline:scroll(root), scroll(root), scroll(root);
+        animation-range:var(--fys) var(--fye), var(--fys) var(--fye), var(--fys) var(--fye); }
+      html.evp-page .is-event-sheet.evp-css .evp-bar::before{
+        animation:evp-show linear both; animation-timeline:scroll(root); animation-range:var(--fys) var(--fye); }
+      html.evp-page .is-event-sheet.evp-css .evp-bar::before{ opacity:0; }
+      html.evp-page .is-event-sheet.evp-css .modal-scroll{
+        animation:evp-off linear forwards; animation-timeline:scroll(root); animation-range:var(--fys) 100%; }
+      html.evp-page .is-event-sheet.evp-css .evm-fest :is(.evm-fest-imgw, .evm-fest-img, .evm-fest-song){ opacity:calc(1 - var(--evp-off)); }
+    }
     .is-event-sheet .evp-mark{ display:block; height:42px; width:auto; max-width:100%; object-fit:contain; }
     .is-event-sheet .evp-mark.song-logo{ height:30px; width:auto; max-width:100%; color:var(--ink); }
     /* once the bar is solid its buttons sit on the sheet's colour, not over the banner */
-    .is-event-sheet.evp-solid .evp-bar :is(.evp-back, .evp-share){ --chrome-bg:transparent; --chrome-edge:transparent; --chrome-fg:var(--ink); box-shadow:none; }
+    .is-event-sheet .evp-bar.evp-solid :is(.evp-back, .evp-share){ --chrome-bg:transparent; --chrome-edge:transparent; --chrome-fg:var(--ink); box-shadow:none; }
     .is-event-sheet .evp-bar :is(.evp-back, .evp-share){ transition:background-color .2s ease, color .2s ease, border-color .2s ease; }
     .is-event-sheet .evp-bar :is(.evp-back, .evp-share):active{ transform:scale(.94); }
 
@@ -9101,16 +9120,24 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
     html.evp-page .modal-glass-card.is-event-sheet .modal-scroll{ overflow:visible; height:auto; max-height:none; }
     html.evp-page .is-event-sheet .evp-bar{ position:fixed; transition:transform .32s cubic-bezier(.22,1,.36,1); }
     /* scrolling down tucks the bar away above the screen, a little way back up brings it back (as the home page's menu bar) */
-    html.evp-page.evp-tuck .is-event-sheet .evp-bar{ transform:translateY(calc(-100% - var(--evp-head, 0px))); }
+    html.evp-page .is-event-sheet .evp-bar.evp-tuck{ transform:translateY(calc(-100% - var(--evp-head, 0px))); }
     /* the site's own header (logo, search, menu) stays at the top the whole time, the event's bar under it
        (the owner, 14 Dec 2026: "อยากให้มีเมนูด้านบนโชว์ตลอด"); only the event's bar tucks away, behind it */
     html.evp-page #app > header.top{ position:fixed; top:0; left:0; right:0; z-index:60; }
     html.evp-page .modal-glass-card.is-event-sheet{ --evp-h:calc(52px + var(--evp-head, 0px)); }
     html.evp-page .is-event-sheet .evp-bar{ top:var(--evp-head, 0px); height:52px; padding-top:0; }
   }
+  @property --evp-off{ syntax:'<number>'; inherits:true; initial-value:0; }
+  @keyframes evp-fx{ from{ translate:var(--fx0) 0; } to{ translate:var(--fx1) 0; } }
+  @keyframes evp-fy{ from{ translate:0 var(--fy0); } to{ translate:0 var(--fy1); } }
+  @keyframes evp-fs{ from{ scale:1; } to{ scale:var(--fs1); } }
+  @keyframes evp-show{ from{ opacity:0; } to{ opacity:1; } }
+  @keyframes evp-on{ from, to{ opacity:1; } }
+  @keyframes evp-fc{ from{ color:var(--fc); } to{ color:var(--ink); } }   /* a release's lettering: the banner's ink, then the bar's */
+  @keyframes evp-off{ from, to{ --evp-off:1; } }
   @media (max-width:1023px) and (min-height:541px) and (prefers-reduced-motion:reduce){
     html.evp-page .is-event-sheet .evp-bar{ transition:opacity .2s; }
-    html.evp-page.evp-tuck .is-event-sheet .evp-bar{ transform:none; opacity:0; pointer-events:none; }
+    html.evp-page .is-event-sheet .evp-bar.evp-tuck{ transform:none; opacity:0; pointer-events:none; }
   }
 </style>
 <script>
@@ -18826,8 +18853,8 @@ function festDress(ev){
    the logo should fade into the bar as the banner scrolls away, not plain words); else the event's short name. */
 function evpMark(ev){
   const { K } = festDress(ev), name = escapeHtml(eventShortName(ev));
-  if(!K.layers && K.img) return `<span class="evp-title has-mark"><img class="evp-mark" src="${escapeAttr(K.img)}" alt="${name}" decoding="async"></span>`;
-  if(!K.layers && K.song && SONG_LOGOS[K.song]) return `<span class="evp-title has-mark">${renderSongLogo(K.song, 'evp-mark', false)}</span>`;
+  if(!K.layers && K.img) return `<span class="evp-title has-mark"><span class="evp-fly"><img class="evp-mark" src="${escapeAttr(K.img)}" alt="${name}" decoding="async"></span></span>`;
+  if(!K.layers && K.song && SONG_LOGOS[K.song]) return `<span class="evp-title has-mark"><span class="evp-fly">${renderSongLogo(K.song, 'evp-mark', false)}</span></span>`;
   return `<span class="evp-title">${name}</span>`;
 }
 function renderEventBanner(ev){
@@ -25270,7 +25297,7 @@ document.addEventListener('scroll', e => {
   if(!card || !card.classList.contains('is-event-sheet')) return;
   const fest = sc.querySelector('.evm-fest');
   const at = fest ? Math.max(40, fest.offsetHeight - 64) : 16;
-  card.classList.toggle('evp-solid', sc.scrollTop > at);
+  const bar = card.querySelector('.evp-bar'); if(bar) bar.classList.toggle('evp-solid', sc.scrollTop > at);
 }, { capture:true, passive:true });
 
 
@@ -32109,10 +32136,10 @@ function evpSync(){
   const top = document.querySelector('#main > .ov-layer > .modal-backdrop:last-child > .modal-glass-card');
   const on = EVP_MQ.matches && !!state.selectedEvent && !!top && top.classList.contains('is-event-sheet');
   const root = document.documentElement;
-  if(on !== root.classList.contains('evp-page')){ root.classList.toggle('evp-page', on); if(!on) root.classList.remove('evp-tuck'); }
+  if(on !== root.classList.contains('evp-page')) root.classList.toggle('evp-page', on);
   if(on) evpHead();
   const id = on ? state.selectedEvent : null;
-  if(id && id !== _evpAt){ window.scrollTo(0, 0); _evpY = 0; root.classList.remove('evp-tuck'); _evpGeo = null; }
+  if(id && id !== _evpAt){ window.scrollTo(0, 0); _evpY = 0; _evpGeo = null; const b = top && top.querySelector('.evp-bar'); if(b) b.classList.remove('evp-tuck'); }
   if(on){ const card = document.querySelector('.is-event-sheet'); if(card) requestAnimationFrame(() => evpFly(card, window.scrollY || 0)); }
   _evpAt = id;
 }
@@ -32124,41 +32151,51 @@ function evpSync(){
 const EVP_FLY = 190, EVP_RM = matchMedia('(prefers-reduced-motion: reduce)');
 function evpFly(card, y){
   const fest = card.querySelector('.evm-fest'), mark = card.querySelector('.evp-mark'), bar = card.querySelector('.evp-bar');
-  const big = fest && fest.querySelector('.evm-fest-imgw, .evm-fest-img, .evm-fest-song');
-  if(!mark || !big || !bar){
+  const fly = mark && mark.parentNode, big = fest && fest.querySelector('.evm-fest-imgw, .evm-fest-img, .evm-fest-song');
+  if(!mark || !big || !bar || !fly.classList.contains('evp-fly')){
     const on = y > (fest ? Math.max(40, fest.offsetHeight - 64) : 16);
     if(bar) bar.style.setProperty('--evp-p', on ? 1 : 0);
-    card.classList.toggle('evp-solid', on);
+    if(bar) bar.classList.toggle('evp-solid', on);
     return false;
   }
-  // measured once (and again on a resize or once the logo has loaded), then only sums on each scroll: reading the page's
-  // layout on every scroll, and setting a value the whole sheet inherits, made the flight stutter on the iPhone (14 Dec 2026)
+  // measured once (again after a resize, or once the logo has loaded), then only sums on each scroll
   let g = _evpGeo;
   if(!g || g.big !== big || g.mark !== mark){
-    const R = big.getBoundingClientRect(), box = mark.parentNode.getBoundingClientRect(), br = bar.getBoundingClientRect();
+    const R = big.getBoundingClientRect(), box = fly.parentNode.getBoundingClientRect(), br = bar.getBoundingClientRect();
     if(!R.width || !R.height) return false;
-    const img = mark.tagName === 'IMG', th = img ? 42 : 30;
-    g = _evpGeo = { big, mark, bar, w:R.width, h:R.height, cx:R.left + R.width / 2 - br.left, cy0:R.top + R.height / 2 + y,
-      tx:box.left + box.width / 2 - br.left, s1:Math.min(th / R.height, box.width / R.width) };
-    mark.style.width = g.w + 'px'; mark.style.height = g.h + 'px';
-    if(!big.complete && big.tagName === 'IMG') big.addEventListener('load', () => { _evpGeo = null; evpFly(card, window.scrollY || 0); }, { once:true });
+    const th = mark.tagName === 'IMG' ? 42 : 30, tcy = _evpHeadPx + 26, cy0 = R.top + R.height / 2 + y;
+    const yEnd = Math.max(2, cy0 - tcy), F = Math.min(EVP_FLY, yEnd - 1), yStart = yEnd - F;   // at the very top the banner keeps its own (its writing-in plays there)
+    g = _evpGeo = { big, mark, bar, fly, w:R.width, h:R.height, cx:R.left + R.width / 2 - br.left, tx:box.left + box.width / 2 - br.left,
+      s1:Math.min(th / R.height, box.width / R.width), F, yStart, yEnd, css:EVP_CSS && !EVP_RM.matches };
+    const v = { '--fw':g.w + 'px', '--fh':g.h + 'px', '--fl':-g.w / 2 + 'px', '--ft':-g.h / 2 + 'px', '--fx0':g.cx + 'px', '--fx1':g.tx + 'px',
+      '--fy0':26 + F + 'px', '--fy1':'26px', '--fs1':g.s1.toFixed(4), '--fys':yStart + 'px', '--fye':yEnd + 'px' };
+    for(const k in v) card.style.setProperty(k, v[k]);
+    card.style.setProperty('--fc', getComputedStyle(big).color);
+    card.classList.toggle('evp-css', g.css);
+    if(big.tagName === 'IMG' && !big.complete) big.addEventListener('load', () => { _evpGeo = null; evpFly(card, window.scrollY || 0); }, { once:true });
   }
-  const tcy = _evpHeadPx + 26, cy = g.cy0 - y, d = cy - tcy;   // the bar's own place, not where it is drawn while it tucks
-  let p = d >= EVP_FLY ? 0 : d <= 0 ? 1 : 1 - d / EVP_FLY;
+  let p = y <= g.yStart ? 0 : y >= g.yEnd ? 1 : (y - g.yStart) / g.F;
   if(EVP_RM.matches) p = p > .5 ? 1 : 0;
-  if(p === g.p) return d > -120;
-  const was = g.p; g.p = p;
-  if((p > 0) !== (was > 0)) big.classList.toggle('evp-gone', p > 0);
-  if(p > 0){
-    const q = 1 - p, s = g.s1 + (1 - g.s1) * q;
-    const x = g.cx * q + g.tx * p - g.w * s / 2, yy = (cy * q + tcy * p) - _evpHeadPx - g.h * s / 2;
-    mark.style.transform = `translate3d(${x.toFixed(2)}px, ${yy.toFixed(2)}px, 0) scale(${s.toFixed(4)})`;
-    if(!(was > 0)) mark.style.opacity = 1;
-  } else if(was > 0) mark.style.opacity = 0;
-  bar.style.setProperty('--evp-p', p.toFixed(3));
-  card.classList.toggle('evp-solid', p >= 1);
-  return d > -120;
+  if(p !== g.p){
+    const was = g.p; g.p = p;
+    if(!g.css){   // the browser cannot tie it to the scroll: the script moves it, along the same path
+      if((p > 0) !== (was > 0)) big.classList.toggle('evp-gone', p > 0);
+      if(p > 0){
+        const q = 1 - p;
+        fly.style.translate = `${(g.cx * q + g.tx * p).toFixed(2)}px 0`;
+        mark.style.translate = `0 ${(26 + g.F * q * q).toFixed(2)}px`;
+        mark.style.scale = (g.s1 + (1 - g.s1) * q).toFixed(4);
+        mark.style.color = p < .5 ? 'var(--fc)' : '';
+        if(!(was > 0)) fly.style.opacity = 1;
+      } else if(was > 0) fly.style.opacity = 0;
+      bar.style.setProperty('--evp-p', p.toFixed(3));
+    }
+    // the bar's own classes, never the sheet's or the page's: a class on either restyles everything under it
+    if((p >= 1) !== (was >= 1)) bar.classList.toggle('evp-solid', p >= 1);
+  }
+  return y < g.yEnd + 120;
 }
+const EVP_CSS = !!(window.CSS && CSS.supports && CSS.supports('animation-timeline: scroll()'));
 let _evpGeo = null, _evpHeadPx = 0;
 /* the header's height, under which the event's bar sits (it changes with the safe area and the language) */
 function evpHead(){
@@ -32170,13 +32207,14 @@ addEventListener('resize', () => { if(evpOn()) evpHead(); }, { passive:true });
 EVP_MQ.addEventListener && EVP_MQ.addEventListener('change', () => evpSync());
 window.addEventListener('scroll', () => {
   if(!evpOn()) return;
-  const y = Math.max(0, window.scrollY || 0), card = document.querySelector('.is-event-sheet'), root = document.documentElement;
-  const flying = card ? evpFly(card, y) : false;
-  const max = document.documentElement.scrollHeight - innerHeight;
-  if(y < 80 || y >= max - 4 || flying){ root.classList.remove('evp-tuck'); _evpY = y; return; }
-  if(y > _evpY + 36){ root.classList.add('evp-tuck'); _evpY = y; }
-  else if(y < _evpY - 24){ root.classList.remove('evp-tuck'); _evpY = y; }
-  else if(root.classList.contains('evp-tuck') ? y > _evpY : y < _evpY) _evpY = y;   // follow the way it is going
+  const y = Math.max(0, window.scrollY || 0), card = document.querySelector('.is-event-sheet'), bar = card && card.querySelector('.evp-bar');
+  if(!bar) return;
+  const flying = evpFly(card, y);
+  const max = document.documentElement.scrollHeight - innerHeight, tucked = bar.classList.contains('evp-tuck');
+  if(y < 80 || y >= max - 4 || flying){ if(tucked) bar.classList.remove('evp-tuck'); _evpY = y; return; }
+  if(y > _evpY + 36){ if(!tucked) bar.classList.add('evp-tuck'); _evpY = y; }
+  else if(y < _evpY - 24){ if(tucked) bar.classList.remove('evp-tuck'); _evpY = y; }
+  else if(tucked ? y > _evpY : y < _evpY) _evpY = y;   // follow the way it is going
 }, { passive:true });
 
 let _lastRenderedView = null, _drawnPage = null, _drawnSrc = null;
