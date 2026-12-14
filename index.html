@@ -9074,7 +9074,13 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
       white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
       opacity:0; transform:translateY(6px); transition:opacity .2s ease, transform .2s ease; }
     .is-event-sheet.evp-solid .evp-title{ opacity:1; transform:none; }
-    .is-event-sheet .evp-title.has-mark{ display:flex; justify-content:center; align-items:center; height:100%; }
+    .is-event-sheet .evp-title.has-mark{ display:flex; justify-content:center; align-items:center; height:100%; overflow:visible; }
+    /* the banner's logo floats up into the bar as the page scrolls (evpFly): the small copy is laid over the big one, which
+       steps out, and rises and shrinks with the scroll into its place (the owner, 14 Dec 2026) */
+    html.evp-page .is-event-sheet .evp-title.has-mark{ opacity:1; transform:none; transition:none; }
+    html.evp-page .is-event-sheet .evp-mark{ opacity:0; transform-origin:50% 50%; will-change:transform; }
+    html.evp-page .is-event-sheet .evp-bar::before{ opacity:var(--evp-p, 0); transition:none; }
+    html.evp-page .is-event-sheet .evm-fest .evp-gone{ visibility:hidden !important; }
     .is-event-sheet .evp-mark{ display:block; height:42px; width:auto; max-width:100%; object-fit:contain; }
     .is-event-sheet .evp-mark.song-logo{ height:30px; width:auto; max-width:100%; color:var(--ink); }
     /* once the bar is solid its buttons sit on the sheet's colour, not over the banner */
@@ -32106,7 +32112,38 @@ function evpSync(){
   if(on) evpHead();
   const id = on ? state.selectedEvent : null;
   if(id && id !== _evpAt){ window.scrollTo(0, 0); _evpY = 0; root.classList.remove('evp-tuck'); }
+  if(on){ const card = document.querySelector('.is-event-sheet'); if(card) requestAnimationFrame(() => evpFly(card, window.scrollY || 0)); }
   _evpAt = id;
+}
+/* The banner's logo rides up into the bar. Its small copy in the bar (.evp-mark) is laid exactly over the big one once
+   the big one is EVP_FLY px below the bar, the big one steps out, and as the page scrolls on the copy rises and shrinks
+   into its place, fast at first and settling in (it covers that distance twice as fast as the page, then slows). The
+   bar's ground fades in with it. Returns true while it is on its way and a little after, so the bar does not tuck away
+   before it is seen. Without a logo, the bar turns solid once the banner has gone. */
+const EVP_FLY = 190, EVP_RM = matchMedia('(prefers-reduced-motion: reduce)');
+function evpFly(card, y){
+  const fest = card.querySelector('.evm-fest'), mark = card.querySelector('.evp-mark');
+  const big = fest && fest.querySelector('.evm-fest-imgw, .evm-fest-img, .evm-fest-song');
+  if(!mark || !big){
+    card.style.setProperty('--evp-p', y > (fest ? Math.max(40, fest.offsetHeight - 64) : 16) ? 1 : 0);
+    card.classList.toggle('evp-solid', y > (fest ? Math.max(40, fest.offsetHeight - 64) : 16));
+    return false;
+  }
+  const R = big.getBoundingClientRect(), box = mark.parentNode.getBoundingClientRect();
+  const tcx = box.left + box.width / 2, tcy = box.top + box.height / 2, tw = mark.offsetWidth || 1;
+  const rcx = R.left + R.width / 2, rcy = R.top + R.height / 2, d = rcy - tcy;
+  let p = d >= EVP_FLY ? 0 : d <= 0 ? 1 : 1 - d / EVP_FLY;
+  if(EVP_RM.matches) p = p > .5 ? 1 : 0;
+  const out = p > 0;
+  big.classList.toggle('evp-gone', out);
+  if(out){
+    const q = 1 - p, sc = 1 + (R.width / tw - 1) * q;
+    mark.style.transform = `translate(${((rcx - tcx) * q).toFixed(1)}px, ${((rcy - tcy) * q).toFixed(1)}px) scale(${sc.toFixed(3)})`;
+    mark.style.opacity = 1;
+  } else { mark.style.transform = ''; mark.style.opacity = 0; }
+  card.style.setProperty('--evp-p', p.toFixed(3));
+  card.classList.toggle('evp-solid', p >= 1);
+  return d > -120;
 }
 /* the header's height, under which the event's bar sits (it changes with the safe area and the language) */
 function evpHead(){
@@ -32118,12 +32155,9 @@ EVP_MQ.addEventListener && EVP_MQ.addEventListener('change', () => evpSync());
 window.addEventListener('scroll', () => {
   if(!evpOn()) return;
   const y = Math.max(0, window.scrollY || 0), card = document.querySelector('.is-event-sheet'), root = document.documentElement;
-  // solid once the banner's logo has gone under the header and the bar: then its small copy shows in the bar
-  if(card){ const fest = card.querySelector('.evm-fest'), mark = fest && fest.querySelector('.evm-fest-imgw, .evm-fest-img, .evm-fest-song, .evm-fest-stk, .evm-fest-word');
-    const under = (parseFloat(getComputedStyle(root).getPropertyValue('--evp-head')) || 0) + 52;
-    card.classList.toggle('evp-solid', mark ? mark.getBoundingClientRect().bottom < under + 8 : y > (fest ? Math.max(40, fest.offsetHeight - 64) : 16)); }
+  const flying = card ? evpFly(card, y) : false;
   const max = document.documentElement.scrollHeight - innerHeight;
-  if(y < 80 || y >= max - 4){ root.classList.remove('evp-tuck'); _evpY = y; return; }
+  if(y < 80 || y >= max - 4 || flying){ root.classList.remove('evp-tuck'); _evpY = y; return; }
   if(y > _evpY + 36){ root.classList.add('evp-tuck'); _evpY = y; }
   else if(y < _evpY - 24){ root.classList.remove('evp-tuck'); _evpY = y; }
   else if(root.classList.contains('evp-tuck') ? y > _evpY : y < _evpY) _evpY = y;   // follow the way it is going
