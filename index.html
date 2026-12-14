@@ -32118,7 +32118,10 @@ EVP_MQ.addEventListener && EVP_MQ.addEventListener('change', () => evpSync());
 window.addEventListener('scroll', () => {
   if(!evpOn()) return;
   const y = Math.max(0, window.scrollY || 0), card = document.querySelector('.is-event-sheet'), root = document.documentElement;
-  if(card){ const fest = card.querySelector('.evm-fest'); card.classList.toggle('evp-solid', y > (fest ? Math.max(40, fest.offsetHeight - 64) : 16)); }
+  // solid once the banner's logo has gone under the header and the bar: then its small copy shows in the bar
+  if(card){ const fest = card.querySelector('.evm-fest'), mark = fest && fest.querySelector('.evm-fest-imgw, .evm-fest-img, .evm-fest-song, .evm-fest-stk, .evm-fest-word');
+    const under = (parseFloat(getComputedStyle(root).getPropertyValue('--evp-head')) || 0) + 52;
+    card.classList.toggle('evp-solid', mark ? mark.getBoundingClientRect().bottom < under + 8 : y > (fest ? Math.max(40, fest.offsetHeight - 64) : 16)); }
   const max = document.documentElement.scrollHeight - innerHeight;
   if(y < 80 || y >= max - 4){ root.classList.remove('evp-tuck'); _evpY = y; return; }
   if(y > _evpY + 36){ root.classList.add('evp-tuck'); _evpY = y; }
