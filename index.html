@@ -9078,7 +9078,8 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
     /* the banner's logo floats up into the bar as the page scrolls (evpFly): the small copy is laid over the big one, which
        steps out, and rises and shrinks with the scroll into its place (the owner, 14 Dec 2026) */
     html.evp-page .is-event-sheet .evp-title.has-mark{ opacity:1; transform:none; transition:none; }
-    html.evp-page .is-event-sheet .evp-mark{ opacity:0; transform-origin:50% 50%; will-change:transform; }
+    html.evp-page .is-event-sheet .evp-bar .evp-mark{ position:absolute; left:0; top:0; max-width:none; opacity:0; transform-origin:0 0;
+      will-change:transform; backface-visibility:hidden; }
     html.evp-page .is-event-sheet .evp-bar::before{ opacity:var(--evp-p, 0); transition:none; }
     html.evp-page .is-event-sheet .evm-fest .evp-gone{ visibility:hidden !important; }
     .is-event-sheet .evp-mark{ display:block; height:42px; width:auto; max-width:100%; object-fit:contain; }
@@ -32111,7 +32112,7 @@ function evpSync(){
   if(on !== root.classList.contains('evp-page')){ root.classList.toggle('evp-page', on); if(!on) root.classList.remove('evp-tuck'); }
   if(on) evpHead();
   const id = on ? state.selectedEvent : null;
-  if(id && id !== _evpAt){ window.scrollTo(0, 0); _evpY = 0; root.classList.remove('evp-tuck'); }
+  if(id && id !== _evpAt){ window.scrollTo(0, 0); _evpY = 0; root.classList.remove('evp-tuck'); _evpGeo = null; }
   if(on){ const card = document.querySelector('.is-event-sheet'); if(card) requestAnimationFrame(() => evpFly(card, window.scrollY || 0)); }
   _evpAt = id;
 }
@@ -32122,36 +32123,48 @@ function evpSync(){
    before it is seen. Without a logo, the bar turns solid once the banner has gone. */
 const EVP_FLY = 190, EVP_RM = matchMedia('(prefers-reduced-motion: reduce)');
 function evpFly(card, y){
-  const fest = card.querySelector('.evm-fest'), mark = card.querySelector('.evp-mark');
+  const fest = card.querySelector('.evm-fest'), mark = card.querySelector('.evp-mark'), bar = card.querySelector('.evp-bar');
   const big = fest && fest.querySelector('.evm-fest-imgw, .evm-fest-img, .evm-fest-song');
-  if(!mark || !big){
-    card.style.setProperty('--evp-p', y > (fest ? Math.max(40, fest.offsetHeight - 64) : 16) ? 1 : 0);
-    card.classList.toggle('evp-solid', y > (fest ? Math.max(40, fest.offsetHeight - 64) : 16));
+  if(!mark || !big || !bar){
+    const on = y > (fest ? Math.max(40, fest.offsetHeight - 64) : 16);
+    if(bar) bar.style.setProperty('--evp-p', on ? 1 : 0);
+    card.classList.toggle('evp-solid', on);
     return false;
   }
-  const R = big.getBoundingClientRect(), box = mark.parentNode.getBoundingClientRect();
-  // the bar's own place, not where it is drawn: while it tucks away it moves, and measuring that moved the end of the
-  // flight with it, so the bar went up and came straight back down (the flicker the owner saw, 14 Dec 2026)
-  const head = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--evp-head')) || 0;
-  const tcx = box.left + box.width / 2, tcy = head + 26, tw = mark.offsetWidth || 1;
-  const rcx = R.left + R.width / 2, rcy = R.top + R.height / 2, d = rcy - tcy;
+  // measured once (and again on a resize or once the logo has loaded), then only sums on each scroll: reading the page's
+  // layout on every scroll, and setting a value the whole sheet inherits, made the flight stutter on the iPhone (14 Dec 2026)
+  let g = _evpGeo;
+  if(!g || g.big !== big || g.mark !== mark){
+    const R = big.getBoundingClientRect(), box = mark.parentNode.getBoundingClientRect(), br = bar.getBoundingClientRect();
+    if(!R.width || !R.height) return false;
+    const img = mark.tagName === 'IMG', th = img ? 42 : 30;
+    g = _evpGeo = { big, mark, bar, w:R.width, h:R.height, cx:R.left + R.width / 2 - br.left, cy0:R.top + R.height / 2 + y,
+      tx:box.left + box.width / 2 - br.left, s1:Math.min(th / R.height, box.width / R.width) };
+    mark.style.width = g.w + 'px'; mark.style.height = g.h + 'px';
+    if(!big.complete && big.tagName === 'IMG') big.addEventListener('load', () => { _evpGeo = null; evpFly(card, window.scrollY || 0); }, { once:true });
+  }
+  const tcy = _evpHeadPx + 26, cy = g.cy0 - y, d = cy - tcy;   // the bar's own place, not where it is drawn while it tucks
   let p = d >= EVP_FLY ? 0 : d <= 0 ? 1 : 1 - d / EVP_FLY;
   if(EVP_RM.matches) p = p > .5 ? 1 : 0;
-  const out = p > 0;
-  big.classList.toggle('evp-gone', out);
-  if(out){
-    const q = 1 - p, sc = 1 + (R.width / tw - 1) * q;
-    mark.style.transform = `translate(${((rcx - tcx) * q).toFixed(1)}px, ${((rcy - tcy) * q).toFixed(1)}px) scale(${sc.toFixed(3)})`;
-    mark.style.opacity = 1;
-  } else { mark.style.transform = ''; mark.style.opacity = 0; }
-  card.style.setProperty('--evp-p', p.toFixed(3));
+  if(p === g.p) return d > -120;
+  const was = g.p; g.p = p;
+  if((p > 0) !== (was > 0)) big.classList.toggle('evp-gone', p > 0);
+  if(p > 0){
+    const q = 1 - p, s = g.s1 + (1 - g.s1) * q;
+    const x = g.cx * q + g.tx * p - g.w * s / 2, yy = (cy * q + tcy * p) - _evpHeadPx - g.h * s / 2;
+    mark.style.transform = `translate3d(${x.toFixed(2)}px, ${yy.toFixed(2)}px, 0) scale(${s.toFixed(4)})`;
+    if(!(was > 0)) mark.style.opacity = 1;
+  } else if(was > 0) mark.style.opacity = 0;
+  bar.style.setProperty('--evp-p', p.toFixed(3));
   card.classList.toggle('evp-solid', p >= 1);
   return d > -120;
 }
+let _evpGeo = null, _evpHeadPx = 0;
 /* the header's height, under which the event's bar sits (it changes with the safe area and the language) */
 function evpHead(){
   const h = document.querySelector('#app > header.top');
-  document.documentElement.style.setProperty('--evp-head', (h ? Math.round(h.getBoundingClientRect().height) : 0) + 'px');
+  _evpHeadPx = h ? Math.round(h.getBoundingClientRect().height) : 0; _evpGeo = null;
+  document.documentElement.style.setProperty('--evp-head', _evpHeadPx + 'px');
 }
 addEventListener('resize', () => { if(evpOn()) evpHead(); }, { passive:true });
 EVP_MQ.addEventListener && EVP_MQ.addEventListener('change', () => evpSync());
