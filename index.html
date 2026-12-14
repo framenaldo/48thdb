@@ -8615,7 +8615,7 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
       html[data-ui="new"] #main .nu-page .nu-stack.is-two .nu-post.is-a{ animation:nuFanA linear both; animation-timeline:scroll(root); animation-range:0 520px; }
       html[data-ui="new"] #main .nu-page .nu-stack.is-two .nu-post.is-b{ animation:nuFanB linear both; animation-timeline:scroll(root); animation-range:0 520px; }
       /* headings and cards rise in over their first 260px on screen (the page's own reveal is put aside for what this moves) */
-      html[data-ui="new"] #main .nu-page :is(.feed-block > .section-label, .tl-locked, .tl-row, .nu-hrow, .nu-pers, .nu-rows, .nu-more, .nu-otd-k, .nu-otd-n,
+      html[data-ui="new"] #main .nu-page :is(.feed-block > .section-label, .tl-locked, .tl-row, .nu-hrow, .bdc-row, .nu-pers, .nu-rows, .nu-more, .nu-otd-k, .nu-otd-n,
         .cal-wrap, .nu-past, .lay-invite, .fb-card){ animation:nuRise linear both; animation-timeline:view(); animation-range:entry 0px entry 260px; }
       html[data-ui="new"] body:not(.lay-editing) #main .nu-page .dash > *{ animation:nuRise linear both; animation-timeline:view(); animation-range:entry 0px entry 260px; }
       html[data-ui="new"] body:not(.lay-editing) #main .nu-page .dash > :nth-child(even of :not(.dash-ge)){ animation-range:entry 50px entry 310px; }
@@ -17726,15 +17726,14 @@ function renderBdc(m){
     <p class="bdc-src">${bdcAt()}</p></section>`;
 }
 /* Under the birthday chips on the home page: every open campaign as a card, in a row to swipe (the owner's word, 14 Dec 2026: no
-   "see all" line under one card). The reader's own oshi first (the Kami Oshi before the rest), then by closing day: never by total. */
+   "see all" line under one card), the one closing soonest first (the owner's word, same day): never by total. */
 const bdcOpen = () => (BDC ? BDC.list : []).map(c => ({ c, m:getMember(c.m) })).filter(x => x.m && !x.m.graduated && bdcLive(x.c))
   .sort((a, b) => Date.parse(a.c.end) - Date.parse(b.c.end) || nickName(a.m).localeCompare(nickName(b.m)));
 const bdcLastDay = c => { const d = new Date(Date.parse(c.end) - 60000 + 7 * 36e5); return `${d.getUTCDate()} ${monthsShort()[d.getUTCMonth()]}`; };
 function renderBdcZone(){
   const en = isEN();
   if(!BDC && !_bdcTried) return '<div class="bdc-row is-wait" aria-hidden="true"></div>';
-  const mine = x => isMyOshi(x.m) ? (x.m.id === state.kamiOshi ? 2 : 1) : 0;
-  const all = bdcOpen().filter(x => !filteringByOshi() || isMyOshi(x.m)).sort((a, b) => mine(b) - mine(a));
+  const all = bdcOpen().filter(x => !filteringByOshi() || isMyOshi(x.m));
   if(!all.length) return '';
   return `<div class="bdc-row${all.length === 1 ? ' is-one' : ''}">${all.map(({ c, m }) => { const g = getGroup(m.groupId);
     return `<div class="bdc-own"><button class="bdc-own-b" data-action="open-member" data-id="${escapeAttr(m.id)}" data-bdc="${escapeAttr(m.id)}" data-sum="${c.sum}">

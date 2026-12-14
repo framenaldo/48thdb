@@ -284,7 +284,7 @@ no list). One Durable Object reads the open ones (every 20 s while a page that s
 the five-minute cron) and sends the open pages a new total over a WebSocket; the figure is written in where it stands, no redraw. Her
 sheet has the full card; her birthday chip a 🎂🍪 pill with the days left; under the chips every open campaign as a card in a row to
 swipe (`.bdc-row`, the other card rows' snap and motion; the owner's word, 14 Dec 2026, replacing one card and a "see all" line): the
-reader's own oshi first (Kami Oshi first), then by closing day. The tiers are read off each page: BNK48's third is 600,000 and CGM48's 500,000, with
+one closing soonest first, the reader's oshi included (the owner, same day). The tiers are read off each page: BNK48's third is 600,000 and CGM48's 500,000, with
 other billboards, so never write them in the page. Never rank the campaigns (the row and the list go by closing day, never by total),
 and nothing urges anyone to give: cookies cost money. The pages name no givers, and one move may be several gifts.
 
