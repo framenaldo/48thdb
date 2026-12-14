@@ -8649,7 +8649,7 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
       html[data-ui="new"] #main .nu-page .nu-ph:nth-child(3){ animation-range:cover 32% cover 44%; }
       html[data-ui="new"] #main .nu-page .nu-ph:nth-child(n+4){ animation-range:cover 39% cover 51%; }
       /* in a row that scrolls sideways the card in the middle comes forward */
-      html[data-ui="new"] #main .nu-page :is(.nu-hrow > *, .tl-row > .tl-card){ animation:nuFocus linear both; animation-timeline:view(inline); animation-range:cover 0% cover 100%; }
+      html[data-ui="new"] #main .nu-page :is(.nu-hrow > *, .tl-row > .tl-card, .bdc-row > .bdc-own){ animation:nuFocus linear both; animation-timeline:view(inline); animation-range:cover 0% cover 100%; }
     }
   }
   @media (prefers-reduced-motion:reduce){
@@ -8702,7 +8702,7 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
 
     /* rows that ran to the phone's edge stop at the column's (a little room left for the cards' shadows) */
     html[data-ui="new"] #main .nu-page :is(.tl-locked, .tl-row){ margin-left:-6px; margin-right:-6px; padding-left:6px; padding-right:6px; }
-    html[data-ui="new"] #main .nu-page :is(.nu-hrow > *, .tl-row > .tl-card){ animation:none; }
+    html[data-ui="new"] #main .nu-page :is(.nu-hrow > *, .tl-row > .tl-card, .bdc-row > .bdc-own){ animation:none; }
     /* the iAM48 posts: whole cards only, two to the column (three from 1280px), so the column's edge never cuts one; ‹ › beside the
        heading page through them (nuTlPage), and the names of the posts in the app wrap. A trackpad or wheel moves the row freely:
        no scroll snap, which pulled it back to a card's edge (the owner, 6 Dec 2026, as the phone's did on 28 Nov) */
@@ -9020,6 +9020,13 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
   .bdc-line-t b{ font-size:15px; font-weight:700; line-height:1.45; } .bdc-line-t small{ font-size:12.5px; line-height:1.5; font-weight:400; color:var(--nu-soft, var(--ink-soft)); }
   .bdc-chev{ flex:none; font-style:normal; font-size:20px; line-height:1; color:var(--nu-pink, #C2306A); }
   .bdc-own{ overflow:hidden; }
+  .bdc-row{ display:flex; gap:12px; margin:10px -20px 0; padding:4px 20px 18px; overflow-x:auto; overscroll-behavior-x:contain;
+    scroll-snap-type:x mandatory; scroll-padding-inline:20px; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
+  .bdc-row::-webkit-scrollbar{ display:none; }
+  .bdc-row > .bdc-own{ flex:0 0 calc(100% - 30px); margin:0; scroll-snap-align:start; }   /* the next card peeks in at the edge */
+  .bdc-row.is-one > .bdc-own{ flex:1 1 auto; }
+  .bdc-row.is-wait{ height:252px; visibility:hidden; }
+  @media (min-width:960px){ .bdc-row{ margin:10px -6px 0; padding:4px 6px 12px; scroll-padding-inline:6px; } .bdc-row > .bdc-own{ flex-basis:min(304px, 88%); } }
   .bdc-own-b, .bdc-own-all{ display:block; width:100%; margin:0; border:0; background:none; color:inherit; font:inherit; text-align:left; cursor:pointer; transition:scale .16s ease; }
   .bdc-own-b{ padding:14px 16px 16px; } .bdc-own-h{ display:flex; align-items:center; gap:10px; }
   .bdc-own-all{ display:flex; align-items:center; justify-content:space-between; min-height:46px; padding:8px 16px; border-top:1px solid var(--nu-hair, var(--line)); font-size:13.5px; font-weight:600; }
@@ -17718,22 +17725,22 @@ function renderBdc(m){
     <a class="bdc-go" href="https://app.bnk48.com/campaign/${+c.n}" target="_blank" rel="noopener">${en ? 'See it on iAM48' : 'ดูแคมเปญใน iAM48'}</a>
     <p class="bdc-src">${bdcAt()}</p></section>`;
 }
-/* Under the birthday chips on the home page: one line for the open campaigns, or, when a campaign of the reader's own oshi is open, hers
-   with its figure (the Kami Oshi first, then the one that closes first). The list behind it goes by closing day and shows no totals. */
+/* Under the birthday chips on the home page: every open campaign as a card, in a row to swipe (the owner's word, 14 Dec 2026: no
+   "see all" line under one card). The reader's own oshi first (the Kami Oshi before the rest), then by closing day: never by total. */
 const bdcOpen = () => (BDC ? BDC.list : []).map(c => ({ c, m:getMember(c.m) })).filter(x => x.m && !x.m.graduated && bdcLive(x.c))
   .sort((a, b) => Date.parse(a.c.end) - Date.parse(b.c.end) || nickName(a.m).localeCompare(nickName(b.m)));
 const bdcLastDay = c => { const d = new Date(Date.parse(c.end) - 60000 + 7 * 36e5); return `${d.getUTCDate()} ${monthsShort()[d.getUTCMonth()]}`; };
 function renderBdcZone(){
-  const en = isEN(), all = bdcOpen();
-  if(!BDC && !_bdcTried) return '<div class="bdc-line is-wait" aria-hidden="true"></div>';
-  const own = all.filter(x => isMyOshi(x.m)).sort((a, b) => (b.m.id === state.kamiOshi) - (a.m.id === state.kamiOshi))[0], chev = '<i class="bdc-chev" aria-hidden="true">›</i>';
-  if(!all.length || (filteringByOshi() && !own)) return '';
-  if(!own) return `<button class="bdc-line" data-action="bdc-all"><span class="bdc-emo" aria-hidden="true">🎂🍪</span><span class="bdc-line-t"><b>${
-    en ? `${all.length} birthday ${all.length === 1 ? 'campaign' : 'campaigns'} open` : `แคมเปญวันเกิดเปิดอยู่ ${all.length} คน`}</b><small>${en ? `Next to close: ${bdcLastDay(all[0].c)}` : `ใกล้สุดปิด ${bdcLastDay(all[0].c)}`}</small></span>${chev}</button>`;
-  const { c, m } = own, g = getGroup(m.groupId);
-  return `<div class="bdc-own"><button class="bdc-own-b" data-action="open-member" data-id="${escapeAttr(m.id)}" data-bdc="${escapeAttr(m.id)}" data-sum="${c.sum}">
-    <span class="bdc-own-h">${renderAvatar(m, 'nu-bd-face', g.color)}<span class="bdc-line-t"><b>${escapeHtml(nickName(m))}</b><small>${en ? 'Your oshi’s birthday campaign' : 'แคมเปญวันเกิดโอชิของคุณ'}</small></span><span class="bdc-left">${bdcLeft(c)}</span></span>
-    ${bdcFigure(c)}</button>${all.length > 1 ? `<button class="bdc-own-all" data-action="bdc-all"><span>🎂🍪 ${en ? `All ${all.length} open campaigns` : `ดูทั้งหมดที่เปิดอยู่ ${all.length} คน`}</span>${chev}</button>` : ''}</div>`;
+  const en = isEN();
+  if(!BDC && !_bdcTried) return '<div class="bdc-row is-wait" aria-hidden="true"></div>';
+  const mine = x => isMyOshi(x.m) ? (x.m.id === state.kamiOshi ? 2 : 1) : 0;
+  const all = bdcOpen().filter(x => !filteringByOshi() || isMyOshi(x.m)).sort((a, b) => mine(b) - mine(a));
+  if(!all.length) return '';
+  return `<div class="bdc-row${all.length === 1 ? ' is-one' : ''}">${all.map(({ c, m }) => { const g = getGroup(m.groupId);
+    return `<div class="bdc-own"><button class="bdc-own-b" data-action="open-member" data-id="${escapeAttr(m.id)}" data-bdc="${escapeAttr(m.id)}" data-sum="${c.sum}">
+    <span class="bdc-own-h">${renderAvatar(m, 'nu-bd-face', g.color)}<span class="bdc-line-t"><b>${escapeHtml(nickName(m))}</b><small>${
+      isMyOshi(m) ? (en ? 'Your oshi’s birthday campaign' : 'แคมเปญวันเกิดโอชิของคุณ') : (en ? 'Birthday campaign' : 'แคมเปญวันเกิด')}</small></span><span class="bdc-left">${bdcLeft(c)}</span></span>
+    ${bdcFigure(c)}</button></div>`; }).join('')}</div>`;
 }
 function openBdcSheet(){
   const en = isEN(), all = bdcOpen(), t = en ? 'Birthday campaigns' : 'แคมเปญวันเกิดที่เปิดอยู่'; if(!all.length) return;
