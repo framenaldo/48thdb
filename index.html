@@ -2691,9 +2691,10 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
     .rt-tbl .rt-t{ border-collapse:separate; border-spacing:3px; }
     .rt-tbl .rt-t th, .rt-tbl .rt-t td{ border-top:0; }
     .rt-tbl .rt-t th:not(.is-now), .rt-tbl .rt-t td:not(.is-now){ background:none !important; }
-    /* a station table's booths are parted by a dashed line in the booth's colour, its times by a thin dashed one (the owner's choice, 13 Dec 2026; a solid line looked heavy) */
-    .rt-grid.is-x:not(.is-c3) .rt-t tbody tr:nth-child(n+2) > td{ border-top:1.5px dashed color-mix(in srgb, var(--b) 60%, var(--line)) !important; }
-    .rt-grid.is-x:not(.is-c3) .rt-t tbody td:nth-child(n+3){ border-left:1px dashed color-mix(in srgb, var(--ink) 20%, transparent) !important; }
+    /* a station table's booths and times are parted by one faint hairline, unbroken from the booths' names to the card's edge: dashes (13 Dec 2026)
+       started anew in every cell and stopped short of the names, so the frame looked broken (the owner, 14 Dec 2026) */
+    .rt-grid.is-x:not(.is-c3) .rt-t tbody tr:nth-child(n+2) > td::before, .rt-grid.is-x:not(.is-c3) .rt-t tbody tr:nth-child(n+2) > th::after{ content:''; position:absolute; inset:0 0 auto; height:1px; pointer-events:none; background:var(--rim); }
+    .rt-grid.is-x:not(.is-c3) .rt-t tbody td:nth-child(n+3) > :first-child::before{ content:''; position:absolute; inset:0 auto 0 0; width:1px; pointer-events:none; background:var(--rim); }
     .rt-tbl .rt-t tbody td, .rt-tbl .rt-t tbody .rt-ln{ padding:0; }
     .rt-tbl .rt-t .rt-ln{ width:16px; font-size:11px; font-weight:600; color:var(--ink-soft); }
     .rt-tbl .rt-t thead th{ padding:0 1px 6px; color:var(--ink); }
@@ -2773,6 +2774,23 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
     background:color-mix(in srgb, var(--b) 24%, #fff); }
   :root[data-theme="dark"] .rt-grid.is-x .rt-t tbody .rt-booth::before{ background:color-mix(in srgb, var(--b) 30%, #1E1729); }
   .rt-grid.is-x .rt-t tbody .rt-booth span{ position:relative; }
+  /* the table runs to the card's own edge, so a round part-way off is cut by the card and not by an empty strip beside it; a booth's
+     colour is one whole block, round at its four corners, with air between it and the next (the owner, 14 Dec 2026) */
+  .rt-box{ --rim:color-mix(in srgb, var(--ink) 18%, transparent); }
+  .rt-grid.is-x .rt-xs{ margin-right:-6px; }
+  .rt-grid.is-x .rt-t tr > :last-child{ padding-right:10px; }
+  .rt-grid.is-x .rt-t tbody .rt-booth::before{ inset:3px 5px 3px 0; border-left:0; border-radius:10px; background:color-mix(in srgb, var(--b) 26%, #fff); }
+  :root[data-theme="dark"] .rt-grid.is-x .rt-t tbody .rt-booth::before{ background:color-mix(in srgb, var(--b) 52%, #1E1729); }
+  html[data-ui="new"] .ov-layer .rt-box :is(.rt-tab, .rt-day):not(.on){ border-color:var(--rim); box-shadow:none; }   /* a rim of the sheet's own ink: the page's bluish one stood out on a red sheet */
+  @media (max-width:699px){
+    .rt-grid.is-x .rt-xs{ margin-right:-12px; }
+    .rt-grid.is-x .rt-t tr:nth-child(n) .rt-booth{ width:38px; min-width:38px; padding-right:5px; }
+    .rt-grid.is-x .rt-t tbody .rt-booth span{ padding:5px 0; }
+    .rt-grid.is-x:not(.is-c3) .rt-t tbody td{ vertical-align:middle; }
+    .rt-grid.is-x .rt-t tr:nth-child(n) .rt-booth.rt-ln.rt-booth{ background:var(--card) !important; }   /* solid, so the names slid away behind it do not show through */
+    .rt-box .rt-days, .rt-box .rt-tabs{ margin-inline:-18px; padding-inline:18px; }   /* to the screen's edges, as every row on a phone */
+  }
+  @media (min-width:700px){ .rt-tabs, .rt-days{ flex-wrap:wrap; } }
   .rt-grid.is-x .rt-t thead .rt-booth{ z-index:4; }
   .rt-grid.is-x .rt-t thead th[data-from]{ background:color-mix(in srgb, var(--b) 22%, transparent); border-radius:var(--r-sm) var(--r-sm) 0 0; }
   .rt-grid.is-x .rt-t tbody td{ vertical-align:top; padding:6px 4px; background:color-mix(in srgb, var(--b) 9%, transparent); }
