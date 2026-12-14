@@ -9074,6 +9074,9 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
       white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
       opacity:0; transform:translateY(6px); transition:opacity .2s ease, transform .2s ease; }
     .is-event-sheet.evp-solid .evp-title{ opacity:1; transform:none; }
+    .is-event-sheet .evp-title.has-mark{ display:flex; justify-content:center; align-items:center; height:100%; }
+    .is-event-sheet .evp-mark{ display:block; height:42px; width:auto; max-width:100%; object-fit:contain; }
+    .is-event-sheet .evp-mark.song-logo{ height:30px; width:auto; max-width:100%; color:var(--ink); }
     /* once the bar is solid its buttons sit on the sheet's colour, not over the banner */
     .is-event-sheet.evp-solid .evp-bar :is(.evp-back, .evp-share){ --chrome-bg:transparent; --chrome-edge:transparent; --chrome-fg:var(--ink); box-shadow:none; }
     .is-event-sheet .evp-bar :is(.evp-back, .evp-share){ transition:background-color .2s ease, color .2s ease, border-color .2s ease; }
@@ -18805,11 +18808,23 @@ const LOGO_SUB = {
 };
 const logoSub = ev => LOGO_SUB[ev.id] || (String(ev.title || '').split(/["\u201D]/).pop().replace(/^[\s·:\-–]+/, '').trim().toUpperCase());
 const logoBanner = ev => fxNew() && !!ev.logo && SONG_LOGOS[ev.logo] && evScene(ev) !== 'kimi' && !FX2_EVENT[ev.id] && !(ev.fest && (ev.fest.word || ev.fest.img));
-function renderEventBanner(ev){
+/* What an event's banner wears: its kind, its own dressing and the two together (renderEventBanner, evpMark). */
+function festDress(ev){
   const k = festKind(ev);
   const dress = !fxNew() ? {} : FX2_EVENT[ev.id] || (logoBanner(ev) ? { song:ev.logo, fx:'', sub:logoSub(ev), lb:true } : evScene(ev) === 'kimi' ? { song:'kimiwavy', fx:'', sub:k === 'popup' ? 'POP UP LIVE' : k === 'online' ? 'MEETING YOU ONLINE' : 'ROADSHOW' } : {});
   const own = { ...(FEST_EVENT[ev.id] || {}), ...(ev.fest || {}), ...dress };
-  const K = { ...FEST_KINDS[k], ...own }, en = isEN();
+  return { k, own, K:{ ...FEST_KINDS[k], ...own } };
+}
+/* The middle of an event page's top bar on a phone: the banner's own logo, small, when it has one (the owner, 14 Dec 2026:
+   the logo should fade into the bar as the banner scrolls away, not plain words); else the event's short name. */
+function evpMark(ev){
+  const { K } = festDress(ev), name = escapeHtml(eventShortName(ev));
+  if(!K.layers && K.img) return `<span class="evp-title has-mark"><img class="evp-mark" src="${escapeAttr(K.img)}" alt="${name}" decoding="async"></span>`;
+  if(!K.layers && K.song && SONG_LOGOS[K.song]) return `<span class="evp-title has-mark">${renderSongLogo(K.song, 'evp-mark', false)}</span>`;
+  return `<span class="evp-title">${name}</span>`;
+}
+function renderEventBanner(ev){
+  const { k, own, K } = festDress(ev), en = isEN();
   festTypekit();
   const sub = own.sub != null ? own.sub : (k === 'birthday' || k === 'tee' ? K.sub : festRelease(ev) || (k === 'popup' && /on tour/i.test(ev.title || '') ? 'ON TOUR' : K.sub));
   // who is on: the birthday girls; else the line-up, the viewer's oshi first
@@ -25126,7 +25141,7 @@ function renderEventModal(){
         <button class="modal-close-btn evp-back" data-action="close-modal" title="กลับ" aria-label="กลับ">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg><span>กลับ</span>
         </button>
-        <span class="evp-title">${escapeHtml(eventShortName(ev))}</span>
+        ${evpMark(ev)}
         <button class="modal-share-btn evp-share" data-action="share" title="แชร์" aria-label="แชร์">${ICONS.share}</button>
       </div>
       <div class="modal-scroll">
