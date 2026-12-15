@@ -17580,6 +17580,28 @@ function renderCalendar(){
   </section>`;
 }
 
+/* Birthday T-shirts that open and close together are one round: one bar in the month, one row in its list, one chip in a
+   day's sheet, opening the shop (ten shirts a month made the calendar unreadable). */
+const isTee = e => !!(e && e.shop && e.shop.kind === 'เสื้อวันเกิด');
+function teeFold(list){
+  const out = [], seen = new Map();
+  for(const e of list){
+    if(!isTee(e)){ out.push(e); continue; }
+    const k = e.start + '|' + eventLastDay(e);
+    let g = seen.get(k);
+    if(!g){ g = { id:'tee:' + k, tee:[], start:e.start, end:eventLastDay(e), period:true, groups:[], poster:{ accent:'#9B5BB5' } }; seen.set(k, g); out.push(g); }
+    g.tee.push(e); for(const x of e.groups || []) if(!g.groups.includes(x)) g.groups.push(x);
+  }
+  for(const g of seen.values()){
+    const n = g.tee.length;
+    if(n === 1){ out[out.indexOf(g)] = g.tee[0]; continue; }
+    g.bar = isEN() ? `Birthday T-Shirt ×${n}` : `Pre-Order: เสื้อวันเกิด ×${n}`;
+    g.title = isEN() ? `Birthday T-shirt pre-orders (${n})` : `พรีออเดอร์เสื้อวันเกิด ${n} แบบ`;
+  }
+  return out;
+}
+const teeAttrs = ev => ev.tee ? `data-action="nav-select" data-value="shop"` : `data-action="open-event" data-id="${escapeAttr(ev.id)}"`;
+
 /* The calendar as a page of its own: a month you can read at a glance, each
    day naming what is on it, and a tap opening the whole day. */
 function renderCalendarPage(){
@@ -17600,8 +17622,8 @@ function renderCalendarPage(){
   // each, kept for the whole month, cut into a piece per week.
   const mine = filteringByOshi();
   const monthFirst = `${key}-01`, monthLast = `${key}-${String(daysInMonth).padStart(2,'0')}`;
-  const spans = SEED_SCHEDULE.filter(ev => ev.period && !shopItem(ev) && ev.start <= monthLast && eventLastDay(ev) >= monthFirst)
-    .filter(ev => !mine || hasMyOshi(ev))
+  const spans = teeFold(SEED_SCHEDULE.filter(ev => ev.period && !shopItem(ev) && ev.start <= monthLast && eventLastDay(ev) >= monthFirst)
+    .filter(ev => !mine || hasMyOshi(ev)))
     .sort((a, b) => a.start.localeCompare(b.start) || eventLastDay(b).localeCompare(eventLastDay(a)));
   const spanLabel = ev => ev.bar || eventShortName(ev);
   const spanColour = ev => eventIconName(ev) === 'token' ? TL_TRACKS.vote.color : colourOf(ev);
@@ -17665,7 +17687,7 @@ function renderCalendarPage(){
       const label = spanLabel(ev);
       bars.push(`<button class="calp-span${starts ? ' is-start' : ''}${ends ? ' is-end' : ''}${eventLastDay(ev) < today ? ' is-gone' : ''}"
         style="grid-column:${(lead + a - 1) % 7 + 1} / ${(lead + b - 1) % 7 + 2}; grid-row:${lane + 2}; --k:${spanColour(ev)}"
-        data-action="open-event" data-id="${ev.id}" title="${escapeAttr(label)}"><span>${escapeHtml(label)}</span></button>`);
+        ${teeAttrs(ev)} title="${escapeAttr(label)}"><span>${escapeHtml(label)}</span></button>`);
     }
     weeks.push(`<div class="calp-week" style="--lanes:${lanes}; grid-template-rows:var(--num-h)${lanes ? ` repeat(${lanes}, var(--lane-h))` : ''} 1fr">
       ${cells.slice(w * 7, w * 7 + 7).join('')}${bars.join('')}</div>`);
@@ -17675,14 +17697,14 @@ function renderCalendarPage(){
   const agenda = [];
   for(let day=1; day<=daysInMonth; day++){
     const iso = `${key}-${String(day).padStart(2,'0')}`;
-    const evs = events[iso] || [], bds = births[iso.slice(5)] || [];
+    const evs = teeFold(events[iso] || []), bds = births[iso.slice(5)] || [];
     if(!evs.length && !bds.length) continue;
     const dd = new Date(year, month-1, day);
     agenda.push(`<button class="calp-ag-row${iso === today ? ' is-today' : ''}${iso < today ? ' is-gone' : ''}" data-action="open-day" data-id="${iso}">
       <span class="calp-ag-date"><b>${day}</b><small>${DOW[dd.getDay()]}</small></span>
       <span class="calp-ag-list">
         ${bds.map(m => `<span class="calp-ag-item" style="--k:${getGroup(m.groupId).color}">🎂 ${en ? 'Birthday' : 'วันเกิด'} ${escapeHtml(nickName(m))}</span>`).join('')}
-        ${evs.map(ev => `<span class="calp-ag-item" style="--k:${colourOf(ev)}">${cancelTag(ev)}${renderEventIcon(ev, 'ev-icon')}${mark(ev, iso)}${escapeHtml(ev.title)}${ev.time && !ev.period ? ` <small>${escapeHtml(ev.time)}</small>` : ''}</span>`).join('')}
+        ${evs.map(ev => `<span class="calp-ag-item" style="--k:${colourOf(ev)}">${ev.tee ? '' : cancelTag(ev)}${renderEventIcon(ev, 'ev-icon')}${mark(ev, iso)}${escapeHtml(ev.title)}${ev.time && !ev.period ? ` <small>${escapeHtml(ev.time)}</small>` : ''}</span>`).join('')}
       </span></button>`);
   }
   const monthName = en ? `${EN_MONTHS[month-1]} ${year}` : `${MONTH_NAMES[month-1]} ${year + 543}`;
@@ -22938,10 +22960,21 @@ function renderDayModal(){
     }
   }
 
+  // a round of birthday shirts opening or closing together is one line
+  { const kept = [], by = new Map();
+    for(const x of sales){
+      if(!isTee(x.e)){ kept.push(x); continue; }
+      const k = x.kind + '|' + x.t, g = by.get(k);
+      if(g){ g.n++; continue; }
+      const y = { ...x, n:1, tee:true }; by.set(k, y); kept.push(y);
+    }
+    for(const y of by.values()) if(y.n > 1) y.name = en ? `Birthday T-Shirt ×${y.n}` : `เสื้อวันเกิด ×${y.n}`; else delete y.tee;
+    sales.length = 0; sales.push(...kept); }
+
   // Each thing is told once. An outing or a sale is listed in its own right,
   // so a campaign step pointing at it is dropped; a stretch that a remaining
   // step already speaks for ("voting opens 12:00") is not listed again as open.
-  const shown = new Set([...outings.map(e => e.id), ...sales.map(s => s.e.id)]);
+  const shown = new Set([...outings.map(e => e.id), ...sales.flatMap(s => s.tee ? SEED_SCHEDULE.filter(e => isTee(e) && e.shop.to.slice(0,10) === s.e.shop.to.slice(0,10) && e.shop.from.slice(0,10) === s.e.shop.from.slice(0,10)).map(e => e.id) : [s.e.id])]);
   const kept = steps.filter(({ it }) => !it.ev || !shown.has(it.ev));
   steps.length = 0; steps.push(...kept);
   const byStep = new Set(steps.map(({ it }) => it.ev).filter(Boolean));
@@ -22954,7 +22987,9 @@ function renderDayModal(){
   const mins = t => +t.slice(0, 2) * 60 + +t.slice(3, 5);
   const hhmm = m => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
   const sub = parts => parts.filter(Boolean).map(escapeHtml).join(' · ');
-  const box = (o, cls, style) => o.id
+  const box = (o, cls, style) => o.shop
+    ? `<button class="${cls}" data-action="nav-select" data-value="shop" style="--k:${o.k};${style || ''}">${o.inner}</button>`
+    : o.id
     ? `<button class="${cls}" data-action="${o.act || 'open-event'}" data-id="${escapeAttr(o.id)}" style="--k:${o.k};${style || ''}">${o.inner}</button>`
     : `<div class="${cls}" style="--k:${o.k};${style || ''}">${o.inner}</div>`;
   const chipInner = (head, s) => `<span class="dv-chip-t">${head}</span>${s ? `<span class="dv-chip-s">${s}</span>` : ''}`;
@@ -23007,12 +23042,12 @@ function renderDayModal(){
   for(const s of sales){
     const k = s.kind === 'open' ? '#1B8E52' : '#C8231A';
     const head = `<span class="day-tag">${s.what}</span> ${escapeHtml(s.name || eventShortName(s.e))}`;
-    if(!isHm(s.t)){ allDay.push(box({ id:s.e.id, k, inner:chipInner(head, '') }, 'dv-chip')); continue; }
-    timed.push({ a:mins(s.t), b:mins(s.t) + 30, id:s.e.id, k, head, s:s.t + (en ? '' : ' น.') });
+    if(!isHm(s.t)){ allDay.push(box({ id:s.e.id, shop:s.tee, k, inner:chipInner(head, '') }, 'dv-chip')); continue; }
+    timed.push({ a:mins(s.t), b:mins(s.t) + 30, id:s.e.id, shop:s.tee, k, head, s:s.t + (en ? '' : ' น.') });
   }
-  for(const e of open){
+  for(const e of teeFold(open)){
     const last = eventLastDay(e), ld = parseYmd(last);
-    allDay.push(box({ id:e.id, k:e.period && eventIconName(e) === 'token' ? TL_TRACKS.vote.color : accent(e),
+    allDay.push(box({ id:e.id, shop:!!e.tee, k:e.period && eventIconName(e) === 'token' ? TL_TRACKS.vote.color : accent(e),
       inner:chipInner(`${renderEventIcon(e, 'ev-icon')}${escapeHtml(e.bar || eventShortName(e))}`,
         last === iso ? (en ? 'last day' : 'วันสุดท้าย') : `${en ? 'until' : 'ถึง'} ${ld.getDate()} ${M[ld.getMonth()]}`) }, 'dv-chip'));
   }
@@ -23040,7 +23075,7 @@ function renderDayModal(){
   for(let h = h0; h <= h1; h++) hours.push(`<div class="dv-hr" style="top:${y(h * 60)}px"><span>${String(h % 24).padStart(2, '0')}:00</span></div>`);
   const blocks = timed.map(t => {
     const hgt = Math.max(MIN_PX, y(t.b) - y(t.a)) - 3;
-    return box({ id:t.id, k:t.k, inner:`<span class="dv-ev-t">${t.head}</span>${t.s ? `<span class="dv-ev-s">${t.s}</span>` : ''}` },
+    return box({ id:t.id, shop:t.shop, k:t.k, inner:`<span class="dv-ev-t">${t.head}</span>${t.s ? `<span class="dv-ev-s">${t.s}</span>` : ''}` },
       `dv-ev${hgt < 44 ? ' is-short' : hgt < 80 ? ' is-mid' : ''}`, `--t:${y(t.a) + 1}px;--h:${hgt}px;--c:${t.c};--n:${t.n}`);
   });
   const nowLine = nowMin != null ? `<div class="dv-now" style="top:${y(nowMin)}px"><span>${hhmm(nowMin)}</span></div>` : '';
