@@ -2747,7 +2747,7 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
   .rt-c span.is-long{ font-size:8.4px; letter-spacing:-.25px; overflow:visible; max-width:none; }
   .rt-c:active i{ transform:scale(.92); }
   /* โอชิฉัน: the same page, with everyone else dimmed */
-  .is-oshi-only .rt-c:not(.is-oshi), .is-oshi-only .rt-f:not(.is-oshi){ opacity:.2; }
+  .is-oshi-only .rt-c:not(.is-oshi):not(.is-mine), .is-oshi-only .rt-f:not(.is-oshi):not(.is-mine){ opacity:.2; }
   .rt-c.is-oshi i{ box-shadow:0 0 0 2.5px #FFC83D; }
   [data-rota].has-hl .rt-c{ opacity:.25; } [data-rota].has-hl .rt-c.hl{ opacity:1; } .rt-c.hl i{ box-shadow:0 0 0 3px #FFC83D; }
   /* in the table a face is a small tile, not a circle: on a phone her name lies over the photo as on every other tile, on a wide screen beside it */
@@ -2806,8 +2806,8 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
   .rt-t td, .rt-t thead .is-now{ position:relative; }
   .rt-c i{ position:relative; }
   .rt-wave .rt-c, .rt-wave .rt-f{ transition:opacity .28s ease calc(var(--i, 0) * 70ms); }
-  .is-oshi-only.rt-wave .rt-c.is-oshi, .is-oshi-only.rt-wave .rt-f.is-oshi{ animation:rt-pop .42s cubic-bezier(.3,1.5,.5,1) backwards; animation-delay:calc(var(--i, 0) * 70ms + 120ms); }
-  .is-oshi-only.rt-wave .rt-c.is-oshi i::after{ content:''; position:absolute; inset:0; background:linear-gradient(115deg, transparent 35%, rgba(255,255,255,.8) 50%, transparent 65%); transform:translateX(-120%); animation:rt-shine .6s ease-out forwards; animation-delay:calc(var(--i, 0) * 70ms + 260ms); }
+  .is-oshi-only.rt-wave :is(.rt-c, .rt-f):is(.is-oshi, .is-mine){ animation:rt-pop .42s cubic-bezier(.3,1.5,.5,1) backwards; animation-delay:calc(var(--i, 0) * 70ms + 120ms); }
+  .is-oshi-only.rt-wave .rt-c:is(.is-oshi, .is-mine) i::after{ content:''; position:absolute; inset:0; background:linear-gradient(115deg, transparent 35%, rgba(255,255,255,.8) 50%, transparent 65%); transform:translateX(-120%); animation:rt-shine .6s ease-out forwards; animation-delay:calc(var(--i, 0) * 70ms + 260ms); }
   .rt-f.rt-new{ animation:rt-pop .42s cubic-bezier(.3,1.5,.5,1), rt-ring .6s ease-out; }
   @keyframes rt-pop{ from{ transform:scale(.8); } }
   @keyframes rt-shine{ to{ transform:translateX(120%); } }
@@ -25325,7 +25325,10 @@ function renderTakeover(ev){
     <a class="x-follow" href="${escapeAttr(T.url)}" target="_blank" rel="noopener noreferrer">
       <img src="logos/x.svg" width="28" height="28" alt="" decoding="async"><span><b>@${escapeHtml(T.handle)}</b><small>${en ? 'Open on X' : 'เปิดบัญชีบน X'}</small></span><i aria-hidden="true">↗</i></a>`;
 }
-function renderRota(ev){
+/* The reader's oshi wears no gold ring in a rota: its โอชิฉัน tab shows her (the owner, 16 Dec 2026). Her tile is
+   is-mine there, which the tab's dimming and its pop still find; a tap still rings her as before. */
+const renderRota = ev => renderRotaRaw(ev).replace(/class="(rt-[fc]) is-oshi"/g, 'class="$1 is-mine"');
+function renderRotaRaw(ev){
   const R = ev.rota, en = isEN(), iso = toYmd(todayStart()), now = Date.now();
   const days = [...new Set(R.rounds.map(r => r.d || R.day))].sort(), pick = days.includes(iso) ? iso : days.find(d => d > iso) || days[0];
   const at = (hm, day) => { const d = parseYmd(day); const [h, m] = hm.split(':').map(Number); d.setHours(h, m, 0, 0); return d.getTime(); };
