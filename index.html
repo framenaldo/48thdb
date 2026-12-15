@@ -772,7 +772,9 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
      15 Dec 2026: the table's own tiles, a whole column wide, looked big beside the stage's) */
   .is-scene-cnxstage .rt-tbl .rt-t td .rt-c{ position:relative; display:flex; flex-direction:column; align-items:center; gap:0; width:54px; max-width:100%; aspect-ratio:auto; margin:0 auto; padding:0; border-radius:0; overflow:visible; background:none; color:var(--ink); }
   .is-scene-cnxstage .rt-tbl .rt-t td .rt-c::after{ display:none; }
-  .is-scene-cnxstage .rt-tbl .rt-t td .rt-c i{ position:relative; inset:auto; flex:none; width:100%; height:auto; aspect-ratio:1; border-radius:3px; background:var(--c); box-shadow:0 0 0 1px var(--line) !important; }
+  .is-scene-cnxstage .rt-tbl .rt-t td .rt-c i{ position:relative; inset:auto; flex:none; width:54px; height:54px; max-width:100%; aspect-ratio:auto; overflow:hidden; border-radius:3px; background:var(--c); box-shadow:0 0 0 1px var(--line) !important; }
+  /* a set height, never one from aspect-ratio: Safari will not give the photo a percentage of that, and it showed the top of her head (15 Dec 2026) */
+  .is-scene-cnxstage .rt-tbl .rt-t td .rt-c i img{ position:absolute; inset:0; width:100%; height:100%; }
   .is-scene-cnxstage .rt-tbl .rt-t td .rt-c.is-oshi i, .is-scene-cnxstage .rt-tbl .rt-t td .rt-c.hl i{ box-shadow:0 0 0 2px #FFC83D !important; }
   .is-scene-cnxstage .rt-tbl .rt-t td .rt-c.is-oshi::before, .is-scene-cnxstage .rt-tbl .rt-t td .rt-c.hl::before{ display:none; }
   .is-scene-cnxstage .rt-tbl .rt-t td .rt-c span, .is-scene-cnxstage .rt-tbl .rt-t td .rt-c span.is-long{ position:static; flex:none; margin-top:4px; max-width:none; color:var(--ink); text-shadow:none; text-align:center; font-size:8px; font-weight:700; letter-spacing:.09em; text-transform:uppercase; overflow:visible; white-space:nowrap; }
@@ -40713,9 +40715,30 @@ function bindDelegatedEvents(){
       const pe = SEED_SCHEDULE.find(e => e.id === el.dataset.id), from = state.selectedEvent;
       if(pe && pe.parts && !el.dataset.part) openEvParts(pe.id);   // one card, two pages: which one
       else if(el.dataset.part && from && evPartsOf(SEED_SCHEDULE.find(e => e.id === from)) === evPartsOf(pe)){
-        // the switch at the top of a part's page: the other part in the same place in history, from its top
+        // the switch at the top of a part's page: the other part in the same place in history, and the switch stays
+        // where it was under the finger (the owner, 15 Dec 2026: it jumped to the top of the page)
+        if(window._epHold) window._epHold();
+        const sw = document.querySelector('.ov-layer .ep-switch'), y0 = sw ? sw.getBoundingClientRect().top : null;
+        if(evpOn()) _evpAt = el.dataset.id;   // the same page in page mode: evpSync does not send it back to the top
         state.selectedEvent = el.dataset.id; renderMain(); replaceHistory();
-        const sc = document.querySelector('.ov-layer .modal-scroll'); if(sc) sc.scrollTop = 0;
+        // the same sheet, not a new one coming up: no pop-in, which moved the switch away from the finger
+        document.querySelectorAll('.ov-layer :is(.modal-backdrop, .modal-glass-card)').forEach(n => { n.style.animation = 'none'; });
+        const sw2 = document.querySelector('.ov-layer .ep-switch');
+        if(sw2 && y0 != null){
+          const d = sw2.getBoundingClientRect().top - y0, sc = sw2.closest('.modal-scroll');
+          const by = d => { if(evpOn()) window.scrollTo(0, Math.max(0, (window.scrollY || 0) + d)); else if(sc) sc.scrollTop += d; };
+          by(d);
+          // the banner over it can settle a moment later (its word's font, its sub line): keep the switch where it is
+          // until then, unless the reader scrolls first
+          const ban = sw2.closest('.modal-glass-card').querySelector('.evm-fest');
+          if(ban && window.ResizeObserver){
+            let h = ban.offsetHeight; const ro = new ResizeObserver(() => { if(!ban.isConnected) return stop(); const n = ban.offsetHeight; if(n !== h){ by(n - h); h = n; } });
+            const stop = () => { ro.disconnect(); window._epHold = null; ['touchstart', 'wheel', 'keydown'].forEach(t => removeEventListener(t, stop, true)); };
+            window._epHold = stop;
+            ro.observe(ban); ['touchstart', 'wheel', 'keydown'].forEach(t => addEventListener(t, stop, { capture:true, passive:true }));
+            setTimeout(stop, 3000);
+          }
+        }
       } else {
         state.selectedEvent = el.dataset.id;
         state.dayOf = null; state.bioOf = null;           // the day sheet steps aside; back returns to it
