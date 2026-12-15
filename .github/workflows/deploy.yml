@@ -41,6 +41,10 @@ jobs:
           git ls-files -z \
             | grep -zvE '^(scripts/|worker/|forum/|\.github/|\.claude/|\.gitignore|CLAUDE\.md|\.firebaserc|firebase\.json|site\.wrangler\.toml|senbatsu-idol-database)' \
             | tar -cf - --null -T - | tar -xf - -C public
+          # the page as served, without its comments and spaces (scripts/slim-page.mjs); if this step cannot run, the page
+          # goes out as it is in the repo
+          ( npm i --no-save --no-package-lock --silent esbuild@0.24.0 && node scripts/slim-page.mjs public/index.html ) \
+            || echo "::warning::slim-page did not run; publishing the page unslimmed"
           # the page's build stamp: a hash of the page, written into it and published beside it (sw.js reads both)
           H=$(sha256sum public/index.html | cut -c1-32)
           sed -i "s/<meta name=\"build\" content=\"dev\">/<meta name=\"build\" content=\"$H\">/" public/index.html

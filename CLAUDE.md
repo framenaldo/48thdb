@@ -8,7 +8,9 @@ together. There is no build step.
 
 Push to `main`. The "Deploy site" workflow uploads the repo (minus `scripts/`,
 `worker/`, `.github/`, `.claude/`) to Cloudflare Workers static assets. A deploy
-takes about a minute. Check it landed with
+takes about a minute. The page goes out slimmed (`scripts/slim-page.mjs`: comments and spaces out of the inline
+style and scripts, about 20% less over the wire), so grep the live page for words, not for a comment or spacing.
+Check it landed with
 `curl -s https://48thdb.com/ | grep <something you changed>`.
 
 Other pieces: `worker/` holds the YouTube live checker at api.48thdb.com, which
