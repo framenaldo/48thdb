@@ -25266,6 +25266,8 @@ const rotaTile = (id, j) => { const m = getMember(id); if(!m) return ''; const g
 // the rows for the picked day and tab; โอชิฉัน keeps the same page and dims everyone but the reader's oshi
 const rotaShow = root => { const k = root.dataset.k || 'all', d = root.dataset.day; let n = 0;
   root.classList.toggle('is-oshi-only', k === 'oshi');
+  // her gold ring shows only while โอชิฉัน is picked, never left on in the other tabs (the owner, 16 Dec 2026)
+  root.querySelectorAll(':is(.rt-c, .rt-f):is(.is-mine, .is-oshi)').forEach(t => { t.classList.toggle('is-oshi', k === 'oshi'); t.classList.toggle('is-mine', k !== 'oshi'); });
   root.querySelectorAll('.rt-row').forEach(r => { const on = (!d || r.dataset.d === d) && (!r.dataset.only || r.dataset.only === k) && (k === 'all' || r.dataset.k === k || (k === 'oshi' && r.dataset.oshi === '1')); r.hidden = !on; if(on) n++; });
   const none = root.querySelector('.rt-none'); if(none) none.hidden = !(k === 'oshi' && !n); };
 // a table cell of a lanes rota: small photo, name under it
