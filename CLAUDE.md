@@ -225,7 +225,7 @@ Everything else is in forum/README.md.
   "Exhibition Book + Fansign", broken before the plus.
 - Events dressed like Shock Me Girls (`evScene`, `FX2_EVENT`, `data-fx` on the root, on for everyone; `?fx=off`
   turns it off on one device): the release's own lettering on the banner, the sheet in its artwork's colours, only a
-  little movement. Kimi to Doko's roadshows, pop-ups and Meeting You Online wear its sky (scene `kimi`, clouds drifting
+  little movement. The Original Stage "สถานีเชียงใหม่" (scene `cnxstage`, the owner's word, 15 Dec 2026) wears its key visual: grey paper and navy (navy at night), the poster's own train, cloud, plane, umbrellas, songthaew and seeds cut from it (`bg/cnx-stage-*`, `STAGE_ART`) round the banner logo, the train pulling in once; the page rebuilds the sheet several times as it loads, so `stageArtPlay` carries the motion on where it was; who is on in each round is small square photos with spaced capital names, as its posters show them. Kimi to Doko's roadshows, pop-ups and Meeting You Online wear its sky (scene `kimi`, clouds drifting
   across the whole sheet) and the wavy lettering lifted off the Busking poster (`SONG_LOGOS.kimiwavy`; the title line
   then drops its own logo); Journey of Dreams its gold logo cut from the poster (`logos/journey-of-dreams.png`), the
   results night the GE2026 logo, both with a passing shine (`glint`). These three logos are *written* when the sheet
