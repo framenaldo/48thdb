@@ -25216,6 +25216,8 @@ function schedDay(ev, d, mon){
 const _slDay = {};   // event id → the day last picked on its setlist
 const _slOpen = {};  // event id → its setlist is unfolded under the timetable
 const SL_AT_RE = /mini\s*concert|มินิคอนเสิร์ต/i;
+// an event whose page lays out its own times (a timetable, rounds, booth slots) prints no start time beside its date: the rounds say it (the owner, 16 Dec 2026)
+const evTimed = ev => !!(ev.dateOnly || ev.rota || (ev.slots && ev.slots.length) || (ev.detail && ev.detail.some(l => SCHED_RE.test(String(l)))));
 const slFolds = ev => !!(ev.setlist && ev.detail && ev.detail.some(l => SL_AT_RE.test(l) && SCHED_RE.test(l)));
 function renderSetlist(ev, head){
   const en = isEN(), days = ev.setlist, M = monthsShort();
@@ -25801,7 +25803,7 @@ function renderEventModal(){
         ${ev.cancelled ? `<p class="evm-cancel" role="status">${escapeHtml(ev.cancelled)}</p>` : ''}
         <div class="evm-meta">
           ${renderStreamLink(ev, 'evm-icon')}
-          <p class="evm-date"><span>${ev.dateTag ? `<span class="evm-date-tag">${escapeHtml(ev.dateTag)}</span> · ` : ''}${eventDateYear(ev)}${ev.time && !ev.dateOnly?' · '+ev.time+' น.':''}${ev.part?' · '+escapeHtml(ev.part):''}</span></p>
+          <p class="evm-date"><span>${ev.dateTag ? `<span class="evm-date-tag">${escapeHtml(ev.dateTag)}</span> · ` : ''}${eventDateYear(ev)}${ev.time && !evTimed(ev)?' · '+ev.time+' น.':''}${ev.part?' · '+escapeHtml(ev.part):''}</span></p>
           ${renderCheckinBtn(ev)}${renderGoingBtn(ev)}${renderCheckinCount(ev)}
           ${renderLiveChip(ev, 'is-meta')}
           ${(()=>{ const iso = toYmd(todayStart()), at = startsAt(ev, iso);
