@@ -3789,6 +3789,44 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
   .tee-face img{ width:100%; height:100%; object-fit:cover; display:block; }
   .shop-price small{ font-size:.6em; font-weight:700; opacity:.7; }
   .tee-sheet .share-panel{ max-width:440px; }
+  /* an event in parts: which part (openEvParts), each a big button with its first poster; the panel in the poster's paper */
+  .ep-sheet .share-panel{ max-width:460px; background:var(--ep-bg, var(--paper)); color:var(--ep-ink, var(--ink)); padding-bottom:calc(18px + env(safe-area-inset-bottom) / 2); }
+  :root[data-theme="dark"] .ep-sheet .share-panel{ background:var(--paper); color:var(--ink); }
+  .ep-sheet .gs-title{ font-size:19px; letter-spacing:-.01em; }
+  .ep-sheet .gs-title small{ color:color-mix(in srgb, currentColor 62%, transparent); }
+  .ep-when{ margin:2px 0 14px; font-size:12.5px; font-weight:700; color:color-mix(in srgb, currentColor 58%, transparent); }
+  .ep-cards{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .ep-card{ position:relative; display:flex; flex-direction:column; gap:9px; padding:0; border:0; background:none; color:inherit; font:inherit; text-align:left; cursor:pointer;
+    -webkit-tap-highlight-color:transparent; opacity:0; transform:translateY(14px); transition:transform .2s ease; }
+  .ep-sheet.show .ep-card{ animation:ep-in .5s cubic-bezier(.22,1.2,.36,1) calc(.08s + var(--j) * .07s) both; }
+  @keyframes ep-in{ from{ opacity:0; transform:translateY(14px) scale(.97); } to{ opacity:1; transform:none; } }
+  .ep-img{ display:block; aspect-ratio:1; border-radius:14px; overflow:hidden; background:color-mix(in srgb, var(--c) 10%, transparent);
+    box-shadow:0 1px 2px rgba(20,30,50,.08), 0 8px 22px rgba(20,30,50,.14); transition:transform .25s ease, box-shadow .25s ease; }
+  .ep-img img{ display:block; width:100%; height:100%; object-fit:cover; }
+  .ep-t{ display:flex; flex-direction:column; gap:2px; padding:0 22px 0 2px; line-height:1.2; }
+  .ep-t b{ font-size:15.5px; font-weight:800; }
+  .ep-t small{ font-size:11.5px; font-weight:600; color:color-mix(in srgb, currentColor 60%, transparent); }
+  .ep-card > svg{ position:absolute; right:0; bottom:9px; width:16px; height:16px; color:var(--c); }
+  :root[data-theme="dark"] .ep-card > svg{ color:currentColor; opacity:.6; }
+  .ep-card:active .ep-img{ transform:scale(.96); box-shadow:0 1px 2px rgba(20,30,50,.1); }
+  @media (hover:hover){ .ep-card:hover .ep-img{ transform:translateY(-3px); box-shadow:0 2px 4px rgba(20,30,50,.08), 0 14px 30px rgba(20,30,50,.18); } }
+  @media (prefers-reduced-motion:reduce){ .ep-sheet.show .ep-card{ animation:none; opacity:1; transform:none; } }
+  /* the switch at the top of a part's page: two halves, the one shown filled, the fill sliding across */
+  .ep-switch{ position:relative; display:grid; grid-template-columns:repeat(var(--n), 1fr); margin:0 0 14px; padding:3px; border-radius:var(--r-pill);
+    background:color-mix(in srgb, var(--c) 10%, transparent); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--c) 16%, transparent); }
+  .ep-switch::before{ content:''; position:absolute; top:3px; bottom:3px; left:3px; width:calc((100% - 6px) / var(--n)); border-radius:var(--r-pill);
+    background:var(--c); box-shadow:0 2px 8px color-mix(in srgb, var(--c) 35%, transparent); transform:translateX(calc(100% * var(--at))); transition:transform .3s cubic-bezier(.3,1.3,.5,1); }
+  .ep-tab{ position:relative; z-index:1; padding:8px 6px; border:0; border-radius:var(--r-pill); background:none; color:var(--c); font:inherit; font-size:13.5px; font-weight:800; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  .ep-tab.on{ color:#fff; }
+  :root[data-theme="dark"] .ep-switch{ background:rgba(255,255,255,.07); box-shadow:inset 0 0 0 1px rgba(255,255,255,.1); }
+  :root[data-theme="dark"] .ep-tab{ color:var(--ink); }
+  :root[data-theme="dark"] .ep-switch::before{ background:#ECE8E1; }
+  :root[data-theme="dark"] .ep-tab.on{ color:#16264A; }
+  .rt-wait th.rt-ln small{ font-size:9.5px; font-weight:800; letter-spacing:.02em; line-height:1.1; }
+  .rt-wait td .rt-c{ opacity:.85; }
+  .rt-wait .rt-empty{ visibility:hidden; }
+  /* a day of one or two rounds (the Cheki's Friday): its faces the size of a four-round day's, not stretched to half the card */
+  @media (max-width:699px){ .rt-tbl.is-few .rt-t .rt-c{ max-width:80px; margin:0 auto; } }
   .tee-group{ margin:12px 2px 6px; font-size:13px; font-weight:800; color:var(--g); }
   .tee-rows{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
   .tee-row{ display:grid; grid-template-columns:52px 1fr 14px; align-items:center; gap:8px; padding:6px 8px 6px 6px; border-radius:var(--r-sm); font:inherit; text-align:left; cursor:pointer;
@@ -12482,6 +12520,9 @@ const SEED_SCHEDULE = [
     sales:{ from:'2026-12-19T12:00', to:'2027-01-28T12:00' },
     ticketUrl:'https://app.bnk48.com/performance',
     related:['ev-cnx-original-stage-boxset','ev-cnx-lanna-smile','ev-cnx-exhibition','ev-cnx-book-fansign'],
+    // one card, two pages: a tap asks which (openEvParts), each part's first poster on its button (the owner's word, 15 Dec 2026)
+    parts:[{ id:'ev-cnx-original-stage', th:'รอบการแสดง', en:'Stage', sub:'Premiere Stage · 5 รอบ', subEn:'Premiere Stage · 5 shows' },
+      { id:'ev-cnx-original-stage-cheki', th:'รอบเชกิ', en:'Cheki', sub:'Cheki Event · 10 รอบ', subEn:'Cheki Event · 10 rounds' }],
     // the rounds' posters and line-ups (@CGM48official, 15 Dec 2026, from the owner): the same nine on the 29th and 31st; on the
     // 30th Lewlew in Prae's place (Prae is away on school duties that day)
     poster:{ accent:'#24406A', surface:'#EFEDE9', ink:'#1C2E48', img:'posters/cnx-original-stage-kv.jpg', w:2048, h:2048, scene:'cnxstage', th:'The Original Stage สถานีเชียงใหม่ 29–31 ม.ค. 2027', en:'The Original Stage "Chiang Mai Station", 29–31 Jan 2027',
@@ -12806,6 +12847,45 @@ const SEED_SCHEDULE = [
       'Group Hi-Touch ห้ามสวมนาฬิกาข้อมือ แหวน กำไล หรือถือสิ่งของที่อาจเป็นอันตรายต่อสมาชิก',
       'กำหนดการอาจเปลี่ยนแปลงตามความเหมาะสม'] },
 ];
+/* A part of an event that is one card in the lists (ev.parts on the event; partOf on the part): it has a page of its own but never a
+   card, a calendar bar or a row of its own, so it stays out of SEED_SCHEDULE's lists and is found only by id — SEED_SCHEDULE.find falls
+   back to it. The Original Stage's Cheki rounds (@CGM48official, 15 Dec 2026, from the owner): the lanes as the three day tables give
+   them, ids in lane order; `wait` is a name the table marks WAITING, with no lane yet. */
+const EVENT_PARTS = [
+  { id:'ev-cnx-original-stage-cheki', partOf:'ev-cnx-original-stage', logo:'cnx', start:'2027-01-29', end:'2027-01-31',
+    title:'CGM48 The Original Stage "สถานีเชียงใหม่" Cheki Event Round', short:'Cheki Event Round',
+    venue:'Muan More Space', groups:['cgm48'],
+    prices:[{ label:'Boxset & Cheki', price:'4,800', tag:'LIMITED EDITION' }],
+    related:['ev-cnx-original-stage-boxset'],
+    poster:{ accent:'#24406A', surface:'#EFEDE9', ink:'#1C2E48', img:'posters/cnx-cheki-kv.jpg', w:2048, h:2047, scene:'cnxstage', th:'Cheki Event Round สถานีเชียงใหม่ 29–31 ม.ค. 2027', en:'Cheki Event Round "Chiang Mai Station", 29–31 Jan 2027',
+      more:[
+        { img:'posters/cnx-cheki-0129.jpg', w:1440, h:1800, th:'ตารางเชกิ ศ. 29 ม.ค.', en:'Cheki lanes, Fri 29 Jan' },
+        { img:'posters/cnx-cheki-0130.jpg', w:1639, h:2048, th:'ตารางเชกิ ส. 30 ม.ค.', en:'Cheki lanes, Sat 30 Jan' },
+        { img:'posters/cnx-cheki-0131.jpg', w:1639, h:2048, th:'ตารางเชกิ อา. 31 ม.ค.', en:'Cheki lanes, Sun 31 Jan' }] },
+    members:['cgm-else','cgm-ginna','cgm-jingjing','cgm-kwan','cgm-lingling','cgm-lookked','cgm-nana','cgm-nisha','cgm-ploen','cgm-prae','cgm-chifa','cgm-emma','cgm-hongyok','cgm-lewlew','cgm-namphet','cgm-praifa','cgm-punpon','cgm-satangpound','cgm-shenae','cgm-tara','cgm-valentine'],
+    rota:{ head:'ตารางรอบและเลน', where:'Muan More Space', lanes:true,
+      kinds:[{ k:'c', th:'Cheki Event Round', en:'Cheki Event Round', c:'#24406A' }],
+      rounds:[
+      { d:'2027-01-29', k:'c', n:1, a:'20:00', b:'21:00', ids:['cgm-namphet','cgm-kwan','cgm-chifa','cgm-jingjing'] },
+      { d:'2027-01-29', k:'c', n:2, a:'21:00', b:'22:00', ids:['cgm-shenae','cgm-punpon','cgm-prae','cgm-lingling'] },
+      { d:'2027-01-30', k:'c', n:1, a:'14:00', b:'15:00', ids:['cgm-praifa','cgm-hongyok','cgm-nisha','cgm-nana'] },
+      { d:'2027-01-30', k:'c', n:2, a:'15:00', b:'16:00', ids:['cgm-shenae','cgm-emma','cgm-lingling','cgm-ginna'], wait:['cgm-valentine'] },
+      { d:'2027-01-30', k:'c', n:3, a:'20:00', b:'21:00', ids:['cgm-satangpound','cgm-kwan','cgm-lookked','cgm-ploen'] },
+      { d:'2027-01-30', k:'c', n:4, a:'21:00', b:'22:00', ids:['cgm-tara','cgm-else','cgm-jingjing','cgm-lewlew'] },
+      { d:'2027-01-31', k:'c', n:1, a:'14:00', b:'15:00', ids:['cgm-satangpound','cgm-valentine','cgm-prae','cgm-ploen'] },
+      { d:'2027-01-31', k:'c', n:2, a:'15:00', b:'16:00', ids:['cgm-chifa','cgm-lewlew','cgm-lookked','cgm-else'] },
+      { d:'2027-01-31', k:'c', n:3, a:'20:00', b:'21:00', ids:['cgm-tara','cgm-hongyok','cgm-namphet','cgm-nana'] },
+      { d:'2027-01-31', k:'c', n:4, a:'21:00', b:'22:00', ids:['cgm-praifa','cgm-punpon','cgm-emma','cgm-ginna'], wait:['cgm-nisha'] },
+      ] },
+    info:['รอบ Cheki ของผู้ซื้อ Special Boxset & Cheki (Limited Edition 4,800 บาท) ที่ Muan More Space เชียงใหม่ 29–31 ม.ค. 2027',
+      'ศุกร์ 29 ม.ค. 2 รอบ: 20:00–21:00 และ 21:00–22:00 น. · เสาร์–อาทิตย์ 4 รอบ: 14:00–15:00, 15:00–16:00, 20:00–21:00 และ 21:00–22:00 น.',
+      'เมมเบอร์คนละ 2 รอบ จำกัดรอบละ 60 คน',
+      'Valentine (30 ม.ค. รอบ 2) และ Nisha (31 ม.ค. รอบ 4) ตารางยังเขียนว่า WAITING ยังไม่ระบุเลน',
+      'พรีออเดอร์ทาง iAM Shop ในแอป iAM48 19 ธ.ค. 2026 12:00 – 28 ม.ค. 2027 23:59 น. ส่งสินค้า 29 มี.ค. 2027 เป็นต้นไป',
+      'สิทธิ์ Cheki และ Thank You Certificate เข้ารับได้ตามวันและรอบเวลาที่กำหนด มาร่วมกิจกรรมไม่ได้ถือว่าสละสิทธิ์ ไม่คืนเงินและใช้สิทธิ์ย้อนหลังไม่ได้ทุกกรณี',
+      'ตารางเวลาอาจเปลี่ยนแปลงตามความเหมาะสม คำตัดสินของทีมงานถือเป็นที่สิ้นสุด เงื่อนไขต่าง ๆ เป็นไปตามที่บริษัทฯ กำหนด'] },
+];
+Object.defineProperty(SEED_SCHEDULE, 'find', { value(fn, t){ return Array.prototype.find.call(this, fn, t) ?? EVENT_PARTS.find(fn, t); } });
 SEED_SCHEDULE.forEach(e => {
   if(e.turns) e.slots = myoSlots(e.turns);
   if(e.slots && !e.members) e.members = [...new Set(e.slots.flatMap(s => s.members))];
@@ -19273,7 +19353,8 @@ const FX2_EVENT = {
    wear theirs, and says under it what the event is (the owner's word, 10 Dec 2026): from LOGO_SUB, else the title's words after
    the release's name. The title line then drops its own copy of the logo. */
 const LOGO_SUB = {
-  'ev-cnx-original-stage':'THE ORIGINAL STAGE · 1ST STAGE + CHEKI', 'ev-cnx-original-stage-boxset':'SPECIAL BOXSET & CHEKI · PRE-ORDER',
+  'ev-cnx-original-stage':'THE ORIGINAL STAGE · PREMIERE STAGE', 'ev-cnx-original-stage-boxset':'SPECIAL BOXSET & CHEKI · PRE-ORDER',
+  'ev-cnx-original-stage-cheki':'THE ORIGINAL STAGE · CHEKI EVENT ROUND',
 };
 const logoSub = ev => LOGO_SUB[ev.id] || (String(ev.title || '').split(/["\u201D]/).pop().replace(/^[\s·:\-–]+/, '').trim().toUpperCase());
 const logoBanner = ev => fxNew() && !!ev.logo && SONG_LOGOS[ev.logo] && evScene(ev) !== 'kimi' && !FX2_EVENT[ev.id] && !(ev.fest && (ev.fest.word || ev.fest.img));
@@ -19495,6 +19576,40 @@ const TEE_TH_M = ['มกราคม','กุมภาพันธ์','มี�
 function teeSetTitle(ms){
   const b = ms[0] && ms[0].birthday, m = b ? +b.slice(5, 7) - 1 : 0, y = new Date().getFullYear() + (m < new Date().getMonth() ? 1 : 0);
   return isEN() ? `${EN_MONTHS[m]} ${y} Birthday T-Shirts` : `เสื้อวันเกิดเดือน${TEE_TH_M[m]} ${y}`;
+}
+/* An event in parts (ev.parts; EVENT_PARTS): The Original Stage "สถานีเชียงใหม่" is its stage rounds and its Cheki rounds, one card in
+   the lists (the owner's word, 15 Dec 2026). A tap on the card asks which, a button for each with that part's first poster; each part is
+   a page of its own, and the top of each page switches to the other. */
+const evPartsOf = ev => { if(!ev) return null; const host = ev.parts ? ev : ev.partOf && SEED_SCHEDULE.find(e => e.id === ev.partOf); return host && host.parts || null; };
+function evPartSwitch(ev){
+  const P = evPartsOf(ev); if(!P) return '';
+  const en = isEN();
+  return `<div class="ep-switch" role="tablist" style="--n:${P.length}; --at:${Math.max(0, P.findIndex(p => p.id === ev.id))}">${P.map(p =>
+    `<button class="ep-tab${p.id === ev.id ? ' on' : ''}" role="tab" aria-selected="${p.id === ev.id}" data-action="open-event" data-part="1" data-id="${escapeAttr(p.id)}">${escapeHtml(en ? p.en : p.th)}</button>`).join('')}</div>`;
+}
+function openEvParts(id){
+  const ev = SEED_SCHEDULE.find(e => e.id === id); if(!ev || !ev.parts) return;
+  closeShareSheet();
+  const en = isEN(), P = ev.poster || {};
+  const card = (p, j) => { const e = SEED_SCHEDULE.find(x => x.id === p.id); if(!e || !e.poster) return '';
+    return `<button class="ep-card" data-part="${escapeAttr(e.id)}" style="--j:${j}">
+      <span class="ep-img"><img src="${escapeAttr(evThumb(e.poster.img))}" alt="" width="${e.poster.w}" height="${e.poster.h}" decoding="async"></span>
+      <span class="ep-t"><b>${escapeHtml(en ? p.en : p.th)}</b><small>${escapeHtml(en ? p.subEn || p.sub : p.sub)}</small></span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>`; };
+  const el = document.createElement('div'); el.className = 'share-sheet gs-sheet ep-sheet';
+  el.innerHTML = `<div class="share-back" data-share="close"></div>
+    <div class="share-panel" role="dialog" aria-label="${escapeAttr(ev.title)}" style="--c:${P.accent || 'var(--pink)'}${P.surface ? `; --ep-bg:${P.surface}; --ep-ink:${P.ink}` : ''}">
+      <div class="share-head"><b class="gs-title">${escapeHtml(eventShortName(ev))}<small>${en ? 'Which would you like to see?' : 'เลือกดูส่วนไหนของงาน'}</small></b><button class="share-x" data-share="close" aria-label="${en ? 'Close' : 'ปิด'}">✕</button></div>
+      <p class="ep-when">${escapeHtml(eventDateYear(ev))}${ev.venue ? ` · ${escapeHtml(ev.venue)}` : ''}</p>
+      <div class="ep-cards">${ev.parts.map(card).join('')}</div>
+    </div>`;
+  document.body.appendChild(el);
+  requestAnimationFrame(() => el.classList.add('show'));
+  el.addEventListener('click', e => {
+    if(e.target.closest('[data-share="close"]')){ closeShareSheet(); return; }
+    const r = e.target.closest('[data-part]'); if(!r) return;
+    closeShareSheet(); state.selectedEvent = r.dataset.part; state.dayOf = null; state.bioOf = null; renderMain(); pushHistory();
+  });
 }
 // a shirt opened from the set's sheet: closing it (✕, a swipe, back) brings the set's sheet back (the owner's word, 2 Dec 2026)
 let _teeBack = null;
@@ -25204,11 +25319,11 @@ function renderRota(ev){
   const laneTable = list => { const K = kind(list[0].k), D = dayOf(list[0]), n = Math.max(...list.map(r => r.ids.length));
     const cls = r => { const { done, on } = stateOf(r); return done ? ' class="is-done"' : on ? ' class="is-now"' : ''; };
     // the Senbatsu round is the last column of the table before it, as on the poster (its lane is the rank), and the table follows the live results
-    const ge = list.some(r => r.ge);
-    return `<div class="rt-row rt-tbl" data-d="${D}" data-k="${list[0].k}" data-oshi="${hasOshi(list.flatMap(r => r.ids))}"${ge ? ' data-ge="1"' : ''} style="--b:${K.c}">
+    const ge = list.some(r => r.ge), wait = list.some(r => r.wait);
+    return `<div class="rt-row rt-tbl${list.length < 3 ? ' is-few' : ''}" data-d="${D}" data-k="${list[0].k}" data-oshi="${hasOshi(list.flatMap(r => r.ids.concat(r.wait || [])))}"${ge ? ' data-ge="1"' : ''} style="--b:${K.c}">
       <div class="rt-h"><span class="rt-kind">${escapeHtml(en ? K.en : K.th)}</span><em></em></div>
       <table class="rt-t"><thead><tr><th class="rt-ln">${en ? 'Lane' : 'เลน'}</th>${list.map(r => `<th${cls(r)}${stateOf(r).on ? ` style="--p:${((now - at(r.a, D)) / (at(r.b, D) - at(r.a, D))).toFixed(3)}"` : ''} data-from="${at(r.a, D)}" data-to="${at(r.b, D)}"><small>${r.ge ? 'Senbatsu' : `${en ? 'R' : 'รอบ'} ${r.n}`}</small><b>${r.a}</b><small>–${r.b}</small></th>`).join('')}</tr></thead>
-      <tbody>${Array.from({ length:n }, (_, i) => `<tr style="--r:${i}"><th class="rt-ln">${i + 1}</th>${list.map((r, c) => `<td${cls(r)} style="--i:${c}">${r.ids[i] ? rotaCell(r.ids[i]) : '<span class="rt-empty">–</span>'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`; };
+      <tbody>${Array.from({ length:n }, (_, i) => `<tr style="--r:${i}"><th class="rt-ln">${i + 1}</th>${list.map((r, c) => `<td${cls(r)} style="--i:${c}">${r.ids[i] ? rotaCell(r.ids[i]) : '<span class="rt-empty">–</span>'}</td>`).join('')}</tr>`).join('')}${wait ? `<tr class="rt-wait" style="--r:${n}"><th class="rt-ln"><small>${en ? 'TBA' : 'รอเลน'}</small></th>${list.map((r, c) => `<td${cls(r)} style="--i:${c}">${(r.wait || []).length ? r.wait.map(rotaCell).join('') : '<span class="rt-empty">–</span>'}</td>`).join('')}</tr>` : ''}</tbody></table></div>`; };
   /* a grid rota (Lanna Smile Station): a row for each booth, down the side, and a column for each time across the top, to scroll sideways
      (the owner, 5 Dec 2026: the poster's own table, time down the side, was turned on its side); the column on now is lit and follows the
      clock (rotaTick, as a lanes table's), and the table opens scrolled to it (rotaScrollNow) */
@@ -25657,6 +25772,7 @@ function renderEventModal(){
         ${ev.poster && ev.poster.img ? posterSlides(ev) : ''}
         </div>
         <div class="evm-body">
+        ${evPartSwitch(ev)}
         ${ev.cancelled ? `<p class="evm-cancel" role="status">${escapeHtml(ev.cancelled)}</p>` : ''}
         <div class="evm-meta">
           ${renderStreamLink(ev, 'evm-icon')}
@@ -34077,7 +34193,7 @@ function applyUrlToState(){
     state.posterOf = 'ge:' + pst; state.geClip = false; return;
   }
 
-  if(ev && SEED_SCHEDULE.some(x => x.id === ev)){
+  if(ev && SEED_SCHEDULE.find(x => x.id === ev)){
     state.view='feed'; state.selectedEvent=ev;
     // a shared booth plan: that day and hour, held there rather than following the clock
     const ff = /^(\d)(?:\.(\d+))?$/.exec(p.get('ff') || '');
@@ -40577,9 +40693,17 @@ function bindDelegatedEvents(){
     }
     else if(action==='tee-set'){ openTeeSet(el.dataset.id); }
     else if(action==='open-event'){
-      state.selectedEvent = el.dataset.id;
-      state.dayOf = null; state.bioOf = null;           // the day sheet steps aside; back returns to it
-      renderMain(); pushHistory();
+      const pe = SEED_SCHEDULE.find(e => e.id === el.dataset.id), from = state.selectedEvent;
+      if(pe && pe.parts && !el.dataset.part) openEvParts(pe.id);   // one card, two pages: which one
+      else if(el.dataset.part && from && evPartsOf(SEED_SCHEDULE.find(e => e.id === from)) === evPartsOf(pe)){
+        // the switch at the top of a part's page: the other part in the same place in history, from its top
+        state.selectedEvent = el.dataset.id; renderMain(); replaceHistory();
+        const sc = document.querySelector('.ov-layer .modal-scroll'); if(sc) sc.scrollTop = 0;
+      } else {
+        state.selectedEvent = el.dataset.id;
+        state.dayOf = null; state.bioOf = null;           // the day sheet steps aside; back returns to it
+        renderMain(); pushHistory();
+      }
     }
     else if(action==='open-day'){
       state.dayOf = id;
