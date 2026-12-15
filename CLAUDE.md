@@ -145,7 +145,7 @@ Everything else is in forum/README.md.
 - `SEED_ALL_MEMBERS` draws the page immediately; Firebase catches up after and
   redraws only when something actually differs. Keep that first paint fast.
 - `SEED_SCHEDULE` holds events; `TIMELINES` and `GE_PAGE` the election pages.
-  `noHome:true` keeps an event off the home page; `noHome:'<date>'` from that day on (`offHome`), still in the calendar and its sheet.
+  `noHome:true` keeps an event off the home page; `noHome:'<date>'` from that day on (`offHome`), still in the calendar and its sheet. `dateOnly:true` leaves the time out of the date on the event's sheet, for an event whose timetable gives each day's time (the Original Stage, the owner's word, 15 Dec 2026); the time still counts everywhere else.
   Where room is tight (a member's card, the calendar's month cells and bars, a
   day's timeline) an event goes by `eventShortName`: its `short:` if it has one,
   else the title without the group names and the release in front ("Roadshow").
