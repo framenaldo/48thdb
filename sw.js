@@ -47,19 +47,31 @@ self.addEventListener('activate', (event) => {
  * The page is some 700 KB over the wire and the host sends no validator with it, so every visit used to download all of
  * it again, changed or not. Each deploy now stamps the page with its build (<meta name="build">, a hash of the file) and
  * publishes the same stamp as /version.txt. A visit asks for version.txt (never cached); when it names the build of the
- * copy kept here, that copy is the page and nothing else is downloaded. Any doubt — no answer in three seconds, an answer
- * that is not a stamp, a different stamp, no copy — and the page is fetched from the network exactly as before, so a
- * deploy still reaches everyone on their next visit. The stamp kept is read out of the page that was kept, never from
+ * copy kept here, that copy is the page and nothing else is downloaded. An answer that is not a stamp, a different
+ * stamp, no copy — and the page is fetched from the network exactly as before, so a deploy reaches everyone on their
+ * next visit. No answer at all within LIVE_WAIT is the one exception, below. The stamp kept is read out of the page that was kept, never from
  * version.txt, so the two cannot disagree. */
 const STAMP = /^[0-9a-f]{16,64}$/;
 const appRoute = (path) => !/\.[a-z0-9]+$/i.test(path) && !/^\/(m|p)\//.test(path) && path !== '/privacy';
+/* A slow or dead line (16 Dec 2026, the owner: the site felt slow): when version.txt has not answered in 1.2 s, the
+ * copy kept on the phone is shown at once rather than downloading the whole page down that same slow line, which
+ * used to mean a 3-second wait and then the slowest download of all. liveBuild says null for "no answer" and '' for
+ * "an answer that is not a stamp"; only no answer opens the kept copy. The kept copy is then refreshed in the
+ * background, so the next visit has the newest page even if the line is still slow. */
+const LIVE_WAIT = 1200;
 async function liveBuild() {
-  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 3000);
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), LIVE_WAIT);
   try {
     const res = await fetch('/version.txt?t=' + Date.now(), { cache: 'no-store', signal: ctl.signal });
     const v = res.ok ? (await res.text()).trim() : '';
     return STAMP.test(v) ? v : '';
-  } catch (err) { return ''; } finally { clearTimeout(t); }
+  } catch (err) { return null; } finally { clearTimeout(t); }
+}
+async function refreshKept(cache) {
+  try {
+    const res = await fetch('/', { cache: 'no-store' });
+    if (res.ok && !res.redirected && /text\/html/.test(res.headers.get('content-type') || '')) await keepPage(cache, res);
+  } catch (err) { /* the next visit asks again */ }
 }
 async function keepPage(cache, fresh) {
   const copy = fresh.clone(), text = await fresh.clone().text();
@@ -67,7 +79,7 @@ async function keepPage(cache, fresh) {
   await cache.put('./index.html', copy);
   if (m) await cache.put('./build', new Response(m[1])); else await cache.delete('./build');
 }
-async function pageFirst(request) {
+async function pageFirst(request, event) {
   const cache = await caches.open(PAGES);
   const path = new URL(request.url).pathname;
   const app = path === '/' || path === '/index.html' || appRoute(path);
@@ -75,6 +87,7 @@ async function pageFirst(request) {
     if (app) {
       const [kept, stamp, live] = await Promise.all([cache.match('./index.html'), cache.match('./build').then(r => r ? r.text() : ''), liveBuild()]);
       if (kept && live && stamp === live) return kept;
+      if (kept && live === null) { if (event) event.waitUntil(refreshKept(cache)); return kept; }
     }
     let fresh = await fetch(request);
     // The host can answer an error for a moment while a deploy is switching over (seen 14 Dec 2026). Ask once more; if it
@@ -143,7 +156,7 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
 
-  if (request.mode === 'navigate') { event.respondWith(pageFirst(request)); return; }
+  if (request.mode === 'navigate') { event.respondWith(pageFirst(request, event)); return; }
 
   if (url.origin === self.location.origin) {
     if (url.pathname.endsWith('/sw.js')) return;   // never serve the worker from cache
