@@ -12527,7 +12527,7 @@ const SEED_SCHEDULE = [
   { id:'ev-cnx-original-stage', logo:'cnx', start:'2027-01-29', end:'2027-01-31', time:'17:00', dateOnly:true,
     title:'CGM48 The Original Stage "สถานีเชียงใหม่" 1st Stage + Cheki', short:'The Original Stage',
     venue:'Muan More Space', groups:['cgm48'], price:'1,000',
-    prices:[{ label:'Boxset & Cheki', price:'4,800', tag:'LIMITED EDITION' }],
+    prices:[{ label:'Boxset & Cheki', price:'4,800', tag:'LIMITED EDITION', shop:'iAM Shop', to:'2027-01-28T23:59' }],
     sales:{ from:'2026-12-19T12:00', to:'2027-01-28T12:00' },
     ticketUrl:'https://app.bnk48.com/performance',
     related:['ev-cnx-original-stage-boxset','ev-cnx-lanna-smile','ev-cnx-exhibition','ev-cnx-book-fansign'],
@@ -12580,7 +12580,7 @@ const SEED_SCHEDULE = [
       price:'4,800 บาท', from:'2026-12-19T12:00', to:'2027-01-28T23:59',
       deliver:'29 มี.ค. 2027 เป็นต้นไป', shopName:'iAM Shop' },
     groups:['cgm48'],
-    prices:[{ label:'Boxset & Cheki', price:'4,800', tag:'LIMITED EDITION' }],
+    prices:[{ label:'Boxset & Cheki', price:'4,800', tag:'LIMITED EDITION', shop:'iAM Shop', to:'2027-01-28T23:59' }],
     related:['ev-cnx-original-stage'],
     poster:{ accent:'#2F6F8F', surface:'#EDF4F9', ink:'#1B2F44', img:'posters/cnx-original-stage-boxset.jpg', w:1639, h:2048 },
     info:['พรีออเดอร์ทาง iAM Shop ในแอป iAM48 19 ธ.ค. 2026 12:00 – 28 ม.ค. 2027 23:59 น.',
@@ -12866,7 +12866,7 @@ const EVENT_PARTS = [
   { id:'ev-cnx-original-stage-cheki', partOf:'ev-cnx-original-stage', logo:'cnx', start:'2027-01-29', end:'2027-01-31',
     title:'CGM48 The Original Stage "สถานีเชียงใหม่" Cheki Event Round', short:'Cheki Event Round',
     venue:'Muan More Space', groups:['cgm48'],
-    prices:[{ label:'Boxset & Cheki', price:'4,800', tag:'LIMITED EDITION' }],
+    prices:[{ label:'Boxset & Cheki', price:'4,800', tag:'LIMITED EDITION', shop:'iAM Shop', to:'2027-01-28T23:59' }],
     related:['ev-cnx-original-stage-boxset'],
     poster:{ accent:'#24406A', surface:'#EFEDE9', ink:'#1C2E48', img:'posters/cnx-cheki-kv.jpg', w:2048, h:2047, scene:'cnxstage', th:'Cheki Event Round สถานีเชียงใหม่ 29–31 ม.ค. 2027', en:'Cheki Event Round "Chiang Mai Station", 29–31 Jan 2027',
       more:[
@@ -19570,6 +19570,11 @@ function renderSlotTable(ev){
    the shop it is sold through decides. */
 const SHOP_URLS = { 'iAM Shop':'https://app.bnk48.com/shop' };
 const shopUrl = s => s && (s.url || SHOP_URLS[s.shopName]) || '';
+/* a price row on an event sheet that can be bought (the Boxset & Cheki, the owner's word, 15 Dec 2026): `url`, or `shop` naming a
+   shop in SHOP_URLS; a link only while it is on sale (`from`/`to`, Thai time, both optional) */
+const priceUrl = x => { const u = x.url || SHOP_URLS[x.shop]; if(!u) return '';
+  const now = Date.now(), t = v => slotTime(v.slice(0,10), v.slice(11,16));
+  return (x.from && now < t(x.from)) || (x.to && now > t(x.to)) ? '' : u; };
 
 function shopStatus(e, now){
   const s = e.shop;
@@ -25802,7 +25807,8 @@ function renderEventModal(){
             : ev.price
             ? `<span class="evm-price">${ICONS.ticket}<span class="evm-amount">${escapeHtml(ev.price)} บาท</span>${ev.priceTok ? bnkTok(ev.priceTok) : ''}</span>`
             : ''}
-          ${(ev.prices || []).map(x => `<span class="evm-price">${ICONS.ticket}${x.label ? `<span class="evm-plabel">${escapeHtml(x.label)}</span>` : ''}<span class="evm-amount">${escapeHtml(x.price)} บาท</span>${x.tag ? `<span class="evm-tag">${escapeHtml(x.tag)}</span>` : ''}</span>`).join('')}
+          ${(ev.prices || []).map(x => { const u = priceUrl(x), inner = `${ICONS.ticket}${x.label ? `<span class="evm-plabel">${escapeHtml(x.label)}</span>` : ''}<span class="evm-amount">${escapeHtml(x.price)} บาท</span>${x.tag ? `<span class="evm-tag">${escapeHtml(x.tag)}</span>` : ''}`;
+            return u ? `<a class="evm-price is-link" href="${escapeAttr(u)}" target="_blank" rel="noopener noreferrer">${inner}</a>` : `<span class="evm-price">${inner}</span>`; }).join('')}
         </div>
         ${ev.logo && evScene(ev) !== 'kimi' && !logoBanner(ev) ? renderSongLogo(ev.logo, 'evm-logo', true) : ''}
         <h2 class="evm-title">${escapeHtml(ev.title)}</h2>
