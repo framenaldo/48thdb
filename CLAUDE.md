@@ -200,7 +200,7 @@ Everything else is in forum/README.md.
 - An event's `detail` (กำหนดการ) lines that start with a time — "12:00–13:00
   Mini Concert", "15:00 …", "28 ส.ค. 10:00 …" — draw as a timetable that follows
   the clock on the day (`renderSchedule`, `schedTick` in `tickClock`): over,
-  on now with time left, next. Keep writing them in that shape. An event whose page lays out its own times
+  on now with time left, next. Keep writing them in that shape. In the new look a row's time is on one line in its dark stub, and a day written with it ("17:00 · 29 ม.ค.") is its own lighter block of the stub beside it (the owner chose this, 16 Dec 2026: two lines read as one blur). An event whose page lays out its own times
   (such a timetable, a `rota`, booth `slots`, or `dateOnly:true`) prints no start time beside its date at the top of
   its sheet (`evTimed`; the owner's word, 16 Dec 2026). A line that starts
   with its day counts only on that day when the site works out when a day ends
