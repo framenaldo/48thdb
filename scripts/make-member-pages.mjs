@@ -55,7 +55,7 @@ const people = JSON.parse(await run(`JSON.stringify(state.members.map(m => {
   const g = getGroup(m.groupId) || {}, t = getTeam(m.teamId);
   return { id:m.id, name:m.name, nick:nickName(m), th:m.nameTh || '', real:m.realName || '', realTh:m.realNameTh || '', group:g.name || '', color:g.color || '#E4457E',
     team:t ? t.name : '', gen:m.gen || null, birthday:m.birthday || '', height:m.height || null, blood:m.blood || '', hometown:m.hometown || '',
-    hobby:m.hobby || '', likes:m.likes || '', facts:(m.facts || []).filter(Boolean), graduated:m.graduated || '', photo:m.photo || '',
+    hobby:m.hobby || '', likes:m.likes || '', edu:m.edu && m.edu.u ? [m.edu.u, m.edu.f, m.edu.h].filter(Boolean).join(' ') : '', facts:(m.facts || []).filter(Boolean), graduated:m.graduated || '', photo:m.photo || '',
     ge:(typeof GE_CANDIDATES !== 'undefined' && GE_CANDIDATES.includes(m.id)),
     // the songs she sings, each to its own page at /t/<release>-<n> (scripts/make-event-pages.mjs writes them; an album's copy of a single is left out there too)
     songs:[...ALL_WORKS(), ...SEED_SPECIALS].filter(w => SEED_SENBATSU[w.id]).flatMap(w => SEED_SENBATSU[w.id].map((t, i) => ({ t, i, w })))
@@ -191,11 +191,11 @@ for(const p of people){
     p.graduated ? `จบการศึกษา ${day(p.graduated)}` : ''].filter(Boolean).join(' · ');
   const rows = [['ชื่อเล่น', p.th], ['ชื่อจริง', p.realTh], ['ชื่อจริง (อังกฤษ)', p.real], ['วันเกิด', day(p.birthday)],
     ['ส่วนสูง', p.height ? p.height + ' ซม.' : ''], ['กรุ๊ปเลือด', p.blood], ['บ้านเกิด', p.hometown], ['รุ่น', p.gen],
-    ['งานอดิเรก', p.hobby, 1], ['ชอบ', p.likes, 1], ['จบการศึกษา', day(p.graduated)]].filter(r => r[1]);
+    ['งานอดิเรก', p.hobby, 1], ['ชอบ', p.likes, 1], ['การศึกษา', p.edu, 1], ['จบการศึกษา', day(p.graduated)]].filter(r => r[1]);
   const ld = { '@context':'https://schema.org', '@type':'Person', name:p.name, alternateName:[p.th, p.realTh, p.real].filter(Boolean),
     url, image: p.photo && !p.photo.startsWith('data:') ? ORIGIN + photoSrc(p) : `${ORIGIN}/photos/og/${p.id}.jpg`,
     ...(bio.thPlain ? { description:bio.thPlain } : {}),
-    ...(p.birthday ? { birthDate:p.birthday } : {}), ...(p.hometown ? { birthPlace:p.hometown } : {}),
+    ...(p.birthday ? { birthDate:p.birthday } : {}), ...(p.hometown ? { birthPlace:p.hometown } : {}), ...(p.edu ? { alumniOf:{ '@type':'CollegeOrUniversity', name:p.edu.split(' ')[0] } } : {}),
     memberOf:{ '@type':'MusicGroup', name:p.group } };
   const img = photoSrc(p);
   put(`m/${p.id}.html`, `${HEAD(`${p.th ? `${p.th} ${p.name}` : p.name} ${p.group} — ประวัติ วันเกิด ชื่อจริง${p.songs.length ? ' เพลง' : ''} | 48thDb`, desc, url, `${ORIGIN}/photos/og/${p.id}.jpg`)}
