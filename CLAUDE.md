@@ -273,6 +273,7 @@ Everything else is in forum/README.md.
   owner's 1500px originals live in Documents/48TH/…/Profile). A few still carry
   a base64 `photo:` — either form works. A replaced photo needs a new file name. Where a photo is shown small it comes from a 192px copy in `photos/s/`
   (`photoSm`; run `sh scripts/make-photo-thumbs.sh` after adding a photo; a missing copy falls back to the full one).
+- A member's education is `edu:{ u, f, h }` on her record (university, faculty and major, honours), drawn as การศึกษา on her sheet and her /m/ page (the owner's word, 16 Dec 2026). Only from the groups' official congratulation posts for a degree finished, never a school she still attends.
 
 ## iAM48 posts
 
