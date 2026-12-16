@@ -9642,6 +9642,10 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
   html[data-ui="new"] .is-event-sheet .rt-tbl.rt-grid .rt-t thead th[data-from]{ white-space:nowrap; }
   html[data-ui="new"] .is-event-sheet .rt-tbl.rt-grid .rt-t thead th[data-from] b{ display:inline; }
   html[data-ui="new"] .is-event-sheet .rt-tbl.rt-grid .rt-t thead th[data-from] small{ display:inline; font-size:.82em; font-weight:600; }
+  /* a lane table's round (Cheki rounds, Heart to Heart): "รอบ 1" over it, the time on one line as everywhere else (the owner, 16 Dec 2026) */
+  html[data-ui="new"] .is-event-sheet .rt-tbl:not(.rt-grid) .rt-t thead th[data-from]{ white-space:nowrap; }
+  html[data-ui="new"] .is-event-sheet .rt-tbl:not(.rt-grid) .rt-t thead th[data-from] b{ display:inline; font-size:var(--tf, 14px); }
+  html[data-ui="new"] .is-event-sheet .rt-tbl:not(.rt-grid) .rt-t thead th[data-from] b + small{ display:inline; font-size:calc(var(--tf, 14px) * .84); font-weight:600; }
   /* one face size for every line-up under a timetable's rows, however many are in each (the owner, 16 Dec 2026: a row of seven
      got 54px faces beside rows of six at 44px): six to a row at most fit the screen, so every row takes that size, 54px at most */
   html[data-ui="new"] .is-event-sheet .es-who .rt-g, html[data-ui="new"] .is-event-sheet .es-who .rt-g.is-many{ display:grid; grid-template-columns:repeat(auto-fill, min(54px, calc((100% - 45px) / 6))); justify-content:start; gap:10px 9px; overflow:visible; }
@@ -25421,6 +25425,12 @@ const rotaCell = id => { const m = getMember(id); if(!m) return ''; const g = ge
 function rotaFitNames(root){
   if(!root) return;
   rotaScrollNow(root);
+  // a lane table's round times stand on one line: one size for the whole row, the largest at which every time fits its column (four rounds on a phone)
+  requestAnimationFrame(() => root.querySelectorAll('.rt-tbl:not(.rt-grid) .rt-t thead').forEach(h => {
+    const ths = [...h.querySelectorAll('th[data-from]')].filter(t => t.offsetWidth); if(!ths.length) return;
+    let fs = 14; const fit = () => ths.every(t => t.scrollWidth <= t.clientWidth + .5);
+    h.style.setProperty('--tf', fs + 'px'); while(fs > 9 && !fit()){ fs -= .5; h.style.setProperty('--tf', fs + 'px'); }
+  }));
   // one size for the whole table, so the names read as one list: the largest every (not long) name fits at; a long name gets its own
   const fits = (sp, fs) => { sp.style.fontSize = fs + 'px'; return sp.scrollWidth <= sp.clientWidth + .5; };
   requestAnimationFrame(() => root.querySelectorAll('.rt-grid.is-c3').forEach(t => {
