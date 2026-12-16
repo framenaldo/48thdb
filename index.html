@@ -9435,6 +9435,22 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
     html[data-ui="new"] #main .dtable .row:not(.head):hover .avatar-sm{ box-shadow:0 0 0 2px var(--c, #E4457E); }
     html[data-ui="new"] #main .dtable .row:not(.head):hover .group-chip{ box-shadow:none; }
   }
+  /* on a phone the row held down is the same rounded wash, set in a little from the screen's edges (the owner, 16 Dec 2026:
+     a tap tinted the group and team cells only, in a block cut short of the name, and a held press selected the name) */
+  @media (hover:none), (pointer:coarse){
+    html[data-ui="new"] #main .dtable .row:not(.head){ --rp:color-mix(in srgb, var(--c, #E4457E) 14%, var(--nu-page, #fff));
+      -webkit-tap-highlight-color:transparent; -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
+    :root[data-theme="dark"] html[data-ui="new"] #main .dtable .row:not(.head),
+    html[data-ui="new"][data-theme="dark"] #main .dtable .row:not(.head){ --rp:color-mix(in srgb, var(--c, #E4457E) 24%, var(--nu-page, #000)); }
+    html[data-ui="new"] #main .dtable .row:not(.head)::before{ content:''; position:absolute; inset:3px 6px; z-index:-1; border-radius:14px;
+      background:var(--rp); opacity:0; transition:opacity .18s ease; pointer-events:none; }
+    html[data-ui="new"] body:not(.is-scrolling) #main .dtable .row:not(.head):active{ background:none; border-bottom-color:transparent; }
+    html[data-ui="new"] body:not(.is-scrolling) #main .dtable .row:not(.head):has(+ .row:active){ border-bottom-color:transparent; }
+    html[data-ui="new"] body:not(.is-scrolling) #main .dtable .row:not(.head):active::before{ opacity:1; transition-duration:.06s; }
+    html[data-ui="new"] body:not(.is-scrolling) #main .dtable .row:not(.head):active .cell,
+    html[data-ui="new"] body:not(.is-scrolling) #main .dtable .row:not(.head):active .cell.sticky-name{ background:transparent !important; box-shadow:none; }
+    html[data-ui="new"] body:not(.is-scrolling) #main .dtable .row:not(.head):active .avatar-sm{ box-shadow:0 0 0 2px var(--c, #E4457E); }
+  }
 
   /* the calendar */
   html[data-ui="new"] #main .calp{ max-width:none; }
