@@ -2805,7 +2805,7 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
     .rt-tbl .rt-t .rt-empty{ display:block; aspect-ratio:1; border-radius:12px; background:color-mix(in srgb, var(--ink) 5%, transparent); line-height:0; color:transparent; opacity:1; }
   }
 
-  @media (min-width:700px){ @container (min-width:640px){ .rt-tbl .rt-c span.is-long{ font-size:12.5px; overflow:visible; } } }
+  @media (min-width:700px){ @container (min-width:620px){ .rt-tbl .rt-c span.is-long{ font-size:12.5px; overflow:visible; } } }
   .rt-empty{ color:var(--ink-soft); opacity:.6; }
   /* the rota's motion: only opacity and transform play on many cells at once, and only for a moment; rings on the one or two cells tapped */
   .rt-f{ transition:opacity .15s; }
@@ -9714,6 +9714,20 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
   :root[data-theme="dark"] .ev-perk-price{ background:#f5f5f7; color:#1c1c1e; }
   :root[data-theme="dark"] .ev-perk-tick{ color:#fff; background:rgba(255,255,255,.16); }
   :root[data-theme="dark"] .ev-perk-note{ color:#a1a1a6; }
+  /* On a computer an event page's faces are 44px, not the phone's 54: there is room to spare, and a line-up of twelve
+     lies in one row when the sheet is wide enough, else in two even rows (the owner, 16 Dec 2026: on a computer it looked big) */
+  @media (min-width:960px) and (hover:hover) and (pointer:fine){
+    html[data-ui="new"] .is-event-sheet .es-who{ container-type:inline-size; }
+    html[data-ui="new"] .is-event-sheet .es-who .rt-g{ grid-template-columns:repeat(auto-fill, 44px); gap:10px 8px; }
+    html[data-ui="new"] .is-event-sheet .es-who .rt-g.is-many{ grid-template-columns:repeat(var(--h), 44px); }
+    @container (min-width:620px){ html[data-ui="new"] .is-event-sheet .es-who .rt-g.is-many{ grid-template-columns:repeat(var(--n), 44px); } }
+    html[data-ui="new"] .is-event-sheet .es-who .rt-f{ max-width:44px; }
+    html[data-ui="new"] .is-event-sheet .rt-tbl .rt-t td .rt-c, html[data-ui="new"] .is-event-sheet .rt-tbl .rt-t .rt-empty{ max-width:44px; }
+    html[data-ui="new"] .is-event-sheet .rt-tbl .rt-t td .rt-cg > .rt-c{ width:44px; }
+    html[data-ui="new"] .is-event-sheet .slot-who > .rt-g{ grid-template-columns:repeat(auto-fill, 44px); gap:10px 8px; }
+    html[data-ui="new"] .is-event-sheet .slot-who > .rt-g .rt-f{ width:44px; }
+    html[data-ui="new"] .is-event-sheet .rt-f:not(.rt-gap) span, html[data-ui="new"] .is-event-sheet .rt-tbl .rt-t td .rt-c span{ letter-spacing:.05em; }
+  }
 </style>
 <script>
   /* Runs before first paint: follow the OS. A tap on the switch holds only for this visit (sessionStorage). */
@@ -25764,7 +25778,7 @@ function renderSchedule(ev){
   const M = monthsShort(), luLabel = d => { const x = parseYmd(d); return `${x.getDate()} ${M[x.getMonth()]}`; };
   // more than six are laid out in rows on a phone, so a face and her whole name have room (the owner's choice, 13 Dec 2026)
   const luFaces = ids => { const n = ids.filter(i => getMember(i)).length; if(!n) return '';
-    return n > 6 ? rotaTiles(ids).replace('class="rt-g"', `class="rt-g is-many" style="--cols:${n < 9 ? 4 : n < 11 ? 5 : 6}"`) : rotaTiles(ids); };
+    return n > 6 ? rotaTiles(ids).replace('class="rt-g"', `class="rt-g is-many" style="--cols:${n < 9 ? 4 : n < 11 ? 5 : 6}; --n:${n}; --h:${Math.ceil(n / 2)}"`) : rotaTiles(ids); };
   // a part's value is a list of ids, or { label: ids } when it has groups (the Haunted Graveyard: the ghost house, and the drinks stand)
   const LU_GRP = { 'เข้าบ้านผี':['เข้าบ้านผี', 'Haunted house', 'ghost'], 'ขายน้ำ Hachi Cha':['ขายน้ำ Hachi Cha', 'Hachi Cha drinks', 'tea'], 'Hachi Cha':['Hachi Cha', 'Hachi Cha', 'tea'], 'Merchandise':['Merchandise', 'Merchandise', 'ghost'] };
   // a row written with its own day (rounds that differ from day to day: the Original Stage) shows that day's faces only, always
