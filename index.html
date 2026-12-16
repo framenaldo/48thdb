@@ -9635,6 +9635,16 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
   html[data-ui="new"] .is-event-sheet .rt-tbl .rt-t td .rt-cg > .rt-c{ flex:none; width:54px; max-width:100%; }
   html[data-ui="new"] .is-event-sheet .rt-tbl.rt-grid .rt-t td .rt-cg > .rt-c{ padding:0; gap:0; }
   html[data-ui="new"] .is-event-sheet .rt-tbl.rt-grid .rt-t td .rt-cg > .rt-c i{ width:100%; height:0; }   /* over the old 27px round face of a booth grid */
+  /* one face size for every line-up under a timetable's rows, however many are in each (the owner, 16 Dec 2026: a row of seven
+     got 54px faces beside rows of six at 44px): six to a row at most fit the screen, so every row takes that size, 54px at most */
+  html[data-ui="new"] .is-event-sheet .es-who .rt-g, html[data-ui="new"] .is-event-sheet .es-who .rt-g.is-many{ display:grid; grid-template-columns:repeat(auto-fill, min(54px, calc((100% - 45px) / 6))); justify-content:start; gap:10px 9px; overflow:visible; }
+  html[data-ui="new"] .is-event-sheet .es-who .rt-g.is-many{ grid-template-columns:repeat(var(--cols), min(54px, calc((100% - 45px) / 6))); padding:9px 9px 6px; margin:-6px -7px -4px; }   /* the same box as a short row, so the same size */
+  html[data-ui="new"] .is-event-sheet .es-who .rt-g .rt-f{ width:100%; min-width:0; max-width:none; flex:none; }
+  /* a booth's slot (Hachi Cha): its faces side by side at 54px, never as wide as the longest name in it */
+  html[data-ui="new"] .is-event-sheet .slot-who > .rt-g{ flex:1 1 100%; display:grid; grid-template-columns:repeat(auto-fill, 54px); justify-content:start; gap:10px 9px; }
+  html[data-ui="new"] .is-event-sheet .slot-who > .rt-g .rt-f{ width:54px; max-width:none; }
+  /* a long name under a face is set smaller rather than cut off (SATANGPOUND) */
+  html[data-ui="new"] .is-event-sheet .rt-f:not(.rt-gap) span.is-long{ font-size:6.5px; letter-spacing:.02em; overflow:visible; }
   /* headings as on the member page */
   html[data-ui="new"] .is-event-sheet .evm-head{ margin:36px 0 12px; font-size:22px; line-height:1.3; font-weight:700; letter-spacing:-.01em; }
   html[data-ui="new"] .is-event-sheet .evm-head::before{ display:none; }
@@ -25373,7 +25383,7 @@ function renderSetlist(ev, head){
 /* ev.rota: who is at each stand, round by round — tabs by kind, a tile for each member (her photo, her name over it),
    a tap on a face lights her in every round. { day, where, kinds:[{k,th,en,c}], rounds:[{k,n,a,b,ids}] } */
 const rotaTile = (id, j) => { const m = getMember(id); if(!m) return ''; const g = getGroup(m.groupId);
-  return `<button class="rt-f${(state.oshi || []).includes(id) ? ' is-oshi' : ''}" data-action="rota-hl" data-id="${id}" style="--c:${g.color}${j != null ? `;--j:${j}` : ''}">${m.photo ? `<img src="${escapeAttr(photoSm(m.photo))}" alt="" loading="lazy" decoding="async" ${imgFall(m.photo)}>` : ''}<span data-noloc>${escapeHtml(nickName(m))}</span></button>`; };
+  return `<button class="rt-f${(state.oshi || []).includes(id) ? ' is-oshi' : ''}" data-action="rota-hl" data-id="${id}" style="--c:${g.color}${j != null ? `;--j:${j}` : ''}">${m.photo ? `<img src="${escapeAttr(photoSm(m.photo))}" alt="" loading="lazy" decoding="async" ${imgFall(m.photo)}>` : ''}<span data-noloc${nickName(m).length > 9 ? ' class="is-long"' : ''}>${escapeHtml(nickName(m))}</span></button>`; };
 // the rows for the picked day and tab; โอชิฉัน keeps the same page and dims everyone but the reader's oshi
 const rotaShow = root => { const k = root.dataset.k || 'all', d = root.dataset.day; let n = 0;
   root.classList.toggle('is-oshi-only', k === 'oshi');
