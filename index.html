@@ -39909,7 +39909,9 @@ function canGoBack(){ return _navDepth > 0; }
 // saw (a shared link, say) and there is nothing of ours to go back to.
 function goBack(fallback){
   if(canGoBack()){ history.back(); return; }
-  if(fallback){ fallback(); render(); }
+  // Nothing of ours to go back to (the page was opened from a link, or reloaded): the address must follow what is now
+  // on screen, or the next reload opens the closed sheet again (the owner, 16 Dec 2026).
+  if(fallback){ fallback(); render(); replaceHistory(); }
 }
 
 // Every mobile browser already has its own back gesture from the left edge,

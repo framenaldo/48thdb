@@ -51,6 +51,9 @@ Everything else is in forum/README.md.
   `/works/mv`, `/works/ad` for the Works categories (`WORKS_SLUGS`; the songs are `/works/songs`; `/works` still opens), `/works/songs/albums` (its list), `/stats/songs` (the stats tab; the old
   `?d=` `?c=` `?st=` forms still open and are rewritten) (`urlForSnapshot`, `applyUrlToState`).
   A new tab on a page needs the same.
+- Closing or going back from a page that was opened from a link or a reload (nothing of ours to go back to, `goBack`'s
+  fallback) rewrites the address to what is now on screen (`replaceHistory` after the redraw): it stayed on the closed
+  sheet, so the next reload opened it again (the owner, 16 Dec 2026).
 - `state` + `render()` / `renderMain()`, one delegated `data-action` click
   handler, and views switched on `state.view`. Sheets (member, event, day,
   poster…) are drawn into `.ov-layer` at the end of `#main`; when only a sheet
