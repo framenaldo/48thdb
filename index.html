@@ -17094,6 +17094,10 @@ function navPin(){
   const nav = document.querySelector('.glass-nav'), vv = window.visualViewport;
   if(!nav || !vv) return;
   const unpin = () => { if(nav.style.top){ nav.style.top = ''; nav.style.bottom = ''; } };
+  // a visible screen a keyboard shorter than the window while nothing takes typing is the phone still reporting a
+  // keyboard that has gone (or a return from another app): it put the bar halfway up the home page (owner, 17 Dec 2026)
+  const a = document.activeElement, typing = a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
+  if(!typing && Math.abs((vv.scale || 1) - 1) < .01 && innerHeight - vv.height > 150){ unpin(); return; }
   // its own gap above the home bar is measured with the bar where the stylesheet puts it (a stuck bar must not set it);
   // after that a scroll only reads where the bar is and moves it when it is off: clearing it first on every scrolled
   // frame made the phone lay the page out again each frame (4 Dec 2026)
@@ -17108,10 +17112,13 @@ function navPin(){
   if(Math.abs(top - (r.top - ty)) > 1){ nav.style.bottom = 'auto'; nav.style.top = Math.round(top) + 'px'; }
 }
 const navPinSoon = () => { if(!_navPinRaf) _navPinRaf = requestAnimationFrame(navPin); };
+// the phone settles its sizes a moment after the keyboard closes or the app comes back: look again as it does
+const navPinAgain = () => { navPinSoon(); [150, 500, 1200].forEach(t => setTimeout(navPinSoon, t)); };
 if(window.visualViewport && matchMedia('(hover:none) and (pointer:coarse)').matches){
   visualViewport.addEventListener('resize', navPinSoon); visualViewport.addEventListener('scroll', navPinSoon);
-  addEventListener('scroll', navPinSoon, { passive:true }); addEventListener('orientationchange', () => { _navPinGap = null; navPinSoon(); });
-  addEventListener('pageshow', navPinSoon); document.addEventListener('visibilitychange', navPinSoon);
+  addEventListener('scroll', navPinSoon, { passive:true }); addEventListener('orientationchange', () => { _navPinGap = null; navPinAgain(); });
+  addEventListener('pageshow', navPinAgain); document.addEventListener('visibilitychange', navPinAgain);
+  document.addEventListener('focusout', navPinAgain);
 }
 /* The menu bar tucks away while the reader scrolls down a page and comes back as soon as they scroll up, near the top
    and at the very end of the page (the owner, 7 Dec 2026). Touch screens only, and only the bar along the bottom
