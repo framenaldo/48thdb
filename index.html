@@ -39946,7 +39946,7 @@ function initHistory(){
 // Call after a state change that lands the user on a different screen.
 const sheetScrollTop = () => { if(evpOn()) return window.scrollY || 0; const m = document.querySelector('.modal-scroll'); return m ? m.scrollTop : 0; };
 let _sheetY = 0;
-function pushHistory(){
+function pushHistory(sheet){
   if(!_navReady) return;
   const snap = navSnapshot();
   if(isSameScreen(history.state && history.state.snap, snap)){
@@ -39959,7 +39959,7 @@ function pushHistory(){
 
   // A modal is drawn over the screen rather than replacing it, so the page
   // behind it keeps its position; a new view starts at its own top.
-  const overlaid = document.body.classList.contains('modal-locked');
+  const overlaid = !!sheet || document.body.classList.contains('modal-locked');
   history.pushState({ snap, depth:++_navDepth, scrollY: overlaid ? _scrollY : 0 }, '', urlForSnapshot(snap));
   if(!overlaid){ _scrollY = 0; window.scrollTo(0, 0); }
 }
@@ -39972,6 +39972,14 @@ function replaceHistory(){
   history.replaceState({ snap, depth:_navDepth, scrollY:_scrollY }, '', urlForSnapshot(snap));
 }
 
+/* An event's or a member's page on a phone: the new history entry first, the page a frame later. iOS's swipe back (in
+   the Home Screen app too) shows a picture of the page it goes back to, taken when the entry is pushed; drawn first,
+   that picture was the new page's empty ground, a blank pink beside the finger (the owner, 17 Dec 2026). */
+function pushThenDraw(){
+  if(!_navReady || !EVP_MQ.matches){ renderMain(); pushHistory(); return; }
+  pushHistory(true);
+  requestAnimationFrame(() => requestAnimationFrame(() => renderMain()));
+}
 function canGoBack(){ return _navDepth > 0; }
 
 // `fallback` covers the case where this screen is the first thing the user
@@ -40195,7 +40203,7 @@ function bindDelegatedEvents(){
       // to the event, since that is the entry underneath.
       state.selectedId=id; state.editingId=null; state.selectedEvent=null; state.dayOf=null;
       state.compareWith=null; state.comparePicking=false; state.bioOf=null;
-      renderMain(); pushHistory();
+      pushThenDraw();
     }
     else if(action==='open-bio'){ state.bioOf = id; renderMain(); pushHistory(); }
     else if(action==='close-bio'){
@@ -40948,7 +40956,7 @@ function bindDelegatedEvents(){
       } else {
         state.selectedEvent = el.dataset.id;
         state.dayOf = null; state.bioOf = null;           // the day sheet steps aside; back returns to it
-        renderMain(); pushHistory();
+        pushThenDraw();
       }
     }
     else if(action==='open-day'){
