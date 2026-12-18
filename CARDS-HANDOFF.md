@@ -1,0 +1,47 @@
+# การ์ดเมมเบอร์: handoff (18 Dec 2026)
+
+Built in one session and kept on this branch, **not live**. The owner saw the preview and wants a separate session for
+further polish ("มีแก้ความสวยงามเพิ่ม"). Ask the owner what they want changed, show it at phone width (/preview), and push
+only on "ขึ้นเลย". Delete this file when it goes live, and move its substance into CLAUDE.md.
+
+## What the owner decided
+- Packs, five cards each, from the newest set: **a daily pack**; **a check-in pack** for each event checked in by photo;
+  **a cat pack** every five days for five days in a row with all five of the cat's bars (อิ่ม น้ำ สนุก ขนนุ่ม พลัง) over 90
+  at once, with better odds; **a challenge pack** for the daily game passed.
+- The daily game, the hardest the owner could get, all three: a 10-question quiz from the site's own data (10 of 10,
+  12 s each), on Mondays guess the member from a slowly unzooming photo (5 in a row, 15 s each), on Thursdays put six
+  members in order by age and by height (2 of 2, 45 s each). One try a day.
+- Current members only; the owner adds new sets later (`CARD_SERIES` in index.html, then `node scripts/make-cards-data.mjs`).
+- Collect everyone *and* every finish of one's oshi. Trades and gifts by a link.
+- In the ☰ menu with a red count (a new pack every day).
+
+## Rules kept (say them to the owner if a change would break one)
+- Every member comes out at the same odds; rarity is the finish only (Common, Holo, Gold). Never a "rare member".
+- The holo foil never covers her face (it turned hair rainbow and was taken off the photo).
+- Never show who owns what, no ranking, nothing costs money.
+- The cards are held by the Worker, not Firestore: a reader can write their own Firestore record, so cards there could be
+  faked and spread by trades. The cat pack is the one fibbable thing (the cat lives on the device): at most one in five days.
+
+## Where things are
+- `cardpack.js`, `cardpack.css`: the /cards page, loaded only when opened (`cardsMount` in index.html; `?v=1` on both,
+  bump it when they change: the service worker serves assets stale-first).
+- index.html: `CARD_SERIES`; the glue beside `pushThenDraw` (`cardsCheck`, `cardsCount`, `cardsCtx`, `cardsMount`,
+  `cardCatTick` writing localStorage `48thdb-cardcat`); `/cards` and `/cards/trade/<code>` in `applyUrlToState` /
+  `urlForSnapshot`; `cardTrade` in state and NAV_KEYS; `nav-cards` in the ☰ menu and the `.set-badge` on its button.
+- `worker/cards.js`: Durable Object `CardBank` (binding `CARDS`, migration v4 in wrangler.toml), routed by `cardsRoute`
+  in live-worker.js. Endpoints are listed at the top of the file. Card key `<set>:<member>:<c|h|g>`.
+- `data/cards.json` from `scripts/make-cards-data.mjs` (members' facts for the quiz, hometowns cut to the province,
+  centre songs); the "Event and song pages" workflow now runs it too.
+- Tests: `node worker/.cards-test.mjs` (packs, limits, trades) and `node worker/.cards-test2.mjs` (120 days of questions
+  checked, each game played to a pass, a late answer refused).
+
+## To go live (after "ขึ้นเลย")
+1. Merge this branch into main (the site deploy follows).
+2. Run GitHub Actions "Deploy Worker" (`deploy-worker.yml`). The ☰ row appears only once `GET api.48thdb.com/cards`
+   answers 405, so the order does not matter.
+3. Check on a phone: sign in, open a pack, play the game, make a gift link and open it from another account.
+
+## Not done yet
+- No card row on the profile page (the album is on /cards).
+- No matching board for trades (by link only).
+- No share card for a pulled Gold.
