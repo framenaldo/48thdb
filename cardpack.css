@@ -204,6 +204,10 @@ html.cp-locked, html.cp-locked body{ overflow:hidden; }
 .cp-turn{ position:relative; aspect-ratio:1/1.42; container-type:inline-size; transform-style:preserve-3d; transform:rotateY(180deg); transition:transform .64s cubic-bezier(.35,.05,.2,1); }
 .cp-deal.is-up .cp-turn{ transform:rotateY(0deg); }
 .cp-fc, .cp-cb{ position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden; }
+/* Safari can let the face show through a card lying face down, so the face is not drawn at all until the turn is halfway
+   round (about .2s into it), and the back stops being drawn at that same moment */
+.cp-fc{ visibility:hidden; } .cp-deal.is-up .cp-fc{ visibility:visible; transition:visibility 0s .2s; }
+.cp-deal.is-up .cp-cb{ visibility:hidden; transition:box-shadow .35s, visibility 0s .2s; }
 .cp-cb{ transform:rotateY(180deg); border-radius:8%/5.6%; overflow:hidden; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:7cqw; color:#fff;
   background:radial-gradient(130% 70% at 50% -12%, rgba(255,255,255,.24), transparent 55%), radial-gradient(90% 45% at 50% 112%, rgba(46,140,130,.6), transparent 70%),
     repeating-linear-gradient(45deg, rgba(255,255,255,.07) 0 1px, transparent 1px 8px), repeating-linear-gradient(-45deg, rgba(255,255,255,.07) 0 1px, transparent 1px 8px),
