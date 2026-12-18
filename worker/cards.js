@@ -332,6 +332,15 @@ export async function cardsRoute(request, env, url, o) {
       if (b.kind === 'ck' && /^ev-[\w-]{1,100}$/.test(String(b.e || '')) && await env.IAM.get(`ck:${b.e}:${claims.sub}`)) headers['x-ck'] = b.e;
     }
     const r = await bank.fetch(`https://bank${sub}${url.search}`, { method: request.method, headers, body: request.method === 'POST' ? text : undefined });
+    if (sub === '/me' && r.ok && url.searchParams.has('ck')) {
+      /* which of the page's stamps this account really checked in at (the proof is kept 120 days; the owner's test
+         check-ins keep none), so the page offers only check-in packs that will open */
+      const ids = [...new Set(String(url.searchParams.get('ck')).split(','))].filter((e) => /^ev-[\w-]{1,100}$/.test(e)).slice(-40);
+      const ok = [];
+      for (const e of ids) if (await env.IAM.get(`ck:${e}:${claims.sub}`)) ok.push(e);
+      const j = await r.json(); j.packs.ckOk = ok;
+      return new Response(JSON.stringify(j), { status: 200, headers: H });
+    }
     return new Response(await r.text(), { status: r.status, headers: H });
   } catch (e) {
     return say({ error: String((e && e.message) || e) }, 502);

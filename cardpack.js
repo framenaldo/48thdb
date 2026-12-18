@@ -14,12 +14,14 @@ const T = (th, en) => (X && X.en ? en : th);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 async function api(path, body) {
   const tok = await X.token();
+  if (path === '/me') path += '?ck=' + encodeURIComponent(ckIds().join(','));   // the Worker says which stamps will open a pack
   const r = await fetch(`${X.api}/cards${path}`, { method: body ? 'POST' : 'GET', cache: 'no-store',
     headers: { authorization: `Bearer ${tok}`, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) { const e = new Error(j.error || r.status); e.status = r.status; e.body = j; throw e; }
   return j;
 }
+const ckIds = () => Object.keys(X.stamps()).filter((e) => /^ev-[\w-]{1,100}$/.test(e)).slice(-40);
 const parse = (k) => { const [s, id, f] = k.split(':'); return { s, id, f }; };
 const thDay = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
 
@@ -176,7 +178,7 @@ function packList() {
       : catReady ? T('ครบ 5 วัน! ลุ้น Holo และ Gold มากขึ้น', 'Five days! Better odds of Holo and Gold')
       : p.cat > today ? T(`ซองถัดไปได้ตั้งแต่ ${p.cat}`, `Next one from ${p.cat}`)
       : T(`ทุกหลอดเกิน 90 ติดกัน ${Math.min(5, streak.length)}/5 วัน`, `Every bar over 90: ${Math.min(5, streak.length)}/5 days`) });
-  const cks = Object.keys(st).filter((e) => !p.ck.includes(e));
+  const cks = Object.keys(st).filter((e) => !p.ck.includes(e) && (!p.ckOk || p.ckOk.includes(e)));
   out.push({ kind: 'ck', on: cks.length > 0, e: cks[0], n: cks.length, title: T('ซองเช็กอินงาน', 'Check-in pack'),
     sub: cks.length ? T(`เช็กอิน ${X.evTitle(cks[0]) || ''}`, `Checked in at ${X.evTitle(cks[0]) || ''}`) : T('เช็กอินด้วยรูปที่งานจริง ได้ 1 ซองต่องาน', 'Check in with a photo at an event: a pack each') });
   return out;
@@ -191,7 +193,7 @@ function catStreak(days) {
 }
 export_badge();
 function export_badge() { window.cardsAvail = (p, stamps, catDays) => (p.day ? 1 : 0) + (p.ch === 'passed' ? 1 : 0)
-  + (catStreak(catDays).length >= 5 && p.cat <= thDay() ? 1 : 0) + Object.keys(stamps).filter((e) => !p.ck.includes(e)).length; }
+  + (catStreak(catDays).length >= 5 && p.cat <= thDay() ? 1 : 0) + Object.keys(stamps).filter((e) => !p.ck.includes(e) && (!p.ckOk || p.ckOk.includes(e))).length; }
 
 function draw() {
   if (!root) return;
@@ -504,7 +506,7 @@ async function openPack(kind, e) {
   const done = async () => {
     await fetched;
     if (res.error) { closeSheet(); busy = false; X.toast(T('เปิดซองไม่ได้ ลองใหม่อีกครั้ง', "Couldn't open it, try again")); me = await api('/me').catch(() => me); draw(); return; }
-    reveal(el, res.cards); me.album = res.album; me.packs = res.packs; X.badge(me.packs); busy = false;
+    reveal(el, res.cards); me.album = res.album; me.packs = { ...res.packs, ckOk: me.packs.ckOk }; X.badge(me.packs); busy = false;
   };
   const finish = () => {
     torn = true; down = null;

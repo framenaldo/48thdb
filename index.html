@@ -40094,7 +40094,7 @@ function cardStreak(days){
 }
 function cardsCount(p){
   return (p.day ? 1 : 0) + (p.ch === 'passed' ? 1 : 0) + (cardStreak(cardCatDays()) >= 5 && p.cat <= cardThDay() ? 1 : 0)
-    + Object.keys(ckStamps()).filter(e => !(p.ck || []).includes(e)).length;
+    + Object.keys(ckStamps()).filter(e => !(p.ck || []).includes(e) && (!p.ckOk || p.ckOk.includes(e))).length;
 }
 function cardsPaint(p){
   _cardsMe = p; const n = cardsCount(p);
@@ -40103,7 +40103,7 @@ function cardsPaint(p){
 }
 function cardsCheck(){
   const tok = typeof fbAuth !== 'undefined' && fbAuth.currentUser && ckUid() ? fbAuth.currentUser.getIdToken() : null;
-  (tok ? tok.then(t => fetch(`${LIVE_API}/cards/me`, { headers:{ authorization:`Bearer ${t}` }, cache:'no-store' }))
+  (tok ? tok.then(t => fetch(`${LIVE_API}/cards/me?ck=${encodeURIComponent(Object.keys(ckStamps()).filter(e => /^ev-[\w-]{1,100}$/.test(e)).slice(-40).join(','))}`, { headers:{ authorization:`Bearer ${t}` }, cache:'no-store' }))
        : fetch(`${LIVE_API}/cards`, { cache:'no-store' })).then(async r => {
     if(!(r.ok || r.status === 405)) return;
     const was = _cardsOn; _cardsOn = true;
@@ -40128,8 +40128,8 @@ function cardsMount(){
   if(el.dataset.at === key) return;
   el.dataset.at = key;
   if(!_cardsLoad) _cardsLoad = new Promise((ok, no) => {
-    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/cardpack.css?v=2'; document.head.appendChild(css);
-    const js = document.createElement('script'); js.src = '/cardpack.js?v=2'; js.onload = ok; js.onerror = no; document.head.appendChild(js);
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/cardpack.css?v=3'; document.head.appendChild(css);
+    const js = document.createElement('script'); js.src = '/cardpack.js?v=3'; js.onload = ok; js.onerror = no; document.head.appendChild(js);
   });
   _cardsLoad.then(() => { if(el.isConnected) window.CardPack.mount(el, cardsCtx()); }).catch(() => { _cardsLoad = null; el.dataset.at = ''; });
 }
