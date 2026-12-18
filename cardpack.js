@@ -74,7 +74,7 @@ async function goldShot(keys) {
   const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
   try { if (document.fonts) await Promise.all(['800 64px "Noto Sans Thai"', '600 30px "Noto Sans Thai"'].map((f) => document.fonts.load(f))); } catch (e) { /* the fallback font will do */ }
   const ms = keys.map((k) => X.member(parse(k).id) || { nick: parse(k).id, nameTh: '' });
-  const [ims, logo] = await Promise.all([Promise.all(ms.map((m) => loadImg(X.photo(m)))), loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(LOGO))]);
+  const [ims, logo] = await Promise.all([Promise.all(keys.map((k, i) => { const d = data && data.members[parse(k).id]; return loadImg((d && d.cut) || X.photo(ms[i])); })), loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(LOGO))]);
   /* the same night sky as the card backs: deep plum, pink from above, teal from below, a fine diamond weave */
   let gr = g.createLinearGradient(0, 0, W * .4, H); gr.addColorStop(0, '#3d2160'); gr.addColorStop(.55, '#1a1236'); gr.addColorStop(1, '#2b1548'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
   const glow = (x, y, r, col) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, col); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(0, 0, W, H); };
@@ -159,9 +159,9 @@ const facts = (id, m) => { const d = (data && data.members[id]) || {}, g = /^cgm
   return [g, gen ? T(`รุ่น ${gen}`, `Gen ${gen}`) : '', TEAM[m.teamId] || d.tm || ''].filter(Boolean); };
 function cardHtml(k, extra = '') {
   const { id, f } = parse(k), m = X.member(id) || { nick: id, nameTh: '' }, g = /^cgm/.test(id) ? 'cgm' : 'bnk';
-  const set = data && data.series.find((s) => s.id === parse(k).s), no = set ? set.members.indexOf(id) + 1 : 0;
-  return `<div class="cp-card is-${f} is-${g}" data-k="${esc(k)}" ${extra}><div class="cp-in">
-    <div class="cp-ph"><img src="${esc(X.photo(m))}" alt="" decoding="async" loading="lazy"></div><i class="cp-fr"></i>
+  const set = data && data.series.find((s) => s.id === parse(k).s), no = set ? set.members.indexOf(id) + 1 : 0, cut = data && data.members[id] && data.members[id].cut;
+  return `<div class="cp-card is-${f} is-${g}${cut ? ' is-cut' : ''}" data-k="${esc(k)}" ${extra}><div class="cp-in">
+    <div class="cp-ph"><img src="${esc(cut || X.photo(m))}" alt="" decoding="async" loading="lazy"></div><i class="cp-fr"></i>
     <div class="cp-top"><span class="cp-gp">${g === 'cgm' ? 'CGM' : 'BNK'}<b>48</b></span><span class="cp-no">${set ? esc(set.name) : ''}${no ? ` · №${String(no).padStart(3, '0')}` : ''}</span></div>
     <div class="cp-tx"><b class="cp-nm" data-noloc>${esc(X.nick(m))}</b><span class="cp-th" data-noloc>${esc(m.nameTh || '')}</span>
     <span class="cp-mt">${facts(id, m).map((x) => `<span>${esc(x)}</span>`).join('')}</span></div>
