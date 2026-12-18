@@ -422,7 +422,7 @@ function reveal(el, cards) {
   for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }   // where a card lies says nothing about it
   box.innerHTML = list.map((c) => `<div class="cp-deal is-${c.f}" data-cp="turn">${c.f !== 'c' ? `<i class="cp-rays"></i>` : ''}<div class="cp-turn">
     <div class="cp-fc">${cardHtml(c.k)}${(me.album[c.k] || 0) <= 1 ? `<span class="cp-new">NEW</span>` : ''}</div>
-    <div class="cp-cb"><i class="cp-cb-m"><b>48</b><small>th</small></i><span>MEMBER CARDS</span></div></div></div>`).join('');
+    <div class="cp-cb"><span class="cp-cb-t">MEMBER CARDS</span><i class="cp-cb-m"></i><span class="cp-cb-u">48thdb.com</span></div></div></div>`).join('');
   const ds = [...box.children], W = innerWidth, cw = W < 640 ? Math.min(118, (W - 48) / 3) : 150, chh = cw * 1.42;
   box.style.setProperty('--cw', cw + 'px');
   ds.forEach((d, i) => { const r = list[i].f; if (r === 'h') d.querySelector('.cp-rays').style.background = `conic-gradient(${Array.from({ length: 24 }, (_, k) =>
