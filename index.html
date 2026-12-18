@@ -14425,6 +14425,41 @@ function getMember(id){ return state.members.find(m=>m.id===id); }
    than a hunt through the markup. Whole text nodes are matched, never fragments,
    so a phrase can never be half-replaced inside a longer sentence. */
 const EN = {
+  'บัตรที่นั่ง (Random Seat)': 'Seat ticket (Random Seat)',
+  'Poster A3 (รูปรวม)': 'Poster A3 (group photo)',
+  'รูปที่ระลึกหลังจบการแสดง': 'A keepsake photo after the show',
+  'สิทธิ์เข้าชมการแสดง 1 ที่นั่ง': 'Entry to the show, 1 seat',
+  'สิทธิ์ในบัตร': 'The ticket includes',
+  'บัตรเข้าร่วมกิจกรรมต่าง ๆ': 'Entry to the activities',
+  'ของที่ระลึก': 'Keepsakes',
+  'ชุดสังฆทาน': 'A monk\'s offering set',
+  'สิทธิ์เข้าชมนิทรรศการพร้อมกับเมมเบอร์ในรอบที่เลือก': 'A visit to the exhibition with the members of the round you pick',
+  'หมวกแก๊ป CGM48 The Original Stage "สถานีเชียงใหม่"': 'A CGM48 The Original Stage "Chiang Mai Station" cap',
+  'รูป 1 ใบ (คละจาก 21 แบบ)': '1 photo (one of 21, at random)',
+  'รูปพิเศษ 1 ใบ (คละจาก 21 เมมเบอร์)': '1 special photo (one of 21 members, at random)',
+  'โปสการ์ดสำหรับให้เมมเบอร์เซ็นสด': 'A postcard for the members to sign live',
+  'รับลายเซ็นสดและรับหนังสือจากมือเมมเบอร์': 'The signature and the book from the member\'s own hand',
+  'สินค้าจำนวนจำกัด': 'Limited stock',
+  'Pamphlet (128 หน้า)': 'Pamphlet (128 pages)',
+  'กระเป๋าผ้าพับได้': 'A foldable tote bag',
+  'Cheki กับเมมเบอร์ 1 คน (ถ่ายรูปคู่โพลารอยด์ + ลายเซ็นสด)': 'Cheki with 1 member (a polaroid together, signed live)',
+  'รูป Complete Set (21 เมมเบอร์)': 'Complete Set photos (21 members)',
+  'Thank You Certificate 1 ใบ (รับลายเซ็นสดในงาน)': '1 Thank You Certificate (signed live at the event)',
+  'Oshi Photo ลายเซ็นสด 1 ใบ (เซ็นล่วงหน้าแล้ว)': '1 signed Oshi Photo (signed beforehand)',
+  'กรอบอะคริลิกสำหรับใส่รูป': 'An acrylic photo frame',
+  'Digital Cheki Ticket สำหรับใช้สิทธิ์ร่วมกิจกรรม (โอนสิทธิ์ไม่ได้)': 'Digital Cheki Ticket for the activity (not transferable)',
+  'ไม่รวมบัตรเข้าชมการแสดง': 'Show ticket not included',
+  'สิทธิ์เข้าร่วมงานและกิจกรรม Screening': 'Entry to the event and the Screening',
+  'Official Poster 1 ใบ': '1 Official Poster',
+  '140 ที่นั่งต่อรอบ': '140 seats a round',
+  'ทุกอย่างของ ENTRY': 'Everything in ENTRY',
+  'Postcard 1 ใบ (สุ่มจาก 25 แบบ)': '1 Postcard (one of 25, at random)',
+  'เข็มกลัดไฮโซตัวกลม 1 จาก 5 ลาย': '1 round badge (one of 5 designs)',
+  '100 ที่นั่งต่อรอบ': '100 seats a round',
+  'ทุกอย่างของ COLLECTOR': 'Everything in COLLECTOR',
+  'Postcard 2 ใบ และเข็มกลัด 2 ลาย': '2 Postcards and 2 badge designs',
+  'Group Shot 5:1 กับ Monet, Praew, Janry, Marine, Sindy (รวม 60 สิทธิ์ต่อรอบ)': 'Group Shot 5:1 with Monet, Praew, Janry, Marine, Sindy (60 in all a round)',
+  '60 ที่นั่งต่อรอบ': '60 seats a round',
   'สิ่งที่จะได้รับ': 'What you get',
   'ไลฟ์พิเศษย้อนดูซีรีส์ Shock Me Girls ซีซัน 2 กับ 5 นักแสดงนำ': 'A special live looking back at Shock Me Girls season 2 with its five leads',
   'เวลา 20:00 น. ทาง TikTok @shockmegirls.official': 'At 20:00 on TikTok @shockmegirls.official',
@@ -25654,7 +25689,7 @@ function openGroupShot(evId, idx){
   // what the event says elsewhere about this shot: how it is taken, what it costs, which ticket has it
   const tag = `Group Shot ${G.n}:1`;
   const notes = [...(ev.info || []).filter(x => /group shot/i.test(x)).map(tr),
-    ...(ev.perks || []).flatMap(g => g.items.filter(x => /group shot/i.test(x)).map(x => `${g.for ? g.for + ' · ' : ''}${x}`)),
+    ...(ev.perks || []).flatMap(g => g.items.filter(x => /group shot/i.test(x)).map(x => `${g.for ? tr(g.for) + ' · ' : ''}${tr(x)}`)),
     ...(ev.sections || []).filter(s => s.head && s.head.includes(tag)).flatMap(s => s.lines.map(tr)),
     ...((ev.seatPlan && ev.seatPlan.zones) || []).flatMap(z => (z.perks || []).filter(p => p.includes(tag)).map(p => `${t('บัตร ', '')}${z.label}${z.price ? ` ${z.price} ${t('บาท', 'baht')}` : ''} · ${tr(p)}`))];
   let pick = 0;
@@ -40001,7 +40036,7 @@ function replaceHistory(){
 function renderPerks(ev){
   const tick = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.5 10.4l3 3 6-6.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   return `<h3 class="evm-head">สิ่งที่จะได้รับ</h3><div class="ev-perks">${ev.perks.map(g => `<div class="ev-perk">${
-    g.for || g.price ? `<div class="ev-perk-hd">${g.for ? `<b>${escapeHtml(g.for)}</b>` : ''}${g.price ? `<span class="ev-perk-price">${escapeHtml(g.price)} บาท</span>` : ''}</div>` : ''
+    g.for || g.price ? `<div class="ev-perk-hd">${g.for ? `<b>${escapeHtml(g.for)}</b>` : ''}${g.price ? `<span class="ev-perk-price">${escapeHtml(g.price)} ${isEN() ? 'baht' : 'บาท'}</span>` : ''}</div>` : ''
   }<ul class="ev-perk-list">${g.items.map(i => `<li><i class="ev-perk-tick">${tick}</i><span>${escapeHtml(i)}</span></li>`).join('')}</ul>${
     g.note ? `<p class="ev-perk-note">${escapeHtml(g.note)}</p>` : ''}</div>`).join('')}</div>`;
 }
