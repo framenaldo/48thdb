@@ -99,22 +99,36 @@ async function goldShot(keys) {
     const m = ms[i], im = ims[i], x = x0 + i * (cw + gap), s = cw / 560, tilt = n > 1 ? (i - (n - 1) / 2) * .035 : 0;
     g.save(); g.translate(x + cw / 2, cy); g.rotate(tilt); g.translate(-cw / 2, -ch / 2);
     g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 50 * s; g.shadowOffsetY = 24 * s;
-    gr = g.createLinearGradient(0, 0, cw, ch); gr.addColorStop(0, '#fff3c4'); gr.addColorStop(.4, '#e7b84c'); gr.addColorStop(.6, '#fff0b8'); gr.addColorStop(1, '#c9952e');
-    g.fillStyle = gr; rr(g, 0, 0, cw, ch, 34 * s); g.fill(); g.shadowColor = 'transparent';
-    const p = 22 * s, phH = ch * .7;
-    g.save(); rr(g, p, p, cw - p * 2, phH, 20 * s); g.clip();
-    if (im) { const sc = Math.max((cw - p * 2) / im.width, phH / im.height), iw = im.width * sc, ih = im.height * sc; g.drawImage(im, p + (cw - p * 2 - iw) / 2, p + (phH - ih) * .2, iw, ih); }
-    else { g.fillStyle = '#E4457E'; g.fillRect(p, p, cw - p * 2, phH); }
-    g.restore();
-    g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 4 * s; rr(g, p, p, cw - p * 2, phH, 20 * s); g.stroke();
-    /* the gold shine runs along the frame only, never over her face */
-    g.textAlign = 'left'; g.fillStyle = '#4a3205';
-    const ty = p + phH + 66 * s; fitText(g, X.nick(m), cw - p * 2 - 20 * s, 58 * s, 800); g.fillText(X.nick(m), p + 10 * s, ty);
-    g.font = `600 ${26 * s}px "Noto Sans Thai", sans-serif`; g.fillStyle = 'rgba(74,50,5,.8)';
-    g.fillText(`${m.nameTh || ''}${m.gen ? ` · ${T('รุ่น', 'Gen')} ${m.gen}` : ''}`, p + 10 * s, ty + 42 * s);
-    g.font = `800 ${26 * s}px "Noto Sans Thai", sans-serif`; g.fillStyle = '#4a3205';
-    g.fillText(/^cgm/.test(parse(k).id) ? 'CGM48' : 'BNK48', p + 10 * s, ch - 34 * s);
-    g.textAlign = 'right'; g.fillText('★ Gold', cw - p - 10 * s, ch - 34 * s);
+    /* drawn like the card itself: black and gold, the photo edge to edge, a gold frame, gold lettering */
+    const r0 = 40 * s, gold = (y1, y2) => { const q = g.createLinearGradient(0, y1, 0, y2); q.addColorStop(0, '#fff7d1'); q.addColorStop(.45, '#f1c75a'); q.addColorStop(.7, '#b9821f'); q.addColorStop(1, '#ffe7a0'); return q; };
+    gr = g.createRadialGradient(cw / 2, ch * .18, 0, cw / 2, ch * .18, ch * .9); gr.addColorStop(0, '#3a2a08'); gr.addColorStop(.75, '#0b0803'); gr.addColorStop(1, '#0b0803');
+    g.fillStyle = gr; rr(g, 0, 0, cw, ch, r0); g.fill(); g.shadowColor = 'transparent';
+    g.save(); rr(g, 0, 0, cw, ch, r0); g.clip();
+    const phH = ch * .8;
+    if (im) { const sc = Math.max(cw / im.width, phH / im.height), iw = im.width * sc, ih = im.height * sc; g.drawImage(im, (cw - iw) / 2, (phH - ih) * .12, iw, ih); }
+    gr = g.createLinearGradient(0, 0, 0, ch); gr.addColorStop(0, 'rgba(11,8,3,.35)'); gr.addColorStop(.18, 'rgba(11,8,3,0)'); gr.addColorStop(.5, 'rgba(11,8,3,0)'); gr.addColorStop(.78, 'rgba(11,8,3,1)'); gr.addColorStop(1, 'rgba(11,8,3,1)');
+    g.fillStyle = gr; g.fillRect(0, 0, cw, ch); g.restore();
+    /* the gold frame, inset from the edge */
+    const fi = 18 * s; gr = g.createLinearGradient(0, 0, cw, ch); [['#fff6c9', 0], ['#d9a83a', .2], ['#fff0b0', .38], ['#a8741c', .6], ['#ffe39a', .8], ['#c48f2a', 1]].forEach(([c2, o]) => gr.addColorStop(o, c2));
+    g.strokeStyle = gr; g.lineWidth = 7 * s; rr(g, fi, fi, cw - fi * 2, ch - fi * 2, 28 * s); g.stroke();
+    /* top: the group pill and the set */
+    const grp = /^cgm/.test(parse(k).id) ? 'CGM' : 'BNK', px = 42 * s, py = 40 * s;
+    g.font = `800 ${34 * s}px "Noto Sans Thai", sans-serif`; g.textAlign = 'left'; g.textBaseline = 'middle';
+    const pw = g.measureText(grp + '48').width + 40 * s; g.fillStyle = 'rgba(0,0,0,.5)'; rr(g, px, py, pw, 52 * s, 26 * s); g.fill();
+    g.strokeStyle = 'rgba(245,210,122,.7)'; g.lineWidth = 2 * s; g.stroke();
+    g.fillStyle = '#fff'; g.fillText(grp, px + 20 * s, py + 27 * s); g.fillStyle = '#f5d27a'; g.fillText('48', px + 20 * s + g.measureText(grp).width, py + 27 * s);
+    const no = set ? set.members.indexOf(parse(k).id) + 1 : 0;
+    g.textAlign = 'right'; g.font = `700 ${24 * s}px "Noto Sans Thai", sans-serif`; g.fillStyle = 'rgba(255,255,255,.88)';
+    g.fillText(`${set ? set.name.toUpperCase() : ''}${no ? ' · №' + String(no).padStart(3, '0') : ''}`, cw - px, py + 27 * s);
+    /* the nameplate */
+    g.textAlign = 'left'; g.textBaseline = 'alphabetic'; const nx = 46 * s;
+    g.fillStyle = gr; g.fillRect(nx, ch - 236 * s, 150 * s, 4 * s);
+    const nm = X.nick(m).toUpperCase(); fitText(g, nm, cw - nx * 2, 84 * s, 800);
+    g.font = g.font.replace('800 ', 'italic 800 '); g.fillStyle = gold(ch - 210 * s, ch - 130 * s);
+    g.shadowColor = 'rgba(0,0,0,.7)'; g.shadowBlur = 12 * s; g.fillText(nm, nx, ch - 140 * s); g.shadowBlur = 0;
+    g.font = `600 ${34 * s}px "Noto Sans Thai", sans-serif`; g.fillStyle = 'rgba(255,255,255,.8)'; g.fillText(m.nameTh || '', nx, ch - 92 * s);
+    g.font = `700 ${27 * s}px "Noto Sans Thai", sans-serif`; g.fillStyle = '#f5d27a'; g.fillText(facts(parse(k).id, m).join('  ·  '), nx, ch - 54 * s);
+    g.textAlign = 'right'; g.font = `800 ${22 * s}px "Noto Sans Thai", sans-serif`; g.fillText('★ GOLD', cw - px, ch - 30 * s);
     g.restore();
   });
   /* sparkles round them */
@@ -139,21 +153,28 @@ async function shareGold(el, b) {
 }
 
 /* ---------- a card ---------- */
+const TEAM = { biii: 'Team BIII', nv: 'Team NV', teamc: 'Team C', 'trainee-bnk': 'Trainee', 'trainee-cgm': 'Trainee' };
+/* the card's facts in one order everywhere: group, then generation, then team */
+const facts = (id, m) => { const d = (data && data.members[id]) || {}, g = /^cgm/.test(id) ? 'CGM48' : 'BNK48', gen = m.gen || d.gen;
+  return [g, gen ? T(`รุ่น ${gen}`, `Gen ${gen}`) : '', TEAM[m.teamId] || d.tm || ''].filter(Boolean); };
 function cardHtml(k, extra = '') {
   const { id, f } = parse(k), m = X.member(id) || { nick: id, nameTh: '' }, g = /^cgm/.test(id) ? 'cgm' : 'bnk';
   const set = data && data.series.find((s) => s.id === parse(k).s), no = set ? set.members.indexOf(id) + 1 : 0;
   return `<div class="cp-card is-${f} is-${g}" data-k="${esc(k)}" ${extra}><div class="cp-in">
-    <div class="cp-ph"><img src="${esc(X.photo(m))}" alt="" decoding="async" loading="lazy"></div>
-    <div class="cp-tx"><div><b class="cp-nm" data-noloc>${esc(X.nick(m))}</b><span class="cp-th" data-noloc>${esc(m.nameTh || '')}${m.gen ? ` · ${T('รุ่น', 'Gen')} ${m.gen}` : ''}</span></div>
-    <div class="cp-mt"><span class="cp-gp">${g === 'cgm' ? 'CGM48' : 'BNK48'}</span><span class="cp-no">${no ? String(no).padStart(3, '0') : ''}</span><span class="cp-rr">${FIN[f][1]} ${FIN[f][0]}</span></div></div>
+    <div class="cp-ph"><img src="${esc(X.photo(m))}" alt="" decoding="async" loading="lazy"></div><i class="cp-fr"></i>
+    <div class="cp-top"><span class="cp-gp">${g === 'cgm' ? 'CGM' : 'BNK'}<b>48</b></span><span class="cp-no">${set ? esc(set.name) : ''}${no ? ` · №${String(no).padStart(3, '0')}` : ''}</span></div>
+    <div class="cp-tx"><b class="cp-nm" data-noloc>${esc(X.nick(m))}</b><span class="cp-th" data-noloc>${esc(m.nameTh || '')}</span>
+    <span class="cp-mt">${facts(id, m).map((x) => `<span>${esc(x)}</span>`).join('')}</span></div>
+    <span class="cp-rr">${FIN[f][1]} ${FIN[f][0]}</span>
   </div></div>`;
 }
 function cardBack(id) {
-  const m = X.member(id) || {}, d = data && data.members[id] || {};
+  const m = X.member(id) || {}, d = data && data.members[id] || {}, [grp] = facts(id, m);
   const bd = d.bd ? new Date(d.bd + 'T00:00:00') : null;
   const rows = [
+    [T('วง', 'Group'), grp], [T('รุ่น', 'Generation'), (m.gen || d.gen) || ''], [T('ทีม', 'Team'), TEAM[m.teamId] || d.tm || ''],
     [T('วันเกิด', 'Birthday'), bd ? bd.toLocaleDateString(X.en ? 'en-GB' : 'th-TH', { day: 'numeric', month: 'long', year: 'numeric' }) : ''],
-    [T('บ้านเกิด', 'Hometown'), d.home || ''], [T('ส่วนสูง', 'Height'), d.h ? d.h + ' cm' : ''], [T('รุ่น', 'Generation'), d.gen || '']].filter((r) => r[1]);
+    [T('ส่วนสูง', 'Height'), d.h ? d.h + ' cm' : ''], [T('บ้านเกิด', 'Hometown'), d.home || '']].filter((r) => r[1]);
   return `<div class="cp-back is-${/^cgm/.test(id) ? 'cgm' : 'bnk'}"><b data-noloc>${esc(X.nick(m))}</b><span data-noloc>${esc(m.nameTh || '')}</span>
     <dl>${rows.map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl><i>48thDb · ${esc((data && data.series[data.series.length - 1].name) || '')}</i></div>`;
 }
