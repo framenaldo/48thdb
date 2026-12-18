@@ -30,6 +30,9 @@
  */
 
 const SITE = 'https://48thdb.com';
+// A copy of data/cards.json, built into the Worker: used only when the site's own copy can't be read (the preview link,
+// or before the cards reach 48thdb.com). The site's copy wins whenever it is there, so new sets need no Worker deploy.
+import BUILT from '../data/cards.json';
 const DAY = 86400e3, TRADE_TTL = 7 * DAY, OPEN_MAX = 5, NEW_PER_DAY = 10, TAKE_PER_DAY = 10, CAT_EVERY = 5;
 const ODDS = { normal: { g: .05, h: .2 }, cat: { g: .15, h: .45 } };
 const thDay = (ms = Date.now()) => new Date(ms + 7 * 3600e3).toISOString().slice(0, 10);
@@ -143,7 +146,7 @@ export class CardBank {
       const r = await fetch(`${SITE}/data/cards.json`, { cf: { cacheTtl: 600 } });
       if (r.ok) { this.data = await r.json(); this.dataAt = Date.now(); }
     } catch (e) { /* keep the last copy */ }
-    if (!this.data) throw new Error('no card data');
+    if (!this.data) { this.data = BUILT; this.dataAt = Date.now() - 3000e3; }   // try the site again in ten minutes
     return this.data;
   }
   openSets(D, day) { return D.series.filter((s) => s.from <= day && s.members.length); }
