@@ -5075,6 +5075,12 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
   .set-go:active{ transform:translateY(1px); }
   .set-gi{ width:18px; height:18px; flex:none; color:var(--bnk); } .set-gi svg{ width:100%; height:100%; display:block; }
   .set-go .shop-dot{ position:static; margin-left:auto; }
+  /* การ์ดเมมเบอร์: a red count on the ☰ button and on its row while a pack waits */
+  .set-btn{ position:relative; }
+  .set-badge{ position:absolute; top:-3px; right:-3px; min-width:18px; height:18px; padding:0 5px; border-radius:9px; background:#ff3b30; color:#fff;
+    font:700 11px/18px system-ui, sans-serif; text-align:center; box-shadow:0 0 0 2px var(--paper, #fff); pointer-events:none; }
+  .set-go .cards-dot{ background:#ff3b30; color:#fff; }
+  .cards-page{ min-height:70vh; }
   .inst-why{ margin:2px 0 14px; padding:0; list-style:none; display:grid; gap:7px; font-size:14px; line-height:1.45; }
   .inst-why li{ position:relative; padding-left:22px; } .inst-why li::before{ content:'✓'; position:absolute; left:2px; font-weight:800; color:var(--brand-b); }
   .set-two{ display:grid; text-align:left; line-height:1.25; } .set-two small{ font-size:11.5px; font-weight:600; opacity:.7; }
@@ -14390,7 +14396,7 @@ let state = {
   favoritesOnly:false, oshiOnly:false, selectedId:null, editingId:null,
   account:null, profileMenuOpen:false, langMenuOpen:false, setMenuOpen:false, _justToggledOshi:null, genFilter:'all', captainFilter:'all',
   showGraduated:false,
-  statsTab:'overview', geYear:null, advOpen:false, selectedSingle:null, discTab:'singles', worksCat:'music', stagesOpen:{},
+  statsTab:'overview', geYear:null, cardTrade:null, advOpen:false, selectedSingle:null, discTab:'singles', worksCat:'music', stagesOpen:{},
   ageMin:'', ageMax:'', heightMin:'', heightMax:'', birthMonth:'all',
   theme: document.documentElement.dataset.theme || 'light'
 };
@@ -14425,6 +14431,7 @@ function getMember(id){ return state.members.find(m=>m.id===id); }
    than a hunt through the markup. Whole text nodes are matched, never fragments,
    so a phrase can never be half-replaced inside a longer sentence. */
 const EN = {
+  'การ์ดเมมเบอร์': 'Member cards',
   'บัตรที่นั่ง (Random Seat)': 'Seat ticket (Random Seat)',
   'Poster A3 (รูปรวม)': 'Poster A3 (group photo)',
   'รูปที่ระลึกหลังจบการแสดง': 'A keepsake photo after the show',
@@ -15766,6 +15773,7 @@ const PAGE_META = {
   results:  ['ผลเลือกตั้ง GE2026', 'GE2026 results', 'ผลการเลือกตั้ง Senbatsu General Election 2026 ทุกรอบ ผลด่วน 1 ผลด่วน 2 และผลสุดท้าย', 'Senbatsu General Election 2026 results, every round.'],
   vote:     ['ยอดโหวต GE2026 สด จากบล็อกเชน', 'GE2026 live vote count from the blockchain', 'ยอดโหวต GE2026 นับสดจากบล็อกเชน จำนวนโทเคน ครั้ง และกระเป๋าที่โหวต', 'The GE2026 vote counted live from the blockchain: tokens, votes and wallets.'],
   elections:['General Election — การเลือกตั้งเซ็มบัตสึ BNK48 และ CGM48 ทุกครั้ง', 'BNK48 & CGM48 Senbatsu General Elections', 'ผลการเลือกตั้งเซ็มบัตสึของ BNK48 และ CGM48 ทุกครั้งตั้งแต่ปี 2019 อันดับ 1 คะแนน และเพลงของแต่ละกลุ่ม', 'Every BNK48 and CGM48 Senbatsu General Election since 2019: the ranks, the scores and the songs each band sang'],
+  cards:    ['การ์ดเมมเบอร์ BNK48 และ CGM48 — แกะซอง สะสม แลกกับเพื่อน', 'BNK48 & CGM48 member cards: open packs, collect, trade', 'แกะซองการ์ดเมมเบอร์ BNK48 และ CGM48 ฟรีทุกวัน สะสมให้ครบทุกคน และแลกการ์ดกับเพื่อน', 'Open a free pack of BNK48 and CGM48 member cards every day, collect them all and trade with friends.'],
   gesongs:  ['เพลงที่ผู้สมัคร GE2026 อยากได้', 'Songs the GE2026 candidates wished for', 'เพลงที่ผู้สมัคร GE2026 แต่ละคนอยากได้ถ้าได้เข้าเซ็มบัตสึ', 'The songs each GE2026 candidate wished for.'],
 };
 function applyPageMeta(){
@@ -16705,6 +16713,7 @@ function renderSetMenu(){
       ${go('nav-shop', ICONS.shop, en ? 'Shop' : 'ร้านค้า', shops ? `<span class="shop-dot">${shops}</span>` : '')}
       ${isInstalledApp() ? '' : `<button class="set-go is-quiz" data-action="install-app"><span class="set-gi">${ICONS.install}</span><span class="set-two">${en ? 'Add to Home Screen' : 'เพิ่มเว็บไว้หน้าโฮม'}<small>${en ? 'Opens like an app, in one tap' : 'เปิดเหมือนแอป แตะเดียวเข้าเลย'}</small></span></button>`}
       ${pushShown() ? `<button class="set-go is-quiz" data-action="open-push"><span class="set-gi">${ICONS.bell}</span><span class="set-two">${en ? 'Event reminders' : 'แจ้งเตือนงาน'}<small>${pushPrefs() ? (en ? 'On' : 'เปิดอยู่') : (en ? 'about 30 minutes before it starts' : 'เตือนก่อนงานเริ่มราว 30 นาที')}</small></span></button>` : ''}
+      ${_cardsOn ? `<button class="set-go is-quiz" data-action="nav-cards"><span class="set-gi">${CARD_ICON}</span><span class="set-two">${en ? 'Member cards' : 'การ์ดเมมเบอร์'}<small>${_cardsN ? (en ? 'A new pack to open' : 'มีซองใหม่ให้เปิด') : (en ? 'Open packs, collect, trade' : 'แกะซอง สะสม แลกกับเพื่อน')}</small></span>${_cardsN ? `<span class="shop-dot cards-dot">${_cardsN}</span>` : ''}</button>` : ''}
       <button class="set-go is-quiz" data-action="nav-quiz"><span class="set-gi">${ICONS.star}</span>${en ? 'Find your oshi by the stars' : 'หาโอชิจากดวง'}</button>
       <button class="set-go is-quiz" data-action="open-meow"><span class="set-gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 20V8l-1-5 5 3h6l5-3-1 5v12Z"/><path d="M9 12h.01M15 12h.01M11 15h2"/></svg></span><span class="set-two">${en ? 'My cat' : 'เหมียวของฉัน'}<small>${typeof _meow !== 'undefined' && _meow && _meow.pet ? escapeHtml(_meow.pet.name) : (en ? 'Adopt a pixel cat' : 'รับแมวพิกเซลมาเลี้ยง')}</small></span></button>
     </div>
@@ -16723,7 +16732,7 @@ function renderHeader(){
     <input class="search-box" id="search-input" type="search" aria-label="${isEN() ? 'Search' : 'ค้นหา'}" placeholder="${_aiOn ? (uiNew ? 'ค้นหาหรือถาม…' : 'ค้นหา หรือพิมพ์คำถาม…') : (uiNew ? 'ค้นหา…' : 'ค้นหาสมาชิก เพลง งาน...')}" value="${escapeAttr(state.query)}">
     <div class="set-wrap">
       <button class="set-btn${state.setMenuOpen ? ' is-on' : ''}" data-action="toggle-set-menu" aria-label="เมนูและการตั้งค่า" aria-expanded="${state.setMenuOpen ? 'true' : 'false'}">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>${_cardsN ? `<span class="set-badge" aria-label="${isEN() ? 'New pack' : 'มีซองใหม่'}">${_cardsN}</span>` : ''}</button>
       ${state.setMenuOpen ? renderSetMenu() : ''}
     </div>
     <div id="fest-slot"></div>
@@ -20576,6 +20585,21 @@ const GE_REST = { 'ge2026-final':[
    line-up of the single it decided: Senbatsu = the A-side, then one band per
    B-side. GE1–2 counted votes, GE3 onward Token. GE3–5's venue and 2025's
    Under Girls points are from the owner and the official results board. */
+/* การ์ดเมมเบอร์ (the owner's word, 18 Dec 2026): sets of cards, one card a member in each of three finishes (Common,
+   Holo, Gold). A set's members are fixed when it is made, so a new member or a graduation never changes a set: the owner
+   adds a new set here (an id never reused, a name, the day it opens, its members), then runs
+   `node scripts/make-cards-data.mjs` (data/cards.json, which the Worker draws packs from). Every member in a set comes out
+   at the same odds: a card's rarity is its finish, never who is on it. */
+const CARD_SERIES = [
+  { id:'s1', name:'Series 01', th:'ชุดแรก', from:'2026-12-18',
+    members:['bnk-fame','bnk-hoop','bnk-janry','bnk-luksorn','bnk-mail','bnk-marine','bnk-micha','bnk-monet','bnk-patt','bnk-praew','bnk-wawa',
+      'bnk-arlee','bnk-berry','bnk-emmy','bnk-jew','bnk-l','bnk-palmmy','bnk-pancake','bnk-proud','bnk-saonoi','bnk-sindy','bnk-yoghurt',
+      'bnk-blythe','bnk-cartoon','bnk-galeya','bnk-grape','bnk-inkcha','bnk-khaimook','bnk-khowjow','bnk-mayji','bnk-mint','bnk-mirin',
+      'bnk-nall','bnk-nammonn','bnk-neen','bnk-niya','bnk-rose',
+      'cgm-lookked','cgm-nana','cgm-jingjing','cgm-prae','cgm-lingling','cgm-else','cgm-ginna','cgm-ploen','cgm-kwan','cgm-nisha',
+      'cgm-valentine','cgm-satangpound','cgm-praifa','cgm-shenae','cgm-emma','cgm-hongyok','cgm-chifa','cgm-tara','cgm-punpon',
+      'cgm-lewlew','cgm-namphet'] }];
+
 const GE_HISTORY = [
   { id:'ge1', n:1, title:'BNK48 6th Single Senbatsu General Election', date:'2019-01-26', venue:'IMPACT Arena, Muang Thong Thani', single:'bnk-s6', unit:'votes', bands:[16,16],
     rows:[
@@ -33920,6 +33944,7 @@ function renderMain(){
     state.view==='gallery' ? renderGallery() :
     state.view==='quiz' ? (uiNew ? nuLocalNav('quiz') : '') + renderQuiz() :
     state.view==='tag' ? renderTagPage() :
+    state.view==='cards' ? `<section class="cards-page" id="cards-page"></section>` :
     state.view==='profile' ? (uiNew ? nuLocalNav('profile') : pageHead('profile')) + renderProfile() :
     state.view==='auth' ? renderAuth() :
     state.view==='editprofile' ? renderEditProfile() :
@@ -34025,6 +34050,7 @@ function renderMain(){
   geAnimate(main);
   odoRun(main);
   sheetBirthdayFx(main); bannerPlay(main); cdTick(); rotaFitNames(main);
+  if(state.view === 'cards') cardsMount();
   attachMainEvents();
   startBirthdayFireworks();
   geHeroFx();
@@ -34401,12 +34427,12 @@ function attachMainEvents(){
 // the browser/phone back button alike.
 const NAV_KEYS = ['view','selectedId','selectedEvent','editingId','favoritesOnly','oshiOnly','query','groupFilter','compareWith','comparePicking','calMonth','calDay',
   'teamFilter','genFilter','captainFilter','showGraduated','sortBy','sortDir',
-  'statsTab','advOpen','ageMin','ageMax','heightMin','heightMax','birthMonth','selectedSingle','discTab','worksCat','posterOf','geClip','timelineId','dayOf','geTab','geYear','bdayScope','livesScope','livesGroup','songScope','songGroup','bdayGroup','galleryId','bioOf','tagOf','quizMode'];
+  'statsTab','advOpen','ageMin','ageMax','heightMin','heightMax','birthMonth','selectedSingle','discTab','worksCat','posterOf','geClip','timelineId','dayOf','geTab','geYear','bdayScope','livesScope','livesGroup','songScope','songGroup','bdayGroup','galleryId','bioOf','tagOf','quizMode','cardTrade'];
 
 // A screen worth linking to gets a query string, so a shared link reopens
 // exactly what the sender was looking at. Only the query changes — the path
 // stays put, which is what lets this work on static hosting with no rewrites.
-const SHAREABLE_VIEWS = ['feed','browse','groups','org','discography','stats','timeline','shop','calendar','gallery','quiz','elections'];
+const SHAREABLE_VIEWS = ['feed','browse','groups','org','discography','stats','timeline','shop','calendar','gallery','quiz','elections','cards'];
 
 // Read at load time. The first history entry is written before the member list
 // has arrived, and writing it derives the address from a state that is still
@@ -34442,6 +34468,7 @@ function urlForSnapshot(snap){
   else if(snap.view === 'gallery'){ at('gallery'); if(snap.galleryId && snap.galleryId !== GALLERY[0].id) path += '/' + snap.galleryId; }
   // not one to share, but a reload should land back on it rather than on Home
   else if(snap.view === 'profile') at('profile');
+  else if(snap.view === 'cards' && snap.cardTrade) path = '/cards/trade/' + encodeURIComponent(snap.cardTrade);
   else if(snap.view && snap.view !== 'feed' && SHAREABLE_VIEWS.includes(snap.view)) at(snap.view);
   // the tab a page is on, so a reload (or a shared link) lands on it and not on the first: the Works page's category and
   // list, the stats tab (nothing else is in the address when a sheet is open over them)
@@ -34506,6 +34533,7 @@ function applyUrlToState(){
     state.view = 'elections'; state.geYear = y && elYearOf(y) ? y : null; return; }
   if(view === 'gechain'){ state.view = 'timeline'; state.geTab = 'chain'; return; }   // the owner's old copy, now the public tab
   if(view === 'profile'){ state.view = 'profile'; return; }
+  if(view === 'cards'){ state.view = 'cards'; if(seg[1] === 'trade' && /^[A-Z0-9]{8}$/.test(raw[2] || '')) state.cardTrade = raw[2]; return; }
   if(view === 'gallery'){ state.view = 'gallery'; state.galleryId = galRoom(p.get('g') || seg[1]).id; return; }
   if(view && SHAREABLE_VIEWS.includes(view)){ state.view = view; if(view === 'timeline') state.timelineId = 'ge2026'; }
   if(state.view === 'discography'){
@@ -40027,6 +40055,71 @@ function replaceHistory(){
   history.replaceState({ snap, depth:_navDepth, scrollY:_scrollY }, '', urlForSnapshot(snap));
 }
 
+
+/* การ์ดเมมเบอร์ (the owner's word, 18 Dec 2026): the page itself is cardpack.js + cardpack.css, fetched only when /cards
+   opens; the cards are kept by api.48thdb.com/cards (worker/cards.js). Here: the ☰ menu's row with a count of packs to
+   open (a new one every day), the way in, and the cat's days with every bar over 90 (localStorage 48thdb-cardcat: the
+   Thai dates, for the cat pack every five days in a row). Hidden until the bank answers, so the page can ship first. */
+const CARD_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="7" y="3.5" width="12" height="16" rx="2" transform="rotate(8 13 11.5)"/><rect x="4" y="5" width="12" height="16" rx="2"/><path d="M8 13l2 2 3-4"/></svg>';
+let _cardsOn = false, _cardsN = 0, _cardsP = null, _cardsLoad = null, _cardsMe = null;
+const cardThDay = (ms = Date.now()) => new Date(ms + 7 * 3600e3).toISOString().slice(0, 10);
+function cardCatDays(){ try{ const a = JSON.parse(localStorage.getItem('48thdb-cardcat') || '[]'); return Array.isArray(a) ? a : []; }catch(e){ return []; } }
+function cardCatTick(){
+  const p = typeof _meow !== 'undefined' && _meow && _meow.pet; if(!p) return;
+  if(!['full', 'water', 'fun', 'clean', 'energy'].every(k => (p[k] || 0) > 90)) return;
+  const d = cardThDay(), a = cardCatDays(); if(a.includes(d)) return;
+  try{ localStorage.setItem('48thdb-cardcat', JSON.stringify([...a, d].slice(-14))); }catch(e){}
+  if(_cardsMe) cardsPaint(_cardsMe);
+}
+setInterval(cardCatTick, 60e3);
+function cardStreak(days){
+  const set = new Set(days); let d = cardThDay(), n = 0;
+  if(!set.has(d)) d = cardThDay(Date.parse(d + 'T00:00:00+07:00') - 1);
+  while(set.has(d)){ n++; d = cardThDay(Date.parse(d + 'T00:00:00+07:00') - 1); }
+  return n;
+}
+function cardsCount(p){
+  return (p.day ? 1 : 0) + (p.ch === 'passed' ? 1 : 0) + (cardStreak(cardCatDays()) >= 5 && p.cat <= cardThDay() ? 1 : 0)
+    + Object.keys(ckStamps()).filter(e => !(p.ck || []).includes(e)).length;
+}
+function cardsPaint(p){
+  _cardsMe = p; const n = cardsCount(p);
+  if(n === _cardsN) return;
+  _cardsN = n; render();
+}
+function cardsCheck(){
+  const tok = typeof fbAuth !== 'undefined' && fbAuth.currentUser && ckUid() ? fbAuth.currentUser.getIdToken() : null;
+  (tok ? tok.then(t => fetch(`${LIVE_API}/cards/me`, { headers:{ authorization:`Bearer ${t}` }, cache:'no-store' }))
+       : fetch(`${LIVE_API}/cards`, { cache:'no-store' })).then(async r => {
+    if(!(r.ok || r.status === 405)) return;
+    const was = _cardsOn; _cardsOn = true;
+    if(r.ok){ const j = await r.json().catch(() => null); if(j && j.packs){ cardsPaint(j.packs); return; } }
+    if(!was) render();
+  }).catch(() => {});
+}
+function cardsCtx(){
+  return { en:isEN(), api:LIVE_API, uid:ckUid(),
+    token:() => fbAuth.currentUser.getIdToken(),
+    member:id => getMember(id), nick:m => m ? nickName(m) : '', photo:m => (m && m.photo) || '', photoSm:m => photoSm((m && m.photo) || ''),
+    oshi:() => state.oshi || [], stamps:() => ckStamps(), evTitle:id => { const e = SEED_SCHEDULE.find(x => x.id === id); return e ? eventShortName(e) : ''; },
+    catDays:cardCatDays, hasCat:!!(typeof _meow !== 'undefined' && _meow && _meow.pet),
+    trade:state.cardTrade, clearTrade:() => { if(state.cardTrade){ state.cardTrade = null; replaceHistory(); } },
+    signIn:() => { state.view = 'auth'; render(); pushHistory(); },
+    openMember:id => { state.selectedId = id; state.editingId = null; renderMain(); pushHistory(); },
+    toast, badge:p => cardsPaint(p) };
+}
+function cardsMount(){
+  const el = document.getElementById('cards-page'); if(!el) return;
+  const key = (ckUid() || 'guest') + ':' + state.lang + ':' + (state.cardTrade || '');
+  if(el.dataset.at === key) return;
+  el.dataset.at = key;
+  if(!_cardsLoad) _cardsLoad = new Promise((ok, no) => {
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/cardpack.css?v=1'; document.head.appendChild(css);
+    const js = document.createElement('script'); js.src = '/cardpack.js?v=1'; js.onload = ok; js.onerror = no; document.head.appendChild(js);
+  });
+  _cardsLoad.then(() => { if(el.isConnected) window.CardPack.mount(el, cardsCtx()); }).catch(() => { _cardsLoad = null; el.dataset.at = ''; });
+}
+
 /* An event's or a member's page on a phone: the new history entry first, the page a frame later. iOS's swipe back (in
    the Home Screen app too) shows a picture of the page it goes back to, taken when the entry is pushed; drawn first,
    that picture was the new page's empty ground, a blank pink beside the finger (the owner, 17 Dec 2026). */
@@ -40361,6 +40454,11 @@ function bindDelegatedEvents(){
       state.view = 'elections'; state.geYear = action === 'el-year' && el.dataset.value ? el.dataset.value : null;
       state.selectedEvent = null; state.selectedId = null; state.editingId = null;
       state.query = '';
+      render(); pushHistory(); window.scrollTo(0, 0);
+    }
+    else if(action==='nav-cards'){
+      state.view = 'cards'; state.cardTrade = null; state.setMenuOpen = false;
+      state.selectedEvent = null; state.selectedId = null; state.editingId = null; state.query = '';
       render(); pushHistory(); window.scrollTo(0, 0);
     }
     else if(action==='nav-quiz'){
@@ -41225,6 +41323,7 @@ async function init(){
   refreshBdc();        // and the open birthday campaigns
   checkAI();
   checkCheckin();
+  cardsCheck();
   checkSocial();
   checkPush();
   warmMemberSheet();
@@ -41289,7 +41388,7 @@ async function init(){
     state.oshi = oshiData.oshi;
     state.kamiOshi = oshiData.kamiOshi;
     if(state.account && oshiData.avatar) state.account.avatar = oshiData.avatar;
-    if(state.account && state.account.loggedIn){ meowFromAccount(oshiData.meow || null); if(quizFromAccount(oshiData.quiz || null)) changed = true; if(ckFromAccount(oshiData.stamps || null)) changed = true; if(goFromAccount(oshiData.going || null, oshiData.goingAt)) changed = true; socialOshiSync(); favFromAccount(); }
+    if(state.account && state.account.loggedIn){ meowFromAccount(oshiData.meow || null); if(quizFromAccount(oshiData.quiz || null)) changed = true; if(ckFromAccount(oshiData.stamps || null)) changed = true; if(goFromAccount(oshiData.going || null, oshiData.goingAt)) changed = true; socialOshiSync(); favFromAccount(); cardsCheck(); }
     // the reader's own arrangement; a guest or someone signed out gets the site as it comes
     const lay = state.account ? (oshiData.layout || null) : null;
     if(JSON.stringify(lay) !== JSON.stringify(_authKnown ? state.layout : _bootLayout)) changed = true;

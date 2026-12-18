@@ -1,5 +1,5 @@
 # Rebuild the plain pages for search engines (e/<id>, s/<id>, t/<song>, c/<month>, r/ge2026, sitemap-pages.xml,
-# and the member facts f/ with sitemap-facts.xml)
+# and the member facts f/ with sitemap-facts.xml, and data/cards.json for the card bank)
 # whenever the schedule or the songs in index.html change, so a new event can be
 # found on Google without anyone remembering to run the script.
 name: Event and song pages
@@ -7,7 +7,7 @@ name: Event and song pages
 on:
   push:
     branches: [main]
-    paths: ['index.html', 'scripts/make-event-pages.mjs', 'scripts/make-fact-pages.mjs']
+    paths: ['index.html', 'scripts/make-event-pages.mjs', 'scripts/make-fact-pages.mjs', 'scripts/make-cards-data.mjs']
   schedule:
     - cron: '5 17 * * *'   # 00:05 Thai time: the members' ages on f/age and the birthday pages move with the date
   workflow_dispatch:
@@ -37,11 +37,12 @@ jobs:
           sleep 2
           node scripts/make-event-pages.mjs
           node scripts/make-fact-pages.mjs
+          node scripts/make-cards-data.mjs
       - name: Publish if anything changed
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          git add -A -- e s t c r f sitemap-pages.xml sitemap-facts.xml
+          git add -A -- e s t c r f sitemap-pages.xml sitemap-facts.xml data/cards.json
           if git diff --cached --quiet; then
             echo "Nothing changed."
             exit 0
