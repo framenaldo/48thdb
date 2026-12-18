@@ -275,6 +275,7 @@ function packHtml(kind) {
     <div class="cp-cards"></div></div>
     <canvas class="cp-fx"></canvas>
     <p class="cp-hint cp-tear-hint">${T('ลากนิ้วไปตามขอบบนเพื่อฉีกซอง', 'Drag along the top edge to tear it open')}</p>
+    <p class="cp-hint cp-turn-hint" hidden>${T('แตะการ์ดเพื่อเปิดทีละใบ', 'Tap a card to turn it over')}</p>
     <div class="cp-acts cp-after" hidden><button class="cp-btn" data-cp="close-pack">${T('เก็บเข้าอัลบั้ม', 'Into the album')}</button></div>`;
 }
 
@@ -414,10 +415,11 @@ async function openPack(kind, e) {
   zone.addEventListener('pointerup', up); zone.addEventListener('pointercancel', up);
 }
 
-/* the five cards: up out of the opening face down, spread out, then turned one by one, the rarest last */
+/* the five cards: up out of the opening face down, spread out, then the person turns each one with a tap */
 function reveal(el, cards) {
   const box = el.querySelector('.cp-cards'), pack = el.querySelector('.cp-pack');
-  const list = cards.map((c, i) => ({ ...c, i, f: parse(c.k).f })).sort((a, b) => RANK[a.f] - RANK[b.f] || a.i - b.i);
+  const list = cards.map((c) => ({ ...c, f: parse(c.k).f }));
+  for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }   // where a card lies says nothing about it
   box.innerHTML = list.map((c) => `<div class="cp-deal is-${c.f}" data-cp="turn">${c.f !== 'c' ? `<i class="cp-rays"></i>` : ''}<div class="cp-turn">
     <div class="cp-fc">${cardHtml(c.k)}${(me.album[c.k] || 0) <= 1 ? `<span class="cp-new">NEW</span>` : ''}</div>
     <div class="cp-cb"><i class="cp-cb-m"><b>48</b><small>th</small></i><span>MEMBER CARDS</span></div></div></div>`).join('');
@@ -433,21 +435,31 @@ function reveal(el, cards) {
     ds.forEach((d, i) => { const [x, y] = place(i); d.style.transform = `translate(${x}px, ${y}px)`; d.classList.add('is-up'); });
     el.querySelector('.cp-after').hidden = false; return;
   }
+  const ready = () => { box.classList.add('is-tap'); el._turnQ = ds; const h = el.querySelector('.cp-turn-hint'); if (h) h.hidden = false; };
   const inY = -PH / 2 + TEAR_Y + chh / 2 + 8, outY = -PH / 2 + TEAR_Y - chh / 2 + 18;
   ds.forEach((d) => { d.style.transition = 'none'; d.style.transform = `translate(0, ${inY}px)`; });
   requestAnimationFrame(() => requestAnimationFrame(() => {
     ds.forEach((d, i) => { d.style.transition = `transform .6s cubic-bezier(.2,.9,.3,1) ${i * 110}ms`; d.style.transform = `translate(${(i - 2) * 7}px, ${outY - i * 3}px) rotate(${(i - 2) * 3}deg)`; });
     setTimeout(() => {
       box.classList.add('is-front'); pack.classList.add('is-gone');
-      ds.forEach((d, i) => { const [x, y] = place(i); d.style.transition = `transform .7s cubic-bezier(.2,1.15,.35,1) ${i * 60}ms`; d.style.transform = `translate(${x}px, ${y}px) rotate(${tilt[i]}deg)`; });
-      setTimeout(() => turnAll(el, ds), 900);
+      ds.forEach((d, i) => { const [x, y] = place(i); d.style.transition = `transform .7s cubic-bezier(.2,1.15,.35,1) ${i * 60}ms, scale .18s ease`; d.style.transform = `translate(${x}px, ${y}px) rotate(${tilt[i]}deg)`; });
+      setTimeout(ready, 750);
     }, 1050);
   }));
 }
 function turnOne(el, d) {
-  if (d.classList.contains('is-up') || d.classList.contains('is-turning')) return;
+  if (d.classList.contains('is-up') || d.classList.contains('is-turning') || d.classList.contains('is-tell')) return;
   const f = [...d.classList].find((c) => /^is-[chg]$/.test(c)).slice(3);
+  if (f === 'c') { flip(el, d, f); return; }
+  d.classList.add('is-tell');   // a rare one gives itself away as it is touched: a glow round its back and a little shake
+  if (navigator.vibrate) navigator.vibrate(8);
+  setTimeout(() => flip(el, d, f), 750);
+}
+function flip(el, d, f) {
   d.classList.remove('is-tell'); d.classList.add('is-turning', 'is-up');
+  const left = (el._turnQ || []).filter((x) => !x.classList.contains('is-up')).length;
+  if (!left) { const h = el.querySelector('.cp-turn-hint'); if (h) h.hidden = true;
+    setTimeout(() => { const a = el.querySelector('.cp-after'); if (a && el.isConnected) a.hidden = false; }, f === 'c' ? 600 : 1100); }
   if (f === 'c') return;
   setTimeout(() => {   // halfway round: the light bursts out behind it
     d.classList.add('is-burst');
@@ -457,18 +469,6 @@ function turnOne(el, d) {
     fx.add(ps);
     if (navigator.vibrate) navigator.vibrate(f === 'g' ? [20, 40, 30] : 18);
   }, 260);
-}
-function turnAll(el, ds) {
-  el._turnQ = ds.slice();
-  const next = () => {
-    if (!el.isConnected) return;
-    const d = el._turnQ.find((x) => !x.classList.contains('is-up'));
-    if (!d) { setTimeout(() => { const a = el.querySelector('.cp-after'); if (a) a.hidden = false; }, 500); return; }
-    if (!d.classList.contains('is-c')) {   // a rare one gives itself away first: a glow round its back and a little shake
-      d.classList.add('is-tell'); setTimeout(() => { turnOne(el, d); setTimeout(next, 1100); }, 900);
-    } else { turnOne(el, d); setTimeout(next, 420); }
-  };
-  next();
 }
 
 /* ---------- the daily challenge ---------- */

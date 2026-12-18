@@ -55,8 +55,9 @@ clip before anything goes live:
 **Redone on this branch (18 Dec 2026), not live yet.** `packHtml` now draws an SVG foil (crinkle lighting, creases, crimped
 seals) whose glare and holo follow the tilt; the top strip is 21 slices that peel off as the finger drags along the top, with a
 ragged clip-path edge and a short buzz per slice; `pour` sends rainbow mist, confetti and sparks out of the opening on a
-canvas (`.cp-fx`, on the overlay root because `.cp-sheet` uses translate); `reveal` deals the cards face down, spreads them,
-then turns them one by one, rarest last, with a tell, a burst and rays for Holo and Gold. Reduced motion shows them face up at
+canvas (`.cp-fx`, on the overlay root because `.cp-sheet` uses translate); `reveal` deals the cards face down in a shuffled order and
+spreads them; the owner asked that nothing turns by itself, so each one waits for a tap (`turnOne`), and a Holo or Gold
+shakes and glows as it is touched, then bursts with rays as it turns. The album button shows after the last one. Reduced motion shows them face up at
 once. `?v=2` on both files in `cardsMount`. A private preview page with a stand-in API was shown to the owner; waiting on
 their "ขึ้นเลย".
 

@@ -193,6 +193,14 @@ html.cp-locked, html.cp-locked body{ overflow:hidden; }
 .cp-cards.is-front{ z-index:4; }
 .cp-deal{ position:absolute; left:50%; top:50%; width:var(--cw); margin:calc(var(--cw) * -.71) 0 0 calc(var(--cw) * -.5); }
 .cp-cards.is-front .cp-deal{ pointer-events:auto; cursor:pointer; }
+.cp-cards.is-front .cp-deal.is-up{ cursor:default; }
+/* waiting for a tap: the face-down ones breathe a little, each on its own beat */
+.cp-cards.is-tap .cp-deal:not(.is-up):not(.is-tell){ animation:cp-ready 2.4s ease-in-out infinite; }
+.cp-cards.is-tap .cp-deal:nth-child(2){ animation-delay:-.5s; } .cp-cards.is-tap .cp-deal:nth-child(3){ animation-delay:-1s; }
+.cp-cards.is-tap .cp-deal:nth-child(4){ animation-delay:-1.5s; } .cp-cards.is-tap .cp-deal:nth-child(5){ animation-delay:-2s; }
+@keyframes cp-ready{ 50%{ translate:0 -4px; } }
+@media (hover:hover){ .cp-cards.is-tap .cp-deal:not(.is-up):hover{ scale:1.05; } }
+.cp-cards.is-tap .cp-deal:not(.is-up):active{ scale:.96; }
 .cp-turn{ position:relative; aspect-ratio:1/1.42; container-type:inline-size; transform-style:preserve-3d; transform:rotateY(180deg); transition:transform .64s cubic-bezier(.35,.05,.2,1); }
 .cp-deal.is-up .cp-turn{ transform:rotateY(0deg); }
 .cp-fc, .cp-cb{ position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden; }
