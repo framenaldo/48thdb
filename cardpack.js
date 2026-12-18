@@ -6,7 +6,6 @@
 (() => {
 'use strict';
 const FIN = { c: ['Common', '●'], h: ['Holo', '◆'], g: ['Gold', '★'] };
-const RANK = { g: 3, h: 2, c: 1 };
 const PACK_COLORS = { day: ['#E4457E', '#B5206A'], ch: ['#3B4BE0', '#5B2BD0'], cat: ['#E8A23B', '#C9702A'], ck: ['#2E8C82', '#1A5F6A'] };
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let X = null, root = null, me = null, view = 'packs', albumTab = 'all', busy = false, ch = null, data = null;
@@ -23,6 +22,119 @@ async function api(path, body) {
 }
 const parse = (k) => { const [s, id, f] = k.split(':'); return { s, id, f }; };
 const thDay = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+
+/* ---------- sounds: made on the spot with WebAudio, no files; one switch on the pack screen turns them off, and the
+   choice is kept on this device ---------- */
+const SND = (() => {
+  let ac = null, buf = null, on = true;
+  try { on = localStorage.getItem('cp-sound') !== '0'; } catch (e) { /* private mode */ }
+  const ctx = () => {
+    if (!on) return null;
+    if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return null; try { ac = new A(); } catch (e) { return null; } }
+    if (ac.state === 'suspended') ac.resume().catch(() => {});
+    return ac;
+  };
+  const noise = (a) => { if (!buf) { buf = a.createBuffer(1, a.sampleRate, a.sampleRate); const d = buf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    const n = a.createBufferSource(); n.buffer = buf; return n; };
+  const env = (a, g, t, at, peak, dec) => { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + at); g.gain.exponentialRampToValueAtTime(0.0001, t + at + dec); };
+  /* a burst of filtered noise: paper tearing, a card swishing round */
+  const hiss = (dur, f0, f1, q, peak, type = 'bandpass') => { const a = ctx(); if (!a) return; const t = a.currentTime;
+    const n = noise(a), f = a.createBiquadFilter(), g = a.createGain(); f.type = type; f.Q.value = q;
+    f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    env(a, g, t, Math.min(.012, dur / 4), peak, dur); n.connect(f); f.connect(g); g.connect(a.destination);
+    n.start(t, Math.random() * .5); n.stop(t + dur + .05); };
+  /* bell-like notes, one after another */
+  const notes = (fs, gap, peak, dec, type = 'sine') => { const a = ctx(); if (!a) return; const t0 = a.currentTime;
+    fs.forEach((fr, i) => { const t = t0 + i * gap; [1, 2.01].forEach((h, j) => { const o = a.createOscillator(), g = a.createGain();
+      o.type = j ? 'sine' : type; o.frequency.value = fr * h; env(a, g, t, .008, peak * (j ? .25 : 1), dec); o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + dec + .05); }); }); };
+  return {
+    get on() { return on; },
+    set(v) { on = v; try { localStorage.setItem('cp-sound', v ? '1' : '0'); } catch (e) { /* kept for this visit only */ } if (v) ctx(); },
+    wake: () => { ctx(); },
+    tick: () => hiss(.045, 2600 + Math.random() * 1400, 1500, 1.4, .22),
+    rip: () => { hiss(.26, 3800, 900, .9, .32); setTimeout(() => hiss(.12, 1200, 400, .7, .2, 'lowpass'), 60); },
+    swish: () => hiss(.2, 500, 2600, .8, .16),
+    tell: (f) => notes(f === 'g' ? [392, 494] : [440], .09, .06, .35, 'triangle'),
+    chime: (f) => f === 'g' ? notes([1047, 1319, 1568, 2093, 2637], .07, .11, 1.1) : notes([1319, 1760, 2637], .06, .09, .8),
+  };
+})();
+const sndIcon = () => SND.on
+  ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'
+  : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+
+/* ---------- a picture of the Gold cards from a pack, for the person to share if they like ---------- */
+const LOGO = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="3.43 32.73 153.43 90.06"><defs><path id="d" d="M15.09,105.82c1.3.66,2.29,1.6,2.98,2.83.69,1.23,1.04,2.67,1.04,4.33s-.35,3.1-1.04,4.32c-.69,1.22-1.69,2.15-2.98,2.8-1.3.64-2.83.97-4.6.97h-5.06v-16.24h5.06c1.77,0,3.3.33,4.6.99ZM15.29,117.66c1.1-1.11,1.65-2.67,1.65-4.67s-.56-3.6-1.67-4.73c-1.11-1.13-2.71-1.7-4.79-1.7h-2.94v12.77h2.94c2.1,0,3.7-.56,4.8-1.67ZM27.35,111.2c.53-.99,1.25-1.75,2.18-2.29.92-.54,1.95-.82,3.09-.82s2.09.24,2.91.72c.82.48,1.44,1.09,1.84,1.82v-2.33h2.14v12.77h-2.14v-2.38c-.42.75-1.04,1.36-1.88,1.85s-1.8.73-2.9.73-2.16-.28-3.08-.84c-.92-.56-1.64-1.34-2.17-2.35-.53-1.01-.79-2.16-.79-3.45s.26-2.45.79-3.44ZM36.79,112.15c-.39-.71-.91-1.26-1.57-1.64-.66-.38-1.39-.57-2.18-.57s-1.51.19-2.17.56c-.65.37-1.17.92-1.56,1.63-.39.71-.58,1.55-.58,2.52s.19,1.83.58,2.55c.39.72.91,1.27,1.56,1.65.65.38,1.38.57,2.17.57s1.52-.19,2.18-.57c.66-.38,1.18-.93,1.57-1.65.39-.72.58-1.57.58-2.53s-.19-1.8-.58-2.52ZM51.14,110.05v7.53c0,.62.13,1.06.4,1.32.26.26.72.38,1.37.38h1.56v1.79h-1.91c-1.18,0-2.07-.27-2.66-.82-.59-.54-.89-1.44-.89-2.68v-7.53h-1.65v-1.75h1.65v-3.22h2.12v3.22h3.33v1.75h-3.33ZM62.49,111.2c.53-.99,1.25-1.75,2.18-2.29.92-.54,1.95-.82,3.09-.82s2.09.24,2.91.72c.82.48,1.44,1.09,1.84,1.82v-2.33h2.14v12.77h-2.14v-2.38c-.42.75-1.04,1.36-1.88,1.85s-1.8.73-2.9.73-2.16-.28-3.08-.84c-.92-.56-1.64-1.34-2.17-2.35-.53-1.01-.79-2.16-.79-3.45s.26-2.45.79-3.44ZM71.93,112.15c-.39-.71-.91-1.26-1.57-1.64-.66-.38-1.39-.57-2.18-.57s-1.51.19-2.17.56c-.65.37-1.17.92-1.56,1.63-.39.71-.58,1.55-.58,2.52s.19,1.83.58,2.55c.39.72.91,1.27,1.56,1.65.65.38,1.38.57,2.17.57s1.52-.19,2.18-.57c.66-.38,1.18-.93,1.57-1.65.39-.72.58-1.57.58-2.53s-.19-1.8-.58-2.52ZM87.72,108.81c.84-.48,1.79-.72,2.87-.72,1.15,0,2.18.27,3.1.82.92.54,1.64,1.31,2.17,2.29s.79,2.13.79,3.44-.26,2.44-.79,3.45-1.25,1.79-2.18,2.35c-.92.56-1.95.84-3.09.84s-2.07-.24-2.9-.72-1.46-1.09-1.88-1.84v2.35h-2.12v-17.24h2.12v6.85c.43-.76,1.07-1.38,1.91-1.86ZM93.9,112.12c-.39-.71-.91-1.26-1.57-1.63-.66-.37-1.39-.56-2.18-.56s-1.5.19-2.16.57c-.66.38-1.19.93-1.58,1.65-.4.72-.59,1.56-.59,2.5s.2,1.81.59,2.53c.4.72.92,1.27,1.58,1.65.66.38,1.38.57,2.16.57s1.52-.19,2.18-.57c.66-.38,1.18-.93,1.57-1.65.39-.72.58-1.57.58-2.55s-.19-1.8-.58-2.52ZM104.89,111.2c.53-.99,1.25-1.75,2.18-2.29.92-.54,1.95-.82,3.09-.82s2.09.24,2.91.72c.82.48,1.44,1.09,1.84,1.82v-2.33h2.14v12.77h-2.14v-2.38c-.42.75-1.04,1.36-1.88,1.85-.83.49-1.8.73-2.9.73s-2.16-.28-3.08-.84c-.92-.56-1.64-1.34-2.17-2.35s-.79-2.16-.79-3.45.26-2.45.79-3.44ZM114.33,112.15c-.39-.71-.91-1.26-1.57-1.64-.66-.38-1.39-.57-2.18-.57s-1.51.19-2.17.56c-.65.37-1.17.92-1.56,1.63-.39.71-.58,1.55-.58,2.52s.19,1.83.58,2.55c.39.72.91,1.27,1.56,1.65.65.38,1.37.57,2.17.57s1.52-.19,2.18-.57c.66-.38,1.18-.93,1.57-1.65.39-.72.58-1.57.58-2.53s-.19-1.8-.58-2.52ZM127.98,120.78c-.78-.33-1.39-.8-1.84-1.4-.45-.6-.7-1.29-.75-2.06h2.19c.06.64.36,1.16.9,1.56.54.4,1.24.61,2.11.61.81,0,1.44-.18,1.91-.54s.7-.81.7-1.35-.25-.97-.75-1.25-1.27-.54-2.31-.8c-.95-.25-1.72-.5-2.32-.76-.6-.26-1.11-.64-1.54-1.14-.43-.5-.64-1.17-.64-1.99,0-.65.19-1.25.58-1.79s.94-.97,1.65-1.29,1.53-.48,2.45-.48c1.41,0,2.56.36,3.43,1.07.87.71,1.33,1.69,1.4,2.94h-2.12c-.05-.67-.31-1.2-.8-1.61-.49-.4-1.15-.61-1.97-.61-.76,0-1.37.16-1.82.49-.45.33-.68.75-.68,1.28,0,.42.14.77.41,1.04.27.27.61.49,1.03.65s.98.35,1.71.55c.92.25,1.66.49,2.24.73.57.24,1.07.6,1.48,1.08s.62,1.11.64,1.89c0,.7-.19,1.33-.58,1.89-.39.56-.94,1-1.64,1.32-.71.32-1.52.48-2.43.48-.98,0-1.86-.17-2.63-.5ZM155.29,115.48h-10.21c.08,1.26.51,2.24,1.29,2.95s1.74,1.06,2.85,1.06c.92,0,1.68-.21,2.29-.64.61-.43,1.04-1,1.29-1.71h2.28c-.34,1.23-1.03,2.22-2.05,2.99-1.02.77-2.3,1.15-3.82,1.15-1.21,0-2.29-.27-3.25-.82-.96-.54-1.7-1.32-2.25-2.32s-.82-2.16-.82-3.48.26-2.48.79-3.47,1.27-1.76,2.23-2.29c.96-.54,2.05-.8,3.3-.8s2.28.26,3.21.79,1.65,1.25,2.16,2.18.76,1.97.76,3.13c0,.4-.02.83-.07,1.28ZM152.63,111.67c-.36-.58-.84-1.03-1.46-1.33-.61-.3-1.29-.45-2.04-.45-1.07,0-1.98.34-2.74,1.03-.75.68-1.18,1.63-1.29,2.84h8.06c0-.81-.18-1.5-.54-2.08Z"/><path id="e" d="M39.39,86.48H6.5v-2.21l31.95-48.44h3.48v48.35h6.37v2.29h-6.37v12.24h-2.55v-12.24ZM39.39,84.19v-45.29l-29.91,45.29h29.91ZM51.03,49.43c0-7.82,6.8-14.7,15.13-14.7s15.13,6.54,15.13,14.79c0,5.86-3.82,11.3-9.18,13.6,7.56,2.38,13,9.35,13.17,17.85-.25,10.54-8.58,18.86-19.12,18.86s-18.86-8.33-19.12-18.86c.17-8.41,5.52-15.38,13.17-17.85-5.35-2.29-9.18-7.73-9.18-13.6v-.08ZM49.58,81.04c0,9.18,7.31,16.48,16.57,16.48s16.57-7.31,16.57-16.57-7.31-16.57-16.57-16.57-16.57,7.31-16.57,16.57v.08ZM53.58,49.69c0,6.88,5.52,12.41,12.58,12.41s12.58-5.52,12.58-12.49-5.52-12.58-12.58-12.58-12.58,5.52-12.58,12.58v.08Z"/></defs><use href="#d" xlink:href="#d" fill="#fff"/><use href="#d" xlink:href="#d" fill="none" stroke="#fff" stroke-width=".3"/><use href="#e" xlink:href="#e" fill="#fff"/><use href="#e" xlink:href="#e" fill="none" stroke="#fff" stroke-width="3"/><path fill="#fff" d="M111.61 52.52C103.86 53.42 96.26 55.36 96.53 58.47C96.74 60.68 99.09 62.00 100.20 62.00C98.40 60.96 102.48 57.64 109.05 56.33C106.49 59.71 104.49 62.76 102.62 65.59C94.11 78.73 91.00 85.51 91.00 87.59C91.00 88.35 91.14 88.48 91.21 88.62C91.62 89.66 93.14 91.11 93.70 91.39C94.32 91.73 95.01 92.01 95.91 91.67C100.06 90.14 112.09 77.56 115.48 73.68C115.69 73.48 115.41 72.92 115.00 73.27C110.92 77.00 99.44 88.28 96.46 87.93C98.12 83.50 103.31 74.72 109.33 65.59C112.09 61.51 114.38 58.05 116.94 54.87C128.48 53.14 141.14 53.07 154.83 54.25C155.66 54.32 155.39 54.18 154.83 54.04C144.94 51.97 130.35 51.41 119.22 51.97C122.26 48.03 126.34 42.49 128.55 43.53C129.87 44.29 127.10 40.28 123.23 40.49C122.61 40.49 121.71 41.04 120.67 41.87C118.94 43.25 117.00 45.47 111.61 52.52ZM139.14 47.68C141.76 44.71 143.84 43.25 145.22 43.95C146.54 44.71 143.84 40.63 139.97 40.63C139.41 40.63 138.44 41.04 137.34 41.87C134.36 44.36 130.84 48.58 128.97 51.14C122.47 59.78 113.06 73.34 109.40 81.71C107.32 86.27 107.18 88.48 107.39 89.04C107.88 90.14 109.40 91.60 109.88 91.80C110.57 92.22 111.33 92.50 112.16 92.15C110.57 91.94 110.43 90.97 111.06 89.59C111.75 87.93 113.27 85.86 115.34 83.64C115.34 83.64 118.11 80.74 118.80 80.12C123.78 75.41 129.66 71.19 133.74 69.33C130.14 72.58 122.74 83.64 122.74 87.59C122.74 88.83 124.34 91.25 125.72 91.73C126.20 91.87 126.48 91.80 126.76 91.73C127.52 91.53 128.55 91.04 129.11 90.70C134.29 87.65 142.52 79.01 147.50 73.68C147.71 73.48 147.37 72.92 146.88 73.27C142.52 77.35 132.70 86.96 128.42 88.14C128.62 84.89 139.20 70.30 141.00 68.91C141.83 68.15 139.62 64.42 138.03 64.42C135.68 64.42 123.78 72.72 115.90 81.08C121.50 69.95 132.36 55.36 139.14 47.68Z"/></svg>`;
+const loadImg = (src) => new Promise((ok) => { if (!src) return ok(null); const im = new Image(); im.decoding = 'async'; im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; });
+function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+function fitText(g, text, max, size, weight) { let fs = size; g.font = `${weight} ${fs}px "Noto Sans Thai", sans-serif`;
+  while (fs > 12 && g.measureText(text).width > max) { fs -= 2; g.font = `${weight} ${fs}px "Noto Sans Thai", sans-serif`; } return fs; }
+async function goldShot(keys) {
+  const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  try { if (document.fonts) await Promise.all(['800 64px "Noto Sans Thai"', '600 30px "Noto Sans Thai"'].map((f) => document.fonts.load(f))); } catch (e) { /* the fallback font will do */ }
+  const ms = keys.map((k) => X.member(parse(k).id) || { nick: parse(k).id, nameTh: '' });
+  const [ims, logo] = await Promise.all([Promise.all(ms.map((m) => loadImg(X.photo(m)))), loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(LOGO))]);
+  /* the same night sky as the card backs: deep plum, pink from above, teal from below, a fine diamond weave */
+  let gr = g.createLinearGradient(0, 0, W * .4, H); gr.addColorStop(0, '#3d2160'); gr.addColorStop(.55, '#1a1236'); gr.addColorStop(1, '#2b1548'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  const glow = (x, y, r, col) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, col); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(0, 0, W, H); };
+  glow(W / 2, -120, 900, 'rgba(228,69,126,.55)'); glow(W / 2, H + 140, 900, 'rgba(46,140,130,.6)');
+  g.strokeStyle = 'rgba(255,255,255,.05)'; g.lineWidth = 1.5; g.beginPath();
+  for (let i = -H; i < W + H; i += 22) { g.moveTo(i, 0); g.lineTo(i + H, H); g.moveTo(i, H); g.lineTo(i + H, 0); } g.stroke();
+  /* gold light behind the cards */
+  const cy = 700; glow(W / 2, cy, 560, 'rgba(255,200,80,.42)');
+  g.save(); g.translate(W / 2, cy); g.fillStyle = 'rgba(255,222,120,.08)';
+  for (let i = 0; i < 24; i++) { g.rotate(Math.PI / 12); g.beginPath(); g.moveTo(0, 0); g.lineTo(-34, -900); g.lineTo(34, -900); g.closePath(); g.fill(); } g.restore();
+  /* the heading */
+  g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  const head = keys.length > 1 ? T(`ได้การ์ด Gold ${keys.length} ใบ!`, `${keys.length} Gold cards!`) : T('ได้การ์ด Gold!', 'I pulled a Gold!');
+  fitText(g, head, W - 160, 76, 800); gr = g.createLinearGradient(0, 70, 0, 160); gr.addColorStop(0, '#fff3c4'); gr.addColorStop(.6, '#f2c862'); gr.addColorStop(1, '#d19a32');
+  g.fillStyle = gr; g.shadowColor = 'rgba(0,0,0,.4)'; g.shadowBlur = 18; g.fillText(head, W / 2, 150); g.shadowBlur = 0;
+  const set = data && data.series.find((x) => x.id === parse(keys[0]).s);
+  g.font = '600 30px "Noto Sans Thai", sans-serif'; g.fillStyle = 'rgba(233,201,122,.85)';
+  g.fillText(`★  MEMBER CARDS${set ? ' · ' + set.name.toUpperCase() : ''}  ★`, W / 2, 205);
+  /* the cards, side by side */
+  const n = keys.length, gap = 34, cw = Math.min(560, (W - 120 - gap * (n - 1)) / n), ch = cw * 1.42, x0 = (W - (cw * n + gap * (n - 1))) / 2, y0 = cy - ch / 2;
+  keys.forEach((k, i) => {
+    const m = ms[i], im = ims[i], x = x0 + i * (cw + gap), s = cw / 560, tilt = n > 1 ? (i - (n - 1) / 2) * .035 : 0;
+    g.save(); g.translate(x + cw / 2, cy); g.rotate(tilt); g.translate(-cw / 2, -ch / 2);
+    g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 50 * s; g.shadowOffsetY = 24 * s;
+    gr = g.createLinearGradient(0, 0, cw, ch); gr.addColorStop(0, '#fff3c4'); gr.addColorStop(.4, '#e7b84c'); gr.addColorStop(.6, '#fff0b8'); gr.addColorStop(1, '#c9952e');
+    g.fillStyle = gr; rr(g, 0, 0, cw, ch, 34 * s); g.fill(); g.shadowColor = 'transparent';
+    const p = 22 * s, phH = ch * .7;
+    g.save(); rr(g, p, p, cw - p * 2, phH, 20 * s); g.clip();
+    if (im) { const sc = Math.max((cw - p * 2) / im.width, phH / im.height), iw = im.width * sc, ih = im.height * sc; g.drawImage(im, p + (cw - p * 2 - iw) / 2, p + (phH - ih) * .2, iw, ih); }
+    else { g.fillStyle = '#E4457E'; g.fillRect(p, p, cw - p * 2, phH); }
+    g.restore();
+    g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 4 * s; rr(g, p, p, cw - p * 2, phH, 20 * s); g.stroke();
+    /* the gold shine runs along the frame only, never over her face */
+    g.textAlign = 'left'; g.fillStyle = '#4a3205';
+    const ty = p + phH + 66 * s; fitText(g, X.nick(m), cw - p * 2 - 20 * s, 58 * s, 800); g.fillText(X.nick(m), p + 10 * s, ty);
+    g.font = `600 ${26 * s}px "Noto Sans Thai", sans-serif`; g.fillStyle = 'rgba(74,50,5,.8)';
+    g.fillText(`${m.nameTh || ''}${m.gen ? ` · ${T('รุ่น', 'Gen')} ${m.gen}` : ''}`, p + 10 * s, ty + 42 * s);
+    g.font = `800 ${26 * s}px "Noto Sans Thai", sans-serif`; g.fillStyle = '#4a3205';
+    g.fillText(/^cgm/.test(parse(k).id) ? 'CGM48' : 'BNK48', p + 10 * s, ch - 34 * s);
+    g.textAlign = 'right'; g.fillText('★ Gold', cw - p - 10 * s, ch - 34 * s);
+    g.restore();
+  });
+  /* sparkles round them */
+  let seed = 48; const rnd = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+  for (let i = 0; i < 26; i++) { const x = rnd() * W, y = 240 + rnd() * 900, r = 4 + rnd() * 12; if (Math.abs(x - W / 2) < cw * n / 2 + 10 && Math.abs(y - cy) < ch / 2 + 10) continue;
+    g.fillStyle = i % 3 ? 'rgba(255,224,138,.9)' : 'rgba(255,255,255,.85)'; g.beginPath();
+    for (let j = 0; j < 8; j++) { const a = j * Math.PI / 4, rad = j % 2 ? r * .28 : r; g.lineTo(x + Math.cos(a) * rad, y + Math.sin(a) * rad); } g.closePath(); g.fill(); }
+  /* the site's mark and address */
+  if (logo) g.drawImage(logo, 64, H - 150, 160, 94);
+  g.textAlign = 'right'; g.textBaseline = 'middle'; g.font = '600 32px "Noto Sans Thai", sans-serif'; g.fillStyle = 'rgba(255,255,255,.8)';
+  g.fillText('48thdb.com/cards', W - 64, H - 103);
+  const blob = await new Promise((ok) => c.toBlob(ok, 'image/png'));
+  return blob ? new File([blob], '48thdb-gold.png', { type: 'image/png' }) : null;
+}
+async function shareGold(el, b) {
+  const file = el._goldFile || await el._gold; if (!file) { X.toast(T('ทำรูปไม่สำเร็จ', "Couldn't make the picture")); return; }
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: T('การ์ด Gold จาก 48thDB', 'A Gold card from 48thDB') }); return; }
+  } catch (err) { if (err && err.name === 'AbortError') return; }
+  const a = document.createElement('a'), url = URL.createObjectURL(file); a.href = url; a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000); X.toast(T('บันทึกรูปแล้ว', 'Picture saved'));
+}
 
 /* ---------- a card ---------- */
 function cardHtml(k, extra = '') {
@@ -276,7 +388,9 @@ function packHtml(kind) {
     <canvas class="cp-fx"></canvas>
     <p class="cp-hint cp-tear-hint">${T('ลากนิ้วไปตามขอบบนเพื่อฉีกซอง', 'Drag along the top edge to tear it open')}</p>
     <p class="cp-hint cp-turn-hint" hidden>${T('แตะการ์ดเพื่อเปิดทีละใบ', 'Tap a card to turn it over')}</p>
-    <div class="cp-acts cp-after" hidden><button class="cp-btn" data-cp="close-pack">${T('เก็บเข้าอัลบั้ม', 'Into the album')}</button></div>`;
+    <div class="cp-acts cp-all" hidden><button class="cp-btn is-quiet" data-cp="turn-all">${T('เปิดที่เหลือทั้งหมด', 'Turn the rest over')}</button></div>
+    <div class="cp-acts cp-after" hidden><button class="cp-btn is-gold" data-cp="share-gold" hidden>${T('แชร์การ์ด Gold', 'Share the Gold')}</button><button class="cp-btn" data-cp="close-pack">${T('เก็บเข้าอัลบั้ม', 'Into the album')}</button></div>
+    <button class="cp-snd" data-cp="sound" aria-label="${T('เปิดหรือปิดเสียง', 'Sound on or off')}" aria-pressed="${SND.on}">${sndIcon()}</button>`;
 }
 
 /* light and paper flying about: one canvas over the screen, one loop while anything is left */
@@ -397,18 +511,18 @@ async function openPack(kind, e) {
     fetched = api('/open', body).then((r) => { res = r; }).catch((err) => { res = { error: err }; });
     flap.style.setProperty('--d', dir || 1); flap.classList.add('is-off'); pack.classList.add('is-open'); el.querySelector('.cp-tear-hint').hidden = true;
     if (navigator.vibrate) navigator.vibrate([8, 30, 18]);
-    pour(el);
+    SND.rip(); pour(el);
     setTimeout(done, RM ? 0 : 900);
   };
   zone.addEventListener('pointerdown', (ev) => { if (torn) return; ev.preventDefault();
     const r = pack.getBoundingClientRect(); down = { x: ev.clientX - r.left, left: r.left }; zone.setPointerCapture(ev.pointerId);
-    pack.classList.add('is-held'); over = null; });
+    pack.classList.add('is-held'); over = null; SND.wake(); });
   zone.addEventListener('pointermove', (ev) => { if (!down || torn) return;
     const fx = Math.max(0, Math.min(PW, ev.clientX - down.left));
     if (!dir) { if (Math.abs(fx - down.x) < 6) return; dir = fx > down.x ? 1 : -1; }
     const reach = dir > 0 ? fx : PW - fx;
     if (reach > front) { front = reach;
-      const n = Math.floor(front / SLICE); if (n > lastSl) { lastSl = n; shake = 2.2; if (navigator.vibrate) navigator.vibrate(4); }
+      const n = Math.floor(front / SLICE); if (n > lastSl) { lastSl = n; shake = 2.2; SND.tick(); if (navigator.vibrate) navigator.vibrate(4); }
       leak.style.setProperty('--w', front + 'px'); leak.style.setProperty('--x', (dir > 0 ? 0 : PW - front) + 'px'); leak.classList.add('is-on');
       if (front >= PW - 6) finish(); } });
   const up = () => { if (!down) return; down = null; if (!torn && !front) pack.classList.remove('is-held'); };
@@ -419,6 +533,7 @@ async function openPack(kind, e) {
 function reveal(el, cards) {
   const box = el.querySelector('.cp-cards'), pack = el.querySelector('.cp-pack');
   const list = cards.map((c) => ({ ...c, f: parse(c.k).f }));
+  el._golds = list.filter((c) => c.f === 'g').map((c) => c.k);
   for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }   // where a card lies says nothing about it
   box.innerHTML = list.map((c) => `<div class="cp-deal is-${c.f}" data-cp="turn">${c.f !== 'c' ? `<i class="cp-rays"></i>` : ''}<div class="cp-turn">
     <div class="cp-fc">${cardHtml(c.k)}${(me.album[c.k] || 0) <= 1 ? `<span class="cp-new">NEW</span>` : ''}</div>
@@ -433,9 +548,10 @@ function reveal(el, cards) {
   if (RM) {
     pack.classList.add('is-gone'); box.classList.add('is-front');
     ds.forEach((d, i) => { const [x, y] = place(i); d.style.transform = `translate(${x}px, ${y}px)`; d.classList.add('is-up'); });
-    el.querySelector('.cp-after').hidden = false; return;
+    allUp(el, 0); return;
   }
-  const ready = () => { box.classList.add('is-tap'); el._turnQ = ds; const h = el.querySelector('.cp-turn-hint'); if (h) h.hidden = false; };
+  const ready = () => { box.classList.add('is-tap'); el._turnQ = ds; const h = el.querySelector('.cp-turn-hint'); if (h) h.hidden = false;
+    const all = el.querySelector('.cp-all'); if (all) all.hidden = false; };
   const inY = -PH / 2 + TEAR_Y + chh / 2 + 8, outY = -PH / 2 + TEAR_Y - chh / 2 + 18;
   ds.forEach((d) => { d.style.transition = 'none'; d.style.transform = `translate(0, ${inY}px)`; });
   requestAnimationFrame(() => requestAnimationFrame(() => {
@@ -452,23 +568,37 @@ function turnOne(el, d) {
   const f = [...d.classList].find((c) => /^is-[chg]$/.test(c)).slice(3);
   if (f === 'c') { flip(el, d, f); return; }
   d.classList.add('is-tell');   // a rare one gives itself away as it is touched: a glow round its back and a little shake
-  if (navigator.vibrate) navigator.vibrate(8);
+  SND.tell(f); if (navigator.vibrate) navigator.vibrate(8);
   setTimeout(() => flip(el, d, f), 750);
 }
 function flip(el, d, f) {
-  d.classList.remove('is-tell'); d.classList.add('is-turning', 'is-up');
+  d.classList.remove('is-tell'); d.classList.add('is-turning', 'is-up'); SND.swish();
   const left = (el._turnQ || []).filter((x) => !x.classList.contains('is-up')).length;
-  if (!left) { const h = el.querySelector('.cp-turn-hint'); if (h) h.hidden = true;
-    setTimeout(() => { const a = el.querySelector('.cp-after'); if (a && el.isConnected) a.hidden = false; }, f === 'c' ? 600 : 1100); }
+  if (!left) allUp(el, f === 'c' ? 600 : 1100);
   if (f === 'c') return;
   setTimeout(() => {   // halfway round: the light bursts out behind it
     d.classList.add('is-burst');
     const r = d.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, fx = fxOf(el), ps = [];
     for (let i = 0; i < (f === 'g' ? 34 : 28); i++) { const a = Math.random() * Math.PI * 2, v = 3 + Math.random() * 6;
       ps.push({ kind: 'spark', x: cx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, s: 4 + Math.random() * 7, c: f === 'g' ? (i % 3 ? '#ffd75e' : '#fff6d0') : `hsl(${Math.random() * 360},100%,75%)`, age: 0, life: 55 + Math.random() * 25 }); }
-    fx.add(ps);
+    fx.add(ps); SND.chime(f);
     if (navigator.vibrate) navigator.vibrate(f === 'g' ? [20, 40, 30] : 18);
   }, 260);
+}
+
+/* every card is face up: the hints go, the picture of any Gold is made ready (so the share menu opens at once on a tap),
+   and the buttons come up */
+function allUp(el, wait) {
+  const h = el.querySelector('.cp-turn-hint'), all = el.querySelector('.cp-all'); if (h) h.hidden = true; if (all) all.hidden = true;
+  if (el._golds && el._golds.length && !el._gold) el._gold = goldShot(el._golds).then((f) => (el._goldFile = f)).catch(() => null);
+  setTimeout(() => { if (!el.isConnected) return; const a = el.querySelector('.cp-after'); if (!a) return; a.hidden = false;
+    const sb = a.querySelector('[data-cp="share-gold"]'); if (sb && el._gold) el._gold.then((f) => { if (f && el.isConnected) sb.hidden = false; }); }, wait);
+}
+/* turns the cards still face down, one after another; a rare one still gives itself away first */
+function turnAll(el) {
+  const rest = (el._turnQ || []).filter((d) => !d.classList.contains('is-up') && !d.classList.contains('is-turning') && !d.classList.contains('is-tell'));
+  const all = el.querySelector('.cp-all'); if (all) all.hidden = true;
+  rest.forEach((d, i) => setTimeout(() => { if (el.isConnected) turnOne(el, d); }, i * 260));
 }
 
 /* ---------- the daily challenge ---------- */
@@ -529,7 +659,10 @@ function onClick(e) {
   if (a === 'play') { play(); return; }
   if (a === 'card') { openCard(b.dataset.k); return; }
   if (a === 'flip') { b.classList.toggle('is-back'); return; }
-  if (a === 'turn') { const ov = b.closest('.cp-ov'); if (ov && ov._turnQ) turnOne(ov, b); return; }
+  if (a === 'turn') { const ov = b.closest('.cp-ov'); SND.wake(); if (ov && ov._turnQ) turnOne(ov, b); return; }
+  if (a === 'turn-all') { const ov = b.closest('.cp-ov'); SND.wake(); if (ov) turnAll(ov); return; }
+  if (a === 'share-gold') { const ov = b.closest('.cp-ov'); if (ov) shareGold(ov, b); return; }
+  if (a === 'sound') { SND.set(!SND.on); b.innerHTML = sndIcon(); b.setAttribute('aria-pressed', SND.on); return; }
   if (a === 'close') { closeSheet(); X.clearTrade(); return; }
   if (a === 'close-pack') { closeSheet(); view = 'album'; draw(); return; }
   if (a === 'member') { closeSheet(); X.openMember(b.dataset.id); return; }

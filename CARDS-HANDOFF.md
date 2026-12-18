@@ -58,10 +58,16 @@ ragged clip-path edge and a short buzz per slice; `pour` sends rainbow mist, con
 canvas (`.cp-fx`, on the overlay root because `.cp-sheet` uses translate); `reveal` deals the cards face down in a shuffled order and
 spreads them; the owner asked that nothing turns by itself, so each one waits for a tap (`turnOne`), and a Holo or Gold
 shakes and glows as it is touched, then bursts with rays as it turns. The album button shows after the last one. Reduced motion shows them face up at
-once. `?v=2` on both files in `cardsMount`. A private preview page with a stand-in API was shown to the owner; waiting on
+once. A face-down card hides its face in Safari too (visibility swaps at the half turn, Safari's backface bug). The card back
+(`.cp-cb`) mixes the two looks the owner liked: deep plum with a diamond weave, a gold frame, pink light from the top and teal from
+below, and a medallion in the app icon's pink-to-teal with the white 48th Database mark (a CSS mask from LOGO_SVG), MEMBER CARDS
+and 48thdb.com in gold. "เปิดที่เหลือทั้งหมด" (`turnAll`) turns the rest one after another, rare ones still giving themselves away.
+When the pack has a Gold, `goldShot` draws a 1080×1350 picture of it (the photo is never covered) ahead of time, and
+"แชร์การ์ด Gold" opens the phone's share menu, or saves the picture where there is none. Sounds are made with WebAudio, no files
+(`SND`: a tick per torn slice, the rip, a swish per turn, a chime for Holo and Gold); the switch in the top corner of the pack
+screen turns them off, kept in localStorage `cp-sound`. `?v=2` on both files in `cardsMount`. A private preview page with a stand-in API was shown to the owner; waiting on
 their "ขึ้นเลย".
 
 ## Not done yet
 - No card row on the profile page (the album is on /cards).
 - No matching board for trades (by link only).
-- No share card for a pulled Gold.
