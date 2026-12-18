@@ -41,6 +41,17 @@ only on "ขึ้นเลย". Delete this file when it goes live, and move it
    answers 405, so the order does not matter.
 3. Check on a phone: sign in, open a pack, play the game, make a gift link and open it from another account.
 
+## The owner's first ask for the next session (18 Dec 2026): the pack opening "ไม่สวยเลย"
+The owner disliked all four parts of the pack animation in `cardpack.js` (`openPack`, `packHtml`, `burst`, `reveal`) and
+its CSS (`.cp-pack*`, `.cp-burst`, `.cp-deal`). Their reference is a clip of "holo" card packs (X post by @Yassshhu,
+status 2119775071082557870; ask the owner to attach it again, this machine could not reach X). Redo, and show a phone-width
+clip before anything goes live:
+1. **The pack**: it reads flat. Make it a real foil pack: depth, crinkle and shading, a shine that follows the tilt.
+2. **The tear**: now the strip just flies off. The rip should follow the finger along the top, a ragged edge, a light buzz.
+3. **The rainbow and confetti**: the rainbow looks like stiff bars; the confetti too much or too little. Make them flow out of the opening.
+4. **The cards coming out**: deal them face down first, then turn each one over one by one; a rare one (Holo, Gold)
+   gets a burst of light as it turns.
+
 ## Not done yet
 - No card row on the profile page (the album is on /cards).
 - No matching board for trades (by link only).
