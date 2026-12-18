@@ -211,7 +211,141 @@ async function openOffer(c) {
     <button class="cp-btn is-quiet" data-cp="close">${T('ปิด', 'Close')}</button></div>`);
 }
 
-/* ---------- opening a pack ---------- */
+/* ---------- opening a pack ----------
+ * The owner, 18 Dec 2026 ("ไม่สวยเลย", after a clip of holo card packs): a real foil pack that catches the light as it
+ * tilts; a rip that follows the finger along the top with a ragged edge; a rainbow and confetti that pour out of the
+ * opening; the five cards dealt face down, then turned one by one, a Holo or Gold with a burst of light. */
+const PW = 210, PH = 300, TEAR_Y = 38, SLICE = 10;
+function hexRgb(h) { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+/* the foil: one picture for the pack and every strip of its top, so the rip lines up. Crinkles from noise lit from one
+   side, crimped seals top and bottom, darker sides where the pack bends away, a soft bulge in the middle. */
+function foilUrl(a, b) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${PW}" height="${PH}" viewBox="0 0 ${PW} ${PH}">
+<defs><linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset=".55" stop-color="${b}"/><stop offset="1" stop-color="${a}"/></linearGradient>
+<filter id="c" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.011 0.034" numOctaves="4" seed="11" result="n"/>
+<feDiffuseLighting in="n" surfaceScale="3.2" lighting-color="#fff" result="l"><feDistantLight azimuth="230" elevation="48"/></feDiffuseLighting>
+<feComponentTransfer in="l" result="k"><feFuncA type="linear" slope="0" intercept=".55"/></feComponentTransfer><feBlend in="k" in2="SourceGraphic" mode="soft-light"/></filter>
+<linearGradient id="s" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".42"/><stop offset=".13" stop-color="#000" stop-opacity="0"/><stop offset=".87" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".42"/></linearGradient>
+<radialGradient id="p" cx=".5" cy=".46" r=".6"><stop offset="0" stop-color="#fff" stop-opacity=".26"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+<linearGradient id="g" x1="0" y1="0" x2="1" y2=".35"><stop offset=".25" stop-color="#fff" stop-opacity="0"/><stop offset=".42" stop-color="#fff" stop-opacity=".2"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<pattern id="r" width="3" height="10" patternUnits="userSpaceOnUse"><rect width="1" height="10" fill="#fff" fill-opacity=".3"/><rect x="1.5" width="1" height="10" fill="#000" fill-opacity=".2"/></pattern>
+<filter id="f"><feGaussianBlur stdDeviation="1.4"/></filter></defs>
+<rect width="${PW}" height="${PH}" fill="url(#b)" filter="url(#c)"/>
+<g filter="url(#f)" fill="none" stroke-linecap="round"><path d="M-10 92 L220 64" stroke="#fff" stroke-opacity=".16" stroke-width="3"/><path d="M-10 96 L220 68" stroke="#000" stroke-opacity=".12" stroke-width="3"/>
+<path d="M30 310 L170 20" stroke="#fff" stroke-opacity=".1" stroke-width="5"/><path d="M-10 232 L220 250" stroke="#000" stroke-opacity=".12" stroke-width="3"/><path d="M-10 228 L220 246" stroke="#fff" stroke-opacity=".12" stroke-width="2"/></g>
+<rect width="${PW}" height="${PH}" fill="url(#p)"/><rect width="${PW}" height="${PH}" fill="url(#g)"/><rect width="${PW}" height="${PH}" fill="url(#s)"/>
+<rect width="${PW}" height="26" fill="url(#r)"/><rect width="${PW}" height="26" fill="#000" fill-opacity=".1"/><rect y="26" width="${PW}" height="1.5" fill="#fff" fill-opacity=".35"/>
+<rect y="${PH - 20}" width="${PW}" height="20" fill="url(#r)"/><rect y="${PH - 20}" width="${PW}" height="20" fill="#000" fill-opacity=".14"/><rect y="${PH - 21.5}" width="${PW}" height="1.5" fill="#fff" fill-opacity=".3"/>
+</svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg.replace(/\n/g, ''))}")`;
+}
+/* the rip's line, drawn anew for every pack: a point every 5px, never quite straight */
+function tearLine() {
+  const pts = []; let y = TEAR_Y;
+  for (let x = 0; x <= PW; x += 5) { y = Math.max(TEAR_Y - 4, Math.min(TEAR_Y + 4, y + (Math.random() - .5) * 4.5)); pts.push([x, +(y + (x / 5 % 2 ? 1.6 : -1.6)).toFixed(1)]); }
+  return pts;
+}
+const crimp = (x0, x1) => { const out = []; for (let x = Math.ceil(x0 / 5) * 5; x <= x1; x += 5) out.push([x, x % 10 ? 5 : 0]); return out; };
+const poly = (pts) => `polygon(${pts.map(([x, y]) => `${(+x).toFixed(1)}px ${(+y).toFixed(1)}px`).join(',')})`;
+function packHtml(kind) {
+  const [a, b] = PACK_COLORS[kind], label = { day: T('ซองประจำวัน', 'DAILY'), ch: T('ภารกิจ', 'CHALLENGE'), cat: T('เลี้ยงแมว', 'CAT CARE'), ck: T('เช็กอิน', 'CHECK-IN') }[kind];
+  const line = tearLine(), foil = foilUrl(a, b), set = data.series[data.series.length - 1];
+  const bottom = []; for (let x = PW; x >= 0; x -= 5) bottom.push([x, PH - (x % 10 ? 5 : 0)]);
+  const body = poly([...line, ...bottom]);
+  const slices = [];
+  for (let x0 = 0; x0 < PW; x0 += SLICE) {
+    const x1 = Math.min(PW, x0 + SLICE), over = x1 < PW ? .7 : 0;   // a hair's overlap, so no seam shows before the rip
+    const top = crimp(x0, x1).map(([x, y]) => [x - x0, y]), bot = line.filter(([x]) => x >= x0 && x <= x1).map(([x, y]) => [x - x0, y]).reverse();
+    const pts = [[0, top[0] ? top[0][1] : 0], ...top, [x1 - x0 + over, top[top.length - 1][1]], [x1 - x0 + over, bot[0][1]], ...bot];
+    slices.push(`<i class="cp-sl" style="left:${x0}px;width:${x1 - x0 + 1}px;background-position:${-x0}px 0;clip-path:${poly(pts)};--c:${x0 + (x1 - x0) / 2}"></i>`);
+  }
+  return `<div class="cp-stage" style="--pw:${PW}px;--ph:${PH}px;--ty:${TEAR_Y}px">
+    <div class="cp-pack is-float" style="--p1:${a};--p2:${b};--foil:${foil.replace(/"/g, "'")}"><i class="cp-pshadow"></i>
+      <div class="cp-pk3">
+        <div class="cp-body" style="clip-path:${body}">
+          <div class="cp-art"><em>${esc(label)}</em>
+            <div class="cp-emb"><b>48</b><small>th</small><span class="cp-spk is-a">✦</span><span class="cp-spk is-b">✦</span><span class="cp-spk is-c">✧</span></div>
+            <strong>MEMBER CARDS</strong><i>${esc(set.name)} · 5 CARDS</i></div>
+          <i class="cp-glare"></i><i class="cp-holo"></i></div>
+        <i class="cp-leak"></i>
+        <div class="cp-flap">${slices.join('')}</div>
+        <i class="cp-guide"></i>
+      </div>
+      <div class="cp-tear-zone" aria-label="${T('ลากเพื่อฉีกซอง', 'Drag to tear it open')}"></div></div>
+    <div class="cp-cards"></div></div>
+    <canvas class="cp-fx"></canvas>
+    <p class="cp-hint cp-tear-hint">${T('ลากนิ้วไปตามขอบบนเพื่อฉีกซอง', 'Drag along the top edge to tear it open')}</p>
+    <div class="cp-acts cp-after" hidden><button class="cp-btn" data-cp="close-pack">${T('เก็บเข้าอัลบั้ม', 'Into the album')}</button></div>`;
+}
+
+/* light and paper flying about: one canvas over the screen, one loop while anything is left */
+function fxOf(el) {
+  if (el._fx) return el._fx;
+  const cv = el.querySelector('.cp-fx'), cx = cv.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1);
+  const cr = cv.getBoundingClientRect(), W = innerWidth, H = innerHeight; cv.width = cr.width * dpr; cv.height = cr.height * dpr; cx.setTransform(dpr, 0, 0, dpr, -cr.left * dpr, -cr.top * dpr);
+  const glow = Array.from({ length: 24 }, (_, i) => {   // soft round lights, one a hue, drawn once
+    const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    r.addColorStop(0, `hsla(${i * 15},100%,78%,1)`); r.addColorStop(.35, `hsla(${i * 15},100%,62%,.55)`); r.addColorStop(1, `hsla(${i * 15},100%,55%,0)`);
+    g.fillStyle = r; g.fillRect(0, 0, 64, 64); return c; });
+  let ps = [], run = false, last = 0;
+  const loop = (t) => {
+    const dt = Math.min(2.5, last ? (t - last) / 16.7 : 1); last = t;
+    cx.clearRect(cr.left, cr.top, cr.width, cr.height);
+    ps = ps.filter((p) => p.age < p.life && p.y < H + 40);
+    for (const p of ps) {
+      p.age += dt; const k = p.age / p.life;
+      if (p.kind === 'mist') {
+        p.vy *= Math.pow(.985, dt); p.x += (p.vx + Math.sin(p.age * .09 + p.ph) * .9) * dt; p.y += p.vy * dt;
+        cx.globalCompositeOperation = 'lighter'; cx.globalAlpha = Math.sin(Math.PI * Math.min(1, k * 1.15)) * p.a;
+        const s = p.s * (1 + k * 1.6); cx.drawImage(glow[p.h], p.x - s / 2, p.y - s / 2, s, s);
+      } else if (p.kind === 'spark') {
+        p.vx *= Math.pow(.93, dt); p.vy = p.vy * Math.pow(.93, dt) + .05 * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+        cx.globalCompositeOperation = 'lighter'; cx.globalAlpha = 1 - k; star(p.x, p.y, p.s * (1 - k * .5), p.c);
+      } else {   // a scrap of paper: up, slowing, then fluttering down
+        p.vy += .2 * dt; p.vx *= Math.pow(.975, dt); p.vy *= Math.pow(.975, dt); p.x += (p.vx + Math.sin(p.age * .12 + p.ph) * .6) * dt; p.y += p.vy * dt; p.r += p.vr * dt;
+        cx.globalCompositeOperation = 'source-over'; cx.globalAlpha = Math.min(1, (1 - k) * 3);
+        const fl = Math.cos(p.age * p.fs + p.ph);
+        cx.save(); cx.translate(p.x, p.y); cx.rotate(p.r); cx.scale(1, fl);
+        cx.fillStyle = p.foil ? `hsl(${p.hue},${p.sat}%,${55 + 35 * Math.abs(fl)}%)` : p.c;
+        if (p.shape === 0) cx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        else if (p.shape === 1) { cx.beginPath(); cx.arc(0, 0, p.h * .7, 0, 7); cx.fill(); }
+        else cx.fillRect(-p.w, -1.2, p.w * 2, 2.4);
+        cx.restore();
+      }
+    }
+    cx.globalAlpha = 1; cx.globalCompositeOperation = 'source-over';
+    if (ps.length && cv.isConnected) requestAnimationFrame(loop); else { run = false; last = 0; cx.clearRect(cr.left, cr.top, cr.width, cr.height); }
+  };
+  function star(x, y, s, c) {
+    cx.fillStyle = c; cx.beginPath();
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, r = i % 2 ? s * .22 : s; cx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); }
+    cx.fill();
+  }
+  const add = (list) => { ps.push(...list); if (!run) { run = true; requestAnimationFrame(loop); } };
+  return (el._fx = { add, W, H });
+}
+const CONF = ['#ff4f7b', '#ff9a3c', '#ffd23f', '#5be37d', '#3fc5ff', '#7b6bff', '#c45bff', '#ffffff'];
+/* the opening pours: a rainbow of light rising and drifting (left to right, red to violet), then the confetti */
+function pour(el) {
+  if (RM) return;
+  const fx = fxOf(el), r = el.querySelector('.cp-pk3').getBoundingClientRect(), y0 = r.top + TEAR_Y, x0 = r.left + 8, w = r.width - 16;
+  let n = 0;
+  const tick = () => {
+    const mist = [];
+    for (let i = 0; i < 7; i++) { const u = Math.random();
+      mist.push({ kind: 'mist', x: x0 + u * w, y: y0 + 4, vx: (u - .5) * 1.6, vy: -(2.6 + Math.random() * 2.6), s: 34 + Math.random() * 30, h: Math.min(23, Math.floor((u * 270 + n * 2) / 15) % 24),
+        a: .16 + Math.random() * .1, ph: Math.random() * 6, age: 0, life: 70 + Math.random() * 40 }); }
+    if (n < 26) for (let i = 0; i < (n < 6 ? 9 : 3); i++) { const a = -Math.PI / 2 + (Math.random() - .5) * 1.5, v = 7 + Math.random() * 7, sh = Math.random();
+      mist.push({ kind: 'paper', x: x0 + w * (.2 + Math.random() * .6), y: y0, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: Math.random() * 6, vr: (Math.random() - .5) * .3,
+        w: 6 + Math.random() * 6, h: 4 + Math.random() * 3, shape: sh < .62 ? 0 : sh < .8 ? 1 : 2, c: CONF[Math.floor(Math.random() * CONF.length)],
+        foil: Math.random() < .3, hue: Math.random() < .5 ? 45 : 300, sat: Math.random() < .5 ? 90 : 20, fs: .15 + Math.random() * .2, ph: Math.random() * 6, age: 0, life: 200 }); }
+    if (n % 3 === 0) mist.push({ kind: 'spark', x: x0 + Math.random() * w, y: y0, vx: (Math.random() - .5) * 3, vy: -3 - Math.random() * 4, s: 5 + Math.random() * 5, c: '#fff', age: 0, life: 45 });
+    fx.add(mist);
+    if (++n < 46 && el.isConnected) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
 async function openPack(kind, e) {
   if (busy) return; busy = true;
   let res;
@@ -219,67 +353,122 @@ async function openPack(kind, e) {
   if (kind === 'ck') body.e = e;
   if (kind === 'cat') body.days = catStreak(X.catDays()).slice(-5);
   const el = sheet(packHtml(kind), 'is-pack');
-  const tear = el.querySelector('.cp-tear-zone'), wrap = el.querySelector('.cp-pack');
+  el.appendChild(el.querySelector('.cp-fx'));   // the sheet slides in with translate, which would hold a fixed canvas inside it
+  { const [r, g, b] = hexRgb(PACK_COLORS[kind][0]); el.style.setProperty('--glow', `rgba(${r},${g},${b},.5)`); }
+  const pack = el.querySelector('.cp-pack'), k3 = el.querySelector('.cp-pk3'), zone = el.querySelector('.cp-tear-zone'), flap = el.querySelector('.cp-flap');
+  const sls = [...flap.children].map((s) => ({ s, c: +s.style.getPropertyValue('--c'), a: 0 })), leak = el.querySelector('.cp-leak');
   let fetched = null;   // asked only once the pack is torn: closing it unopened keeps it
-  let t0 = null, p = 0;
+  let down = null, dir = 0, front = 0, torn = false, over = null, shake = 0, lastSl = 0;
+  let rx = 0, ry = 0;
+  /* the tilt: follows the finger or the mouse over the pack, and sways by itself when left alone */
+  const t0 = performance.now();
+  const frame = (t) => {
+    if (!el.isConnected) return;
+    const idle = (t - t0) / 1000;
+    let tx = Math.sin(idle * .9) * 7, ty = Math.sin(idle * 1.3 + 1) * 11;
+    if (over) { tx = over[1]; ty = over[0]; }
+    if (down || front > 0) { tx = 0; ty = 0; }
+    rx += (tx - rx) * .12; ry += (ty - ry) * .12;
+    shake *= .8;
+    k3.style.transform = `translate(${(Math.random() - .5) * shake}px, ${(Math.random() - .5) * shake}px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+    k3.style.setProperty('--mx', (50 + ry * 3.2).toFixed(1) + '%'); k3.style.setProperty('--my', (50 - rx * 3.2).toFixed(1) + '%');
+    /* the strips behind the finger lift and curl back; a jump races along rather than pops */
+    let moving = false;
+    for (const q of sls) {
+      const behind = dir > 0 ? front - q.c : dir < 0 ? q.c - (PW - front) : -1, target = behind > 0 ? Math.min(1, behind / 70) : 0;
+      if (q.a !== target) { q.a += Math.max(-.08, Math.min(.16, target - q.a)); if (Math.abs(q.a - target) < .01) q.a = target; moving = true;
+        const d = q.a, dd = dir || 1;
+        q.s.style.transform = d ? `translate(${(dd * -d * 6).toFixed(1)}px, ${(-d * 26).toFixed(1)}px) rotate(${(dd * -d * 24).toFixed(1)}deg)` : ''; q.s.classList.toggle('is-up', d > 0); }
+    }
+    if (!torn || moving || Math.abs(rx) + Math.abs(ry) > .05) requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+  pack.addEventListener('pointermove', (ev) => { if (down || ev.pointerType === 'touch' && !ev.isPrimary) return;
+    const r = pack.getBoundingClientRect(); over = [((ev.clientX - r.left) / r.width - .5) * 26, -((ev.clientY - r.top) / r.height - .5) * 20]; });
+  pack.addEventListener('pointerleave', () => { over = null; });
   const done = async () => {
     await fetched;
     if (res.error) { closeSheet(); busy = false; X.toast(T('เปิดซองไม่ได้ ลองใหม่อีกครั้ง', "Couldn't open it, try again")); me = await api('/me').catch(() => me); draw(); return; }
     reveal(el, res.cards); me.album = res.album; me.packs = res.packs; X.badge(me.packs); busy = false;
   };
-  tear.addEventListener('pointerdown', (ev) => { t0 = ev.clientX; tear.setPointerCapture(ev.pointerId); wrap.classList.remove('is-float'); });
-  tear.addEventListener('pointermove', (ev) => { if (t0 == null || p >= 1) return;
-    p = Math.min(1, Math.abs(ev.clientX - t0) / (wrap.offsetWidth * .75)); wrap.style.setProperty('--tear', p);
-    if (p >= 1) { t0 = null; fetched = api('/open', body).then((r) => { res = r; }).catch((err) => { res = { error: err }; }); wrap.classList.add('is-torn'); burst(el); if (navigator.vibrate) navigator.vibrate([12, 40, 20]); setTimeout(done, RM ? 0 : 450); } });
-  const end = () => { if (t0 != null && p < 1) { p = 0; wrap.style.setProperty('--tear', 0); wrap.classList.add('is-float'); } t0 = null; };
-  tear.addEventListener('pointerup', end); tear.addEventListener('pointercancel', end);
+  const finish = () => {
+    torn = true; down = null;
+    fetched = api('/open', body).then((r) => { res = r; }).catch((err) => { res = { error: err }; });
+    flap.style.setProperty('--d', dir || 1); flap.classList.add('is-off'); pack.classList.add('is-open'); el.querySelector('.cp-tear-hint').hidden = true;
+    if (navigator.vibrate) navigator.vibrate([8, 30, 18]);
+    pour(el);
+    setTimeout(done, RM ? 0 : 900);
+  };
+  zone.addEventListener('pointerdown', (ev) => { if (torn) return; ev.preventDefault();
+    const r = pack.getBoundingClientRect(); down = { x: ev.clientX - r.left, left: r.left }; zone.setPointerCapture(ev.pointerId);
+    pack.classList.add('is-held'); over = null; });
+  zone.addEventListener('pointermove', (ev) => { if (!down || torn) return;
+    const fx = Math.max(0, Math.min(PW, ev.clientX - down.left));
+    if (!dir) { if (Math.abs(fx - down.x) < 6) return; dir = fx > down.x ? 1 : -1; }
+    const reach = dir > 0 ? fx : PW - fx;
+    if (reach > front) { front = reach;
+      const n = Math.floor(front / SLICE); if (n > lastSl) { lastSl = n; shake = 2.2; if (navigator.vibrate) navigator.vibrate(4); }
+      leak.style.setProperty('--w', front + 'px'); leak.style.setProperty('--x', (dir > 0 ? 0 : PW - front) + 'px'); leak.classList.add('is-on');
+      if (front >= PW - 6) finish(); } });
+  const up = () => { if (!down) return; down = null; if (!torn && !front) pack.classList.remove('is-held'); };
+  zone.addEventListener('pointerup', up); zone.addEventListener('pointercancel', up);
 }
-function packHtml(kind) {
-  const [a, b] = PACK_COLORS[kind], label = { day: T('ซองประจำวัน', 'DAILY'), ch: T('ภารกิจ', 'CHALLENGE'), cat: T('เลี้ยงแมว', 'CAT CARE'), ck: T('เช็กอิน', 'CHECK-IN') }[kind];
-  return `<div class="cp-stage"><svg class="cp-burst" viewBox="0 0 260 300" preserveAspectRatio="none" aria-hidden="true"></svg>
-    <div class="cp-pack is-float" style="--p1:${a};--p2:${b}"><div class="cp-pack-top"></div><div class="cp-pack-body">
-    <b>48th</b><small>CARD PACK</small><em>${esc(label)}</em><span class="cp-star">✦</span><i>${esc(data.series[data.series.length - 1].name)} · 5 CARDS</i></div>
-    <div class="cp-tearline"></div><div class="cp-tear-zone" aria-label="${T('ลากเพื่อฉีกซอง', 'Drag to tear it open')}"></div></div>
-    <div class="cp-cards"></div><canvas class="cp-fx"></canvas></div>
-    <p class="cp-hint cp-tear-hint">${T('ลากนิ้วตามรอยปะด้านบนเพื่อฉีกซอง', 'Drag along the dotted line to tear it open')}</p>
-    <div class="cp-acts cp-after" hidden><button class="cp-btn" data-cp="close-pack">${T('เก็บเข้าอัลบั้ม', 'Into the album')}</button></div>`;
-}
-function burst(el) {
-  if (RM) return;
-  const cols = ['#ff4f7b', '#ff9a3c', '#ffd23f', '#5be37d', '#3fc5ff', '#6a6bff', '#c45bff'], b = el.querySelector('.cp-burst');
-  b.innerHTML = cols.map((c, k) => { const x0 = 40 + k * 30, lean = (k - 3) * 9; let d = `M${x0} 300`;
-    for (let y = 300; y > 0; y -= 20) { const t = 1 - y / 300; d += ` Q${x0 + lean * t + (y / 20 % 2 ? 11 : -11)} ${y - 10} ${x0 + lean * (t + .07)} ${y - 20}`; }
-    return `<path d="${d}" stroke="${c}" stroke-width="22" fill="none" stroke-linecap="round"/>`; }).join('');
-  b.classList.add('is-go');
-  const cv = el.querySelector('.cp-fx'), cx = cv.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1), W = cv.offsetWidth, H = cv.offsetHeight;
-  cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const pr = el.querySelector('.cp-pack').getBoundingClientRect(), cr = cv.getBoundingClientRect(), ox = pr.left + pr.width / 2 - cr.left, oy = pr.top - cr.top + 20;
-  let bits = Array.from({ length: 130 }, (_, i) => { const a = -Math.PI / 2 + (Math.random() - .5) * 2.4, v = 5 + Math.random() * 9;
-    return { x: ox, y: oy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: Math.random() * 6, vr: (Math.random() - .5) * .4, w: 4 + Math.random() * 6, h: 3 + Math.random() * 4, c: cols[i % 7], l: 0 }; });
-  const step = () => { cx.clearRect(0, 0, W, H); bits = bits.filter((q) => q.y < H + 20 && q.l < 240);
-    for (const q of bits) { q.l++; q.vy += .22; q.vx *= .985; q.vy *= .985; q.x += q.vx; q.y += q.vy; q.r += q.vr;
-      cx.save(); cx.translate(q.x, q.y); cx.rotate(q.r); cx.scale(1, Math.cos(q.l * .2)); cx.fillStyle = q.c; cx.fillRect(-q.w / 2, -q.h / 2, q.w, q.h); cx.restore(); }
-    if (bits.length && cv.isConnected) requestAnimationFrame(step); };
-  requestAnimationFrame(step);
-}
+
+/* the five cards: up out of the opening face down, spread out, then turned one by one, the rarest last */
 function reveal(el, cards) {
-  const box = el.querySelector('.cp-cards'), wrap = el.querySelector('.cp-pack');
-  box.innerHTML = cards.map((c) => `<div class="cp-deal">${cardHtml(c.k)}${(me.album[c.k] || 0) <= 1 ? `<span class="cp-new">NEW</span>` : ''}</div>`).join('');
-  el.querySelector('.cp-tear-hint').hidden = true;
-  const ds = [...box.children], W = innerWidth, cw = W < 640 ? Math.min(118, (W - 48) / 3) : 150, ch = cw * 1.42;
+  const box = el.querySelector('.cp-cards'), pack = el.querySelector('.cp-pack');
+  const list = cards.map((c, i) => ({ ...c, i, f: parse(c.k).f })).sort((a, b) => RANK[a.f] - RANK[b.f] || a.i - b.i);
+  box.innerHTML = list.map((c) => `<div class="cp-deal is-${c.f}" data-cp="turn">${c.f !== 'c' ? `<i class="cp-rays"></i>` : ''}<div class="cp-turn">
+    <div class="cp-fc">${cardHtml(c.k)}${(me.album[c.k] || 0) <= 1 ? `<span class="cp-new">NEW</span>` : ''}</div>
+    <div class="cp-cb"><i class="cp-cb-m"><b>48</b><small>th</small></i><span>MEMBER CARDS</span></div></div></div>`).join('');
+  const ds = [...box.children], W = innerWidth, cw = W < 640 ? Math.min(118, (W - 48) / 3) : 150, chh = cw * 1.42;
   box.style.setProperty('--cw', cw + 'px');
-  ds.forEach((d) => { d.style.transition = 'none'; d.style.transform = 'translate(0, 40px) scale(.9)'; });
+  ds.forEach((d, i) => { const r = list[i].f; if (r === 'h') d.querySelector('.cp-rays').style.background = `conic-gradient(${Array.from({ length: 24 }, (_, k) =>
+    `hsla(${k * 15},100%,70%,.95) ${k * 15}deg ${k * 15 + 4}deg, transparent ${k * 15 + 4}deg ${k * 15 + 15}deg`).join(',')})`; });
+  const place = (i) => { if (W < 640) { const row = i < 3 ? 0 : 1, col = row ? i - 3 : i, n = row ? 2 : 3; return [(col - (n - 1) / 2) * (cw + 10), (row ? .5 : -.5) * (chh + 12) - 16]; }
+    return [(i - 2) * (cw + 18), (i - 2) * (i - 2) * 6 - 20]; };
+  const tilt = [-2, 1, 2, -1.5, 1.5];
+  if (RM) {
+    pack.classList.add('is-gone'); box.classList.add('is-front');
+    ds.forEach((d, i) => { const [x, y] = place(i); d.style.transform = `translate(${x}px, ${y}px)`; d.classList.add('is-up'); });
+    el.querySelector('.cp-after').hidden = false; return;
+  }
+  const inY = -PH / 2 + TEAR_Y + chh / 2 + 8, outY = -PH / 2 + TEAR_Y - chh / 2 + 18;
+  ds.forEach((d) => { d.style.transition = 'none'; d.style.transform = `translate(0, ${inY}px)`; });
   requestAnimationFrame(() => requestAnimationFrame(() => {
-    ds.forEach((d, i) => { d.style.transition = `transform .55s cubic-bezier(.2,1.1,.35,1) ${i * 70}ms`; d.style.transform = `translate(${(i - 2) * 10}px, ${-ch * .95}px) rotate(${(i - 2) * 4}deg)`; });
+    ds.forEach((d, i) => { d.style.transition = `transform .6s cubic-bezier(.2,.9,.3,1) ${i * 110}ms`; d.style.transform = `translate(${(i - 2) * 7}px, ${outY - i * 3}px) rotate(${(i - 2) * 3}deg)`; });
     setTimeout(() => {
-      box.classList.add('is-front'); wrap.classList.add('is-gone');
-      ds.forEach((d, i) => { d.style.transition = 'transform .75s cubic-bezier(.2,1.25,.35,1)';
-        let x, y; if (W < 640) { const row = i < 3 ? 0 : 1, col = row ? i - 3 : i, n = row ? 2 : 3; x = (col - (n - 1) / 2) * (cw + 10); y = (row ? .5 : -.5) * (ch + 10) - 20; }
-        else { x = (i - 2) * (cw + 18); y = (i - 2) * (i - 2) * 6 - 20; }
-        d.style.transform = `translate(${x}px, ${y}px) rotate(${[-2, 1, 2, -1.5, 1.5][i]}deg)`; });
-      setTimeout(() => { const a = el.querySelector('.cp-after'); if (a) a.hidden = false; }, 600);
-    }, RM ? 0 : 820);
+      box.classList.add('is-front'); pack.classList.add('is-gone');
+      ds.forEach((d, i) => { const [x, y] = place(i); d.style.transition = `transform .7s cubic-bezier(.2,1.15,.35,1) ${i * 60}ms`; d.style.transform = `translate(${x}px, ${y}px) rotate(${tilt[i]}deg)`; });
+      setTimeout(() => turnAll(el, ds), 900);
+    }, 1050);
   }));
+}
+function turnOne(el, d) {
+  if (d.classList.contains('is-up') || d.classList.contains('is-turning')) return;
+  const f = [...d.classList].find((c) => /^is-[chg]$/.test(c)).slice(3);
+  d.classList.remove('is-tell'); d.classList.add('is-turning', 'is-up');
+  if (f === 'c') return;
+  setTimeout(() => {   // halfway round: the light bursts out behind it
+    d.classList.add('is-burst');
+    const r = d.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, fx = fxOf(el), ps = [];
+    for (let i = 0; i < (f === 'g' ? 34 : 28); i++) { const a = Math.random() * Math.PI * 2, v = 3 + Math.random() * 6;
+      ps.push({ kind: 'spark', x: cx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, s: 4 + Math.random() * 7, c: f === 'g' ? (i % 3 ? '#ffd75e' : '#fff6d0') : `hsl(${Math.random() * 360},100%,75%)`, age: 0, life: 55 + Math.random() * 25 }); }
+    fx.add(ps);
+    if (navigator.vibrate) navigator.vibrate(f === 'g' ? [20, 40, 30] : 18);
+  }, 260);
+}
+function turnAll(el, ds) {
+  el._turnQ = ds.slice();
+  const next = () => {
+    if (!el.isConnected) return;
+    const d = el._turnQ.find((x) => !x.classList.contains('is-up'));
+    if (!d) { setTimeout(() => { const a = el.querySelector('.cp-after'); if (a) a.hidden = false; }, 500); return; }
+    if (!d.classList.contains('is-c')) {   // a rare one gives itself away first: a glow round its back and a little shake
+      d.classList.add('is-tell'); setTimeout(() => { turnOne(el, d); setTimeout(next, 1100); }, 900);
+    } else { turnOne(el, d); setTimeout(next, 420); }
+  };
+  next();
 }
 
 /* ---------- the daily challenge ---------- */
@@ -340,6 +529,7 @@ function onClick(e) {
   if (a === 'play') { play(); return; }
   if (a === 'card') { openCard(b.dataset.k); return; }
   if (a === 'flip') { b.classList.toggle('is-back'); return; }
+  if (a === 'turn') { const ov = b.closest('.cp-ov'); if (ov && ov._turnQ) turnOne(ov, b); return; }
   if (a === 'close') { closeSheet(); X.clearTrade(); return; }
   if (a === 'close-pack') { closeSheet(); view = 'album'; draw(); return; }
   if (a === 'member') { closeSheet(); X.openMember(b.dataset.id); return; }
