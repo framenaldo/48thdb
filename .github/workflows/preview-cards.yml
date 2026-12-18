@@ -1,0 +1,46 @@
+# A preview of the site from this branch only (the member cards, 18 Dec 2026): uploaded as a new version of the
+# 48thdb-site Worker WITHOUT deploying it, so 48thdb.com keeps serving main exactly as before. The version gets its own
+# address, the "cards" preview alias on workers.dev, printed at the end of the run. Delete this file before the branch
+# is merged into main.
+name: Preview cards branch
+
+on:
+  push:
+    branches: [claude/website-next-steps-dkq0f1]
+    paths-ignore:
+      - 'scripts/**'
+      - 'worker/**'
+      - 'forum/**'
+      - '.claude/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: preview-cards
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Collect what the site serves
+        run: |
+          mkdir -p public
+          git ls-files -z \
+            | grep -zvE '^(scripts/|worker/|forum/|\.github/|\.claude/|\.gitignore|CLAUDE\.md|CARDS-HANDOFF\.md|\.firebaserc|firebase\.json|site\.wrangler\.toml|senbatsu-idol-database)' \
+            | tar -cf - --null -T - | tar -xf - -C public
+          H=$(sha256sum public/index.html | cut -c1-32)
+          sed -i "s/<meta name=\"build\" content=\"dev\">/<meta name=\"build\" content=\"$H\">/" public/index.html
+          printf %s "$H" > public/version.txt
+          # search engines must not pick up the preview address
+          printf 'User-agent: *\nDisallow: /\n' > public/robots.txt
+          echo "Uploading $(find public -type f | wc -l) files, build $H"
+
+      - name: Upload a version, not deployed
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx --yes wrangler@4.135.0 versions upload --config site.wrangler.toml --preview-alias cards --message "cards branch preview"
