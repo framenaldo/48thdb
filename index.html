@@ -1913,6 +1913,102 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
   .year-head{ font-family:var(--font); font-weight:800; font-size:20px; margin:0 0 4px; }
   .ev-row{ display:flex; gap:9px; align-items:flex-start; font-size:13.5px; line-height:1.5; padding:3px 0; }
   .ev-dot{ width:8px; height:8px; border-radius:50%; background:var(--c,var(--ink)); margin-top:6px; flex-shrink:0; }
+
+  /* the stats page's timeline as a tree (renderStatsTimeline; the owner, 20 Dec 2026): a trunk down the years, a leaf per
+     happening on a curved branch off it, BNK48 left and CGM48 right from 900px, the two groups together on the trunk */
+  .tlx{ --tk:17px; --gap:44px; position:relative; margin:8px 0 10px; padding-left:var(--gap); }
+  .tlx::before{ content:''; position:absolute; left:calc(var(--tk) - 1.5px); top:6px; bottom:30px; width:3px; border-radius:3px;
+    background:linear-gradient(#E4457E, #B07CC6 45%, #2E8C82); opacity:.5; }
+  .tlx-sides{ display:none; }
+  .tlx-y{ position:relative; padding-bottom:26px; }
+  .tlx-node{ position:relative; display:flex; align-items:baseline; gap:10px; margin:0 0 14px; font:inherit; }
+  .tlx-node::before{ content:''; position:absolute; left:calc(var(--tk) - var(--gap) - 9px); top:calc(50% - 9px); width:18px; height:18px; border-radius:50%;
+    background:var(--paper); border:4px solid var(--pink, #E4457E); box-sizing:border-box; }
+  .tlx-node b{ font-family:var(--font); font-weight:800; font-size:34px; line-height:1; letter-spacing:-.02em; }
+  .tlx-node span{ font-size:13px; color:var(--ink-soft); font-weight:600; }
+  .tlx-mid, .tlx-col{ display:flex; flex-direction:column; gap:12px; }
+  .tlx-mid{ margin-bottom:12px; }
+  .tlx-col:empty{ display:none; }
+  .tlx-cols{ display:flex; flex-direction:column; gap:12px; }
+  .tlx-leaf{ position:relative; padding:13px 15px 14px; border-radius:20px; background:linear-gradient(var(--card), var(--card)), var(--paper); color:var(--ink);
+    box-shadow:0 1px 2px rgba(28,19,41,.05), 0 8px 24px rgba(28,19,41,.07); }
+  /* the branch: from the trunk, down and round into the leaf's edge */
+  .tlx-leaf::before{ content:''; position:absolute; left:calc(var(--tk) - var(--gap) - 1px); top:-14px; width:calc(var(--gap) - var(--tk) + 1px); height:36px;
+    border:solid color-mix(in srgb, var(--c) 55%, transparent); border-width:0 0 2.5px 2.5px; border-bottom-left-radius:18px; pointer-events:none; }
+  .tlx-leaf::after{ content:''; position:absolute; left:-4px; top:17px; width:8px; height:8px; border-radius:50%; background:var(--c); }
+  .tlx-k{ display:flex; align-items:center; gap:7px; font-size:12.5px; font-weight:700; color:var(--c); }
+  .tlx-ic{ display:grid; place-items:center; width:26px; height:26px; border-radius:9px; background:color-mix(in srgb, var(--c) 14%, transparent); flex:none; }
+  .tlx-ic svg{ width:15px; height:15px; }
+  .tlx-g{ margin-left:auto; padding:2px 9px; border-radius:999px; font-size:11px; font-weight:700; color:#fff; background:var(--c); }
+  .tlx-t{ margin:8px 0 0; font-family:var(--font); font-weight:700; font-size:17px; line-height:1.35; }
+  .tlx-t .link-inline{ font:inherit; color:inherit; }
+  .tlx-d{ margin:3px 0 0; font-size:13px; color:var(--ink-soft); }
+  .tlx-covers{ display:grid; grid-template-columns:repeat(auto-fill, minmax(84px, 1fr)); gap:10px 8px; margin-top:11px; }
+  .tlx-w{ display:block; min-width:0; padding:0; border:0; background:none; color:inherit; font:inherit; text-align:left; cursor:pointer; }
+  .tlx-wi{ position:relative; display:grid; place-items:center; aspect-ratio:1; border-radius:12px; overflow:hidden; background:var(--wc); color:#fff;
+    box-shadow:0 2px 8px rgba(28,19,41,.14); }
+  .tlx-wi img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; transition:scale .5s cubic-bezier(.22,1,.36,1); }
+  .tlx-wi b{ font-size:12px; letter-spacing:.06em; }
+  .tlx-wi i{ position:absolute; left:6px; top:6px; min-width:20px; height:20px; padding:0 5px; border-radius:999px; display:grid; place-items:center;
+    font:700 11px/1 var(--font); font-style:normal; color:#fff; background:rgba(0,0,0,.55); box-sizing:border-box; }
+  .tlx-wt{ display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; margin-top:5px; font-size:12px; line-height:1.3; font-weight:600; }
+  .tlx-faces{ display:grid; grid-template-columns:repeat(auto-fill, minmax(56px, 1fr)); gap:10px 4px; margin-top:11px; }
+  .tlx-f{ display:flex; flex-direction:column; align-items:center; gap:4px; min-width:0; padding:0; border:0; background:none; color:inherit; font:inherit; cursor:pointer; }
+  .tlx-fi{ position:relative; display:grid; place-items:center; width:48px; height:48px; border-radius:50%; overflow:hidden; background:color-mix(in srgb, var(--fc) 18%, var(--card));
+    box-shadow:0 0 0 2px var(--card), 0 0 0 3.5px color-mix(in srgb, var(--fc) 70%, transparent); transition:translate .35s cubic-bezier(.22,1,.36,1); }
+  .tlx-fi img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  .tlx-fi .avatar-fallback{ font-size:9px; }
+  .tlx-fn{ max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:11.5px; font-weight:600; }
+  .tlx-f.is-big .tlx-fi{ width:64px; height:64px; }
+  .tlx-win{ display:flex; align-items:center; gap:12px; margin-top:12px; }
+  .tlx-win > span{ display:flex; flex-direction:column; }
+  .tlx-win small{ font-size:12px; opacity:.75; }
+  .tlx-win b{ font-size:20px; font-weight:800; }
+  .tlx-leaf.is-ge{ background:linear-gradient(135deg, #B3121E, #6E0A12); color:#fff; }
+  .tlx-leaf.is-ge .tlx-k, .tlx-leaf.is-ge .tlx-d{ color:rgba(255,255,255,.85); }
+  .tlx-leaf.is-ge .tlx-ic{ background:rgba(255,255,255,.16); }
+  .tlx-leaf.is-ge .tlx-fi{ box-shadow:0 0 0 2px #8E0E17, 0 0 0 4px #F2C46B; }
+  .tlx-leaf.is-joint{ background:linear-gradient(135deg, color-mix(in srgb, var(--gold) 16%, var(--card)), var(--card) 60%), var(--paper); }
+  .tlx-leaf.is-debut .tlx-t{ font-size:22px; }
+  .tlx-leaf.is-debut .tlx-t .link-inline{ color:var(--c); }
+  .tlx-w:active .tlx-wi, .tlx-f:active .tlx-fi{ scale:.94; transition:scale .1s; }
+  @media (hover:hover) and (pointer:fine){
+    .tlx-leaf{ transition:translate .4s cubic-bezier(.22,1,.36,1), box-shadow .4s ease; }
+    .tlx-leaf:hover{ translate:0 -2px; box-shadow:0 2px 4px rgba(28,19,41,.06), 0 16px 34px rgba(28,19,41,.12); }
+    .tlx-w:hover .tlx-wi img{ scale:1.06; }
+    .tlx-f:hover .tlx-fi{ translate:0 -3px; }
+  }
+  :root[data-theme="dark"] .tlx-leaf{ box-shadow:0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.28); }
+  /* each leaf grows out of its branch as it comes into view, tied to the scroll; without that support it simply stands */
+  @supports (animation-timeline: view()){
+    @media (prefers-reduced-motion:no-preference){
+      .tlx-leaf{ animation:tlxGrow linear both; animation-timeline:view(); animation-range:entry 0% entry 55%; }
+      .tlx-node b{ animation:tlxGrow linear both; animation-timeline:view(); animation-range:entry 0% entry 80%; }
+    }
+  }
+  @keyframes tlxGrow{ from{ opacity:.15; translate:-14px 10px; scale:.96; } to{ opacity:1; translate:0 0; scale:1; } }
+  @media (min-width:900px){
+    .tlx{ --tk:50%; --gap:40px; padding-left:0; max-width:1120px; margin-inline:auto; }
+    .tlx::before{ left:calc(50% - 1.5px); top:56px; }
+    .tlx-sides{ display:grid; grid-template-columns:1fr 1fr; gap:calc(var(--gap) * 2); margin-bottom:8px; }
+    .tlx-sides span{ justify-self:center; padding:5px 14px; border-radius:999px; font-weight:800; font-size:13px; letter-spacing:.04em; color:#fff; background:var(--c); }
+    .tlx-node{ justify-content:center; flex-direction:column; align-items:center; gap:2px; padding:10px 0 8px; margin:0 auto 16px; width:max-content; min-width:120px;
+      border-radius:22px; background:var(--paper); position:relative; z-index:1; }
+    .tlx-node::before{ display:none; }
+    .tlx-mid{ align-items:center; }
+    .tlx-mid .tlx-leaf{ width:min(560px, 100%); }
+    .tlx-mid .tlx-leaf::before, .tlx-mid .tlx-leaf::after{ display:none; }
+    .tlx-cols{ display:grid; grid-template-columns:1fr 1fr; gap:calc(var(--gap) * 2); align-items:start; }
+    .tlx-col:empty{ display:flex; }
+    .tlx-col.is-l .tlx-leaf::before{ left:auto; right:calc(-1 * var(--gap) - 1px); width:calc(var(--gap) + 1px); border-width:0 2.5px 2.5px 0; border-radius:0 0 18px 0; }
+    .tlx-col.is-l .tlx-leaf::after{ left:auto; right:-4px; }
+    .tlx-col.is-r .tlx-leaf::before{ left:calc(-1 * var(--gap) - 1px); width:calc(var(--gap) + 1px); }
+    .tlx-col.is-l .tlx-k{ flex-direction:row; }
+    @supports (animation-timeline: view()){ @media (prefers-reduced-motion:no-preference){
+      .tlx-col.is-l .tlx-leaf{ animation-name:tlxGrowL; }
+    } }
+  }
+  @keyframes tlxGrowL{ from{ opacity:.15; translate:14px 10px; scale:.96; } to{ opacity:1; translate:0 0; scale:1; } }
   .ev-names{ color:var(--ink-soft); }
 
   /* advanced filter panel */
@@ -30923,55 +31019,85 @@ function renderStatsTimeline(){
   const vote = SEED_SCHEDULE.find(e => e.id === GE_PAGE.vote), res = SEED_SCHEDULE.find(e => e.id === GE_PAGE.results);
   if(vote) slot(+vote.start.slice(0, 4)).ge = { vote, res };
 
-  const names = ids => ids.map(getMember).filter(Boolean)
-    .map(m => `<button class="link-inline" data-action="open-member" data-id="${m.id}">${escapeHtml(nickName(m))}</button>`).join(' · ');
-  const row = (c, html) => `<div class="ev-row" style="--c:${c}"><span class="ev-dot"></span><span>${html}</span></div>`;
-  const works = (list, word, g) => list.length ? row(g.color, `${linkGroup(g)} ${en ? `released ${list.length} ${word[1]}${list.length > 1 ? 's' : ''}` : `ปล่อย ${list.length} ${word[0]}`}
-    <span class="ev-names">${list.sort((a, b) => (a.num || 0) - (b.num || 0) || String(a.date).localeCompare(String(b.date))).map(w => linkWork(w)).join(' · ')}</span>`) : '';
+  // a branching tree (the owner, 20 Dec 2026: the list was only words): one trunk down the years, each happening a leaf
+  // on a branch off it, BNK48's to the left and CGM48's to the right on a wide screen (all to the right of the trunk on a
+  // phone), what both groups did together on the trunk itself; releases show their pictures and people their faces
+  const sideOf = gid => GROUPS.findIndex(g => g.id === gid) === 1 ? 'r' : 'l';
+  const KIND = {
+    debut:['เดบิวต์', 'Debut', 'M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z'],
+    ge:['เลือกตั้ง', 'Election', 'M4 8l4 4 4-7 4 7 4-4-2 11H6z'],
+    single:['ซิงเกิล', 'Singles', 'M12 3a9 9 0 100 18 9 9 0 000-18zm0 6.5a2.5 2.5 0 110 5 2.5 2.5 0 010-5z'],
+    album:['อัลบั้ม', 'Album', 'M4 5h12v14H4zM18 7h2v12a2 2 0 01-2 2H7v-2h11z'],
+    special:['ซิงเกิลพิเศษ/ดิจิทัล', 'Special singles', 'M9 18V5l11-2v13M9 18a3 3 0 11-6 0 3 3 0 016 0zm11-2a3 3 0 11-6 0 3 3 0 016 0z'],
+    stage:['สเตจ', 'Stage', 'M3 4h18v3c-2 0-3 3-3 6H6c0-3-1-6-3-6zM6 13v7M18 13v7M4 20h16'],
+    join:['เข้าวง', 'Joined', 'M10 11a4 4 0 100-8 4 4 0 000 8zM3 21c0-4 3-7 7-7s7 3 7 7M19 8v6M16 11h6'],
+    promote:['เลื่อนขั้น', 'Promoted', 'M12 20V5M6 11l6-6 6 6'],
+    transfer:['ย้ายวง', 'Moved', 'M4 8h14l-4-4M20 16H6l4 4'],
+    shihainin:['ชิไฮนิน', 'Shihainin', 'M12 2l3 6 6 1-4.5 4.5L18 20l-6-3-6 3 1.5-6.5L3 9l6-1z'],
+    grad:['จบการศึกษา', 'Graduated', 'M2 9l10-5 10 5-10 5zM6 11v5c3 2 9 2 12 0v-5M22 9v6'],
+  };
+  const icon = k => `<span class="tlx-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${KIND[k][2]}"/></svg></span>`;
+  const kindWord = k => KIND[k][en ? 1 : 0];
+  const face = (id, big) => { const m = getMember(id); if(!m) return '';
+    const g = getGroup(m.groupId) || {};
+    return `<button class="tlx-f${big ? ' is-big' : ''}" style="--fc:${g.color || 'var(--ink-soft)'}" data-action="open-member" data-id="${m.id}">
+      <span class="tlx-fi">${avatarName(m)}${m.photo ? `<img src="${escapeAttr(photoSm(m.photo))}" alt="" loading="lazy" decoding="async" ${imgFall(m.photo)}>` : ''}</span>
+      <span class="tlx-fn">${escapeHtml(nickName(m))}</span></button>`; };
+  const faces = ids => `<div class="tlx-faces">${[...new Set(ids)].map(id => face(id)).join('')}</div>`;
+  const cover = w => { const g = getGroup(w.groupId) || {}, yt = (SEED_YOUTUBE[w.id + '#0'] || [])[0];
+    return `<button class="tlx-w" data-action="open-single" data-id="${w.id}">
+      <span class="tlx-wi" style="--wc:${g.color || 'var(--pink)'}">${yt ? `<img src="https://i.ytimg.com/vi/${escapeAttr(yt)}/mqdefault.jpg" alt="" loading="lazy" decoding="async">`
+        : `<b>${escapeHtml(w.team || g.name || '')}</b>`}${w.num ? `<i>${w.num}</i>` : ''}</span>
+      <span class="tlx-wt">${escapeHtml(w.title)}</span></button>`; };
+  const covers = list => `<div class="tlx-covers">${list.map(cover).join('')}</div>`;
+  const tag = g => g ? `<span class="tlx-g" style="--c:${g.color}">${g.name}</span>` : '';
+  const leaf = (k, c, g, title, body = '', cls = '') => `<article class="tlx-leaf${cls}" style="--c:${c}">
+      <div class="tlx-k">${icon(k)}<span>${kindWord(k)}</span>${tag(g)}</div>
+      <div class="tlx-t">${title}</div>${body}</article>`;
+  const byNum = list => list.sort((a, b) => (a.num || 0) - (b.num || 0) || String(a.date).localeCompare(String(b.date)));
   const sorted = Object.keys(years).map(Number).sort((a, b) => b - a);
   return `
-  <div class="timeline" style="margin-top:6px;">
+  <div class="tlx">
+    <div class="tlx-sides" aria-hidden="true">${GROUPS.slice(0, 2).map(g => `<span style="--c:${g.color}">${g.name}</span>`).join('')}</div>
     ${sorted.map(y => {
-      const e = years[y];
-      const people = (kind, g) => { const ids = [...new Set(e.people.filter(r => r.kind === kind && r.groupId === g.id).flatMap(r => r.ids))]; return ids; };
-      const geRow = e.ge ? (() => {
+      const e = years[y], mid = [], side = { l:[], r:[] };
+      const put = (gid, html) => html && side[sideOf(gid)].push(html);
+      const people = (kind, g) => [...new Set(e.people.filter(r => r.kind === kind && r.groupId === g.id).flatMap(r => r.ids))];
+      if(e.ge){
         const { vote, res } = e.ge, M = monthsShort(), dm = d => { const t = parseYmd(d); return `${t.getDate()} ${M[t.getMonth()]}`; };
         const r = geLatestRound(), top = r && geSlots(r.id)[1], w = top && top.id && getMember(top.id);
-        return row('#B3121E', `<button class="link-inline" data-action="open-ge"><b>Senbatsu General Election ${y}</b></button>
-          · ${en ? 'voting' : 'โหวต'} ${dm(vote.start)} – ${dm(eventLastDay(vote))}${res ? ` · ${en ? 'results' : 'ประกาศผล'} ${dm(res.start)}` : ''}
-          ${w ? `<span class="ev-names">${geRoundLabel(r)} · ${en ? 'No. 1' : 'อันดับ 1'} <button class="link-inline" data-action="open-member" data-id="${w.id}">${escapeHtml(nickName(w))}</button></span>` : ''}`);
-      })() : '';
-      // special singles: by group, the joint ones once in gold
+        mid.push(leaf('ge', '#B3121E', null, `<button class="link-inline" data-action="open-ge">Senbatsu General Election ${y}</button>`,
+          `<p class="tlx-d">${en ? 'voting' : 'โหวต'} ${dm(vote.start)} – ${dm(eventLastDay(vote))}${res ? ` · ${en ? 'results' : 'ประกาศผล'} ${dm(res.start)}` : ''}</p>
+          ${w ? `<div class="tlx-win">${face(w.id, true)}<span><small>${geRoundLabel(r)}</small><b>${en ? 'No. 1' : 'อันดับ 1'}</b></span></div>` : ''}`, ' is-ge'));
+      }
       const joint = e.specials.filter(s => (s.groups || []).length > 1);
-      const specialRows = GROUPS.map(g => works(e.specials.filter(s => (s.groups || [s.groupId]).length < 2 && s.groupId === g.id),
-        [en ? '' : 'ซิงเกิลพิเศษ/ดิจิทัล', 'special single'], g)).join('')
-        + (joint.length ? row('var(--gold)', `BNK48 & CGM48 ${en ? `released ${joint.length} joint special single${joint.length > 1 ? 's' : ''}` : `ปล่อยซิงเกิลพิเศษร่วม ${joint.length} เพลง`}
-          <span class="ev-names">${joint.map(w => linkWork(w)).join(' · ')}</span>`) : '');
-      return `<div class="timeline-item" style="--c:var(--ink-soft)">
-        <div class="year-head">${y}</div>
-        ${e.debuts.map(g => row(g.color, `<b>${linkGroup(g)}</b> ${en ? 'debuted' : 'เดบิวต์'} · ${formatDate(g.debut)}`)).join('')}
-        ${geRow}
-        ${GROUPS.map(g => works(e.singles.filter(s => s.groupId === g.id), [en ? '' : 'ซิงเกิล', 'single'], g)).join('')}
-        ${GROUPS.map(g => works(e.albums.filter(a => a.groupId === g.id), [en ? '' : 'อัลบั้ม', 'album'], g)).join('')}
-        ${specialRows}
-        ${GROUPS.map(g => e.stages.filter(s => s.groupId === g.id).sort((a, b) => String(a.date).localeCompare(String(b.date)))
-          .map(s => row(g.color, `${s.team && s.team !== g.name ? `${escapeHtml(s.team)} ` : ''}${linkGroup(g)} ${en ? 'opened the stage' : 'เปิดสเตจ'}
-            ${linkWork(s)}${s.alt ? ` <span class="ev-names" style="display:inline">${escapeHtml(s.alt)}</span>` : ''} · ${formatDate(s.date)}`)).join('')).join('')}
-        ${GROUPS.map(g => {
-          const out = [];
-          const joined = people('join', g);
-          if(joined.length) out.push(row(g.color, `${en ? `${joined.length} joined` : `${joined.length} คนเข้าวง`} ${linkGroup(g)} <span class="ev-names">${names(joined)}</span>`));
-          const up = people('promote', g);
-          if(up.length) out.push(row(g.color, `${en ? `${up.length} promoted from trainee in` : `${up.length} คนได้เลื่อนขั้นจากเด็กฝึก`} ${linkGroup(g)} <span class="ev-names">${names(up)}</span>`));
-          const moved = people('transfer', g);
-          if(moved.length) out.push(row(g.color, `${en ? `${moved.length} moved to` : `${moved.length} คนย้ายมา`} ${linkGroup(g)} <span class="ev-names">${names(moved)}</span>`));
-          const sh = people('shihainin', g);
-          if(sh.length) out.push(row(g.color, `${names(sh)} ${en ? `became ${g.name}'s Shihainin` : `รับตำแหน่งชิไฮนิน ${linkGroup(g)}`}`));
-          const gs = e.grads.filter(m => m.groupId === g.id);
-          if(gs.length) out.push(row(g.color, `${en ? `${gs.length} graduated from` : `${gs.length} คนจบการศึกษาจาก`} ${linkGroup(g)} <span class="ev-names">${names(gs.map(m => m.id))}</span>`));
-          return out.join('');
-        }).join('')}
-      </div>`;
+      if(joint.length) mid.push(leaf('special', 'var(--gold)', null, `BNK48 &amp; CGM48 ${en ? `· ${joint.length} joint special single${joint.length > 1 ? 's' : ''}` : `· ซิงเกิลพิเศษร่วม ${joint.length} เพลง`}`, covers(joint), ' is-joint'));
+      GROUPS.forEach(g => {
+        e.debuts.filter(d => d.id === g.id).forEach(() => put(g.id, leaf('debut', g.color, g, `${linkGroup(g)} ${en ? 'debuted' : 'เดบิวต์'}`, `<p class="tlx-d">${formatDate(g.debut)}</p>`, ' is-debut')));
+        const n = (list, th, enw) => en ? `${list.length} ${enw}${list.length > 1 ? 's' : ''}` : `${list.length} ${th}`;
+        const sg = byNum(e.singles.filter(s => s.groupId === g.id));
+        if(sg.length) put(g.id, leaf('single', g.color, g, n(sg, 'ซิงเกิล', 'single'), covers(sg)));
+        const al = byNum(e.albums.filter(a => a.groupId === g.id));
+        if(al.length) put(g.id, leaf('album', g.color, g, n(al, 'อัลบั้ม', 'album'), covers(al)));
+        const sp = byNum(e.specials.filter(s => (s.groups || [s.groupId]).length < 2 && s.groupId === g.id));
+        if(sp.length) put(g.id, leaf('special', g.color, g, n(sp, 'เพลง', 'release'), covers(sp)));
+        e.stages.filter(s => s.groupId === g.id).sort((a, b) => String(a.date).localeCompare(String(b.date))).forEach(st =>
+          put(g.id, leaf('stage', g.color, g, `${en ? 'Opened' : 'เปิดสเตจ'} ${linkWork(st)}`,
+            `<p class="tlx-d">${st.team && st.team !== g.name ? `${escapeHtml(st.team)} · ` : ''}${st.alt ? `${escapeHtml(st.alt)} · ` : ''}${formatDate(st.date)}</p>`)));
+        const pk = (k, ids, th, enw) => ids.length && put(g.id, leaf(k, g.color, g, en ? `${ids.length} ${enw}` : `${ids.length} คน${th}`, faces(ids)));
+        pk('join', people('join', g), 'เข้าวง', 'joined');
+        pk('promote', people('promote', g), 'ได้เลื่อนขั้นจากเด็กฝึก', 'promoted from trainee');
+        pk('transfer', people('transfer', g), 'ย้ายมา', 'moved in');
+        const sh = people('shihainin', g);
+        if(sh.length) put(g.id, leaf('shihainin', g.color, g, en ? 'New Shihainin' : 'รับตำแหน่งชิไฮนิน', faces(sh)));
+        pk('grad', e.grads.filter(m => m.groupId === g.id).map(m => m.id), 'จบการศึกษา', 'graduated');
+      });
+      const count = mid.length + side.l.length + side.r.length;
+      return `<section class="tlx-y">
+        <h3 class="tlx-node"><b>${y}</b><span>${en ? `${count} moment${count > 1 ? 's' : ''}` : `${count} เรื่อง`}</span></h3>
+        ${mid.length ? `<div class="tlx-mid">${mid.join('')}</div>` : ''}
+        <div class="tlx-cols"><div class="tlx-col is-l">${side.l.join('')}</div><div class="tlx-col is-r">${side.r.join('')}</div></div>
+      </section>`;
     }).join('')}
   </div>`;
 }
@@ -31094,8 +31220,8 @@ function renderStatsLives(){
 }
 
 const STATS_LEAD = {
-  th: { overview:['ภาพรวม', 'BNK48 และ CGM48'], songs:['เพลง', 'เซ็มบัตสึและเซ็นเตอร์'], birthdays:['วันเกิด', 'แยกตามเดือน'], timeline:['ไทม์ไลน์', 'แยกตามปี'], lives:['ไลฟ์', 'ใน iAM48'] },
-  en: { overview:['Overview', 'BNK48 and CGM48'], songs:['Songs', 'senbatsu and centres'], birthdays:['Birthdays', 'month by month'], timeline:['Timeline', 'year by year'], lives:['Lives', 'on iAM48'] },
+  th: { overview:['ภาพรวม', 'BNK48 และ CGM48'], songs:['เพลง', 'เซ็มบัตสึและเซ็นเตอร์'], birthdays:['วันเกิด', 'แยกตามเดือน'], timeline:['ไทม์ไลน์', 'เกิดอะไรขึ้นในแต่ละปี'], lives:['ไลฟ์', 'ใน iAM48'] },
+  en: { overview:['Overview', 'BNK48 and CGM48'], songs:['Songs', 'senbatsu and centres'], birthdays:['Birthdays', 'month by month'], timeline:['Timeline', 'what happened each year'], lives:['Lives', 'on iAM48'] },
 };
 function renderStats(){
   const body = state.statsTab==='birthdays' ? renderStatsBirthdays()
@@ -38131,7 +38257,7 @@ function meowRun(w){ _meowRun.add(w); if(!_meowRaf){ _meowLast = 0; _meowRaf = r
    left rail's screens, the foot of the screen); she walks along one, sits, and now and then jumps to another in
    reach. A card carries her as the page scrolls; when it leaves the screen she jumps down to the menu bar. ---- */
 let _meowPage = null, _meowWalk = null, _meowLayer = null, _meowBubble = null, _meowSayT = 0, _meowLedges = [], _meowLedgeT = 0, _meowPois = [];
-const MEOW_LEDGE_SEL = 'main .card, main [class*="-card"], main .feed-block > *, main .dash > *, main .today-hero, main section > .ev-card, #main .ev-card, #main .timeline-item, #main .gal-hall, #main .gal-mini';
+const MEOW_LEDGE_SEL = 'main .card, main [class*="-card"], main .feed-block > *, main .dash > *, main .today-hero, main section > .ev-card, #main .ev-card, #main .timeline-item, #main .tlx-leaf, #main .gal-hall, #main .gal-mini';
 /* floors wider than the screen, in a box that scrolls sideways (the members table's rows): she stands on the part on screen, which is
    the same height whatever the sideways scroll. Without them the members table, the Works page's song list and the gallery had no
    floor at all (the gallery's framed pictures, square-cornered, did not look like cards either), and calling her there sent her to the very foot of the page (24 Nov 2026). */
