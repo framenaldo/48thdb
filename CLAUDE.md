@@ -499,6 +499,8 @@ canvas back; `poster.scene` (MYO's meadow) is the hand-made exception.
 `?vs=` link — no buttons, no links to it. The site is web only; native apps were
 cancelled over store fees, so don't re-pitch them.
 
+**The stats page's timeline** (/stats/timeline, `renderStatsTimeline`; the owner, 20 Dec 2026) is a branching tree, in the order things happened: a trunk down the years, newest first and newest first within a year, each happening a leaf with its day on a curved branch (BNK48's left, CGM48's right from 900px, the two together on the trunk), releases with their pictures and people with their faces; what happened to one group on one day is one leaf. Singles and albums are placed by their release day (`RELEASE_DATES`, from the AKB48 wiki), not the MV's year the records carry, so five of them sit a year later there than on the Works page.
+
 **Stats.** A new stat on the stats page usually deserves a short card on the
 ภาพรวม tab too (`ovCard()`), except anything counted from `SEED_SCHEDULE` —
 events before September 2026 are missing, so such counts mislead.
