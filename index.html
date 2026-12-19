@@ -8523,6 +8523,15 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
   html[data-ui="new"] #main .nu-page .tl-who b{ font-size:15px; font-weight:700; line-height:1.35; }
   html[data-ui="new"] #main .nu-page .tl-who small{ font-size:12px; font-weight:400; color:var(--nu-soft); }
   html[data-ui="new"] #main .nu-page .tl-app{ padding:3px 9px; border-radius:999px; background:var(--nu-pink-bg); color:var(--nu-pink-2); font-size:11px; font-weight:700; letter-spacing:0; }
+  /* a Special Thanks stands out as it does in the app (the owner, 19 Dec 2026): a warm cream card with a gold rim, its word on a gold
+     banner in white capitals */
+  .tl-card.is-ty{ background:#FBF3E3 !important; border:1.5px solid #EBC774 !important; }
+  .tl-card.is-ty .tl-app{ background:#F0BE55 !important; color:#fff !important; border-radius:5px !important; padding:4px 8px !important; font-size:10px !important; font-weight:800 !important; letter-spacing:.04em !important; text-transform:uppercase; box-shadow:0 2px 6px rgba(201,146,30,.28); }
+  .tl-card.is-ty .tl-text{ color:#3A2C17; }
+  .tl-card.is-ty .tl-who small{ white-space:nowrap; }
+  :root[data-theme="dark"] .tl-card.is-ty{ background:#2E2515 !important; border-color:#9C7A33 !important; }
+  :root[data-theme="dark"] .tl-card.is-ty .tl-text{ color:#F4E6C8; }
+  :root[data-theme="dark"] .tl-card.is-ty .tl-app{ background:#D9A43C !important; }
   html[data-ui="new"] #main .nu-page .tl-body{ gap:12px; min-height:0; }
   html[data-ui="new"] #main .nu-page .tl-text{ font-size:15px; line-height:1.55; -webkit-line-clamp:4; }
   html[data-ui="new"] #main .nu-page .tl-img{ width:64px; height:64px; border-radius:12px; }
@@ -18616,7 +18625,7 @@ function tlCard(p, m){
     p.imgs.length > 1 ? `<i>+${p.imgs.length - 1}</i>` : ''}</span>` : '';
   const text = p.locked ? `<span class="tl-lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>${en ? 'In the iAM48 app only' : 'ดูได้เฉพาะในแอป'}</span>`
     : `<span class="tl-text" data-noloc>${escapeHtml(p.text || (p.video ? (en ? 'A new clip' : 'คลิปใหม่') : (en ? 'New photos' : 'รูปใหม่')))}</span>`;
-  return `<a class="tl-card${p.locked ? ' is-locked' : ''}" style="--c:${g.color || 'var(--bnk)'}" href="${TL_POST(p)}" target="_blank" rel="noopener">
+  return `<a class="tl-card${p.locked ? ' is-locked' : ''}${p.ty ? ' is-ty' : ''}" style="--c:${g.color || 'var(--bnk)'}" href="${TL_POST(p)}" target="_blank" rel="noopener">
     <span class="tl-head">${renderAvatar(m, 'avatar-sm', g.color)}<span class="tl-who"><b>${escapeHtml(nickName(m))}</b><small data-ago="${escapeAttr(p.at)}">${tlAgo(p.at)}</small></span><span class="tl-app">${p.ty ? 'Special Thanks' : 'iAM48'}</span></span>
     <span class="tl-body">${text}${img}</span></a>`;
 }
