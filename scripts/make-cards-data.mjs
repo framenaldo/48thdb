@@ -51,8 +51,8 @@ const PROVINCES = ['กรุงเทพฯ','กระบี่','กาญจ
 const province = (h) => { if(/กรุงเทพ|Bangkok/i.test(h)) return 'กรุงเทพฯ'; if(/อยุธยา/.test(h)) return 'อยุธยา';
   const hit = PROVINCES.filter((p) => h.includes(p)); return hit.length === 1 ? hit[0] : ''; };
 for(const m of Object.values(data.members)) m.home = province(m.home || '');
-/* the card face uses a cut-out of the photo, made from photos/<id>.jpg and kept in photos/cut/<id>.webp; remake it when her photo changes */
-for(const [id, m] of Object.entries(data.members)) if(existsSync(join(ROOT, 'photos/cut', id + '.webp'))) m.cut = 'photos/cut/' + id + '.webp';
+/* the card face uses a cut-out of the photo, made from photos/<id>.jpg and kept in photos/cardcut/<id>.webp; remake it when her photo changes */
+for(const [id, m] of Object.entries(data.members)) if(existsSync(join(ROOT, 'photos/cardcut', id + '.webp'))) m.cut = 'photos/cardcut/' + id + '.webp';
 
 const out = join(ROOT, 'data/cards.json'), body = JSON.stringify(data) + '\n';
 if(existsSync(out) && readFileSync(out, 'utf8') === body) console.log('data/cards.json unchanged');
