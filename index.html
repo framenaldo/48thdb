@@ -517,6 +517,11 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
     padding:11px 12px; margin:-11px -12px 7px;
   }
   .back-btn:hover{ color:var(--ink); }
+  /* the capsule, as the member and event pages' back (the owner, 20 Dec 2026) */
+  .back-btn.is-cap{ display:inline-flex; align-items:center; gap:2px; height:34px; padding:0 13px 0 7px; margin:0 0 10px; border-radius:999px;
+    background:var(--cap-bg, rgba(255,255,255,.7)); border:1px solid var(--cap-edge, rgb(235,220,228)); color:var(--cap-fg, var(--ink)); font-size:15px; line-height:1; }
+  .back-btn.is-cap svg{ width:19px; height:19px; flex:none; }
+  :root[data-theme="dark"] .back-btn.is-cap{ --cap-bg:rgba(255,255,255,.1); --cap-edge:rgb(51,40,63); --cap-fg:rgb(240,233,245); }
   .modal-backdrop{
     position:fixed; inset:0; z-index:60;
     background:var(--scrim);
@@ -7275,6 +7280,8 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
     transition-duration:.08s;
   }
   .back-btn:active{ transform:translateX(-5px); transition-duration:.09s; }
+  .back-btn.is-cap:active{ transform:none; scale:.94; }
+  .is-cnx .page-top-row .back-btn.is-cap{ --cap-bg:rgba(255,255,255,.12); --cap-edge:rgba(255,255,255,.24); --cap-fg:#F2E6CB; }
   .mini-avatar-btn:active{ transform:scale(.9); transition-duration:.09s; }
   .fav-btn:active, .fav-btn-sm:active{ transform:scale(.82); transition-duration:.08s; }
   .auth-switch button:active{ transform:scale(.94); transition-duration:.09s; }
@@ -8395,8 +8402,8 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
   html[data-ui="new"] #main .nu-page .nu-stack.is-deck{ height:300px; touch-action:pan-y; user-select:none; -webkit-user-select:none; }
   html[data-ui="new"] #main .nu-page .nu-stack.is-deck .nu-stack-in{ bottom:26px; }
   html[data-ui="new"] #main .nu-page .nu-post.is-d{ left:50%; top:14px; width:min(196px, 50%); aspect-ratio:4 / 5; border-radius:18px; box-shadow:var(--nu-shadow-b);
-    transform-origin:50% 110%; translate:calc(-50% + var(--p) * 58%) calc(var(--a) * 14px); rotate:calc(var(--p) * 8deg);
-    scale:calc(1 - var(--a) * .09); opacity:clamp(0, 2.2 - var(--a), 1);
+    transform-origin:50% 110%; translate:calc(-50% + var(--p) * 58% * var(--dk-spread, 1)) calc(var(--a) * 14px - var(--dk-lift, 0px)); rotate:calc(var(--p) * 8deg * var(--dk-tw, 1));
+    scale:calc(1 - var(--a) * .09 + var(--dk-grow, 0)); opacity:clamp(0, 2.2 - var(--a), 1);
     transition:translate .62s cubic-bezier(.3, 1.32, .42, 1), rotate .62s cubic-bezier(.3, 1.32, .42, 1), scale .5s cubic-bezier(.3, 1.25, .45, 1), opacity .35s ease, box-shadow .3s; }
   html[data-ui="new"] #main .nu-page .nu-stack.is-deck .nu-post.is-d[tabindex="0"]{ box-shadow:var(--nu-shadow-a); }
   html[data-ui="new"] #main .nu-page .nu-stack.is-deck.is-drag .nu-post.is-d{ transition:none; }
@@ -8625,7 +8632,7 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
     border-radius:0; background:transparent; color:var(--nu-ink); font:inherit; text-align:left; cursor:pointer; transition:background .2s; }
   html[data-ui="new"] #main .nu-page div.nu-row{ cursor:default; }
   html[data-ui="new"] #main .nu-page .nu-row:last-child{ border-bottom:0; }
-  html[data-ui="new"] #main .nu-page button.nu-row:active{ background:var(--nu-hair); }
+  html[data-ui="new"] #main .nu-page button.nu-row:active{ background:var(--nu-hair); scale:.985; transition-duration:.09s; }
   html[data-ui="new"] #main .nu-page .nu-row:is(.is-cancelled, .is-over){ opacity:.62; }
   html[data-ui="new"] #main .nu-page .nu-row-d{ flex:none; width:50px; text-align:center; }
   html[data-ui="new"] #main .nu-page .nu-row-d b{ display:block; font-size:20px; line-height:1.15; font-weight:700; letter-spacing:-.02em; white-space:nowrap; }
@@ -8652,7 +8659,7 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
     border-radius:999px; background:var(--nu-card); border:1px solid var(--nu-line); box-shadow:none; color:var(--nu-ink); font:inherit; font-size:14px; font-weight:600; cursor:pointer; }
 
   /* on this day: a dark band a little wider than the column, how many years large, the line read out a phrase at a time */
-  html[data-ui="new"] #main .nu-page .is-otd{ margin-left:-8px; margin-right:-8px; padding:0; background:none; border:0; box-shadow:none; }
+  html[data-ui="new"] #main .nu-page .is-otd{ margin-left:0; margin-right:0; padding:0; background:none; border:0; box-shadow:none; }
   html[data-ui="new"] #main .nu-page .nu-otd{ padding:34px 26px 32px; border-radius:30px; background:var(--nu-band); border:1px solid var(--nu-band-line); color:var(--nu-band-ink); }
   html[data-ui="new"] #main .nu-page .nu-otd-k{ margin:0; font-size:14px; line-height:1.4; font-weight:700; color:var(--nu-band-pink); }
   html[data-ui="new"] #main .nu-page .nu-otd-n{ margin:8px 0 0; font-size:60px; line-height:1.05; font-weight:700; letter-spacing:-.03em; }
@@ -8783,6 +8790,27 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
     html[data-ui="new"] #main .nu-page :is(.dash > *, .nu-tcard, .nu-per, .nu-cd, .nu-more, .nu-past, .tl-card):hover{ translate:0 -3px; box-shadow:var(--nu-shadow-lift); }
     html[data-ui="new"] #main .nu-page .dash > .nu-works:hover{ box-shadow:var(--nu-shadow-band); }
   }
+  /* the poster deck under a mouse (the owner, 20 Dec 2026: it looked stiff and did nothing under the mouse): the deck opens a little, the card under
+     the pointer rises and straightens, the front poster leans toward the pointer with a glint that follows it (--mx, --my from deckTilt), a press sinks it */
+  @media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+    html[data-ui="new"] #main .nu-page .nu-stack.is-deck:hover{ --dk-spread:1.08; }
+    html[data-ui="new"] #main .nu-page .nu-stack.is-deck .nu-post.is-d{
+      transition:translate .7s cubic-bezier(.25, 1.28, .4, 1), rotate .7s cubic-bezier(.25, 1.28, .4, 1), scale .55s cubic-bezier(.3, 1.3, .45, 1), opacity .35s ease, box-shadow .35s ease,
+        transform .45s cubic-bezier(.2, .8, .2, 1);
+      transform:perspective(1100px) rotateX(calc(var(--my, 0) * -5deg)) rotateY(calc(var(--mx, 0) * 7deg)); }
+    html[data-ui="new"] #main .nu-page .nu-stack.is-deck.is-tilt .nu-post.is-d[tabindex="0"]{ transition-duration:.7s, .7s, .55s, .35s, .35s, .12s; }
+    html[data-ui="new"] #main .nu-page .nu-stack.is-deck .nu-post.is-d:hover{ --dk-lift:12px; --dk-grow:.03; --dk-tw:.45; box-shadow:var(--nu-shadow-lift); }
+    html[data-ui="new"] #main .nu-page .nu-stack.is-deck .nu-post.is-d[tabindex="0"]:hover{ --dk-lift:8px; --dk-grow:.02; }
+    html[data-ui="new"] #main .nu-page .nu-stack.is-deck .nu-post.is-d::after{ content:''; position:absolute; inset:0; border-radius:inherit; pointer-events:none; opacity:0;
+      background:radial-gradient(90% 70% at calc(50% + var(--mx, 0) * 55%) calc(45% + var(--my, 0) * 55%), rgba(255,255,255,.34), rgba(255,255,255,0) 60%); transition:opacity .4s ease; }
+    html[data-ui="new"] #main .nu-page .nu-stack.is-deck .nu-post.is-d[tabindex="0"]:hover::after{ opacity:1; }
+    html[data-ui="new"] #main .nu-page .nu-stack.is-deck .nu-post.is-d:active{ --dk-lift:2px; --dk-grow:-.03; transition-duration:.7s, .7s, .12s, .35s, .2s, .12s; }
+    html[data-ui="new"] #main .nu-page .nu-stack.is-deck .nu-post.is-d:active::after{ opacity:.55; }
+    /* a row of the schedule: a wash and its poster grows a little, no lift inside its card; a press sinks it */
+    html[data-ui="new"] #main .nu-page button.nu-row:hover{ translate:none; background:color-mix(in srgb, var(--nu-hair) 70%, transparent); }
+    html[data-ui="new"] #main .nu-page button.nu-row img{ transition:scale .45s var(--nu-out); }
+    html[data-ui="new"] #main .nu-page button.nu-row:hover img{ scale:1.06; }
+  }
   /* where the browser ties motion to the scroll */
   @supports (animation-timeline: view()){
     @media (prefers-reduced-motion:no-preference){
@@ -8862,7 +8890,7 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
     html[data-ui="new"] #main .nu-page .nu-post.is-b{ right:2%; top:4px; width:min(250px, 48%); border-radius:22px; }
     html[data-ui="new"] #main .nu-page .nu-stack:not(.is-two) .nu-post.is-a{ left:50%; top:8px; width:min(330px, 66%); }
     html[data-ui="new"] #main .nu-page .nu-stack.is-deck .nu-stack-in{ bottom:34px; }
-    html[data-ui="new"] #main .nu-page .nu-post.is-d{ top:12px; width:min(280px, 46%); border-radius:24px; translate:calc(-50% + var(--p) * 44%) calc(var(--a) * 14px); }   /* the leaning cards stay inside the page's right edge (19 Dec 2026: they ran past it and the screen cut them) */
+    html[data-ui="new"] #main .nu-page .nu-post.is-d{ top:12px; width:min(280px, 46%); border-radius:24px; translate:calc(-50% + var(--p) * 44% * var(--dk-spread, 1)) calc(var(--a) * 14px - var(--dk-lift, 0px)); }   /* the leaning cards stay inside the page's right edge (19 Dec 2026: they ran past it and the screen cut them) */
       html[data-ui="new"] #main .nu-page .nu-chip{ height:44px; padding:0 20px; font-size:15px; }
     /* nothing with a poster today: the countdown takes the right-hand side */
     html[data-ui="new"] #main .nu-page .nu-head:not(:has(> .nu-stack)) > .nu-cd{ grid-column:2; grid-row:2 / span 2; align-self:end; margin-top:0; }
@@ -27476,6 +27504,23 @@ document.addEventListener('keydown', e => {
   e.preventDefault(); deckGo(deck, deckNow(deck) + (e.key === 'ArrowRight' ? 1 : -1));
   const on = deck.querySelectorAll('.nu-post.is-d')[deck._c]; on && on.focus({ preventScroll:true });
 });
+// a mouse over the front poster: where the pointer is, from -1 to 1 each way, for its lean and glint (the CSS under hover)
+let _deckTilt = null, _deckTiltRaf = 0, _deckTiltEv = null;
+function deckTiltOff(){ if(!_deckTilt) return; _deckTilt.style.removeProperty('--mx'); _deckTilt.style.removeProperty('--my');
+  const d = _deckTilt.closest('.nu-stack.is-deck'); d && d.classList.remove('is-tilt'); _deckTilt = null; }
+document.addEventListener('pointermove', e => {
+  if(e.pointerType !== 'mouse') return;
+  _deckTiltEv = e; if(_deckTiltRaf) return;
+  _deckTiltRaf = requestAnimationFrame(() => { _deckTiltRaf = 0; const ev = _deckTiltEv;
+    const card = !_deckDrag && ev.target.closest ? ev.target.closest('.nu-stack.is-deck .nu-post.is-d[tabindex="0"]') : null;
+    if(card !== _deckTilt) deckTiltOff();
+    if(!card) return;
+    const t = ev.target, x = (t === card ? 0 : t.offsetLeft) + ev.offsetX, y = (t === card ? 0 : t.offsetTop) + ev.offsetY;
+    const mx = Math.max(-1, Math.min(1, x / card.clientWidth * 2 - 1)), my = Math.max(-1, Math.min(1, y / card.clientHeight * 2 - 1));
+    _deckTilt = card; card.closest('.nu-stack.is-deck').classList.add('is-tilt');
+    card.style.setProperty('--mx', mx.toFixed(3)); card.style.setProperty('--my', my.toFixed(3)); });
+}, { passive:true });
+document.addEventListener('pointerleave', deckTiltOff, { passive:true });
 function renderFeedHeadNew(today, nowOn, overToday){
   // today's events by the time each starts today, not by the day it opened (the owner, 19 Dec 2026: Keepers Club, open since
   // the day before and on from 13:00, stood in front of the roadshow at 12:00); what is over today stays after what is on
@@ -28733,7 +28778,7 @@ function renderTagPage(){
   const found = !Array.isArray(hits) ? (en ? 'Looking…' : 'กำลังค้น…')
     : en ? `In ${ids.length} ${ids.length === 1 ? 'biography' : 'biographies'}` : `อยู่ในประวัติของ ${ids.length} คน`;
   return `<div class="tag-page">
-    <div class="page-top-row"><button class="back-btn" data-action="go-back">← ${en ? 'Back' : 'กลับ'}</button></div>
+    <div class="page-top-row"><button class="back-btn is-cap" data-action="go-back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>${en ? 'Back' : 'กลับ'}</span></button></div>
     ${uiNew ? nuLead(`<span data-noloc>#${escapeHtml(label)}</span>`, found) : `<header class="feed-head page-head"><p class="feed-today">${en ? 'Tag' : 'แท็ก'}</p><h1 class="feed-title" data-noloc>#${escapeHtml(label)}</h1><p class="feed-note">${found}</p></header>`}
     ${rows ? `<div class="tag-list">${rows}</div>` : Array.isArray(hits) ? `<p class="muted-note">${en ? 'No biography carries this tag yet.' : 'ยังไม่มีประวัติไหนใช้แท็กนี้'}</p>` : ''}
     ${top.length ? `<h3 class="section-label is-bio">${en ? 'Popular tags' : 'แท็กที่ใช้บ่อย'}</h3>
@@ -31966,7 +32011,7 @@ function renderSingleDetail(){
 
   return `
   <div class="release-page">
-  <div class="page-top-row"><button class="back-btn" data-action="go-back">← กลับ</button>
+  <div class="page-top-row"><button class="back-btn is-cap" data-action="go-back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>กลับ</span></button>
     <button class="page-share-btn" data-action="share" title="แชร์" aria-label="แชร์">${ICONS.share}<span>แชร์</span></button></div>
   ${uiNew ? /* the new look: the one page header every page wears (pageHead), the release's line in its pill */ `
   ${nuLead(escapeHtml(s.title), s.alt ? escapeHtml(s.alt) : '', { cls:'is-song', kicker:`${workGroups(s).map(id => linkGroup(getGroup(id))).join(' × ')} · ${workLabel(s)} · ${s.year}` })}
@@ -32209,7 +32254,7 @@ function renderGallery(){
   const en = isEN(), g = galRoom(state.galleryId), n = g.items.length;
   return `
   <div class="gal-page${g.skin ? ` is-${g.skin}` : ''}">
-    <div class="page-top-row"><button class="back-btn" data-action="go-back">← กลับ</button>
+    <div class="page-top-row"><button class="back-btn is-cap" data-action="go-back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>กลับ</span></button>
       <button class="page-share-btn" data-action="share" title="แชร์" aria-label="แชร์">${ICONS.share}<span>แชร์</span></button></div>
     <header class="gal-hero">
       <p class="gal-kick">Exhibition ${galPad(g.no)} · <span>${n} ${en ? 'works' : 'ภาพ'}</span></p>
