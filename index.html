@@ -31076,7 +31076,11 @@ function renderStatsTimeline(){
   SEED_ALBUMS.forEach(w => add(workDay(w), 'album', w.groupId, w));
   (typeof SEED_SPECIALS !== 'undefined' ? SEED_SPECIALS : []).forEach(w => add(workDay(w), 'special', (w.groups || []).length > 1 ? null : w.groupId, w));
   (typeof SEED_STAGES !== 'undefined' ? SEED_STAGES : []).forEach(w => add(workDay(w), 'stage', w.groupId, w));
-  pastEvents().filter(r => ['join', 'promote', 'transfer', 'shihainin', 'grad'].includes(r.kind)).forEach(r => r.ids.forEach(id => add(r.date, r.kind, r.groupId, id)));
+  pastEvents().filter(r => ['join', 'promote', 'transfer', 'shihainin', 'grad'].includes(r.kind)).forEach(r => r.ids.forEach(id => {
+    // BNK48's first generation came in as trainees on three days (19 and 21 Dec 2016, 12 Feb 2017) but was presented as one, all
+    // 29, on 12 Feb 2017: one leaf there (the owner, 20 Dec 2026); each member's own page keeps her own day
+    const first = r.kind === 'join' && r.groupId === 'bnk48' && r.date <= GEN_START['bnk48:1'];
+    add(first ? GEN_START['bnk48:1'] : r.date, r.kind, r.groupId, id); }));
 
   const leafHtml = it => {
     const { k, gid, list, date } = it, g = gid ? getGroup(gid) : null, c = k === 'ge' ? '#B3121E' : g ? g.color : 'var(--gold)';
@@ -31103,7 +31107,8 @@ function renderStatsTimeline(){
     else {
       const T = { join:['เข้าวง', 'joined'], promote:['ได้เลื่อนขั้นจากเด็กฝึก', 'promoted from trainee'], transfer:['ย้ายมา', 'moved in'],
         shihainin:['รับตำแหน่งชิไฮนิน', 'became Shihainin'], grad:['จบการศึกษา', 'graduated'] }[k];
-      title = k === 'shihainin' ? (en ? 'New Shihainin' : T[0]) : en ? `${n} ${T[1]}` : `${n} คน${T[0]}`;
+      title = k === 'join' && gid === 'bnk48' && date === GEN_START['bnk48:1'] ? (en ? `1st generation introduced · ${n}` : `เปิดตัวรุ่นที่ 1 · ${n} คน`)
+        : k === 'shihainin' ? (en ? 'New Shihainin' : T[0]) : en ? `${n} ${T[1]}` : `${n} คน${T[0]}`;
       body = faces(list);
     }
     return `<article class="tlx-leaf is-${side}${cls}" style="--c:${c}">
