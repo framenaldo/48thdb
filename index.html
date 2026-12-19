@@ -12285,10 +12285,10 @@ const SEED_SCHEDULE = [
     lineup:{
       '2026-12-19':{ 'Mini Concert':['bnk-saonoi','bnk-proud','bnk-niya','bnk-berry','bnk-fame','bnk-yoghurt','cgm-ploen','cgm-praifa','cgm-valentine','cgm-prae','cgm-namphet','cgm-nisha'], 'Group Hi-Touch':['bnk-saonoi','bnk-proud','bnk-niya','bnk-berry','bnk-fame','bnk-yoghurt','cgm-ploen','cgm-praifa','cgm-valentine','cgm-prae','cgm-namphet','cgm-nisha'] },
       '2026-12-20':{ 'Mini Concert':['bnk-saonoi','bnk-proud','bnk-niya','bnk-berry','bnk-fame','bnk-yoghurt','cgm-ploen','cgm-praifa','cgm-valentine','cgm-prae','cgm-namphet','cgm-nisha'], 'Hi-Touch รอบ 1':['bnk-saonoi','bnk-proud','bnk-niya','bnk-berry','bnk-fame','bnk-yoghurt','cgm-ploen','cgm-praifa','cgm-valentine','cgm-prae','cgm-namphet','cgm-nisha'], 'Hi-Touch รอบ 2':['bnk-saonoi','bnk-proud','bnk-niya','bnk-berry','bnk-fame','cgm-ploen','cgm-praifa','cgm-valentine','cgm-prae','cgm-namphet','cgm-nisha'] } },
-    perks:[{ for:'Badge & Group Hi-Touch Ticket', price:'250', items:['เข็มกลัดคละ 1 อัน (จาก 58 แบบ)', 'บัตร Group Hi-Touch 1 ใบ'] }],
+    perksHead:'บัตรเข้าร่วม Group Hi-Touch',   // a badge bought at the event, not something a ticket brings (the owner, 19 Dec 2026)
+    perks:[{ for:'Badge & Group Hi-Touch Ticket', price:'250', items:['เข็มกลัดคละ 1 อัน (จาก 58 แบบ)', 'บัตร Group Hi-Touch 1 ใบ'], note:'ซื้อได้ภายในงาน ไม่บังคับ · ไม่เกิน 5 ชุดต่อ 1 ออเดอร์' }],
     info:[
       'วันอาทิตย์ที่ 20 ธ.ค. Yoghurt จะไม่เข้าร่วม Group Hi-Touch รอบที่ 2 (19:30)',
-      'บัตรเข้าร่วม Group Hi-Touch ได้จากการซื้อเข็มกลัดภายในงาน จำกัดไม่เกิน 5 ชุดต่อ 1 ออเดอร์',
       'Official Merchandise จำหน่ายเวลา 10:00–20:30 น.',
       'Zone 1 โซนนั่งรับชมด้านใน ถ่ายด้วยมือถือเท่านั้น ยกไม่เกินระดับศีรษะ',
       'Zone 2 โซนช่างภาพ ใช้กล้องได้ทุกชนิดและใช้อุปกรณ์เสริมได้',
@@ -14479,6 +14479,17 @@ const EN = {
   'Group Shot 5:1 กับ Monet, Praew, Janry, Marine, Sindy (รวม 60 สิทธิ์ต่อรอบ)': 'Group Shot 5:1 with Monet, Praew, Janry, Marine, Sindy (60 in all a round)',
   '60 ที่นั่งต่อรอบ': '60 seats a round',
   'สิ่งที่จะได้รับ': 'What you get',
+  'รูปถ่ายการแสดง 1 ภาพ (ของที่ระลึก)': '1 photo from the show (souvenir)',
+  'รูปถ่ายหลังการแสดงรอบนั้น 1 ภาพ (ของที่ระลึก)': '1 photo after that show (souvenir)',
+  'ลุ้นรับรางวัลจาก Praew และ Wawa คนละ 6 รางวัล': 'A draw for 6 prizes each from Praew and Wawa',
+  'ลุ้นรับรางวัลจาก Luksorn และ Mail คนละ 6 รางวัล': 'A draw for 6 prizes each from Luksorn and Mail',
+  'บัตรเข้าชม': 'Ticket',
+  'บัตรเข้าร่วมงาน': 'Ticket',
+  'เซลฟีกับเฟม': 'A selfie with Fame',
+  'เข็มกลัดคละ 1 อัน (จาก 58 แบบ)': '1 random badge (of 58 designs)',
+  'บัตร Group Hi-Touch 1 ใบ': '1 Group Hi-Touch ticket',
+  'บัตรเข้าร่วม Group Hi-Touch': 'Group Hi-Touch tickets',
+  'ซื้อได้ภายในงาน ไม่บังคับ · ไม่เกิน 5 ชุดต่อ 1 ออเดอร์': 'Sold at the event, optional · up to 5 sets an order',
   'ไลฟ์พิเศษย้อนดูซีรีส์ Shock Me Girls ซีซัน 2 กับ 5 นักแสดงนำ': 'A special live looking back at Shock Me Girls season 2 with its five leads',
   'เวลา 20:00 น. ทาง TikTok @shockmegirls.official': 'At 20:00 on TikTok @shockmegirls.official',
   'กำหนดการอ้างอิงจาก Roadshow ครั้งก่อน รอผู้จัดประกาศยืนยัน': 'Times follow the previous roadshow; awaiting the organiser\'s confirmation',
@@ -40057,7 +40068,7 @@ function replaceHistory(){
    colour on each line. */
 function renderPerks(ev){
   const tick = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.5 10.4l3 3 6-6.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  return `<h3 class="evm-head">สิ่งที่จะได้รับ</h3><div class="ev-perks">${ev.perks.map(g => `<div class="ev-perk">${
+  return `<h3 class="evm-head">${escapeHtml(ev.perksHead || 'สิ่งที่จะได้รับ')}</h3><div class="ev-perks">${ev.perks.map(g => `<div class="ev-perk">${
     g.for || g.price ? `<div class="ev-perk-hd">${g.for ? `<b>${escapeHtml(g.for)}</b>` : ''}${g.price ? `<span class="ev-perk-price">${escapeHtml(g.price)} ${isEN() ? 'baht' : 'บาท'}</span>` : ''}</div>` : ''
   }<ul class="ev-perk-list">${g.items.map(i => `<li><i class="ev-perk-tick">${tick}</i><span>${escapeHtml(i)}</span></li>`).join('')}</ul>${
     g.note ? `<p class="ev-perk-note">${escapeHtml(g.note)}</p>` : ''}</div>`).join('')}</div>`;

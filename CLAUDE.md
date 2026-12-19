@@ -156,7 +156,7 @@ Everything else is in forum/README.md.
   else the title without the group names and the release in front ("Roadshow").
   The home page, the election timeline, the ticker and the event's own sheet
   keep the full title — the owner wants those read in full.
-- What a ticket or a bought set brings (a souvenir photo, prizes to win, Hi-Bye, a postcard, a badge with its Hi-Touch ticket) goes in `perks:[{ for, price, items:[…], note? }]`, drawn as the สิ่งที่จะได้รับ card (`renderPerks`), never as lines in `info` (the owner's word, 19 Dec 2026: one standard across the site).
+- What a ticket or a bought set brings (a souvenir photo, prizes to win, Hi-Bye, a postcard, a badge with its Hi-Touch ticket) goes in `perks:[{ for, price, items:[…], note? }]`, drawn as the สิ่งที่จะได้รับ card (`renderPerks`), never as lines in `info` (the owner's word, 19 Dec 2026: one standard across the site); something bought on the side to join a part, not brought by a ticket (a roadshow's Badge & Group Hi-Touch Ticket), takes its own heading with `perksHead` (บัตรเข้าร่วม Group Hi-Touch, the owner, same day).
 - A venue plan is `seatPlan` on the event (zones, colours, and a price, or a
   `note` for a free event) drawn from a hall in `SEAT_LAYOUTS` (3D SVG, turns
   and lies flat). Union Mall's roadshow floor is a sketch in metres (`SP_RM`,
