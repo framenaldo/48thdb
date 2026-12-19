@@ -1926,10 +1926,7 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
     background:var(--paper); border:4px solid var(--pink, #E4457E); box-sizing:border-box; }
   .tlx-node b{ font-family:var(--font); font-weight:800; font-size:34px; line-height:1; letter-spacing:-.02em; }
   .tlx-node span{ font-size:13px; color:var(--ink-soft); font-weight:600; }
-  .tlx-mid, .tlx-col{ display:flex; flex-direction:column; gap:12px; }
-  .tlx-mid{ margin-bottom:12px; }
-  .tlx-col:empty{ display:none; }
-  .tlx-cols{ display:flex; flex-direction:column; gap:12px; }
+  .tlx-flow{ display:flex; flex-direction:column; gap:12px; }
   .tlx-leaf{ position:relative; padding:13px 15px 14px; border-radius:20px; background:linear-gradient(var(--card), var(--card)), var(--paper); color:var(--ink);
     box-shadow:0 1px 2px rgba(28,19,41,.05), 0 8px 24px rgba(28,19,41,.07); }
   /* the branch: from the trunk, down and round into the leaf's edge */
@@ -1939,7 +1936,8 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
   .tlx-k{ display:flex; align-items:center; gap:7px; font-size:12.5px; font-weight:700; color:var(--c); }
   .tlx-ic{ display:grid; place-items:center; width:26px; height:26px; border-radius:9px; background:color-mix(in srgb, var(--c) 14%, transparent); flex:none; }
   .tlx-ic svg{ width:15px; height:15px; }
-  .tlx-g{ margin-left:auto; padding:2px 9px; border-radius:999px; font-size:11px; font-weight:700; color:#fff; background:var(--c); }
+  .tlx-k time{ margin-left:auto; color:var(--ink-soft); font-weight:600; font-variant-numeric:tabular-nums; }
+  .tlx-g{ padding:2px 9px; border-radius:999px; font-size:11px; font-weight:700; color:#fff; background:var(--c); }
   .tlx-t{ margin:8px 0 0; font-family:var(--font); font-weight:700; font-size:17px; line-height:1.35; }
   .tlx-t .link-inline{ font:inherit; color:inherit; }
   .tlx-d{ margin:3px 0 0; font-size:13px; color:var(--ink-soft); }
@@ -1952,6 +1950,13 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
   .tlx-wi i{ position:absolute; left:6px; top:6px; min-width:20px; height:20px; padding:0 5px; border-radius:999px; display:grid; place-items:center;
     font:700 11px/1 var(--font); font-style:normal; color:#fff; background:rgba(0,0,0,.55); box-sizing:border-box; }
   .tlx-wt{ display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; margin-top:5px; font-size:12px; line-height:1.3; font-weight:600; }
+  .tlx-one{ display:flex; align-items:center; gap:12px; width:100%; margin-top:10px; padding:0; border:0; background:none; color:inherit; font:inherit; text-align:left; cursor:pointer; }
+  .tlx-one .tlx-wi{ width:76px; flex:none; }
+  .tlx-one > span:last-child{ display:flex; flex-direction:column; gap:2px; min-width:0; }
+  .tlx-one b{ font-family:var(--font); font-size:17px; font-weight:700; line-height:1.3; }
+  .tlx-one small{ font-size:13px; color:var(--ink-soft); }
+  .tlx-one:hover .tlx-wi img{ scale:1.06; }
+  .tlx-one:active .tlx-wi{ scale:.94; transition:scale .1s; }
   .tlx-faces{ display:grid; grid-template-columns:repeat(auto-fill, minmax(56px, 1fr)); gap:10px 4px; margin-top:11px; }
   .tlx-f{ display:flex; flex-direction:column; align-items:center; gap:4px; min-width:0; padding:0; border:0; background:none; color:inherit; font:inherit; cursor:pointer; }
   .tlx-fi{ position:relative; display:grid; place-items:center; width:48px; height:48px; border-radius:50%; overflow:hidden; background:color-mix(in srgb, var(--fc) 18%, var(--card));
@@ -1965,7 +1970,7 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
   .tlx-win small{ font-size:12px; opacity:.75; }
   .tlx-win b{ font-size:20px; font-weight:800; }
   .tlx-leaf.is-ge{ background:linear-gradient(135deg, #B3121E, #6E0A12); color:#fff; }
-  .tlx-leaf.is-ge .tlx-k, .tlx-leaf.is-ge .tlx-d{ color:rgba(255,255,255,.85); }
+  .tlx-leaf.is-ge .tlx-k, .tlx-leaf.is-ge .tlx-d, .tlx-leaf.is-ge .tlx-k time{ color:rgba(255,255,255,.85); }
   .tlx-leaf.is-ge .tlx-ic{ background:rgba(255,255,255,.16); }
   .tlx-leaf.is-ge .tlx-fi{ box-shadow:0 0 0 2px #8E0E17, 0 0 0 4px #F2C46B; }
   .tlx-leaf.is-joint{ background:linear-gradient(135deg, color-mix(in srgb, var(--gold) 16%, var(--card)), var(--card) 60%), var(--paper); }
@@ -1995,17 +2000,19 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
     .tlx-node{ justify-content:center; flex-direction:column; align-items:center; gap:2px; padding:10px 0 8px; margin:0 auto 16px; width:max-content; min-width:120px;
       border-radius:22px; background:var(--paper); position:relative; z-index:1; }
     .tlx-node::before{ display:none; }
-    .tlx-mid{ align-items:center; }
-    .tlx-mid .tlx-leaf{ width:min(560px, 100%); }
-    .tlx-mid .tlx-leaf::before, .tlx-mid .tlx-leaf::after{ display:none; }
-    .tlx-cols{ display:grid; grid-template-columns:1fr 1fr; gap:calc(var(--gap) * 2); align-items:start; }
-    .tlx-col:empty{ display:flex; }
-    .tlx-col.is-l .tlx-leaf::before{ left:auto; right:calc(-1 * var(--gap) - 1px); width:calc(var(--gap) + 1px); border-width:0 2.5px 2.5px 0; border-radius:0 0 18px 0; }
-    .tlx-col.is-l .tlx-leaf::after{ left:auto; right:-4px; }
-    .tlx-col.is-r .tlx-leaf::before{ left:calc(-1 * var(--gap) - 1px); width:calc(var(--gap) + 1px); }
-    .tlx-col.is-l .tlx-k{ flex-direction:row; }
+    /* one after another in the order they happened, each in its group's half; a leaf on the other side from the one
+       before it tucks up beside it, so the two halves read as one line down the trunk */
+    .tlx-flow .tlx-leaf{ width:calc(50% - var(--gap)); min-height:104px; box-sizing:border-box; }
+    .tlx-flow .tlx-leaf.is-l{ align-self:flex-start; }
+    .tlx-flow .tlx-leaf.is-r{ align-self:flex-end; }
+    .tlx-flow .tlx-leaf.is-m{ align-self:center; width:min(560px, 100%); z-index:1; }
+    .tlx-flow .tlx-leaf.is-l + .tlx-leaf.is-r, .tlx-flow .tlx-leaf.is-r + .tlx-leaf.is-l{ margin-top:-44px; }   /* with the 104px floor, never onto the leaf two before */
+    .tlx-flow .tlx-leaf.is-m::before, .tlx-flow .tlx-leaf.is-m::after{ display:none; }
+    .tlx-flow .tlx-leaf.is-l::before{ left:auto; right:calc(-1 * var(--gap) - 1px); width:calc(var(--gap) + 1px); border-width:0 2.5px 2.5px 0; border-radius:0 0 18px 0; }
+    .tlx-flow .tlx-leaf.is-l::after{ left:auto; right:-4px; }
+    .tlx-flow .tlx-leaf.is-r::before{ left:calc(-1 * var(--gap) - 1px); width:calc(var(--gap) + 1px); }
     @supports (animation-timeline: view()){ @media (prefers-reduced-motion:no-preference){
-      .tlx-col.is-l .tlx-leaf{ animation-name:tlxGrowL; }
+      .tlx-flow .tlx-leaf.is-l{ animation-name:tlxGrowL; }
     } }
   }
   @keyframes tlxGrowL{ from{ opacity:.15; translate:14px 10px; scale:.96; } to{ opacity:1; translate:0 0; scale:1; } }
@@ -31001,34 +31008,36 @@ function renderMemberEvents(m){
     ${past.length ? `<h3 class="section-label">งานล่าสุด</h3><div class="ev-box">${past.map(e => row(e, 'past')).join('')}</div>` : ''}`;
 }
 
-function renderStatsTimeline(){
-  // One entry per year, from what the database knows: group debuts, the
-  // election, singles, albums and special singles, members joining, promoted,
-  // moving and taking the Shihainin post, and graduations.
-  const en = isEN(), years = {};
-  const slot = y => (years[y] = years[y] || { debuts:[], singles:[], albums:[], specials:[], stages:[], people:[], grads:[], ge:null });
-  GROUPS.forEach(g => slot(+g.debut.slice(0, 4)).debuts.push(g));
-  SEED_SINGLES.forEach(s => slot(s.year).singles.push(s));
-  SEED_ALBUMS.forEach(a => slot(a.year).albums.push(a));
-  (typeof SEED_SPECIALS !== 'undefined' ? SEED_SPECIALS : []).forEach(s => slot(s.year || +String(s.date).slice(0, 4)).specials.push(s));
-  // theater stages, on the day each opened (8 Dec 2026: the timeline had none)
-  (typeof SEED_STAGES !== 'undefined' ? SEED_STAGES : []).forEach(s => slot(s.year || +String(s.date).slice(0, 4)).stages.push(s));
-  state.members.filter(m => m.graduated).forEach(m => slot(+m.graduated.slice(0, 4)).grads.push(m));
-  pastEvents().filter(r => ['join', 'promote', 'transfer', 'shihainin'].includes(r.kind)).forEach(r => slot(r.year).people.push(r));
-  // the election this site follows, with the latest result once there is one
-  const vote = SEED_SCHEDULE.find(e => e.id === GE_PAGE.vote), res = SEED_SCHEDULE.find(e => e.id === GE_PAGE.results);
-  if(vote) slot(+vote.start.slice(0, 4)).ge = { vote, res };
+/* The day each single and album came out, from the AKB48 wiki's BNK48 and CGM48 pages (20 Dec 2026): the records carry only a
+   year, the year of the MV, so the timeline could not put them in order. Five of them came out in the year after their MV
+   (77 no Suteki na Machi e, Kibouteki Refrain, Masaka no Confession, #SukiNanda, Eien Pressure). */
+const RELEASE_DATES = {
+  'bnk-s1':'2017-08-08', 'bnk-s2':'2017-12-20', 'bnk-s3':'2018-05-07', 'bnk-s4':'2018-09-28', 'bnk-s5':'2018-12-14', 'bnk-s6':'2019-03-26',
+  'bnk-s7':'2020-01-14', 'bnk-s8':'2020-03-13', 'bnk-s9':'2020-09-04', 'bnk-s10':'2021-06-16', 'bnk-s11':'2022-05-01', 'bnk-s12':'2022-11-09',
+  'bnk-s13':'2023-04-24', 'bnk-s14':'2023-07-17', 'bnk-s15':'2024-01-10', 'bnk-s16':'2024-05-10', 'bnk-s17':'2024-09-23', 'bnk-s18':'2025-04-21',
+  'bnk-s19':'2025-08-11', 'bnk-s20':'2026-01-26',
+  'cgm-s1':'2020-03-13', 'cgm-s2':'2020-11-09', 'cgm-s3':'2021-04-29', 'cgm-s4':'2022-08-08', 'cgm-s5':'2023-02-17', 'cgm-s6':'2023-06-07',
+  'cgm-s7':'2024-07-05', 'cgm-s8':'2024-11-11', 'cgm-s9':'2025-04-21', 'cgm-s10':'2026-02-06', 'cgm-s11':'2026-09-11',
+  'bnk-a1':'2018-08-04', 'bnk-a2':'2019-08-28', 'bnk-a3':'2021-02-11', 'bnk-a4':'2023-10-18', 'bnk-a5':'2025-01-10', 'bnk-a6':'2026-07-13',
+  'cgm-a1':'2022-02-02', 'cgm-a2':'2023-11-14', 'cgm-a3':'2025-08-25',
+};
+const workDay = w => RELEASE_DATES[w.id] || (/^\d{4}-\d\d-\d\d$/.test(w.date || '') ? w.date : '');
 
-  // a branching tree (the owner, 20 Dec 2026: the list was only words): one trunk down the years, each happening a leaf
-  // on a branch off it, BNK48's to the left and CGM48's to the right on a wide screen (all to the right of the trunk on a
-  // phone), what both groups did together on the trunk itself; releases show their pictures and people their faces
+function renderStatsTimeline(){
+  // A branching tree (the owner, 20 Dec 2026: the list was only words), in the order things happened (the owner, same day):
+  // one trunk down the years, newest first, and within a year newest first too; each happening a leaf on a branch off the
+  // trunk with its day, BNK48's to the left and CGM48's to the right on a wide screen (all to the right of the trunk on a
+  // phone), what both groups did together on the trunk itself; releases show their pictures and people their faces.
+  // What happened to one group on one day is one leaf (five joining on the same day, two songs out the same day).
+  const en = isEN(), M = monthsShort();
   const sideOf = gid => GROUPS.findIndex(g => g.id === gid) === 1 ? 'r' : 'l';
+  const dm = d => { const t = parseYmd(d); return `${t.getDate()} ${M[t.getMonth()]}`; };
   const KIND = {
     debut:['เดบิวต์', 'Debut', 'M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z'],
     ge:['เลือกตั้ง', 'Election', 'M4 8l4 4 4-7 4 7 4-4-2 11H6z'],
-    single:['ซิงเกิล', 'Singles', 'M12 3a9 9 0 100 18 9 9 0 000-18zm0 6.5a2.5 2.5 0 110 5 2.5 2.5 0 010-5z'],
+    single:['ซิงเกิล', 'Single', 'M12 3a9 9 0 100 18 9 9 0 000-18zm0 6.5a2.5 2.5 0 110 5 2.5 2.5 0 010-5z'],
     album:['อัลบั้ม', 'Album', 'M4 5h12v14H4zM18 7h2v12a2 2 0 01-2 2H7v-2h11z'],
-    special:['ซิงเกิลพิเศษ/ดิจิทัล', 'Special singles', 'M9 18V5l11-2v13M9 18a3 3 0 11-6 0 3 3 0 016 0zm11-2a3 3 0 11-6 0 3 3 0 016 0z'],
+    special:['ซิงเกิลพิเศษ/ดิจิทัล', 'Special single', 'M9 18V5l11-2v13M9 18a3 3 0 11-6 0 3 3 0 016 0zm11-2a3 3 0 11-6 0 3 3 0 016 0z'],
     stage:['สเตจ', 'Stage', 'M3 4h18v3c-2 0-3 3-3 6H6c0-3-1-6-3-6zM6 13v7M18 13v7M4 20h16'],
     join:['เข้าวง', 'Joined', 'M10 11a4 4 0 100-8 4 4 0 000 8zM3 21c0-4 3-7 7-7s7 3 7 7M19 8v6M16 11h6'],
     promote:['เลื่อนขั้น', 'Promoted', 'M12 20V5M6 11l6-6 6 6'],
@@ -31036,69 +31045,81 @@ function renderStatsTimeline(){
     shihainin:['ชิไฮนิน', 'Shihainin', 'M12 2l3 6 6 1-4.5 4.5L18 20l-6-3-6 3 1.5-6.5L3 9l6-1z'],
     grad:['จบการศึกษา', 'Graduated', 'M2 9l10-5 10 5-10 5zM6 11v5c3 2 9 2 12 0v-5M22 9v6'],
   };
+  const ORDER = ['debut', 'ge', 'single', 'album', 'special', 'stage', 'join', 'promote', 'transfer', 'shihainin', 'grad'];
   const icon = k => `<span class="tlx-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${KIND[k][2]}"/></svg></span>`;
-  const kindWord = k => KIND[k][en ? 1 : 0];
   const face = (id, big) => { const m = getMember(id); if(!m) return '';
     const g = getGroup(m.groupId) || {};
     return `<button class="tlx-f${big ? ' is-big' : ''}" style="--fc:${g.color || 'var(--ink-soft)'}" data-action="open-member" data-id="${m.id}">
       <span class="tlx-fi">${avatarName(m)}${m.photo ? `<img src="${escapeAttr(photoSm(m.photo))}" alt="" loading="lazy" decoding="async" ${imgFall(m.photo)}>` : ''}</span>
       <span class="tlx-fn">${escapeHtml(nickName(m))}</span></button>`; };
   const faces = ids => `<div class="tlx-faces">${[...new Set(ids)].map(id => face(id)).join('')}</div>`;
-  const cover = w => { const g = getGroup(w.groupId) || {}, yt = (SEED_YOUTUBE[w.id + '#0'] || [])[0];
-    return `<button class="tlx-w" data-action="open-single" data-id="${w.id}">
-      <span class="tlx-wi" style="--wc:${g.color || 'var(--pink)'}">${yt ? `<img src="https://i.ytimg.com/vi/${escapeAttr(yt)}/mqdefault.jpg" alt="" loading="lazy" decoding="async">`
-        : `<b>${escapeHtml(w.team || g.name || '')}</b>`}${w.num ? `<i>${w.num}</i>` : ''}</span>
-      <span class="tlx-wt">${escapeHtml(w.title)}</span></button>`; };
-  const covers = list => `<div class="tlx-covers">${list.map(cover).join('')}</div>`;
+  const art = w => { const g = getGroup(w.groupId) || {}, yt = (SEED_YOUTUBE[w.id + '#0'] || [])[0];
+    return `<span class="tlx-wi" style="--wc:${g.color || 'var(--pink)'}">${yt ? `<img src="https://i.ytimg.com/vi/${escapeAttr(yt)}/mqdefault.jpg" alt="" loading="lazy" decoding="async">`
+      : `<b>${escapeHtml(w.team || g.name || '')}</b>`}${w.num ? `<i>${w.num}</i>` : ''}</span>`; };
+  const cover = w => `<button class="tlx-w" data-action="open-single" data-id="${w.id}">${art(w)}<span class="tlx-wt">${escapeHtml(w.title)}</span></button>`;
+  // one release: its picture beside its name; several on the same day: a grid of pictures
+  const works = list => list.length === 1
+    ? `<button class="tlx-one" data-action="open-single" data-id="${list[0].id}">${art(list[0])}<span><b>${escapeHtml(list[0].title)}</b>${list[0].alt ? `<small>${escapeHtml(list[0].alt)}</small>` : ''}</span></button>`
+    : `<div class="tlx-covers">${list.map(cover).join('')}</div>`;
   const tag = g => g ? `<span class="tlx-g" style="--c:${g.color}">${g.name}</span>` : '';
-  const leaf = (k, c, g, title, body = '', cls = '') => `<article class="tlx-leaf${cls}" style="--c:${c}">
-      <div class="tlx-k">${icon(k)}<span>${kindWord(k)}</span>${tag(g)}</div>
-      <div class="tlx-t">${title}</div>${body}</article>`;
-  const byNum = list => list.sort((a, b) => (a.num || 0) - (b.num || 0) || String(a.date).localeCompare(String(b.date)));
-  const sorted = Object.keys(years).map(Number).sort((a, b) => b - a);
+
+  // everything with its day, then one leaf per group, kind and day
+  const bag = new Map();
+  const add = (date, k, gid, x) => { if(!/^\d{4}-\d\d-\d\d$/.test(date || '')) return;
+    const key = [date, k, gid || 'both'].join('|');
+    if(!bag.has(key)) bag.set(key, { date, k, gid, list:[] });
+    bag.get(key).list.push(x); };
+  GROUPS.forEach(g => add(g.debut, 'debut', g.id, g));
+  const vote = SEED_SCHEDULE.find(e => e.id === GE_PAGE.vote), res = SEED_SCHEDULE.find(e => e.id === GE_PAGE.results);
+  if(vote) add(res ? res.start : vote.start, 'ge', null, { vote, res });
+  SEED_SINGLES.forEach(w => add(workDay(w), 'single', w.groupId, w));
+  SEED_ALBUMS.forEach(w => add(workDay(w), 'album', w.groupId, w));
+  (typeof SEED_SPECIALS !== 'undefined' ? SEED_SPECIALS : []).forEach(w => add(workDay(w), 'special', (w.groups || []).length > 1 ? null : w.groupId, w));
+  (typeof SEED_STAGES !== 'undefined' ? SEED_STAGES : []).forEach(w => add(workDay(w), 'stage', w.groupId, w));
+  pastEvents().filter(r => ['join', 'promote', 'transfer', 'shihainin', 'grad'].includes(r.kind)).forEach(r => r.ids.forEach(id => add(r.date, r.kind, r.groupId, id)));
+
+  const leafHtml = it => {
+    const { k, gid, list, date } = it, g = gid ? getGroup(gid) : null, c = k === 'ge' ? '#B3121E' : g ? g.color : 'var(--gold)';
+    const n = list.length, side = gid ? sideOf(gid) : 'm';
+    let title = '', body = '', cls = '';
+    if(k === 'debut'){ title = `${linkGroup(g)} ${en ? 'debuted' : 'เดบิวต์'}`; cls = ' is-debut'; }
+    else if(k === 'ge'){
+      const { vote: v, res: r0 } = list[0], r = geLatestRound(), top = r && geSlots(r.id)[1], w = top && top.id && getMember(top.id);
+      title = `<button class="link-inline" data-action="open-ge">Senbatsu General Election ${date.slice(0, 4)}</button>`;
+      body = `<p class="tlx-d">${en ? 'voting' : 'โหวต'} ${dm(v.start)} – ${dm(eventLastDay(v))}${r0 ? ` · ${en ? 'results' : 'ประกาศผล'} ${dm(r0.start)}` : ''}</p>
+        ${w ? `<div class="tlx-win">${face(w.id, true)}<span><small>${geRoundLabel(r)}</small><b>${en ? 'No. 1' : 'อันดับ 1'}</b></span></div>` : ''}`;
+      cls = ' is-ge';
+    }
+    else if(['single', 'album', 'special'].includes(k)){
+      const sorted = list.slice().sort((a, b) => (a.num || 0) - (b.num || 0));
+      title = !gid ? `BNK48 &amp; CGM48 ${en ? `joint release${n > 1 ? `s · ${n}` : ''}` : `ซิงเกิลพิเศษร่วม${n > 1 ? ` ${n} เพลง` : ''}`}`
+        : n > 1 ? (en ? `${n} releases` : `${n} เพลง`) : '';
+      body = works(sorted); if(!gid) cls = ' is-joint';
+    }
+    else if(k === 'stage'){ const st = list[0];
+      title = `${en ? 'Opened' : 'เปิดสเตจ'} ${linkWork(st)}`;
+      body = `${st.team && st.team !== g.name || st.alt ? `<p class="tlx-d">${[st.team && st.team !== g.name ? st.team : '', st.alt].filter(Boolean).map(escapeHtml).join(' · ')}</p>` : ''}`;
+    }
+    else {
+      const T = { join:['เข้าวง', 'joined'], promote:['ได้เลื่อนขั้นจากเด็กฝึก', 'promoted from trainee'], transfer:['ย้ายมา', 'moved in'],
+        shihainin:['รับตำแหน่งชิไฮนิน', 'became Shihainin'], grad:['จบการศึกษา', 'graduated'] }[k];
+      title = k === 'shihainin' ? (en ? 'New Shihainin' : T[0]) : en ? `${n} ${T[1]}` : `${n} คน${T[0]}`;
+      body = faces(list);
+    }
+    return `<article class="tlx-leaf is-${side}${cls}" style="--c:${c}">
+      <div class="tlx-k">${icon(k)}<span>${KIND[k][en ? 1 : 0]}</span><time datetime="${date}">${dm(date)}</time>${tag(g)}</div>
+      ${title ? `<div class="tlx-t">${title}</div>` : ''}${body}</article>`;
+  };
+  const items = [...bag.values()].sort((a, b) => b.date.localeCompare(a.date) || ORDER.indexOf(a.k) - ORDER.indexOf(b.k));
+  const years = [];
+  items.forEach(it => { const y = +it.date.slice(0, 4); if(!years.length || years[years.length - 1].y !== y) years.push({ y, items:[] }); years[years.length - 1].items.push(it); });
   return `
   <div class="tlx">
     <div class="tlx-sides" aria-hidden="true">${GROUPS.slice(0, 2).map(g => `<span style="--c:${g.color}">${g.name}</span>`).join('')}</div>
-    ${sorted.map(y => {
-      const e = years[y], mid = [], side = { l:[], r:[] };
-      const put = (gid, html) => html && side[sideOf(gid)].push(html);
-      const people = (kind, g) => [...new Set(e.people.filter(r => r.kind === kind && r.groupId === g.id).flatMap(r => r.ids))];
-      if(e.ge){
-        const { vote, res } = e.ge, M = monthsShort(), dm = d => { const t = parseYmd(d); return `${t.getDate()} ${M[t.getMonth()]}`; };
-        const r = geLatestRound(), top = r && geSlots(r.id)[1], w = top && top.id && getMember(top.id);
-        mid.push(leaf('ge', '#B3121E', null, `<button class="link-inline" data-action="open-ge">Senbatsu General Election ${y}</button>`,
-          `<p class="tlx-d">${en ? 'voting' : 'โหวต'} ${dm(vote.start)} – ${dm(eventLastDay(vote))}${res ? ` · ${en ? 'results' : 'ประกาศผล'} ${dm(res.start)}` : ''}</p>
-          ${w ? `<div class="tlx-win">${face(w.id, true)}<span><small>${geRoundLabel(r)}</small><b>${en ? 'No. 1' : 'อันดับ 1'}</b></span></div>` : ''}`, ' is-ge'));
-      }
-      const joint = e.specials.filter(s => (s.groups || []).length > 1);
-      if(joint.length) mid.push(leaf('special', 'var(--gold)', null, `BNK48 &amp; CGM48 ${en ? `· ${joint.length} joint special single${joint.length > 1 ? 's' : ''}` : `· ซิงเกิลพิเศษร่วม ${joint.length} เพลง`}`, covers(joint), ' is-joint'));
-      GROUPS.forEach(g => {
-        e.debuts.filter(d => d.id === g.id).forEach(() => put(g.id, leaf('debut', g.color, g, `${linkGroup(g)} ${en ? 'debuted' : 'เดบิวต์'}`, `<p class="tlx-d">${formatDate(g.debut)}</p>`, ' is-debut')));
-        const n = (list, th, enw) => en ? `${list.length} ${enw}${list.length > 1 ? 's' : ''}` : `${list.length} ${th}`;
-        const sg = byNum(e.singles.filter(s => s.groupId === g.id));
-        if(sg.length) put(g.id, leaf('single', g.color, g, n(sg, 'ซิงเกิล', 'single'), covers(sg)));
-        const al = byNum(e.albums.filter(a => a.groupId === g.id));
-        if(al.length) put(g.id, leaf('album', g.color, g, n(al, 'อัลบั้ม', 'album'), covers(al)));
-        const sp = byNum(e.specials.filter(s => (s.groups || [s.groupId]).length < 2 && s.groupId === g.id));
-        if(sp.length) put(g.id, leaf('special', g.color, g, n(sp, 'เพลง', 'release'), covers(sp)));
-        e.stages.filter(s => s.groupId === g.id).sort((a, b) => String(a.date).localeCompare(String(b.date))).forEach(st =>
-          put(g.id, leaf('stage', g.color, g, `${en ? 'Opened' : 'เปิดสเตจ'} ${linkWork(st)}`,
-            `<p class="tlx-d">${st.team && st.team !== g.name ? `${escapeHtml(st.team)} · ` : ''}${st.alt ? `${escapeHtml(st.alt)} · ` : ''}${formatDate(st.date)}</p>`)));
-        const pk = (k, ids, th, enw) => ids.length && put(g.id, leaf(k, g.color, g, en ? `${ids.length} ${enw}` : `${ids.length} คน${th}`, faces(ids)));
-        pk('join', people('join', g), 'เข้าวง', 'joined');
-        pk('promote', people('promote', g), 'ได้เลื่อนขั้นจากเด็กฝึก', 'promoted from trainee');
-        pk('transfer', people('transfer', g), 'ย้ายมา', 'moved in');
-        const sh = people('shihainin', g);
-        if(sh.length) put(g.id, leaf('shihainin', g.color, g, en ? 'New Shihainin' : 'รับตำแหน่งชิไฮนิน', faces(sh)));
-        pk('grad', e.grads.filter(m => m.groupId === g.id).map(m => m.id), 'จบการศึกษา', 'graduated');
-      });
-      const count = mid.length + side.l.length + side.r.length;
-      return `<section class="tlx-y">
-        <h3 class="tlx-node"><b>${y}</b><span>${en ? `${count} moment${count > 1 ? 's' : ''}` : `${count} เรื่อง`}</span></h3>
-        ${mid.length ? `<div class="tlx-mid">${mid.join('')}</div>` : ''}
-        <div class="tlx-cols"><div class="tlx-col is-l">${side.l.join('')}</div><div class="tlx-col is-r">${side.r.join('')}</div></div>
-      </section>`;
-    }).join('')}
+    ${years.map(({ y, items }) => `<section class="tlx-y">
+        <h3 class="tlx-node"><b>${y}</b><span>${en ? `${items.length} moment${items.length > 1 ? 's' : ''}` : `${items.length} เรื่อง`}</span></h3>
+        <div class="tlx-flow">${items.map(leafHtml).join('')}</div>
+      </section>`).join('')}
   </div>`;
 }
 
