@@ -27410,7 +27410,10 @@ document.addEventListener('keydown', e => {
   const on = deck.querySelectorAll('.nu-post.is-d')[deck._c]; on && on.focus({ preventScroll:true });
 });
 function renderFeedHeadNew(today, nowOn, overToday){
-  const en = isEN(), all = [...nowOn, ...overToday], n = all.length;
+  // today's events by the time each starts today, not by the day it opened (the owner, 19 Dec 2026: Keepers Club, open since
+  // the day before and on from 13:00, stood in front of the roadshow at 12:00); what is over today stays after what is on
+  const byTime = a => a.slice().sort((x, y) => (x.time || '99').padStart(5, '0').localeCompare((y.time || '99').padStart(5, '0')));
+  const en = isEN(), all = [...byTime(nowOn), ...byTime(overToday)], n = all.length;
   const d1 = en ? `${EN_DAYS[today.getDay()]} ${today.getDate()}` : `${['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'][today.getDay()]}ที่ ${today.getDate()}`;
   const d2 = en ? `${EN_MONTHS[today.getMonth()]} ${today.getFullYear()}` : `${MONTH_NAMES[today.getMonth()]} ${today.getFullYear() + 543}`;
   const first = all.filter(e => e.time && /^\d{1,2}:\d{2}/.test(e.time)).map(e => e.time.slice(0, 5)).sort()[0];
