@@ -355,7 +355,7 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
      the column wrappers dissolve */
   .sheet-top, .sheet-col, .evm-layout, .evm-media, .evm-body{ display:contents; }
   .sheet-body{ display:flex; flex-direction:column; }
-  .sec-stats{ order:1; } .sec-history{ order:2; } .sec-events{ order:3; } .sec-lives{ order:3; } .sec-works{ order:4; } .sec-facts{ order:5; } .sec-actions{ order:6; }
+  .sec-stats{ order:1; } .sec-history{ order:2; } .sec-events{ order:3; } .sec-thanks{ order:3; } .sec-lives{ order:3; } .sec-works{ order:4; } .sec-facts{ order:5; } .sec-actions{ order:6; }
   .feed-main, .feed-side{ display:contents; }
   .today-hero-block{ order:1; } .is-fflive{ order:1; } .is-over-today{ order:1; } .is-periods{ order:2; } .is-bday-today{ order:3; }
   .is-bday-next{ order:4; } .is-schedule{ order:5; } .is-otd{ order:6; } .is-calendar{ order:6; } .is-past{ order:7; }
@@ -8648,6 +8648,24 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
   :root[data-theme="dark"] .tl-card.is-ty{ background:#2E2515 !important; border-color:#9C7A33 !important; }
   :root[data-theme="dark"] .tl-card.is-ty .tl-text{ color:#F4E6C8; }
   :root[data-theme="dark"] .tl-card.is-ty .tl-app{ background:#D9A43C !important; }
+  /* the same letter on her own page: the cream card and its gold word, the day it was written and where to read on */
+  .thx-list{ display:grid; gap:12px; }
+  .thx-card{ --tx:#3A2C17; --ts:#7D673F; display:grid; gap:12px; padding:16px; border:1.5px solid #EBC774; border-radius:22px; background:#FBF3E3; color:var(--tx); text-decoration:none; transition:scale .18s ease; -webkit-tap-highlight-color:transparent; }
+  .thx-card:active{ scale:.98; }
+  .thx-top{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .thx-tag{ padding:4px 9px; border-radius:5px; background:#F0BE55; color:#3A2C17; font-size:11px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; white-space:nowrap; }
+  .thx-day{ color:var(--ts); font-size:13px; white-space:nowrap; }
+  .thx-body{ display:flex; gap:14px; align-items:flex-start; }
+  .thx-text{ flex:1 1 0; min-width:0; font-size:15px; line-height:1.6; white-space:pre-line; overflow-wrap:anywhere; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:6; overflow:hidden; }
+  .thx-img{ flex:none; width:104px; aspect-ratio:3/4; border-radius:12px; overflow:hidden; background:#F0E2C4; }
+  .thx-img img{ display:block; width:100%; height:100%; object-fit:cover; }
+  .thx-go{ display:inline-flex; align-items:center; gap:5px; color:var(--tx); font-size:14px; font-weight:600; }
+  .thx-go i{ font-style:normal; font-size:18px; line-height:1; }
+  :root[data-theme="dark"] .thx-card{ --tx:#F4E6C8; --ts:#C9AE78; background:#2E2515; border-color:#9C7A33; }
+  :root[data-theme="dark"] .thx-tag{ background:#D9A43C; color:#2A1F0B; }
+  :root[data-theme="dark"] .thx-img{ background:#3B301C; }
+  @media (hover:hover) and (pointer:fine){ .thx-card{ transition:scale .18s ease, translate .2s ease, box-shadow .2s ease; } .thx-card:hover{ translate:0 -3px; box-shadow:0 10px 24px rgba(120,86,20,.16); } }
+  @media (prefers-reduced-motion:reduce){ .thx-card{ transition:none; } .thx-card:is(:active, :hover){ scale:none; translate:none; } }
   html[data-ui="new"] #main .nu-page .tl-body{ gap:12px; min-height:0; }
   html[data-ui="new"] #main .nu-page .tl-text{ font-size:15px; line-height:1.55; -webkit-line-clamp:4; }
   html[data-ui="new"] #main .nu-page .tl-img{ width:64px; height:64px; border-radius:12px; }
@@ -9572,8 +9590,9 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
   @media (min-width:641px){ html[data-ui="new"] #main .dtable .cell.sticky-name{ padding-left:10px; } }
   @media (hover:hover) and (pointer:fine){
     html[data-ui="new"] #main .dtable .row:not(.head){ --rh:color-mix(in srgb, var(--c, #E4457E) 10%, var(--nu-page, #fff)); }
+    html[data-ui="new"] #main .dtable .row.is-cgm:not(.head){ --rh:#DDF3F0; }
     :root[data-theme="dark"] html[data-ui="new"] #main .dtable .row:not(.head),
-    html[data-ui="new"][data-theme="dark"] #main .dtable .row:not(.head){ --rh:color-mix(in srgb, var(--c, #E4457E) 20%, var(--nu-page, #000)); }
+    html[data-ui="new"][data-theme="dark"] #main .dtable .row:is(.row, .is-cgm):not(.head){ --rh:color-mix(in srgb, var(--c, #E4457E) 20%, var(--nu-page, #000)); }
     html[data-ui="new"] #main .dtable .row:not(.head):hover{ z-index:2; background:var(--rh); border-radius:14px; border-bottom-color:transparent; box-shadow:none; }
     html[data-ui="new"] #main .dtable .row:not(.head):has(+ .row:hover){ border-bottom-color:transparent; }
     html[data-ui="new"] #main .dtable .row:not(.head):hover .cell{ background:transparent; }
@@ -9586,8 +9605,10 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
   @media (hover:none), (pointer:coarse){
     html[data-ui="new"] #main .dtable .row:not(.head){ --rp:color-mix(in srgb, var(--c, #E4457E) 14%, var(--nu-page, #fff));
       -webkit-tap-highlight-color:transparent; -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
+    /* by day CGM48's teal mixed into the pink page came out grey: a mint of its own (the owner, 20 Dec 2026) */
+    html[data-ui="new"] #main .dtable .row.is-cgm:not(.head){ --rp:#CFF0EC; }
     :root[data-theme="dark"] html[data-ui="new"] #main .dtable .row:not(.head),
-    html[data-ui="new"][data-theme="dark"] #main .dtable .row:not(.head){ --rp:color-mix(in srgb, var(--c, #E4457E) 24%, var(--nu-page, #000)); }
+    html[data-ui="new"][data-theme="dark"] #main .dtable .row:is(.row, .is-cgm):not(.head){ --rp:color-mix(in srgb, var(--c, #E4457E) 24%, var(--nu-page, #000)); }
     html[data-ui="new"] #main .dtable .row:not(.head)::before{ content:''; position:absolute; inset:3px 6px; z-index:-1; border-radius:14px;
       background:var(--rp); opacity:0; transition:opacity .18s ease; pointer-events:none; }
     html[data-ui="new"] body:not(.is-scrolling) #main .dtable .row:not(.head):active{ background:none; border-bottom-color:transparent; }
@@ -18760,6 +18781,37 @@ function bdcWatch(){
   ws.onmessage = e => { if(e.data === 'o') return; try{ bdcTake(JSON.parse(e.data)); }catch(x){} };
   ws.onclose = () => { if(_bdcWs !== ws) return; _bdcWs = null; clearInterval(_bdcPing); _bdcAfter = Date.now() + Math.min(300000, 5000 * 2 ** _bdcTry++); bdcSrcPaint(); };
 }
+/* Special Thanks on her own page (the owner, 20 Dec 2026): every letter she has written her fans, newest first. The timeline holds a
+   week of posts, so a nightly step keeps the letters in data/thanks.json (scripts/collect-thanks.mjs); one written since the last
+   night comes from the timeline. The file is asked for once, the first time a member's page opens, and the copy kept on the phone
+   draws it at once the next time. */
+const THX_LS = '48thdb-thx';
+let THX = (() => { try{ const c = JSON.parse(localStorage.getItem(THX_LS) || 'null'); return c && Array.isArray(c.posts) ? c : null; }catch(e){ return null; } })(), _thxTried = false;
+function loadThanks(){
+  if(_thxTried) return; _thxTried = true;
+  fetch('data/thanks.json', { cache:'no-cache' }).then(r => r.ok ? r.json() : null).then(d => {
+    if(!d || !Array.isArray(d.posts)) return;
+    const same = THX && JSON.stringify(THX) === JSON.stringify(d); THX = d;
+    try{ localStorage.setItem(THX_LS, JSON.stringify(d)); }catch(e){}
+    if(!same && state.selectedId) renderMain();
+  }).catch(() => {});
+}
+function thanksOf(id){
+  const got = new Map();
+  ((IAMTL && IAMTL.posts) || []).forEach(p => { if(p.ty && !p.locked && p.m === id) got.set(p.n, { n:p.n, at:p.at, text:p.text, img:(p.imgs || [])[0], pics:(p.imgs || []).length }); });
+  ((THX && THX.posts) || []).forEach(p => { if(p.m === id) got.set(p.n, p); });
+  return [...got.values()].sort((a, b) => b.n - a.n);
+}
+function renderMemberThanks(m){
+  loadThanks();
+  const all = thanksOf(m.id), en = isEN(); if(!all.length) return '';
+  const day = iso => { const d = new Date(Date.parse(iso) + 7 * 36e5); return `${d.getUTCDate()} ${monthsShort()[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };   // the Thai day she wrote it
+  return `<section class="thx"><h3 class="section-label"><span data-noloc>Champ of the Week</span></h3>
+    <div class="thx-list">${all.map(p => `<a class="thx-card" href="${TL_POST({ n:p.n, ty:1 })}" target="_blank" rel="noopener">
+      <span class="thx-top"><span class="thx-tag">Special Thanks</span><span class="thx-day">${day(p.at)}</span></span>
+      <span class="thx-body"><span class="thx-text" data-noloc>${escapeHtml((p.text || '').replace(/\s*\n\s*/g, '\n'))}</span>${p.img ? `<span class="thx-img"><img src="${escapeAttr(p.img)}" alt="" loading="lazy" decoding="async"></span>` : ''}</span>
+      <span class="thx-go">${en ? 'Read it on iAM48' : 'อ่านต่อใน iAM48'}<i aria-hidden="true">›</i></span></a>`).join('')}</div></section>`;
+}
 function tlAgo(iso){
   const mins = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000)), en = isEN();
   if(mins < 2) return en ? 'just now' : 'เมื่อสักครู่';
@@ -19134,7 +19186,7 @@ function renderRow(m){
   const teamBadge = getTeamCaptainBadge(m);
   const badgeHtml = (badge, color)=> badge?`<span class="captain-badge" style="--badge-c:${color}" title="${badge==='C'?'กัปตัน':'รองกัปตัน'}">${badge}</span>`:'';
   return `
-  <div class="row" style="--c:${g.color}" data-action="open-member" data-id="${m.id}">
+  <div class="row${g.id === 'cgm48' ? ' is-cgm' : ''}" style="--c:${g.color}" data-action="open-member" data-id="${m.id}">
     <div class="cell sticky-name">
       ${renderAvatar(m, 'avatar-sm', g.color)}
       <div class="name-block">
@@ -28350,7 +28402,7 @@ function renderDetailModal(){
           ${state.isOwner ? `<button class="btn-danger" data-action="delete-member" data-id="${m.id}">ลบสมาชิก</button>` : ''}
         </div>
         </div>
-        <div class="sheet-col sheet-col-b"><div class="sec-events">${renderMemberEvents(m)}</div><div class="sec-lives">${renderMemberLives(m)}</div></div>
+        <div class="sheet-col sheet-col-b"><div class="sec-events">${renderMemberEvents(m)}</div><div class="sec-thanks">${renderMemberThanks(m)}</div><div class="sec-lives">${renderMemberLives(m)}</div></div>
         <div class="sheet-col sheet-col-c"><div class="sec-works">${renderMemberWorks(m)}${renderMemberMedia(m)}</div></div>
         </div>
       </div>
