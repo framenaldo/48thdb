@@ -211,7 +211,7 @@ Everything else is in forum/README.md.
   Station: 20:30, then 19:30).
   Who is on in each part goes in `lineup` on the event, `{ day: { 'Mini Concert':[ids],
   'Group Hi-Touch':[ids] } }`: day pills over the timetable and faces under the
-  rows whose name contains the key — not as text lines in `detail`. A row written with its own day shows that day's faces only, with no pills, for rounds that differ from day to day (the Original Stage, 15 Dec 2026).
+  rows whose name contains the key — not as text lines in `detail`. A Merchandise & Hachi Cha hour names them too: everyone there that day, or only the group the row names when the two sell apart (`'BNK48 @ Merchandise'`; the owner, 20 Dec 2026). A row written with its own day shows that day's faces only, with no pills, for rounds that differ from day to day (the Original Stage, 15 Dec 2026).
 - **Group Shot rows, on for everyone** (the owner's idea and word, 19 Nov 2026; `?gshot=off` turns it off on one device,
   kept, `=on` back; `gsOn`): a timetable row reading `Group Shot N:1 (A+B & C+D)` is a button with a camera pill (จำลอง) that
   opens a pop-up (`openGroupShot`, `gsStageHtml`, `gsSpots`): the fan's shadow comes up in the middle, the members pop up at
