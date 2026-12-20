@@ -1916,22 +1916,28 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
 
   /* the stats page's timeline as a tree (renderStatsTimeline; the owner, 20 Dec 2026): a trunk down the years, a leaf per
      happening on a curved branch off it, BNK48 left and CGM48 right from 900px, the two groups together on the trunk */
-  .tlx{ --tk:17px; --gap:44px; position:relative; margin:8px 0 10px; padding-left:var(--gap); }
-  .tlx::before{ content:''; position:absolute; left:calc(var(--tk) - 1.5px); top:6px; bottom:30px; width:3px; border-radius:3px;
-    background:linear-gradient(#E4457E, #B07CC6 45%, #2E8C82); opacity:.5; }
+  /* The trunk is the colour of who is in that year: one group's own colour while there was only one, the two blended once there
+     were two (--tl-a, --tl-b), each year running into the next; a branch leaves it in the trunk's colour and turns into its group's. */
+  .tlx{ --tk:17px; --gap:44px; --tl-a:#BE6BB4; --tl-b:#7884C6; --tl-m:#9B77BD; --tl-ink:#8657AE; --ln:0px; position:relative; margin:8px 0 10px; }
+  :root[data-theme="dark"] .tlx{ --tl-a:#C77CBF; --tl-b:#7F90D0; --tl-m:#A585C8; --tl-ink:#C3A0E0; }
+  html[data-ui="new"] .tlx{ --ln:52px; }   /* the page's own bar sticks under the header there */
   .tlx-sides{ display:none; }
-  .tlx-y{ position:relative; padding-bottom:26px; }
-  .tlx-node{ position:relative; display:flex; align-items:baseline; gap:10px; margin:0 0 14px; font:inherit; }
-  .tlx-node::before{ content:''; position:absolute; left:calc(var(--tk) - var(--gap) - 9px); top:calc(50% - 9px); width:18px; height:18px; border-radius:50%;
-    background:var(--paper); border:4px solid var(--pink, #E4457E); box-sizing:border-box; }
-  .tlx-node b{ font-family:var(--font); font-weight:800; font-size:34px; line-height:1; letter-spacing:-.02em; }
-  .tlx-node span{ font-size:13px; color:var(--ink-soft); font-weight:600; }
-  .tlx-flow{ display:flex; flex-direction:column; gap:12px; }
+  .tlx-y{ position:relative; display:grid; grid-template-columns:var(--gap) minmax(0, 1fr); align-items:start; padding-bottom:26px; }
+  .tlx-y::before{ content:''; position:absolute; left:calc(var(--tk) - 2px); top:0; bottom:0; width:4px; background:linear-gradient(var(--ts), var(--tm) 50%, var(--te)); }
+  .tlx-y:first-of-type::before{ top:20px; }
+  .tlx-y:last-of-type::before{ -webkit-mask:linear-gradient(#000 calc(100% - 120px), transparent); mask:linear-gradient(#000 calc(100% - 120px), transparent); }
+  /* the year stands on the trunk, turned on its side, and stays on screen for as long as its year does (the owner, 20 Dec 2026) */
+  .tlx-node{ position:sticky; top:calc(var(--head-h, 62px) + var(--ln) + 12px); z-index:3; display:grid; place-items:center; width:30px; height:72px; margin:0 0 0 calc(var(--tk) - 15px);
+    border-radius:999px; background:var(--yb); color:#fff; box-shadow:0 6px 16px rgba(28,19,41,.22); }
+  .tlx-node b{ font-family:var(--font); font-weight:800; font-size:17px; line-height:1; letter-spacing:.04em; font-variant-numeric:tabular-nums; writing-mode:vertical-rl; rotate:180deg; }
+  .tlx-n{ margin:0 0 -2px; font-size:13px; line-height:20px; color:var(--ink-soft); font-weight:600; }
+  .tlx-flow{ display:flex; flex-direction:column; gap:12px; min-width:0; }
   .tlx-leaf{ position:relative; padding:13px 15px 14px; border-radius:20px; background:linear-gradient(var(--card), var(--card)), var(--paper); color:var(--ink);
     box-shadow:0 1px 2px rgba(28,19,41,.05), 0 8px 24px rgba(28,19,41,.07); }
-  /* the branch: from the trunk, down and round into the leaf's edge */
-  .tlx-leaf::before{ content:''; position:absolute; left:calc(var(--tk) - var(--gap) - 1px); top:-14px; width:calc(var(--gap) - var(--tk) + 1px); height:36px;
-    border:solid color-mix(in srgb, var(--c) 55%, transparent); border-width:0 0 2.5px 2.5px; border-bottom-left-radius:18px; pointer-events:none; }
+  /* the branch: down the trunk and round into the leaf's edge, a wash of colour cut to the curve's shape, so it can change colour on the way */
+  .tlx-leaf::before{ content:''; position:absolute; left:calc(var(--tk) - var(--gap) - 2px); top:-14px; width:calc(var(--gap) - var(--tk) + 2px); height:38px; pointer-events:none;
+    background:linear-gradient(90deg, var(--tj) 8%, var(--c) 88%); --cv:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='38'%3E%3Cpath d='M2 0V13A22 22 0 0 0 24 35H60' fill='none' stroke='%23000' stroke-width='3'/%3E%3C/svg%3E") 0 0 no-repeat;
+    -webkit-mask:var(--cv); mask:var(--cv); }
   .tlx-leaf::after{ content:''; position:absolute; left:-4px; top:17px; width:8px; height:8px; border-radius:50%; background:var(--c); }
   .tlx-k{ display:flex; align-items:center; gap:7px; font-size:12.5px; font-weight:700; color:var(--c); }
   .tlx-ic{ display:grid; place-items:center; width:26px; height:26px; border-radius:9px; background:color-mix(in srgb, var(--c) 14%, transparent); flex:none; }
@@ -1973,7 +1979,7 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
   .tlx-leaf.is-ge .tlx-k, .tlx-leaf.is-ge .tlx-d, .tlx-leaf.is-ge .tlx-k time{ color:rgba(255,255,255,.85); }
   .tlx-leaf.is-ge .tlx-ic{ background:rgba(255,255,255,.16); }
   .tlx-leaf.is-ge .tlx-fi{ box-shadow:0 0 0 2px #8E0E17, 0 0 0 4px #F2C46B; }
-  .tlx-leaf.is-joint{ background:linear-gradient(135deg, color-mix(in srgb, var(--gold) 16%, var(--card)), var(--card) 60%), var(--paper); }
+  .tlx-leaf.is-joint{ background:linear-gradient(135deg, color-mix(in srgb, #E4457E 13%, var(--card)), var(--card) 48%, color-mix(in srgb, #2E8C82 13%, var(--card))), var(--paper); }
   .tlx-leaf.is-debut .tlx-t{ font-size:22px; }
   .tlx-leaf.is-debut .tlx-t .link-inline{ color:var(--c); }
   .tlx-w:active .tlx-wi, .tlx-f:active .tlx-fi{ scale:.94; transition:scale .1s; }
@@ -1987,19 +1993,19 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
   /* each leaf grows out of its branch as it comes into view, tied to the scroll; without that support it simply stands */
   @supports (animation-timeline: view()){
     @media (prefers-reduced-motion:no-preference){
-      .tlx-leaf{ animation:tlxGrow linear both; animation-timeline:view(); animation-range:entry 0% entry 55%; }
-      .tlx-node b{ animation:tlxGrow linear both; animation-timeline:view(); animation-range:entry 0% entry 80%; }
+      .tlx-leaf{ transform-origin:calc(var(--tk) - var(--gap)) 21px;   /* it grows from the trunk, so its branch never leaves it */
+        animation:tlxGrow linear both; animation-timeline:view(); animation-range:entry 0% entry 55%; }
     }
   }
-  @keyframes tlxGrow{ from{ opacity:.15; translate:-14px 10px; scale:.96; } to{ opacity:1; translate:0 0; scale:1; } }
+  @keyframes tlxGrow{ from{ opacity:.15; translate:0 10px; scale:.94; } to{ opacity:1; translate:0 0; scale:1; } }
   @media (min-width:900px){
-    .tlx{ --tk:50%; --gap:40px; padding-left:0; max-width:1120px; margin-inline:auto; }
-    .tlx::before{ left:calc(50% - 1.5px); top:56px; }
+    .tlx{ --tk:50%; --gap:40px; max-width:1120px; margin-inline:auto; }
+    .tlx-y{ display:block; }
     .tlx-sides{ display:grid; grid-template-columns:1fr 1fr; gap:calc(var(--gap) * 2); margin-bottom:8px; }
     .tlx-sides span{ justify-self:center; padding:5px 14px; border-radius:999px; font-weight:800; font-size:13px; letter-spacing:.04em; color:#fff; background:var(--c); }
-    .tlx-node{ justify-content:center; flex-direction:column; align-items:center; gap:2px; padding:10px 0 8px; margin:0 auto 16px; width:max-content; min-width:120px;
-      border-radius:22px; background:var(--paper); position:relative; z-index:1; }
-    .tlx-node::before{ display:none; }
+    .tlx-node{ width:74px; height:36px; margin:0 auto; }
+    .tlx-node b{ font-size:19px; writing-mode:horizontal-tb; rotate:none; }
+    .tlx-n{ align-self:center; position:relative; z-index:1; margin:6px 0 4px; padding:1px 10px; border-radius:999px; background:var(--paper); }
     /* one after another in the order they happened, each in its group's half; a leaf on the other side from the one
        before it tucks up beside it, so the two halves read as one line down the trunk */
     .tlx-flow .tlx-leaf{ width:calc(50% - var(--gap)); min-height:104px; box-sizing:border-box; }
@@ -2008,14 +2014,13 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
     .tlx-flow .tlx-leaf.is-m{ align-self:center; width:min(560px, 100%); z-index:1; }
     .tlx-flow .tlx-leaf.is-l + .tlx-leaf.is-r, .tlx-flow .tlx-leaf.is-r + .tlx-leaf.is-l{ margin-top:-44px; }   /* with the 104px floor, never onto the leaf two before */
     .tlx-flow .tlx-leaf.is-m::before, .tlx-flow .tlx-leaf.is-m::after{ display:none; }
-    .tlx-flow .tlx-leaf.is-l::before{ left:auto; right:calc(-1 * var(--gap) - 1px); width:calc(var(--gap) + 1px); border-width:0 2.5px 2.5px 0; border-radius:0 0 18px 0; }
+    .tlx-flow .tlx-leaf.is-l::before{ left:auto; right:calc(-1 * var(--gap) - 2px); width:calc(var(--gap) + 2px); transform:scaleX(-1); }
     .tlx-flow .tlx-leaf.is-l::after{ left:auto; right:-4px; }
-    .tlx-flow .tlx-leaf.is-r::before{ left:calc(-1 * var(--gap) - 1px); width:calc(var(--gap) + 1px); }
-    @supports (animation-timeline: view()){ @media (prefers-reduced-motion:no-preference){
-      .tlx-flow .tlx-leaf.is-l{ animation-name:tlxGrowL; }
-    } }
+    .tlx-flow .tlx-leaf.is-r::before{ left:calc(-1 * var(--gap) - 2px); width:calc(var(--gap) + 2px); }
+    .tlx-flow .tlx-leaf.is-l{ transform-origin:calc(100% + var(--gap)) 21px; }
+    .tlx-flow .tlx-leaf.is-r{ transform-origin:calc(-1 * var(--gap)) 21px; }
+    .tlx-flow .tlx-leaf.is-m{ transform-origin:50% 0; }
   }
-  @keyframes tlxGrowL{ from{ opacity:.15; translate:14px 10px; scale:.96; } to{ opacity:1; translate:0 0; scale:1; } }
   .ev-names{ color:var(--ink-soft); }
 
   /* advanced filter panel */
@@ -31083,7 +31088,7 @@ function renderStatsTimeline(){
     add(first ? GEN_START['bnk48:1'] : r.date, r.kind, r.groupId, id); }));
 
   const leafHtml = it => {
-    const { k, gid, list, date } = it, g = gid ? getGroup(gid) : null, c = k === 'ge' ? '#B3121E' : g ? g.color : 'var(--gold)';
+    const { k, gid, list, date } = it, g = gid ? getGroup(gid) : null, c = k === 'ge' ? '#B3121E' : g ? g.color : 'var(--tl-ink)';
     const n = list.length, side = gid ? sideOf(gid) : 'm';
     let title = '', body = '', cls = '';
     if(k === 'debut'){ title = `${linkGroup(g)} ${en ? 'debuted' : 'เดบิวต์'}`; cls = ' is-debut'; }
@@ -31118,12 +31123,17 @@ function renderStatsTimeline(){
   const items = [...bag.values()].sort((a, b) => b.date.localeCompare(a.date) || ORDER.indexOf(a.k) - ORDER.indexOf(b.k));
   const years = [];
   items.forEach(it => { const y = +it.date.slice(0, 4); if(!years.length || years[years.length - 1].y !== y) years.push({ y, items:[] }); years[years.length - 1].items.push(it); });
+  // a year's stretch of trunk: one group's colour when only it has anything that year, else the two blended; it starts in the colour the year above ended in
+  let end = '';
+  const trunk = its => { const gs = [...new Set(its.map(i => i.gid || 'both'))], one = gs.length === 1 && gs[0] !== 'both' ? getGroup(gs[0]).color : '';
+    const start = end || one || 'var(--tl-a)'; end = one || 'var(--tl-a)';
+    return `--ts:${start};--tm:${one || 'var(--tl-b)'};--te:${end};--tj:${one || 'var(--tl-m)'};--yb:${one || `linear-gradient(160deg, ${GROUPS[0].color}, #8C62B6 52%, ${GROUPS[1].color})`}`; };
   return `
   <div class="tlx">
     <div class="tlx-sides" aria-hidden="true">${GROUPS.slice(0, 2).map(g => `<span style="--c:${g.color}">${g.name}</span>`).join('')}</div>
-    ${years.map(({ y, items }) => `<section class="tlx-y">
-        <h3 class="tlx-node"><b>${y}</b><span>${en ? `${items.length} moment${items.length > 1 ? 's' : ''}` : `${items.length} เรื่อง`}</span></h3>
-        <div class="tlx-flow">${items.map(leafHtml).join('')}</div>
+    ${years.map(({ y, items }) => `<section class="tlx-y" style="${trunk(items)}">
+        <h3 class="tlx-node"><b>${y}</b></h3>
+        <div class="tlx-flow"><p class="tlx-n">${en ? `${items.length} moment${items.length > 1 ? 's' : ''}` : `${items.length} เรื่อง`}</p>${items.map(leafHtml).join('')}</div>
       </section>`).join('')}
   </div>`;
 }
