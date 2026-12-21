@@ -6499,6 +6499,8 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
   @font-face{font-family:'IBM Plex Sans Thai';font-weight:400;font-display:swap;src:url(/fonts/plex-sans-thai-400.woff2) format('woff2');unicode-range:U+02D7, U+0303, U+0331, U+0E01-0E5B, U+200C-200D, U+25CC}
   @font-face{font-family:'IBM Plex Sans Thai';font-weight:500;font-display:swap;src:url(/fonts/plex-sans-thai-500.woff2) format('woff2');unicode-range:U+02D7, U+0303, U+0331, U+0E01-0E5B, U+200C-200D, U+25CC}
   @font-face{font-family:'IBM Plex Sans Thai';font-weight:600;font-display:swap;src:url(/fonts/plex-sans-thai-600.woff2) format('woff2');unicode-range:U+02D7, U+0303, U+0331, U+0E01-0E5B, U+200C-200D, U+25CC}
+  /* Anuphan (Cadson Demak, SIL OFL, from Google Fonts; one variable file, Thai only): the Thai of the Apple look, nearest to apple.co.th's SF Pro TH (the owner's choice, 21 Dec 2026) */
+  @font-face{font-family:'Anuphan';font-weight:100 700;font-display:swap;src:url(/fonts/anuphan-thai-1.woff2) format('woff2');unicode-range:U+02D7, U+0303, U+0331, U+0E01-0E5B, U+200C-200D, U+25CC;}
   @font-face{font-family:'IBM Plex Sans Thai';font-weight:700;font-display:swap;src:url(/fonts/plex-sans-thai-700.woff2) format('woff2');unicode-range:U+02D7, U+0303, U+0331, U+0E01-0E5B, U+200C-200D, U+25CC}
   @font-face{ font-family:'FC Jong Pen Suk'; src:url('fonts/fc-jong-pen-suk.woff2') format('woff2'); font-weight:400; font-display:swap; }
   /* ---- birthday sheet ---- */
@@ -9902,12 +9904,12 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
   }
   /* ---- Apple's manner, in the site's own colours (the owner's apple.design.md, 21 Dec 2026; on in this preview, ?apple=off turns
      it off on one device, kept, =on back; html[data-apple], set before the first paint). From the file: Apple's system type (SF Pro
-     on Apple devices) with headlines at 600 and tight tracking, cards with a hairline and no shadow, the only shadow under posters
+     on Apple devices; the Thai in Anuphan, the nearest free face to apple.co.th's SF Pro TH) with headlines at 600 and tight tracking, cards with a hairline and no shadow, the only shadow under posters
      (the file's one drop-shadow, kept for "product imagery"), 18px cards and pill actions, one accent for everything pressable — the
      site's pink in place of Apple's blue — and on a phone the home page's sections as edge-to-edge bands, the colour change itself the
      divider: the pink page, white, and one near-black band. ---- */
   html[data-ui="new"][data-apple]{
-    --font:-apple-system, BlinkMacSystemFont, 'IBM Plex Sans Thai', 'Noto Sans Thai', system-ui, 'Segoe UI', Roboto, sans-serif;
+    --font:'Anuphan', -apple-system, BlinkMacSystemFont, 'IBM Plex Sans Thai', 'Noto Sans Thai', system-ui, 'Segoe UI', Roboto, sans-serif;
     --nu-shadow:none; --nu-shadow-sm:none; --nu-shadow-lift:none; --nu-shadow-band:none;
     --nu-shadow-a:3px 5px 30px rgba(0,0,0,.22); --nu-shadow-b:3px 5px 30px rgba(0,0,0,.18);
     --nu-btn:#C2306A; --nu-btn-ink:#FFFFFF;
@@ -9967,7 +9969,9 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
   (function(){
     var m = location.search.match(/[?&]apple=(on|off)\b/), u;
     try{ if(m) localStorage.setItem('48thdb-apple', m[1]); u = localStorage.getItem('48thdb-apple'); }catch(e){}
-    if(u !== 'off') document.documentElement.dataset.apple = '1';
+    if(u === 'off') return;
+    document.documentElement.dataset.apple = '1';
+    var l = document.createElement('link'); l.rel = 'preload'; l.as = 'font'; l.type = 'font/woff2'; l.crossOrigin = ''; l.href = '/fonts/anuphan-thai-1.woff2'; document.head.appendChild(l);
   })();
   /* the new home page, a preview on one device (?ui=new, ?ui=off back; uiNew in the script): its flag and its font
      (IBM Plex Sans + IBM Plex Sans Thai) before the first paint, so it never opens in the old look and jumps */
