@@ -4582,7 +4582,8 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
   .hs-tools .sp-seg button{ min-width:40px; min-height:28px; padding:0 10px; font-size:12px; }
   .hs-hint{ font-size:11.5px; color:#9C8E97; }
   .hs-tools .ff-live-back{ margin-left:0; flex:none; white-space:nowrap; }   /* in the hint's place: the top row is under the sheet's buttons */
-  .hs .hs-hint .is-2d, .hs.is-flat .hs-hint .is-3d{ display:none; }
+  .hs .hs-hint .is-2d, .hs .hs-hint .is-iso, .hs.is-flat .hs-hint .is-3d, .hs.is-iso .hs-hint .is-3d{ display:none; }
+  .hs.is-iso .hs-hint .is-iso{ display:inline; }
   .hs.is-flat .hs-hint .is-2d{ display:inline; }
   /* the hall, in perspective; in 3D it lies tipped back and can be turned */
   .hs-view{ position:relative; height:430px; perspective:1300px; perspective-origin:50% 20%; touch-action:pan-y;
@@ -4620,6 +4621,43 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
     background:radial-gradient(rgba(0,0,0,.55), transparent 70%); transition:opacity .5s; }
   .hs.is-flat .hs-shadow{ opacity:0; }
   .hs.is-turning .hs-floor, .hs.is-turning .hs-face{ transition:none; }
+  /* Isometric (ISO): the hall turned 45° and tipped to the true isometric
+     angle, with no perspective, so every lane is drawn the same size near or
+     far, like a game board. The lanes rise as low blocks (a lane in use
+     higher), the faces stand on them as in 3D. How big the hall is drawn is
+     worked out for the board's width (hsIsoFit: --isc, --ih); the yaw is fixed. */
+  .hs.is-iso{ --pitch:54.7356deg; --ty:-50%; --fy:.14; }
+  .hs.is-iso .hs-view{ --zoom:1; perspective:none; height:var(--ih, 300px); }
+  .hs.is-iso .hs-floor{ --sc:var(--isc, .55); top:calc(50% + 10px); }
+  .hs-lane{ transition:transform .5s cubic-bezier(.22,1,.36,1); }
+  .hs.is-iso .hs-lane{ --lh:4px; transform:translateZ(var(--lh)); }
+  .hs.is-iso .hs-lane.is-on{ --lh:9px; }
+  .hs.is-iso .hs-lane.is-pick{ --lh:14px; }
+  .hs-blk{ display:none; }
+  .hs.is-iso .hs-blk{ display:block; position:absolute; inset:0; transform-style:preserve-3d; pointer-events:none; border-radius:inherit; }
+  /* the block's sides, hanging from the lane's edges to the floor: the long
+     side toward the doors, and the end — the right end in a tall board, the
+     left once the board turns the hall a quarter */
+  .hs-blk::before, .hs-blk::after{ content:''; position:absolute; backface-visibility:hidden; -webkit-backface-visibility:hidden;
+    background:#26221C; transition:height .5s cubic-bezier(.22,1,.36,1), width .5s cubic-bezier(.22,1,.36,1); }
+  .hs-blk::before{ left:0; right:0; top:100%; height:var(--lh); transform-origin:50% 0; transform:rotateX(-90deg); }
+  .hs-blk::after{ left:100%; top:0; bottom:0; width:var(--lh); transform-origin:0 50%; transform:rotateY(90deg); background:#1E1B16; }
+  .hs-lane.is-on .hs-blk::before{ background:color-mix(in srgb, var(--c) 52%, #000); }
+  .hs-lane.is-on .hs-blk::after{ background:color-mix(in srgb, var(--c) 38%, #000); }
+  .hs.is-iso .hs-lobby{ transform:translateZ(.5px); }
+  .hs.is-iso .hs-shadow{ opacity:.8; }
+  /* the faces keep a size a finger can find, however small the hall is drawn */
+  .hs.is-iso .hs-face{ --s:calc(20px / var(--isc, .55)); }
+  .hs.is-iso .hs-lane.is-pick .hs-face{ --s:calc(30px / var(--isc, .55)); }
+  /* her name over her face, standing up with it, for the member tapped */
+  .hs-fn{ display:none; }
+  .hs.is-iso .hs-lane.is-pick .hs-fn{ display:block; position:absolute; left:50%; bottom:calc(100% + 4px); transform:translateX(-50%);
+    padding:.15em .55em; border-radius:var(--r-pill); background:#F3D9B1; color:#1A1419; white-space:nowrap;
+    font-size:calc(11px / var(--isc, .55)); font-weight:800; box-shadow:0 2px 8px rgba(0,0,0,.45); }
+  /* on a phone the hall is drawn small: the words on the floor would be too
+     small to read, so the faces and the list below say who is where */
+  .hs.is-iso .hs-tag, .hs.is-iso .hs-nm{ transition:opacity .4s; }
+  @container (max-width:599px){ .hs.is-iso .hs-tag, .hs.is-iso .hs-nm{ opacity:0; } }
   /* a member tapped: her lane glows, her face grows, the rest step back */
   .hs-lane.is-pick{ box-shadow:0 0 0 2px #F3D9B1, 0 0 14px var(--c); z-index:3; }
   .hs-lane.is-pick .hs-face{ --s:34px; }
@@ -4725,6 +4763,7 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
     .hs-face{ transform:translateZ(calc(var(--s) * var(--fy) * sin(var(--pitch)) + 1px)) rotateZ(calc((var(--yaw) + var(--rot, 0deg)) * -1)) rotateX(calc(var(--pitch) * -1)) translateY(calc(var(--s) * var(--fy))); }
     .hs-tall{ display:none; }
     .hs-wide{ display:inline; }
+    .hs-blk::after{ left:auto; right:100%; transform-origin:100% 50%; transform:rotateY(-90deg); }
     .hs-side .hs-list{ grid-template-columns:repeat(4, minmax(0, 1fr)); }
   }
   /* a computer's wide sheet: the same hall, drawn bigger */
@@ -14625,7 +14664,7 @@ const ICONS = {
 let state = {
   isOwner:false, pending:[], flash:[], layout:null, layoutEdit:null, layoutDraft:null, navPick:null, geRounds:{}, geRound:null, geAdminRound:null, linkEditFor:null,
   ffDay:0, ffSlot:null, ffPick:null, ffWho:null, ffTab:'plan', ffOshi:false,
-  hsDay:0, hsRound:null, hsPick:null, hsOshi:false, hsFlat:false, hsYaw:0, hsHold:false,
+  hsDay:0, hsRound:null, hsPick:null, hsOshi:false, hsFlat:false, hsIso:false, hsYaw:0, hsHold:false,
   view:'feed', pastOpen:false, selectedEvent:null, membersTab:'about', members:[], oshi:[], kamiOshi:null,
   compareWith:null, comparePicking:false, compareQuery:'',
   calMonth:null, calDay:null, posterOf:null, geClip:false, timelineId:null, dayOf:null, geTab:'overview', bdayScope:'current', livesScope:'current', livesGroup:'all', songScope:'current', songGroup:'all', bdayGroup:'all', galleryId:null,
@@ -25438,7 +25477,7 @@ function renderLanePlan(ev){
   const byLane = {}; who.forEach(w => { if(w.lane) byLane[w.lane] = w.id; });
   const reveal = state.hsReveal; state.hsReveal = false;
   const pick = state.hsPick && getMember(state.hsPick) ? state.hsPick : null;
-  const flat = !!state.hsFlat;
+  const flat = !!state.hsFlat, iso = !flat && !!state.hsIso;
   const dayLabel = d => { const x = parseYmd(d.date); return `${x.getDate()} ${monthsShort()[x.getMonth()]}`; };
   const face = (m, g, cls) => `<span class="hs-pic${cls ? ' ' + cls : ''}">${renderAvatar(m, 'avatar-sm hs-face-img', g.color)}</span>`;
 
@@ -25471,11 +25510,11 @@ function renderLanePlan(ev){
   // name joins the number and her face stands on the lane ----
   const lanes = Array.from({ length: HS_LANES }, (_, k) => {
     const n = k + 1, id = byLane[n], m = id && getMember(id), g = m && (getGroup(m.groupId) || {});
-    if(!m) return `<div class="hs-lane" style="--i:${k}"><span class="hs-tag">LANE ${n}</span></div>`;
+    if(!m) return `<div class="hs-lane" style="--i:${k}"><i class="hs-blk"></i><span class="hs-tag">LANE ${n}</span></div>`;
     const on = pick === id;
     return `<button class="hs-lane is-on${on ? ' is-pick' : ''}" style="--i:${k};--c:${g.color}" data-action="hs-lane" data-id="${id}"
-      title="${escapeAttr(`${m.name} · LANE ${n}`)}"><span class="hs-tag">LANE ${n}</span><span class="hs-nm">${escapeHtml(m.name)}</span>
-      <i class="hs-shadow"></i><span class="hs-face">${face(m, g)}${on ? '<span class="hs-ring" aria-hidden="true"></span>' : ''}</span></button>`;
+      title="${escapeAttr(`${m.name} · LANE ${n}`)}"><i class="hs-blk"></i><span class="hs-tag">LANE ${n}</span><span class="hs-nm">${escapeHtml(m.name)}</span>
+      <i class="hs-shadow"></i><span class="hs-face">${face(m, g)}${on ? `<span class="hs-ring" aria-hidden="true"></span><span class="hs-fn">${escapeHtml(m.name)}</span>` : ''}</span></button>`;
   }).join('');
   const arrow = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
   const lobby = `<div class="hs-lobby">
@@ -25524,8 +25563,8 @@ function renderLanePlan(ev){
     : rd && osh && mine.size ? `<p class="hs-none">${en ? 'None of your oshi is in this round' : 'รอบนี้ไม่มีโอชิของคุณ'}</p>` : '';
   const back = now && !state.hsFollow ? `<button class="ff-live-back" data-action="hs-live">${en ? 'Back to now' : 'กลับไปตอนนี้'}</button>` : '';
 
-  return `<div class="hs${flat ? ' is-flat' : ''}${rd ? ' is-round' : ''}${rd && rd.special && !day.spec ? ' is-special' : ''}${pick ? ' has-pick' : ''}${reveal ? ' is-reveal' : ''}"
-    style="--yaw:${flat ? 0 : state.hsYaw || 0}deg">
+  return `<div class="hs${flat ? ' is-flat' : ''}${iso ? ' is-iso' : ''}${rd ? ' is-round' : ''}${rd && rd.special && !day.spec ? ' is-special' : ''}${pick ? ' has-pick' : ''}${reveal ? ' is-reveal' : ''}"
+    style="--yaw:${flat ? 0 : iso ? 45 : state.hsYaw || 0}deg">
     ${scope}
     <div class="hs-board">
       <div class="hs-top">
@@ -25538,8 +25577,8 @@ function renderLanePlan(ev){
       ${sel}
       ${noOshi}
       <div class="hs-tools">
-        <span class="sp-seg"><button data-action="hs-view" data-id="3d" aria-pressed="${!flat}" class="${flat ? '' : 'is-on'}">3D</button><button data-action="hs-view" data-id="2d" aria-pressed="${flat}" class="${flat ? 'is-on' : ''}">2D</button></span>
-        ${back || `<span class="hs-hint"><span class="is-3d">${en ? 'Drag sideways to turn the hall' : 'ลากซ้ายขวาเพื่อหมุนผัง'}</span><span class="is-2d">${en ? 'Laid flat, as the organiser’s plan' : 'วางราบแบบผังของผู้จัด'}</span></span>`}
+        <span class="sp-seg"><button data-action="hs-view" data-id="3d" aria-pressed="${!flat && !iso}" class="${flat || iso ? '' : 'is-on'}">3D</button><button data-action="hs-view" data-id="iso" aria-pressed="${iso}" class="${iso ? 'is-on' : ''}" title="${en ? 'Isometric' : 'มุมไอโซเมตริก'}">ISO</button><button data-action="hs-view" data-id="2d" aria-pressed="${flat}" class="${flat ? 'is-on' : ''}">2D</button></span>
+        ${back || `<span class="hs-hint"><span class="is-3d">${en ? 'Drag sideways to turn the hall' : 'ลากซ้ายขวาเพื่อหมุนผัง'}</span><span class="is-2d">${en ? 'Laid flat, as the organiser’s plan' : 'วางราบแบบผังของผู้จัด'}</span><span class="is-iso">${en ? 'Isometric, at 45°' : 'มุมเฉียง 45° แบบไอโซเมตริก'}</span></span>`}
         <button class="hs-share" data-action="hs-share">${ICONS.share}${en ? 'Share' : 'แชร์ผัง'}</button>
       </div>
       <div class="hs-stage"><div class="hs-view">
@@ -25568,6 +25607,7 @@ function hsPaint(){
     const fresh = box.firstElementChild;
     old.replaceWith(fresh);
     localize(fresh);
+    hsIsoFit(fresh.parentNode);
     if(sc) sc.scrollTop = top;
   });
 }
@@ -25576,10 +25616,29 @@ function hsSetView(el){
   const box = el.closest('.hs');
   if(!box) return;
   state.hsFlat = el.dataset.id === '2d';
+  state.hsIso = el.dataset.id === 'iso';
   box.classList.toggle('is-flat', state.hsFlat);
-  box.style.setProperty('--yaw', `${state.hsFlat ? 0 : state.hsYaw || 0}deg`);
+  box.classList.toggle('is-iso', state.hsIso);
+  box.style.setProperty('--yaw', `${state.hsFlat ? 0 : state.hsIso ? 45 : state.hsYaw || 0}deg`);
+  hsIsoFit(box.parentNode);
   spSegPick(el);
 }
+/* ISO: how big to draw the hall so that, turned 45°, it fits across the board.
+   The floor's own box (before any turn) is W × H; turned 45° it spans
+   (W + H)·√½ both ways, and tipped back to the isometric angle its height
+   shrinks by cos 54.7°. The room above is for the faces standing at the far end. */
+const HS_ISO_PITCH = 54.7356;
+function hsIsoFit(root){
+  (root || document).querySelectorAll('.hs.is-iso').forEach(box => {
+    const v = box.querySelector('.hs-view'), f = box.querySelector('.hs-floor');
+    if(!v || !f || !v.clientWidth) return;
+    const d = (f.offsetWidth + f.offsetHeight) * Math.SQRT1_2;
+    const s = Math.min(1.25, (v.clientWidth - 12) / d);
+    box.style.setProperty('--isc', s.toFixed(3));
+    box.style.setProperty('--ih', `${Math.round(d * Math.cos(HS_ISO_PITCH * Math.PI / 180) * s + 64)}px`);
+  });
+}
+addEventListener('resize', () => { clearTimeout(hsIsoFit._t); hsIsoFit._t = setTimeout(() => hsIsoFit(), 120); });
 /* the clock: the needle moves every tick, the plan redraws when the round turns */
 function hsLiveTick(){
   if(!document.querySelector('.hs')) return;
@@ -25600,7 +25659,7 @@ function hsLiveTick(){
 let hsG = null;
 document.addEventListener('pointerdown', e => {
   const v = e.target.closest && e.target.closest('.hs-view'), box = v && v.closest('.hs');
-  if(!box || box.classList.contains('is-flat') || !e.isPrimary) return;
+  if(!box || box.classList.contains('is-flat') || box.classList.contains('is-iso') || !e.isPrimary) return;
   hsG = { box, id:e.pointerId, x0:e.clientX, yaw0:state.hsYaw || 0, moved:false };
 });
 document.addEventListener('pointermove', e => {
@@ -34334,6 +34393,7 @@ function renderMain(){
     trackPut(layer, tracks);
     rowPut(main, rows);
     _hsShown = !!layer.querySelector('.modal-scroll .hs');
+    hsIsoFit(layer);
     if(keep && keep.id === state.selectedId){ const ns = layer.querySelector('.is-member-sheet .modal-scroll'); if(ns) ns.scrollTop = keep.top; }
     paintSheetGrads(layer);
     if(_dvTop && _dvTop.day === state.dayOf){ const nb = layer.querySelector('.is-day-sheet .dv-body'); if(nb) nb.scrollTop = _dvTop.top; }
@@ -34362,6 +34422,7 @@ function renderMain(){
   else main.innerHTML = page + `<div class="ov-layer">${over}</div>`;
   if(state.view === _lastRenderedView){ trackPut(main.querySelector(':scope > .ov-layer'), tracks); rowPut(main, rows); }
   _hsShown = !!main.querySelector('.modal-scroll .hs');
+  hsIsoFit(main);
   if(keep && keep.id === state.selectedId){ const ns = main.querySelector('.is-member-sheet .modal-scroll'); if(ns) ns.scrollTop = keep.top; }
   paintSheetGrads(main);
   document.body.classList.toggle('is-gallery', state.view === 'gallery');
@@ -35661,7 +35722,7 @@ function hsShareSubject(){
   const pick = state.hsPick && getMember(state.hsPick) ? state.hsPick : null;
   const link = `${location.origin}/event/${encodeURIComponent(ev.id)}?hs=${d}${r != null ? '.' + r : ''}${pick ? '.' + pick : ''}`;
   const pm = pick && getMember(pick);
-  return { kind:'hsplan', ev, day:d, round:r, pick, osh: !!state.hsOshi, flat: !!state.hsFlat, yaw: state.hsFlat ? 0 : state.hsYaw || 0, url:link, link,
+  return { kind:'hsplan', ev, day:d, round:r, pick, osh: !!state.hsOshi, flat: !!state.hsFlat, iso: !state.hsFlat && !!state.hsIso, yaw: state.hsFlat ? 0 : state.hsIso ? 45 : state.hsYaw || 0, url:link, link,
     title:`${pm ? pm.name + ' · ' : ''}ผังเลนจับมือ ${ev.title} — 48thDb`,
     file:`48thdb-handshake-${HS_DAYS[d].date}${r != null ? '-r' + (r + 1) : ''}${pick ? '-' + pick : ''}` };
 }
@@ -35747,8 +35808,8 @@ function hsTri(g, img, S, s0, s1, s2, d0, d1, d2){
 }
 async function hsDrawHall(g, o, bx, by, bw, bh){
   const S = 3, hall = hsFlatHall(o, S), { W0, H0 } = hall;
-  const flat = !!o.flat, pitch = (flat ? 0 : 38) * Math.PI / 180, ty = flat ? 0 : -75, sc = flat ? 1 : .88, yaw = (o.yaw || 0) * Math.PI / 180;
-  const D = 1300, VW = W0, ox = W0 / 2, oy = H0 / 2, px = VW / 2, py = (flat ? 542 : 430) * .2;
+  const flat = !!o.flat, iso = !flat && !!o.iso, pitch = (flat ? 0 : iso ? HS_ISO_PITCH : 38) * Math.PI / 180, ty = flat || iso ? 0 : -75, sc = flat || iso ? 1 : .88, yaw = (o.yaw || 0) * Math.PI / 180;
+  const D = iso ? 1e9 : 1300, VW = W0, ox = W0 / 2, oy = H0 / 2, px = VW / 2, py = (flat ? 542 : 430) * .2;
   // a point of the floor to the page's view, the way the browser draws it
   const P = (x, y) => {
     const lx = x - ox, ly = y - oy;
