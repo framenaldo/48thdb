@@ -9900,6 +9900,54 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
     html[data-ui="new"] .is-event-sheet .slot-who > .rt-g .rt-f{ width:44px; }
     html[data-ui="new"] .is-event-sheet .rt-f:not(.rt-gap) span, html[data-ui="new"] .is-event-sheet .rt-tbl .rt-t td .rt-c span{ letter-spacing:.05em; }
   }
+  /* ---- Apple's manner, in the site's own colours (the owner's apple.design.md, 21 Dec 2026; on in this preview, ?apple=off turns
+     it off on one device, kept, =on back; html[data-apple], set before the first paint). From the file: Apple's system type (SF Pro
+     on Apple devices) with headlines at 600 and tight tracking, cards with a hairline and no shadow, the only shadow under posters
+     (the file's one drop-shadow, kept for "product imagery"), 18px cards and pill actions, one accent for everything pressable — the
+     site's pink in place of Apple's blue — and on a phone the home page's sections as edge-to-edge bands, the colour change itself the
+     divider: the pink page, white, and one near-black band. A press is scale(.95). ---- */
+  html[data-ui="new"][data-apple]{
+    --font:-apple-system, BlinkMacSystemFont, 'IBM Plex Sans Thai', 'Noto Sans Thai', system-ui, 'Segoe UI', Roboto, sans-serif;
+    --nu-shadow:none; --nu-shadow-sm:none; --nu-shadow-lift:none; --nu-shadow-band:none;
+    --nu-shadow-a:3px 5px 30px rgba(0,0,0,.22); --nu-shadow-b:3px 5px 30px rgba(0,0,0,.18);
+    --nu-btn:#C2306A; --nu-btn-ink:#FFFFFF;
+    --ap-alt:#FFFFFF; --ap-dark:#16111E; --ap-dark-ink:#F3ECF7; --ap-dark-soft:#A99DB6; --ap-r:18px;
+    --nu-glass:rgba(255,243,247,.8);
+  }
+  html[data-ui="new"][data-apple][data-theme="dark"]{
+    --nu-btn:#FF6C9F; --nu-btn-ink:#1C1329;
+    --ap-alt:#0B0810; --ap-dark:#000000; --nu-glass:rgba(20,15,28,.8);
+  }
+  html[data-ui="new"][data-apple] body{ letter-spacing:-.01em; }
+  /* headlines: 600, tight; the page's own big words */
+  html[data-ui="new"][data-apple] #main .nu-page .nu-date{ font-weight:600; letter-spacing:-.025em; line-height:1.12; font-size:clamp(34px, 10vw, 40px); }
+  html[data-ui="new"][data-apple] #main .nu-page .nu-sum{ font-size:19px; line-height:1.4; letter-spacing:-.01em; }
+  html[data-ui="new"][data-apple] #main .nu-page .feed-block > .section-label{ font-size:28px; line-height:1.18; font-weight:600; letter-spacing:-.022em; }
+  html[data-ui="new"][data-apple] #main .nu-lead-t{ font-weight:600; letter-spacing:-.025em; line-height:1.14; }
+  html[data-ui="new"][data-apple] #main :is(h1, h2, h3, b, strong){ font-weight:600; }
+  html[data-ui="new"][data-apple] #main .nu-page .nu-u .cd-days{ font-weight:600; letter-spacing:-.03em; }
+  /* cards: 18px, a hairline, no shadow */
+  html[data-ui="new"][data-apple] #main .nu-page :is(.dash > .dash-ge, .dash > .dash-t, .dash > *, .nu-tcard, .nu-per, .nu-rows, .cal-wrap, .lay-invite, .fb-card, .nu-cd, .tl-card),
+  html[data-ui="new"][data-apple] #main :is(.iam-link, .gev-code-row, .group-card, .track-block, .ck-book, .shop-card, .qz-card, .qz-result, .gal-teaser, .el-one, .fb-card, .backup-card, .lay-card, .meow-adopt, .auth-card, .calp-board, .gev-code){
+    border-radius:var(--ap-r); box-shadow:none; }
+  /* one press everywhere */
+  html[data-ui="new"][data-apple] #main :is(button, .chip, .nu-pill, [data-action]):active{ scale:.95; }
+  @media (max-width:959px){
+    /* the bands: each section runs to the screen's edges and the colour change parts it from the next (by its default place:
+       a moved section keeps its band) */
+    html[data-ui="new"][data-apple] #main{ overflow-x:clip; }
+    html[data-ui="new"][data-apple] #main .nu-page .feed-block, html[data-ui="new"][data-apple] #main .nu-page .lay-invite{
+      margin:0 calc(50% - 50vw); padding:48px calc(50vw - 50%) 52px; }
+    html[data-ui="new"][data-apple] #main .nu-page .lay-invite{ padding-top:20px; padding-bottom:20px; border:0; border-radius:0; }
+    html[data-ui="new"][data-apple] #main .nu-page .feed-block.is-past{ padding-top:28px; padding-bottom:28px; }
+    html[data-ui="new"][data-apple] #main .nu-page .feed-head{ padding-bottom:36px; }
+    html[data-ui="new"][data-apple] #main .nu-page .feed-block:is(.feed-dash, .is-periods, .is-schedule, .is-calendar, .is-feedback){ background:var(--ap-alt); }
+    html[data-ui="new"][data-apple] #main .nu-page .feed-block.is-trend{ background:var(--ap-dark); color:var(--ap-dark-ink);
+      --nu-ink:var(--ap-dark-ink); --nu-soft:var(--ap-dark-soft); }
+    html[data-ui="new"][data-apple] #main .nu-page .feed-block.is-trend > .section-label{ color:var(--ap-dark-ink); }
+    html[data-ui="new"][data-apple] #main .nu-page .feed-block.is-trend .trend-face{ color:var(--ap-dark-ink); }
+    html[data-ui="new"][data-apple] #main .nu-page .feed-block.is-trend .trend-ph{ box-shadow:none; border:0; }
+  }
 </style>
 <script>
   /* Runs before first paint: follow the OS. A tap on the switch holds only for this visit (sessionStorage). */
@@ -9914,6 +9962,12 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
     var m = location.search.match(/[?&]fx=(new|off)\b/), u;
     try{ if(m) localStorage.setItem('48thdb-fx', m[1]); u = localStorage.getItem('48thdb-fx'); }catch(e){}
     if(u !== 'off') document.documentElement.dataset.fx = 'new';
+  })();
+  /* Apple's manner in the site's colours, a preview (?apple=off turns it off on one device, kept, =on back) */
+  (function(){
+    var m = location.search.match(/[?&]apple=(on|off)\b/), u;
+    try{ if(m) localStorage.setItem('48thdb-apple', m[1]); u = localStorage.getItem('48thdb-apple'); }catch(e){}
+    if(u !== 'off') document.documentElement.dataset.apple = '1';
   })();
   /* the new home page, a preview on one device (?ui=new, ?ui=off back; uiNew in the script): its flag and its font
      (IBM Plex Sans + IBM Plex Sans Thai) before the first paint, so it never opens in the old look and jumps */
