@@ -8652,6 +8652,11 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
   .thx-list{ display:grid; gap:12px; }
   .thx-card{ --tx:#3A2C17; --ts:#7D673F; display:grid; gap:12px; padding:16px; border:1.5px solid #EBC774; border-radius:22px; background:#FBF3E3; color:var(--tx); text-decoration:none; transition:scale .18s ease; -webkit-tap-highlight-color:transparent; }
   .thx-card:active{ scale:.98; }
+  /* more than two letters: one row to swipe, the next card peeking in at the screen's edge */
+  .thx-list.is-row{ display:flex; gap:12px; margin:0 calc(-1 * var(--thx-bleed, 20px)); padding:2px var(--thx-bleed, 20px) 14px; overflow-x:auto; overflow-y:hidden; overscroll-behavior-x:contain; scroll-snap-type:x mandatory; scroll-padding-inline:var(--thx-bleed, 20px); scrollbar-width:none; }
+  .thx-list.is-row::-webkit-scrollbar{ display:none; }
+  .thx-list.is-row > .thx-card{ flex:0 0 calc(100% - 30px); scroll-snap-align:start; align-content:start; }
+  @media (min-width:700px){ .thx-list.is-row > .thx-card{ flex-basis:calc(50% - 22px); } }
   .thx-top{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
   .thx-tag{ padding:4px 9px; border-radius:5px; background:#F0BE55; color:#3A2C17; font-size:11px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; white-space:nowrap; }
   .thx-day{ color:var(--ts); font-size:13px; white-space:nowrap; }
@@ -18818,7 +18823,7 @@ function renderMemberThanks(m){
   const all = thanksOf(m.id), en = isEN(); if(!all.length) return '';
   const day = iso => { const d = new Date(Date.parse(iso) + 7 * 36e5); return `${d.getUTCDate()} ${monthsShort()[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };   // the Thai day she wrote it
   return `<section class="thx"><h3 class="section-label"><span data-noloc>Champ of the Week</span></h3>
-    <div class="thx-list">${all.map(p => `<a class="thx-card" href="${TL_POST({ n:p.n, ty:1 })}" target="_blank" rel="noopener">
+    <div class="thx-list${all.length > 2 ? ' is-row' : ''}">${all.map(p => `<a class="thx-card" href="${TL_POST({ n:p.n, ty:1 })}" target="_blank" rel="noopener">
       <span class="thx-top"><span class="thx-tag">Special Thanks</span><span class="thx-day">${day(p.at)}</span></span>
       <span class="thx-body"><span class="thx-text" data-noloc>${escapeHtml((p.text || '').replace(/\s*\n\s*/g, '\n'))}</span>${p.img ? `<span class="thx-img"><img src="${escapeAttr(p.img)}" alt="" loading="lazy" decoding="async"></span>` : ''}</span>
       <span class="thx-go">${en ? 'Read it on iAM48' : 'อ่านต่อใน iAM48'}<i aria-hidden="true">›</i></span></a>`).join('')}</div></section>`;
