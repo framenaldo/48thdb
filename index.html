@@ -22416,7 +22416,7 @@ function renderGECWallet(en, N, hm){
 // the owner's desk, or the GE2026 page's vote tab and its overview
 const gecOnScreen = () => (state.view === 'timeline' && ['chain', 'overview', undefined, null, ''].includes(state.geTab));
 /* The vote is over and every copy is read past the close and the burn: nothing on the chain can change the count any more, so
-   the page stops following it — no socket, no 3-second look — and only checks once in ten minutes. Following a finished vote
+   the page stops following it — no socket, no 3-second look — and never asks it again. Following a finished vote
    was a second and a half of work and three redraws on every visit to /vote on a mid-range phone (17 Nov 2026). */
 function gecDone(){
   if(!gecClosed()) return false;
@@ -22439,13 +22439,15 @@ function gecKick(force){
   gecBusy = (async () => {
     try{
       if(!gecSeeded){ gecSeeded = true; await gecSeed(); if(gecLoad('ge2026')) gecDraw(); }
-      const head = parseInt(await gecRpc('eth_blockNumber', []), 16);
-      if(!(await gecSyncLive(head))){
-        await gecSync('ge2026', head);
-        if(!had25) gecDraw();
-        await gecSyncToken(head);
+      if(!gecDone()){   // the site's own copies are final: with them in hand the chain is not asked at all (the owner, 22 Dec 2026)
+        const head = parseInt(await gecRpc('eth_blockNumber', []), 16);
+        if(!(await gecSyncLive(head))){
+          await gecSync('ge2026', head);
+          if(!had25) gecDraw();
+          await gecSyncToken(head);
+        }
+        await gecSync('ge2025', head);
       }
-      await gecSync('ge2025', head);
     }catch(e){ gecErr = String(e && e.message || e); }
     gecAt = Date.now();
     gecBusy = null; gecProg = null;
@@ -22996,18 +22998,19 @@ function gecTeaser(en){
 // What the page is, in plain words, for whoever opens it; folds away once read
 let gecAbout = true, gecChanOpen = false, gecFeedSeen = null;
 function gecAboutCard(en){
+  const over = gecClosed();   // the words follow the vote: over, the count is final and nothing is awaited
   const items = en ? [
-    'Votes are cast with GE6 tokens. Each vote sends tokens into the election’s voting contract on the TokenX blockchain, which anyone can read. This page reads it and keeps itself up to date.',
+    'Votes are cast with GE6 tokens. Each vote sends tokens into the election’s voting contract on the TokenX blockchain, which anyone can read. ' + (over ? 'This page sums it up; voting is over and the figures are final.' : 'This page reads it and keeps itself up to date.'),
     'What shows: how many tokens have been voted, how many times, from how many wallets, and when.',
-    'What cannot show: who a vote was for. The system scrambles the member inside every vote, so per-member scores only come with the official results.',
+    'What cannot show: who a vote was for. The system scrambles the member inside every vote, so per-member scores ' + (over ? 'come from the official results.' : 'only come with the official results.'),
     'A “wallet” is one account on the blockchain. One person can have several.',
-    'Voted tokens are burnt after voting closes. Baht figures use the price per token typed in below.',
+    over ? `The voted tokens were burnt after voting closed. Baht figures are at ${gecPrice} baht a token.` : 'Voted tokens are burnt after voting closes. Baht figures use the price per token typed in below.',
   ] : [
-    'การโหวต GE ใช้โทเคน GE6 ทุกครั้งที่โหวต โทเคนจะถูกส่งเข้าสัญญาโหวตบนบล็อกเชน TokenX ซึ่งใครก็เปิดดูได้ หน้านี้อ่านข้อมูลนั้นมาสรุป และอัปเดตให้เองตลอด',
+    'การโหวต GE ใช้โทเคน GE6 ทุกครั้งที่โหวต โทเคนจะถูกส่งเข้าสัญญาโหวตบนบล็อกเชน TokenX ซึ่งใครก็เปิดดูได้ ' + (over ? 'หน้านี้สรุปจากข้อมูลนั้น ปิดโหวตแล้ว ตัวเลขเป็นยอดสุดท้าย' : 'หน้านี้อ่านข้อมูลนั้นมาสรุป และอัปเดตให้เองตลอด'),
     'ดูได้: โหวตไปแล้วกี่โทเคน กี่ครั้ง จากกี่กระเป๋า ช่วงเวลาไหน',
-    'ดูไม่ได้: โหวตให้ใคร เพราะระบบเข้ารหัสชื่อเมมเบอร์ไว้ในทุกโหวต คะแนนรายเมมเบอร์ต้องรอประกาศผลอย่างเป็นทางการ',
+    'ดูไม่ได้: โหวตให้ใคร เพราะระบบเข้ารหัสชื่อเมมเบอร์ไว้ในทุกโหวต คะแนนรายเมมเบอร์' + (over ? 'มาจากผลที่ประกาศอย่างเป็นทางการ' : 'ต้องรอประกาศผลอย่างเป็นทางการ'),
     '“กระเป๋า” คือบัญชี 1 บัญชีบนบล็อกเชน คนหนึ่งอาจมีหลายกระเป๋า',
-    'โทเคนที่โหวตแล้วจะถูกเผาทิ้งหลังปิดโหวต · มูลค่าเป็นบาทคิดจากราคาต่อโทเคนที่ใส่ไว้ด้านล่าง',
+    over ? `โทเคนที่โหวตแล้วถูกเผาทิ้งหลังปิดโหวต · มูลค่าเป็นบาทคิดที่ ${gecPrice} บาทต่อโทเคน` : 'โทเคนที่โหวตแล้วจะถูกเผาทิ้งหลังปิดโหวต · มูลค่าเป็นบาทคิดจากราคาต่อโทเคนที่ใส่ไว้ด้านล่าง',
   ];
   return `<div class="gea-card gec-about"><button class="gec-about-h" data-action="gec-about" aria-expanded="${gecAbout}">
       <span>${en ? 'What is this page?' : 'หน้านี้คืออะไร อ่านยังไง'}</span><i aria-hidden="true">${gecAbout ? '−' : '+'}</i></button>
