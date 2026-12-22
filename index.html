@@ -8017,6 +8017,8 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
   .b3-slot{ --b3-gut:18px; } @media (min-width:700px){ .b3-slot{ --b3-gut:0px; } }
   .b3-ph{ min-height:900px; display:grid; place-items:center; border-radius:26px; background:color-mix(in srgb, var(--c) 7%, var(--card)); color:var(--ink-soft); font-size:15px; font-weight:600; }
   .b3-slot:has(> .b3) .b3-ph{ display:none; }
+  .b3-slot[hidden], .rt-box[hidden], .rv-switch[hidden]{ display:none !important; }
+  .rv-switch{ margin:4px 0 14px; max-width:420px; } .rv-switch .ep-tab{ min-height:40px; font-size:14.5px; font-weight:700; }
   .bo-prizes{ margin:6px 0 0; padding:0 0 0 16px; font-size:12.5px; line-height:1.5; color:var(--ink); }
   .bo-prizes li::marker{ color:var(--c); }
   .bo-name{ margin:0; font-size:15.5px; font-weight:800; color:var(--ink); line-height:1.25; }
@@ -25859,7 +25861,7 @@ let _rotaHold = 0;
 function rotaArrive(){
   const a = state.rotaAt; if(!a || a.ev !== state.selectedEvent || Date.now() > _rotaHold) return;
   requestAnimationFrame(() => { const root = document.querySelector('.ov-layer .rt-box'); if(!root || Date.now() > _rotaHold) return;
-    const h = root.previousElementSibling || root; h.style.scrollMarginTop = evpOn() ? '130px' : '20px'; h.scrollIntoView({ block:'start' });
+    let h = root.previousElementSibling || root; if(h.matches('.rv-switch')) h = h.previousElementSibling || h; h.style.scrollMarginTop = evpOn() ? '130px' : '20px'; h.scrollIntoView({ block:'start' });
     if(root.dataset.hl && !root.closest('.modal-glass-card').querySelector('.rt-go')) rotaGo(root, root.dataset.hl); });
 }
 // one short play on a rota: rt-wave going in and out of โอชิฉัน, rt-in when the tables change
@@ -25942,13 +25944,36 @@ function renderRotaRaw(ev){
   const rowsHtml = rows.replace(/<div class="rt-row([^"]*)" data-d="([^"]+)"/g, (m, c, d) => d === pick && !/\brt-only\b/.test(c) ? m : `<div class="rt-row${c}" hidden data-d="${d}"`);   // the Senbatsu round's own row is for its own tab
   const lit = told && told.m, html = lit ? rowsHtml.replace(new RegExp(`class="(rt-[fc])([^"]*)" data-action="rota-hl" data-id="${lit}"`, 'g'), 'class="$1$2 hl" data-action="rota-hl" data-id="' + lit + '"') : rowsHtml;
   const hasMine = R.rounds.some(r => (r.ids || []).concat(r.wait || []).some(id => mine.includes(id)));
-  return `<h3 class="evm-head rt-head">${en ? 'Member schedule' : R.head}${R.where ? ` <small class="rt-where">${escapeHtml(R.where)}</small>` : ''}${R.lanes || hasMine ? `<button class="rt-share" data-action="share-lanes" aria-label="${en ? 'Share lanes as a picture' : 'แชร์เลนเป็นภาพ'}">${ICONS.share}<span>${en ? 'Share' : 'แชร์'}</span></button>` : ''}</h3>
-    <div class="rt-box${lit ? ' has-hl' : ''}" data-rota data-day="${pick}"${lit ? ` data-hl="${lit}"` : ''}>
+  const has3 = !!(ev.booths && ev.booths.three) && !_b3Bad, v3 = has3 && rotaIs3(ev);
+  return `<h3 class="evm-head rt-head">${en ? 'Member schedule' : R.head}${R.where ? ` <small class="rt-where">${escapeHtml(R.where)}</small>` : ''}${R.lanes || hasMine ? `<button class="rt-share" data-action="share-lanes" aria-label="${en ? 'Share lanes as a picture' : 'แชร์เลนเป็นภาพ'}">${ICONS.share}<span>${en ? 'Share' : 'แชร์'}</span></button>` : ''}</h3>${has3 ? rotaViewSwitch(v3) : ''}
+    <div class="rt-box${lit ? ' has-hl' : ''}" data-rota data-day="${pick}"${lit ? ` data-hl="${lit}"` : ''}${v3 ? ' hidden' : ''}>
       ${dayPills}
       <div class="rt-tabs" role="tablist">${tab('all', en ? 'All' : 'ทั้งหมด')}${(R.grid || R.kinds).map(K => tab(K.k, en ? K.en : K.th, K.c)).join('')}${mine.length ? tab('oshi', en ? 'My oshi' : 'โอชิฉัน', '#E4457E') : ''}</div>
       ${hasMine ? `<button class="rt-oshi-share" data-action="share-lanes" data-id="oshi">${ICONS.share}<span>${R.lanes ? (en ? "Share my oshi's lanes" : 'แชร์เลนของโอชิฉัน') : (en ? "Share my oshi's rounds" : 'แชร์รอบของโอชิฉัน')}</span></button>` : ''}
       <p class="rt-hint">${en ? 'Tap a face to see every round she is in, tap it again or elsewhere to clear' : 'แตะหน้าเมมเบอร์เพื่อดูทุกรอบที่เธออยู่ แตะซ้ำหรือแตะที่อื่นเพื่อยกเลิก'}</p>
-      <div class="rt-list">${html}<p class="rt-none" hidden>${en ? 'None of your oshi are on this day.' : 'โอชิของคุณไม่อยู่ในรอบของวันนี้'}</p></div></div>`;
+      <div class="rt-list">${html}<p class="rt-none" hidden>${en ? 'None of your oshi are on this day.' : 'โอชิของคุณไม่อยู่ในรอบของวันนี้'}</p></div></div>${has3 ? `<div class="b3-slot" data-ev="${escapeAttr(ev.id)}" data-noloc${v3 ? '' : ' hidden'}><div class="b3-ph">${en ? 'Setting up the booth…' : 'กำลังตั้งบูธ…'}</div></div>` : ''}`;
+}
+/* The member schedule as its table or as the booths in 3D (`booths.three`), one place and a switch over it (the owner's word, 22 Dec 2026).
+   The table opens first. The day goes along both ways, and a member lit in the table is found at her booth. */
+const rotaIs3 = ev => !!(ev.booths && ev.booths.three && !_b3Bad && state.rota3 === ev.id && !(state.rotaAt && state.rotaAt.ev === ev.id && Date.now() < _rotaHold));
+const rotaViewSwitch = on => { const en = isEN(), tab = (v, label, is) => `<button class="ep-tab${is ? ' on' : ''}" role="tab" aria-selected="${is}" data-action="rota-view" data-id="${v}">${label}</button>`;
+  return `<div class="ep-switch rv-switch" role="tablist" aria-label="${en ? 'Show the schedule as' : 'ดูตารางแบบ'}" style="--n:2; --at:${on ? 1 : 0}">${tab('table', en ? 'Table' : 'ตาราง', !on)}${tab('3d', en ? '3D booths' : 'บูธ 3D', on)}</div>`; };
+function rotaView(to){
+  const sw = document.querySelector('#main .rv-switch'), root = document.querySelector('#main .rt-box'), slot = document.querySelector('#main .b3-slot');
+  if(!sw || !root || !slot || (to === '3d') === !slot.hidden) return;
+  const on = to === '3d', ev = SEED_SCHEDULE.find(e => e.id === slot.dataset.ev), api = _b3 && _b3.api;
+  state.rota3 = on ? ev.id : null; if(on && state.rotaAt) state.rotaAt = null;
+  sw.style.setProperty('--at', on ? 1 : 0);
+  sw.querySelectorAll('.ep-tab').forEach(b => { const is = (b.dataset.id === '3d') === on; b.classList.toggle('on', is); b.setAttribute('aria-selected', is); });
+  root.hidden = on; slot.hidden = !on;
+  if(on){
+    const d = root.dataset.day, m = root.dataset.hl, hm = new Date().toLocaleTimeString('en-GB', { timeZone:'Asia/Bangkok', hour:'2-digit', minute:'2-digit' }), today = toYmd(todayStart()) === d;
+    const best = l => (today && l.find(x => x.b > hm)) || l[0], day = ev.rota.rounds.filter(x => x.d === d).sort((x, y) => x.a < y.a ? -1 : x.a > y.a ? 1 : 0);
+    const hers = m && best(day.filter(x => x.ids.includes(m))), at = hers ? { d, a:hers.a, k:hers.k, m } : { d, a:best(day).a };
+    if(m) rotaClearHl(root);
+    if(api){ if(hers || api.state.d !== d) api.set(at); api.back(); } else if(!_b3){ if(_b3IO){ _b3IO.disconnect(); _b3IO = null; } b3Load(slot, at); }
+  } else if(api && api.state.d !== root.dataset.day){ const p = root.querySelector(`.rt-day[data-id="${api.state.d}"]`); if(p) p.click(); }
+  if(!on) rotaFitNames(root);
 }
 /* A name of the final's top twelve was entered: the open sheet's Senbatsu row is swapped where it stands, so the reader's tab and
    place on the page stay, and the new face pops in. */
@@ -26304,7 +26329,7 @@ function openBooth(evId, i){
   el.addEventListener('click', e => { if(e.target.closest('[data-share="close"]')) closeShareSheet(); });
 }
 /* The booths as 3D models with each round's members (`booths.three`; the owner, 22 Dec 2026): lib/three/booths-ui.js, loaded
-   when the reader scrolls near it, so nobody else pays for three.js. The viewer is one live element: a sheet drawn again gets the
+   when the reader picks 3D over the member schedule (rotaView), so nobody else pays for three.js. The viewer is one live element: a sheet drawn again gets the
    same one back (b3Sync, after every draw), and it is let go with its 3D memory when the sheet closes. */
 let _b3 = null, _b3IO = null, _b3Bad = false;
 const b3Night = () => document.documentElement.dataset.theme === 'dark';
@@ -26316,7 +26341,7 @@ function b3Sync(){
     if(slot && slot.dataset.ev === _b3.ev && _b3.api) at = { ..._b3.api.state };
     if(_b3.api) _b3.api.dispose(); _b3.el.remove(); _b3 = null; }
   if(!slot) return;
-  if(_b3Bad){ slot.hidden = true; return; }
+  if(_b3Bad){ rotaView('table'); const sw = document.querySelector('#main .rv-switch'); if(sw) sw.hidden = true; slot.hidden = true; return; }
   if(_b3){ if(_b3.el.parentNode !== slot){ slot.append(_b3.el); if(_b3.api) _b3.api.back(); } return; }
   if(at){ b3Load(slot, at); return; }
   const sc = slot.closest('.modal-scroll'), root = sc && /auto|scroll/.test(getComputedStyle(sc).overflowY) ? sc : null;
@@ -26361,7 +26386,7 @@ function renderBooths(ev){
         ${x.full ? `<span class="bo-more">${en ? 'See details' : 'ดูรายละเอียด'}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span>` : ''}
       </div></article>`;
   const st = b.stamp;
-  return `${b.three && ev.rota ? `<div class="b3-slot" data-ev="${escapeAttr(ev.id)}" data-noloc><h3 class="evm-head">${en ? '3D booths' : 'บูธ 3D'}</h3><div class="b3-ph">${en ? 'Setting up the booth…' : 'กำลังตั้งบูธ…'}</div></div>` : ''}<h3 class="evm-head">${t(b.head, b.en)}</h3>
+  return `<h3 class="evm-head">${t(b.head, b.en)}</h3>
     <div class="bo">
       <div class="bo-cards">${b.items.map(card).join('')}</div>
       ${b.every ? `<p class="bo-every">${t(b.every, b.everyEn)}</p>` : ''}
@@ -40831,7 +40856,7 @@ function bindDelegatedEvents(){
   bindNuGn();
   document.body.addEventListener('click', async (e)=>{
     // a tap anywhere but on a face (or the day and kind tabs) lets go of the member lit in a rota
-    if(!e.target.closest('.rt-f[data-id], .rt-c[data-id], .rt-tabs, .rt-days, [data-action="share-lanes"], .share-sheet')) document.querySelectorAll('[data-rota].has-hl').forEach(rotaClearHl);
+    if(!e.target.closest('.rt-f[data-id], .rt-c[data-id], .rt-tabs, .rt-days, .rv-switch, [data-action="share-lanes"], .share-sheet')) document.querySelectorAll('[data-rota].has-hl').forEach(rotaClearHl);
     const el = e.target.closest('[data-action]');
     if(!el){
       if(state.profileMenuOpen){ state.profileMenuOpen=false; renderProfileSlot(); }
@@ -40902,6 +40927,7 @@ function bindDelegatedEvents(){
       root.querySelectorAll('.rt-tab').forEach(x => x.classList.toggle('on', x === el));
       if((root.dataset.k || 'all') !== k) rotaAnim(root, k === 'oshi' || root.dataset.k === 'oshi' ? 'rt-wave' : 'rt-in');
       root.dataset.k = k; rotaShow(root); rotaFitNames(root); }
+    else if(action==='rota-view') rotaView(id);
     else if(action==='rota-day'){ const root = el.closest('[data-rota]'); root.dataset.day = id; root.querySelectorAll('.rt-day').forEach(x => x.classList.toggle('on', x === el)); rotaAnim(root, 'rt-in'); rotaShow(root); rotaFitNames(root); }
     else if(action==='rota-hl'){ const root = el.closest('[data-rota]'), same = root.dataset.hl === id;
       root.classList.remove('es-play', 'es-swap');   // the opening's pop is done with once a face is tapped, so the tap's own motion shows
