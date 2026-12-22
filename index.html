@@ -1232,6 +1232,21 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
   .share-preview img{ width:100%; height:100%; display:block; object-fit:contain; }
   .share-preview span{ font-size:13px; color:var(--ink-soft); padding:20px; text-align:center; }
   .share-preview.is-loading{ animation:sharePulse 1.2s ease-in-out infinite; }
+  /* on a computer the card stands on the left, as big as the screen allows, and what picks it on the right, the pills wrapping
+     instead of scrolling out of sight (the owner, 22 Dec 2026: the sheet was a phone's width there) */
+  @media (min-width:1024px){
+    .sh-card .share-panel{ width:min(1000px, 92vw); max-height:92vh; padding:22px 26px 24px; display:grid;
+      grid-template-columns:minmax(0, 1.1fr) minmax(0, 1fr); column-gap:30px; align-content:start; }
+    .sh-card .share-panel > *{ grid-column:2; }
+    .sh-card .share-panel > .share-head{ grid-column:1 / -1; font-size:20px; }
+    .sh-card .share-panel > .share-preview{ grid-column:1; grid-row:2 / span 20; align-self:start; position:sticky; top:0;
+      width:100%; aspect-ratio:auto; height:min(calc(92vh - 110px), 760px); background:none; border:0; }
+    .sh-card .share-preview.is-loading{ background:var(--card); border:1px solid var(--line); }
+    .sh-card .share-cats{ flex-wrap:wrap; overflow:visible; row-gap:6px; }
+    .sh-card .lane-pick .share-cats{ max-height:172px; overflow-y:auto; scrollbar-width:thin; padding-right:4px; }
+    .sh-card .share-cat{ font-size:14px; padding:7px 14px; }
+    .sh-card .share-actions{ margin-top:18px; }
+  }
   @keyframes sharePulse{ 50%{ opacity:.55; } }
   .share-actions{ display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-top:14px; }
   .share-act{ display:flex; flex-direction:column; align-items:center; gap:6px; padding:12px 6px; border-radius:var(--r-card); cursor:pointer;
@@ -37892,7 +37907,7 @@ async function openShareSheet(given){
   const sub = given || shareSubject();
   closeShareSheet();
   const el = document.createElement('div');
-  el.className = 'share-sheet';
+  el.className = 'share-sheet sh-card';
   el.innerHTML = `<div class="share-back" data-share="close"></div>
     <div class="share-panel" role="dialog" aria-label="${en ? 'Share' : 'แชร์'}">
       <div class="share-head"><b>${en ? 'Share' : 'แชร์'}</b><button class="share-x" data-share="close" aria-label="${en ? 'Close' : 'ปิด'}">✕</button></div>
