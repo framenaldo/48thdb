@@ -9964,6 +9964,16 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
   .lvr-top{ display:grid; grid-template-columns:auto minmax(0, 1fr); grid-template-areas:'p n' 'p v'; align-content:center; gap:0 14px; width:100%; margin:0 0 10px; padding:0; border:0; background:none; color:var(--lk); font:inherit; text-align:left; cursor:pointer; transition:scale .3s var(--nu-spring, ease); } .lvr-top:active{ scale:.98; } .lvr-top > img, .lvr-top > .lvf{ grid-area:p; width:92px; height:92px; border-radius:18px; object-fit:cover; }
   .lvr-top .bar-label{ grid-area:n; align-self:end; font-size:16px; font-weight:600; text-align:left; } html #main .lv-stats-page .lvr-top .bar-val{ grid-area:v; align-self:start; min-width:0; text-align:left; font-size:30px; line-height:1.2; font-weight:600; letter-spacing:-.02em; color:var(--lk); } .lvr-top .bar-fill[hidden]{ display:none; }
 
+  /* the page's four figures, large enough to stop a scroll: all lives first and largest, the other three beside it (a computer) or under it */
+  html #main .lv-stats-page > .stat-grid.lvs{ gap:0 20px; margin:6px 0 40px; } html #main .lvs .stat-cell .label{ font-size:15px; font-weight:600; color:var(--lk); } html #main .lvs .stat-cell .sub{ font-size:14px; margin-top:2px; color:var(--ls); }
+  html #main .lvs .stat-cell .value{ margin-top:4px; font-size:clamp(40px, 12.4vw, 56px); line-height:1.08; font-weight:600; letter-spacing:-.035em; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  html #main .lvs.is-a .lvs-all{ grid-column:1 / -1; container-type:inline-size; } html #main .lvs.is-a .lvs-all .value{ font-size:min(150px, 100cqw / var(--n, 3)); line-height:1; letter-spacing:-.055em; color:var(--lp); } html #main .lvs.is-a .lvs-all .sub{ margin-top:clamp(10px, 1.4vw, 20px); } html #main .lvs.is-a .lvs-peak{ grid-column:1 / -1; } html #main .lvs.is-a .lvs-peak .value{ font-size:clamp(32px, 10.4vw, 48px); line-height:1.2; letter-spacing:-.03em; }
+  html #main .lvs.is-b .lvs-peak .value{ font-size:28px; line-height:1.86; letter-spacing:-.03em; }
+  @media (min-width:960px){
+    html #main .lv-stats-page > .stat-grid.lvs{ margin:10px 0 56px; gap:0 36px; } html #main .lvs .stat-cell .label{ font-size:17px; } html #main .lvs .stat-cell .sub{ font-size:16px; } html #main .lvs .stat-cell .value{ font-size:72px; }
+    html #main .lv-stats-page > .stat-grid.lvs.is-a{ grid-template-columns:minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr); } html #main .lvs.is-a .lvs-all{ grid-column:1; grid-row:1 / span 2; } html #main .lvs.is-a .lvs-all .value{ font-size:min(240px, 100cqw / var(--n, 3)); } html #main .lvs.is-a .lvs-peak{ grid-column:2 / -1; } html #main .lvs.is-a .lvs-peak .value{ font-size:60px; }
+    html #main .lvs.is-b .stat-cell .value{ font-size:84px; } html #main .lvs.is-b .lvs-peak .value{ font-size:46px; line-height:1.97; }
+  }
   @media (min-width:700px) and (max-width:959px){ html #main .lv-stats-page .lvg.is-3{ grid-template-columns:1fr 1fr; } }
   @media (min-width:960px){
     html #main .lv-stats-page .lvg.is-2{ grid-template-columns:repeat(2, minmax(0, 1fr)); gap:20px; margin-bottom:20px; } html #main .lv-stats-page .lvg.is-3{ grid-template-columns:repeat(3, minmax(0, 1fr)); gap:20px; margin-bottom:20px; }
@@ -31570,11 +31580,11 @@ function renderStatsLives(){
   <div class="lvg is-2">${renderLvOshi(en)}${renderLvNow(en)}</div>
   <h3 class="section-label lv-all">${en ? 'All the figures' : 'สถิติทั้งหมด'}</h3>
   <div class="lv-scopes">${scope}${groupPills}</div>
-  <div class="stat-grid">
-    <div class="stat-cell"><div class="label">${en ? 'All lives' : 'ไลฟ์ทั้งหมด'}</div><div class="value">${S.total.toLocaleString()}</div></div>
-    <div class="stat-cell"><div class="label">${en ? `In ${now.getFullYear()}` : `ในปี ${now.getFullYear()}`}</div><div class="value">${S.year.toLocaleString()}</div></div>
-    <div class="stat-cell"><div class="label">${en ? 'Last 30 days' : '30 วันล่าสุด'}</div><div class="value">${S.last30.toLocaleString()}</div></div>
-    <div class="stat-cell"><div class="label">${en ? 'Busiest hour' : 'ช่วงที่ไลฟ์มากที่สุด'}</div><div class="value lv-peak">${DAYS[peak.d]} ${hh(peak.hr)}</div></div>
+  <div class="stat-grid lvs is-a">
+    <div class="stat-cell lvs-all"><div class="label">${en ? 'All lives' : 'ไลฟ์ทั้งหมด'}</div><div class="value" style="--n:${(String(S.total).length * .6 + (S.total > 999 ? .24 : 0)).toFixed(2)}">${S.total.toLocaleString()}</div><div class="sub">${en ? `since ${M[since.getMonth()]} ${since.getFullYear()}` : `ตั้งแต่ ${M[since.getMonth()]} ${since.getFullYear()}`}</div></div>
+    <div class="stat-cell"><div class="label">${en ? `In ${now.getFullYear()}` : `ในปี ${now.getFullYear()}`}</div><div class="value">${S.year.toLocaleString()}</div><div class="sub">${en ? `${Math.round(S.year / Math.max(1, S.total) * 100)}% of them all` : `${Math.round(S.year / Math.max(1, S.total) * 100)}% ของทั้งหมด`}</div></div>
+    <div class="stat-cell"><div class="label">${en ? 'Last 30 days' : '30 วันล่าสุด'}</div><div class="value">${S.last30.toLocaleString()}</div><div class="sub">${S.last30 >= 30 ? (en ? `about ${Math.round(S.last30 / 30)} a day` : `วันละราว ${Math.round(S.last30 / 30)} ไลฟ์`) : (en ? 'lives' : 'ไลฟ์')}</div></div>
+    <div class="stat-cell lvs-peak"><div class="label">${en ? 'Busiest hour' : 'ช่วงที่ไลฟ์มากที่สุด'}</div><div class="value lv-peak">${DAYS_LONG[peak.d]} ${hh(peak.hr)}</div><div class="sub">${unit(peak.n, 'ไลฟ์', 'live', 'lives')}${en ? ' started in it' : ' เริ่มในชั่วโมงนี้'}</div></div>
   </div>
 
   ${card(en ? 'Most lives' : 'ใครไลฟ์มากที่สุด', `${seg('lv-rank', _lvRank, [['topAll', en ? 'All time' : 'ตลอดกาล'], ['top30', en ? 'Last 30 days' : '30 วันล่าสุด']], en ? 'Over which time' : 'ช่วงเวลา')}
