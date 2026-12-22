@@ -6942,6 +6942,7 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
   :root[data-theme="dark"] .is-postered .evm-logo{ color:color-mix(in srgb, var(--c) 30%, #fff); }
   :root[data-theme="dark"] .shop-logo,
   :root[data-theme="dark"] .ge-shop-logo{ color:color-mix(in srgb, var(--c) 42%, #fff); }
+  .shop-mark{ display:block; width:min(168px, 100%); height:auto; margin:4px 0 8px -2px; } /* a tag cut from the poster (shop.mark) */
   .shop-logo{ width:min(230px, 76%); margin:2px 0 6px; color:var(--c); }
   .ge-shop-logo{ width:100%; max-width:185px; margin:1px 0 3px; color:var(--c); }
   .ge-shop-card span:has(.ge-shop-logo){ flex:1 1 auto; }
@@ -12880,7 +12881,8 @@ const SEED_SCHEDULE = [
   // Event the first of them brings a ticket for
   { id:'ev-ge6-memories-book-preorder', start:'2027-01-04', end:'2027-01-31', period:true, bar:'Pre-Order: GE2026 Memories Book',
     title:'BNK48 & CGM48 Senbatsu General Election 2026 Memories Book · Pre-Order', short:'GE2026 Memories Book',
-    shop:{ name:'GE2026 Memories Book', kind:'Memories Book', price:'950 – 1,950 บาท', from:'2027-01-04T12:00', to:'2027-01-31T23:59',
+    shop:{ name:'GE2026 Memories Book', kind:'Memories Book', mark:'logos/memories-book.png',   // the poster's own red tag, in place of the kind
+      price:'950 – 1,950 บาท', from:'2027-01-04T12:00', to:'2027-01-31T23:59',
       deliver:'1 มี.ค. 2027 เป็นต้นไป', shopName:'iAM Shop',
       packs:[{ name:'Sign Event Pack', price:'1,950 บาท', what:'Memories Book, Special Photo, Postcard รับลายเซ็นสดในงาน, Selfie Card, บัตรเข้า Sign Event (จำนวนจำกัด)' },
         { name:'Pre-Signed Delivery Pack', price:'1,650 บาท', what:'Memories Book, Special Photo, Postcard ลายเซ็นจริงที่เซ็นไว้แล้ว, Selfie Card' },
@@ -20268,8 +20270,9 @@ function renderShopPage(){
       </span>` : ''}
       <div class="shop-body">
         <div class="shop-top">
-        <p class="shop-meta"><span class="shop-kind">${escapeHtml(s.kind)}</span>
+        <p class="shop-meta">${s.mark ? '' : `<span class="shop-kind">${escapeHtml(s.kind)}</span>`}
           <span class="shop-status">${status}</span></p>
+        ${s.mark ? `<img class="shop-mark" src="${escapeAttr(s.mark)}" alt="${escapeAttr(s.kind)}" width="1000" height="271" decoding="async">` : ''}
         ${e.logo ? renderSongLogo(e.logo, 'shop-logo') : ''}
         ${!e.logo || s.withName ? `<h3 class="shop-title">${escapeHtml(s.name)}</h3>` : ''}
         <p class="shop-price">${escapeHtml(s.price)}${s.tok ? bnkTok(s.tok) : ''}</p>
