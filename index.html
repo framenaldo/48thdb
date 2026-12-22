@@ -9912,10 +9912,10 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
   .lvl-row{ display:flex; gap:12px; margin:0 -20px; padding:2px 20px 6px; overflow-x:auto; overflow-y:hidden; scrollbar-width:none; -webkit-overflow-scrolling:touch; } .lvl-row::-webkit-scrollbar{ display:none; }
   .lvl-card{ flex:0 0 164px; display:flex; flex-direction:column; min-width:0; border:1px solid var(--ll); border-radius:18px; overflow:hidden; background:var(--nu-card, var(--card)); color:var(--lk); text-decoration:none; transition:scale .3s var(--nu-spring, ease), translate .3s ease; -webkit-tap-highlight-color:transparent; }
   .lvl-card:active{ scale:.97; transition-duration:.09s; }
-  .lvl-pic{ position:relative; display:block; aspect-ratio:1; background:color-mix(in srgb, var(--c) 22%, var(--lh)); } .lvl-pic > img{ display:block; width:100%; height:100%; object-fit:cover; }
+  .lvl-pic{ position:relative; display:block; aspect-ratio:4 / 5; background:color-mix(in srgb, var(--c) 22%, var(--lh)); } .lvl-pic > img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 35%; }
   .lvl-play{ position:absolute; right:10px; bottom:10px; display:grid; place-items:center; width:38px; height:38px; border-radius:50%; background:rgba(255,255,255,.94); color:#C2306A; box-shadow:0 2px 10px rgba(0,0,0,.22); } .lvl-play svg{ width:20px; height:20px; }
-  .lvl-b{ display:grid; gap:1px; padding:11px 13px 13px; } .lvl-b b{ font-size:16px; line-height:1.35; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .lvl-b small{ font-size:12.5px; color:var(--ls); }
-  .lvl-t{ margin-top:4px; height:2.9em; font-size:13.5px; line-height:1.45; color:var(--lk); overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow-wrap:anywhere; }
+  .lvl-b{ display:grid; gap:1px; padding:11px 13px 13px; } .lvl-b b{ font-size:16px; line-height:1.35; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .lvl-b small{ display:block; font-size:12.5px; color:var(--ls); } .lvl-who{ display:flex; align-items:center; gap:9px; min-width:0; } .lvl-who > span:last-child{ min-width:0; } .lvl-who b{ display:block; }
+  .lvl-t{ margin-top:7px; height:2.9em; font-size:13.5px; line-height:1.45; color:var(--lk); overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow-wrap:anywhere; }
 
   /* my oshi */
   .lvo-pick{ display:flex; gap:8px; margin:0 -4px 12px; padding:4px; overflow-x:auto; scrollbar-width:none; } .lvo-p{ flex:none; padding:0; border:0; background:none; border-radius:50%; cursor:pointer; outline:2px solid transparent; outline-offset:2px; transition:scale .3s var(--nu-spring, ease); }
@@ -31455,6 +31455,8 @@ function lvWhen(iso, en){ const d = new Date(iso), M = monthsShort(), day0 = x =
   return `${ago <= 0 ? (en ? 'Today' : 'วันนี้') : ago === 1 ? (en ? 'Yesterday' : 'เมื่อวาน') : `${d.getDate()} ${M[d.getMonth()]}`} ${lvPad(d.getHours())}:${lvPad(d.getMinutes())}`; }
 
 /* the newest lives, each a card to watch it back in iAM48; on a phone a row to swipe, on a computer ‹ › page through it */
+/* The picture is the cover she put up for that live, from the app's own image host by the live's number; her profile photo takes its
+   place when there is none. The files are full size (up to 2048px), so they stay lazy: only the cards on show are fetched. */
 function renderLvLatest(en){
   const mine = _lvMine && state.oshi.length > 0;
   const rows = Object.entries(LIVES.members).flatMap(([id, L]) => { const m = getMember(id); return m && !L.grad && !m.graduated && (!mine || isMyOshi(m)) ? (L.recent || []).map(r => ({ r, m })) : []; })
@@ -31463,8 +31465,8 @@ function renderLvLatest(en){
     <span class="nu-tl-nav" hidden><button class="nu-tl-go" data-action="tl-page" data-id="-1" aria-label="${en ? 'Back' : 'ย้อนกลับ'}" disabled>${NU_TL_CHEV[0]}</button><button class="nu-tl-go" data-action="tl-page" data-id="1" aria-label="${en ? 'More' : 'ดูต่อ'}">${NU_TL_CHEV[1]}</button></span></div>
     ${state.oshi.length ? `<div class="feed-scope lvl-scope" role="group" aria-label="${en ? 'Whose lives' : 'ไลฟ์ของใคร'}"><button class="scope-btn${mine ? '' : ' is-on'}" data-action="lv-mine" data-id="0">${en ? 'Everyone' : 'ทุกคน'}</button><button class="scope-btn${mine ? ' is-on' : ''}" data-action="lv-mine" data-id="1">${en ? 'My oshi' : 'โอชิฉัน'}</button></div>` : ''}
     <div class="tl-row lvl-row">${rows.map(({ r, m }) => `<a class="lvl-card" style="--c:${lvColour(m)}" href="https://app.bnk48.com/member-playback/${encodeURIComponent(r.id)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeAttr(`${nickName(m)} · ${lvWhen(r.at, en)} · ${en ? 'watch on iAM48' : 'ดูย้อนหลังใน iAM48'}`)}">
-      <span class="lvl-pic">${m.photo ? `<img src="${escapeAttr(m.photo)}" alt="" loading="lazy" decoding="async">` : lvFace(m)}<span class="lvl-play">${LV_PLAY}</span></span>
-      <span class="lvl-b"><b>${escapeHtml(nickName(m))}</b><small>${lvWhen(r.at, en)}</small><span class="lvl-t">${escapeHtml(r.text || (en ? 'No caption' : 'ไม่มีข้อความ'))}</span></span></a>`).join('')}</div>
+      <span class="lvl-pic"><img src="https://img.bnk48cdn.net/content/${encodeURIComponent(r.id)}/screenshot.jpg" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;${m.photo ? `this.src='${escapeAttr(m.photo)}'` : 'this.remove()'}"><span class="lvl-play">${LV_PLAY}</span></span>
+      <span class="lvl-b"><span class="lvl-who">${lvFace(m)}<span><b>${escapeHtml(nickName(m))}</b><small>${lvWhen(r.at, en)}</small></span></span><span class="lvl-t">${escapeHtml(r.text || (en ? 'No caption' : 'ไม่มีข้อความ'))}</span></span></a>`).join('')}</div>
     <p class="stats-note">${en ? 'Opens the live on iAM48. A live shows up here about 15 minutes after it ends.' : 'แตะเพื่อดูย้อนหลังใน iAM48 ไลฟ์จะขึ้นที่นี่ราว 15 นาทีหลังจบ'}</p></section>`;
 }
 
