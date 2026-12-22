@@ -74,6 +74,17 @@ def members():
             yield m.group(1), IAM_PATH.get(m.group(1), f'{m.group(3)}/{slug}')
 
 
+def streak(ds):
+    """The longest run of days in a row among these dates."""
+    best = run = 0
+    prev = None
+    for d in sorted(ds):
+        run = run + 1 if prev and (d - prev).days == 1 else 1
+        best = max(best, run)
+        prev = d
+    return best
+
+
 def group_stats(starts, now):
     """Figures across every member, for the stats page. `starts` maps a member
     to the sorted start times of her lives."""
@@ -107,14 +118,6 @@ def group_stats(starts, now):
         per_day[t.date()].add(mid)
     busiest = sorted(per_day.items(), key=lambda kv: (-len(kv[1]), kv[0]))[:10]
 
-    def streak(ds):
-        best = run = 0
-        prev = None
-        for d in sorted(ds):
-            run = run + 1 if prev and (d - prev).days == 1 else 1
-            best = max(best, run)
-            prev = d
-        return best
     most_in_day = {mid: max(Counter(t.date() for t in ts).values()) for mid, ts in starts.items() if ts}
     on_birthday = {mid: sum(1 for d in days[mid] if d.strftime('%m-%d') == BIRTHDAYS.get(mid)) for mid in days}
 
@@ -175,6 +178,7 @@ def main():
             'first': times[0].isoformat() if times else None,
             'last': times[-1].isoformat() if times else None,
             'last30': sum(1 for t in times if (now - t).days < 30),
+            'streak': streak({t.date() for t in times}),       # the reader's own oshi card on the lives page
             'months': months, 'hours': hours, 'days': days,
             'recent': [{'id': v['videoContent']['id'],
                         'at': when(v['videoContent']['publishedAt']).isoformat(),
