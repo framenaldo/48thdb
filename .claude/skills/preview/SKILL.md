@@ -28,7 +28,7 @@ description: Change how 48thDb looks (a new look, layout, style, colour, type, s
 - `morphKids` moves a space that stands alone between two tags: put the space inside a tag, or use a margin.
 - Three languages: a new Thai word on the page needs an entry in the `EN` table. The mix (EN/TH) has the longest lines.
 - **Which look:** `?ui=new` is the owner's working preview (the Apple-like look: `html[data-ui="new"]`, its rules in one
-  block at the end of the stylesheet); `?ui=glass` another; with neither, the look everyone sees. A change meant for the
+  block at the end of the stylesheet); without it, the look everyone sees. A change meant for the
   new look goes under `html[data-ui="new"]` only. Ask which look if the owner's words and screenshot don't say.
 - **Don't bring back what was turned down:** flat redesigns, the stock-ticker look of the vote page, event art drawn in
   CSS (it needs official art), the realistic cat, the AI summary on the home page, buttons to the member comparison.

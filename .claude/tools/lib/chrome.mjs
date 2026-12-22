@@ -62,11 +62,11 @@ export async function device(c, { width = 390, height = 844, scale = 2, mobile =
 
 /* What the page reads from storage as it boots, set before any of its own scripts run: the language
  * (localStorage 48thdb-lang2 'th' | 'en'; none = the EN/TH mix everyone gets first) and the look
- * (48thdb-ui 'new' | 'glass', what ?ui= keeps; none = the look everyone sees). `extra` is more script to run first. */
+ * (48thdb-ui 'new' | 'old', what ?ui= keeps; none = the look everyone sees). `extra` is more script to run first. */
 export async function prepare(c, { lang = 'mix', ui = '', extra = '' } = {}){
   if(c._prep) await c.send('Page.removeScriptToEvaluateOnNewDocument', { identifier: c._prep }).catch(() => {});
   const L = lang === 'th' || lang === 'en' ? `localStorage.setItem('48thdb-lang2','${lang}')` : `localStorage.removeItem('48thdb-lang2')`;
-  const U = ui === 'new' || ui === 'glass' ? `localStorage.setItem('48thdb-ui','${ui}')` : ui === 'old' ? `localStorage.setItem('48thdb-ui','old')` : ui === 'off' ? `localStorage.removeItem('48thdb-ui')` : '';
+  const U = ui === 'new' ? `localStorage.setItem('48thdb-ui','new')` : ui === 'old' ? `localStorage.setItem('48thdb-ui','old')` : ui === 'off' ? `localStorage.removeItem('48thdb-ui')` : '';
   c._prep = (await c.send('Page.addScriptToEvaluateOnNewDocument', { source: `try{ ${L}; ${U}; }catch(e){}\n${extra}` })).identifier;
 }
 

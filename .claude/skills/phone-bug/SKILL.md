@@ -17,7 +17,7 @@ description: Chase and fix something that goes wrong for the owner on a phone (i
 - **Where and what:** which page, what was pressed, what happened, what should have. In a screenshot, "ตรงที่วง" means red
   circles drawn on it; if there are none, ask which part rather than guess.
 - **The conditions that change the page.** Read them off the screenshot where you can, and cover the rest by trying both:
-  - the look: `?ui=new` (the owner's preview: IBM Plex type, a floating bottom bar with names under the icons), `?ui=glass`,
+  - the look: `?ui=new` (the owner's preview: IBM Plex type, a floating bottom bar with names under the icons)
     or the look everyone sees;
   - light or dark; the language (EN/TH mix unless they picked TH or EN);
   - signed in, with an oshi (many home-page parts only exist then);
