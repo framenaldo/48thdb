@@ -6513,6 +6513,9 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
   @font-face{font-family:'IBM Plex Sans Thai';font-weight:600;font-display:swap;src:url(/fonts/plex-sans-thai-600.woff2) format('woff2');unicode-range:U+02D7, U+0303, U+0331, U+0E01-0E5B, U+200C-200D, U+25CC}
   /* Anuphan (Cadson Demak, SIL OFL, from Google Fonts; one variable file, Thai only): the Thai of the Apple look, nearest to apple.co.th's SF Pro TH (the owner's choice, 21 Dec 2026) */
   @font-face{font-family:'Anuphan';font-weight:100 700;font-display:swap;src:url(/fonts/anuphan-thai-1.woff2) format('woff2');unicode-range:U+02D7, U+0303, U+0331, U+0E01-0E5B, U+200C-200D, U+25CC;}
+  /* Inter (The Inter Project Authors, SIL OFL; one variable file, Latin only, with its display cut at large sizes): the Latin of the Apple look
+     where there is no SF Pro — Android, Windows (the owner, 22 Dec 2026). It stands after Apple's own names in --font, so an Apple device never fetches it */
+  @font-face{font-family:'Inter';font-weight:100 900;font-display:swap;src:url(/fonts/inter-latin-1.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
   @font-face{font-family:'IBM Plex Sans Thai';font-weight:700;font-display:swap;src:url(/fonts/plex-sans-thai-700.woff2) format('woff2');unicode-range:U+02D7, U+0303, U+0331, U+0E01-0E5B, U+200C-200D, U+25CC}
   @font-face{ font-family:'FC Jong Pen Suk'; src:url('fonts/fc-jong-pen-suk.woff2') format('woff2'); font-weight:400; font-display:swap; }
   /* ---- birthday sheet ---- */
@@ -9831,7 +9834,7 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
      site's pink in place of Apple's blue — and on a phone the home page's sections as edge-to-edge bands, the colour change itself the
      divider: the pink page, white, and one near-black band. ---- */
   html[data-ui="new"][data-apple]{
-    --font:'Anuphan', -apple-system, BlinkMacSystemFont, 'IBM Plex Sans Thai', 'Noto Sans Thai', system-ui, 'Segoe UI', Roboto, sans-serif;
+    --font:'Anuphan', -apple-system, BlinkMacSystemFont, 'Inter', 'IBM Plex Sans Thai', 'Noto Sans Thai', system-ui, 'Segoe UI', Roboto, sans-serif;
     --nu-shadow:none; --nu-shadow-sm:none; --nu-shadow-lift:none; --nu-shadow-band:none;
     --nu-shadow-a:3px 5px 30px rgba(0,0,0,.22); --nu-shadow-b:3px 5px 30px rgba(0,0,0,.18);
     --nu-btn:#C2306A; --nu-btn-ink:#FFFFFF;
@@ -9893,7 +9896,8 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
     try{ if(m) localStorage.setItem('48thdb-apple', m[1]); u = localStorage.getItem('48thdb-apple'); }catch(e){}
     if(u === 'off') return;
     document.documentElement.dataset.apple = '1';
-    var l = document.createElement('link'); l.rel = 'preload'; l.as = 'font'; l.type = 'font/woff2'; l.crossOrigin = ''; l.href = '/fonts/anuphan-thai-1.woff2'; document.head.appendChild(l);
+    (/Mac|iPhone|iPad|iPod/.test(navigator.platform) ? ['anuphan-thai-1'] : ['anuphan-thai-1', 'inter-latin-1']).forEach(function(f){   // SF Pro is on every Apple device, Inter stands in elsewhere
+      var l = document.createElement('link'); l.rel = 'preload'; l.as = 'font'; l.type = 'font/woff2'; l.crossOrigin = ''; l.href = '/fonts/' + f + '.woff2'; document.head.appendChild(l); });
   })();
   /* the new home page, a preview on one device (?ui=new, ?ui=off back; uiNew in the script): its flag and its font
      (IBM Plex Sans + IBM Plex Sans Thai) before the first paint, so it never opens in the old look and jumps */
@@ -9902,7 +9906,7 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
     try{ if(q){ if(q[1] === 'old') localStorage.setItem('48thdb-ui', 'old'); else localStorage.removeItem('48thdb-ui'); } u = localStorage.getItem('48thdb-ui'); }catch(e){}
     if(u === 'old') return;
     document.documentElement.dataset.ui = 'new';
-    ['plex-sans-latin', 'plex-sans-thai-400', 'plex-sans-thai-600'].forEach(function(f){ var l = document.createElement('link');
+    if(!document.documentElement.dataset.apple) ['plex-sans-latin', 'plex-sans-thai-400', 'plex-sans-thai-600'].forEach(function(f){ var l = document.createElement('link');
       l.rel = 'preload'; l.as = 'font'; l.type = 'font/woff2'; l.crossOrigin = ''; l.href = '/fonts/' + f + '.woff2'; document.head.appendChild(l); });
   })();
 </script>
@@ -26351,7 +26355,7 @@ function b3Sync(){
 async function b3Load(slot, at){
   const ev = SEED_SCHEDULE.find(e => e.id === slot.dataset.ev), el = document.createElement('div'), me = _b3 = { ev:slot.dataset.ev, lang:state.lang, el, api:null };
   try{
-    const { mountBooths } = await import('/lib/three/booths-ui.js?v=3');   // raise v with every change to that file: phones keep the old one (sw.js)
+    const { mountBooths } = await import('/lib/three/booths-ui.js?v=4');   // raise v with every change to that file: phones keep the old one (sw.js)
     if(_b3 !== me) return;   // the sheet was closed while it loaded
     const members = Object.fromEntries([...new Set(ev.rota.rounds.flatMap(r => r.ids))].map(id => { const m = getMember(id) || {}; return [id, { n:nickName(m) || id, p:m.photo || '' }]; }));
     const now = document.querySelector('#main .b3-slot'); if(now) now.append(el);
@@ -37277,7 +37281,7 @@ function nsTheme(){
     ? { bg:'#000000', card:'#1C1C1E', card2:'#2C2C2E', ink:'#F5F5F7', soft:'#A1A1A6', faint:'#86868B', accent:'#FF5C93', dark:true }
     : { bg:'#F5F5F7', card:'#FFFFFF', card2:'#F5F5F7', ink:'#1D1D1F', soft:'#6E6E73', faint:'#86868B', accent:'#E4457E', dark:false };
 }
-async function nsFonts(){ try{ await Promise.all(['400', '500', '600', '700'].map(w => document.fonts.load(`${w} 40px ${cardFam()}`, 'กขคABC'))); }catch(e){} }
+async function nsFonts(){ try{ await Promise.all(['400', '500', '600', '700'].map(w => document.fonts.load(`${w} 40px ${cardFam()}`, /Mac|iP(hone|ad|od)/.test(navigator.platform) ? 'กขค' : 'กขคABC'))); }catch(e){} }
 function nsBg(g, t){ g.fillStyle = t.bg; g.fillRect(0, 0, SHARE_W, SHARE_H); }
 function nsPanel(g, t, x, y, w, h, r = 40){
   g.save(); if(!t.dark){ g.shadowColor = 'rgba(0,0,0,.07)'; g.shadowBlur = 36; g.shadowOffsetY = 10; }
