@@ -37313,7 +37313,10 @@ function nsStat(g, t, x, y, w, h, label, value, sub, col){
   nsPanel(g, t, x, y, w, h, 32);
   g.font = nsF(500, 24); nsText(g, shareWrap(g, label, w - 56, 1)[0], x + 28, y + 52, 500, 24, t.soft);
   const f = nsFit(g, value, w - 56, 48, 26, 700);
-  if(g.measureText(value).width > w - 56){ g.font = nsF(700, 26); shareWrap(g, value, w - 56, 2).forEach((l, i) => nsText(g, l, x + 28, y + 90 + i * 32, 700, 26, col || t.ink)); }
+  const small = sub && g.measureText(value).width > w - 56 ? nsFit(g, value, w - 56, 26, 20, 700) : 0;   // a line under it leaves no room for two: smaller on one, else two small ones
+  if(small && g.measureText(value).width <= w - 56) nsText(g, value, x + 28, y + 88, 700, small, col || t.ink);
+  else if(small) shareWrap(g, value, w - 56, 2).forEach((l, i) => nsText(g, l, x + 28, y + 80 + i * 24, 700, 20, col || t.ink));
+  else if(g.measureText(value).width > w - 56){ g.font = nsF(700, 26); shareWrap(g, value, w - 56, 2).forEach((l, i) => nsText(g, l, x + 28, y + 90 + i * 32, 700, 26, col || t.ink)); }
   else nsText(g, value, x + 28, y + 52 + f + 2, 700, f, col || t.ink);
   if(sub){ g.font = nsF(500, 22); nsText(g, shareWrap(g, sub, w - 56, 1)[0], x + 28, y + h - 22, 500, 22, t.faint); }
 }
