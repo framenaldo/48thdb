@@ -37601,26 +37601,31 @@ function laneShare(ev, pick){
   const pool = who === 'all' ? all.filter(s => s.lanes && s.d === pick.day) : all.filter(s => who === 'oshi' ? mine.includes(s.id) : s.id === who);
   const kinds = [...new Set(pool.map(s => s.K.k))], days = [...new Set(all.map(s => s.d))];
   const tables = kinds.filter(k => new Set(pool.filter(s => s.K.k === k).map(s => s.key)).size > 1);
+  // more places than one picture can hold (nine oshi over the Santy Factory's three days came to a picture 20,000 px tall, and
+  // Safari fell over: the owner, 22 Dec 2026): a day at a time, that day's rounds after the days
+  const poolDays = [...new Set(pool.map(s => s.d))], byDay = who !== 'all' && pool.length > (m ? 12 : 8);
+  const day = !byDay ? null : String(pick.key).startsWith('d:') && poolDays.includes(pick.key.slice(2)) ? pick.key.slice(2) : poolDays.includes(pick.day) ? pick.day : poolDays[0];
   const keys = [], seen = new Set();
-  if(who === 'all') tables.forEach(k => { const K = pool.find(s => s.K.k === k).K; keys.push(['k:' + k, kinds.length > 1 ? `${en ? K.en : K.th} ${en ? 'all rounds' : 'ทุกรอบ'}` : (en ? 'All rounds' : 'ทุกรอบ')]); });
+  if(byDay) poolDays.forEach(d => keys.push(['d:' + d, poolDays.length > 1 ? laneDay(d, true) : (en ? 'All rounds' : 'ทุกรอบ')]));
+  if(byDay); else if(who === 'all') tables.forEach(k => { const K = pool.find(s => s.K.k === k).K; keys.push(['k:' + k, kinds.length > 1 ? `${en ? K.en : K.th} ${en ? 'all rounds' : 'ทุกรอบ'}` : (en ? 'All rounds' : 'ทุกรอบ')]); });
   else if(new Set(pool.map(s => s.key)).size > 1) keys.push(['all', en ? 'All rounds' : 'ทุกรอบ']);
-  pool.forEach(s => { if(seen.has(s.key)) return; seen.add(s.key);
-    keys.push([s.key, `${who !== 'all' && days.length > 1 ? laneDay(s.d) + ' · ' : ''}${laneRound(s, kinds.length)} · ${s.a}`]); });
-  const key = keys.some(x => x[0] === pick.key) ? pick.key : (keys[0] || ['all'])[0];
-  const list = key === 'all' ? pool : key.startsWith('k:') ? pool.filter(s => s.K.k === key.slice(2)) : pool.filter(s => s.key === key);
+  pool.forEach(s => { if(seen.has(s.key) || (byDay && s.d !== day)) return; seen.add(s.key);
+    keys.push([s.key, `${who !== 'all' && !byDay && days.length > 1 ? laneDay(s.d) + ' · ' : ''}${laneRound(s, kinds.length)} · ${s.a}`]); });
+  const key = keys.some(x => x[0] === pick.key) ? pick.key : byDay ? 'd:' + day : (keys[0] || ['all'])[0];
+  const list = key === 'all' ? pool : key.startsWith('d:') ? pool.filter(s => s.d === key.slice(2)) : key.startsWith('k:') ? pool.filter(s => s.K.k === key.slice(2)) : pool.filter(s => s.key === key);
   const named = [...new Set([...(pick.m ? [pick.m] : []), ...(mine.length > 1 || !mine.length ? mine : [])])];
   const whos = [...(mine.length ? [['oshi', en ? 'My oshi' : 'โอชิฉัน']] : []), ...named.filter(id => !(mine.length === 1 && mine[0] === id)).slice(0, 12).map(id => [id, nickName(getMember(id))]),
     ...(ev.rota.lanes ? [['all', en ? 'Everyone' : 'ทุกคน']] : [])];
   const d = (list[0] || {}).d || pick.day, link = `${location.origin}/event/${encodeURIComponent(ev.id)}?lane=${d}${m ? '.' + m.id : ''}`;
   const what = m ? nickName(m) : who === 'oshi' ? (en ? 'My oshi' : 'โอชิฉัน') : (list[0] ? `${laneDay(d)} ${key.startsWith('k:') ? '' : laneRound(list[0], kinds.length)}`.trim() : '');
-  return { kind:'lanes', ev, pick:{ ...pick, who: who === 'oshi' ? 'oshi' : who, key }, list, m, whos, keys, multi:kinds.length > 1, url:link, link,
+  return { kind:'lanes', ev, pick:{ ...pick, who, key, day:day || pick.day }, list, m, whos, keys, multi:kinds.length > 1, url:link, link,
     title:`${what} · ${eventShortName(ev)} — 48thDb`, file:`48thdb-lanes-${ev.id}-${m ? m.id : who}-${key}` };
 }
 const lanePills = sub => { const row = (items, on, attr, label) => items.length < 2 ? '' : `<div class="share-cats" role="group" aria-label="${label}">${items.map(([k, l]) =>
     `<button class="share-cat${k === on ? ' is-on' : ''}" data-share="lane" data-${attr}="${escapeAttr(k)}" data-noloc>${escapeHtml(l)}</button>`).join('')}</div>`;
   return row(sub.whos, sub.whos.some(w => w[0] === sub.pick.who) ? sub.pick.who : 'oshi', 'who', isEN() ? 'Whose' : 'ของใคร') + row(sub.keys, sub.pick.key, 'key', isEN() ? 'Which round' : 'รอบไหน'); };
 async function nsLaneCard(g, sub){
-  const en = isEN(), t = nsTheme(), P = 72, W = SHARE_W - P * 2, { ev, list, m, pick } = sub, R = ev.rota;
+  const en = isEN(), t = nsTheme(), P = 72, W = SHARE_W - P * 2, { ev, list, m, pick } = sub, R = ev.rota; if(!list.length) throw new Error('no lanes');
   const time = s => `${s.a}–${s.b}${en ? '' : ' น.'}`, laneW = en ? 'Lane' : 'เลน', rd = s => laneRound(s, sub.multi ? 2 : 1);
   const pics = new Map(await Promise.all([...new Set(list.map(s => s.id))].map(async id => [id, await shareLoad(getMember(id).photo)])));
   const poster = ev.poster && ev.poster.img ? await shareLoad(evThumb(ev.poster.img)) || await shareLoad(ev.poster.img) : null;
@@ -37659,6 +37664,16 @@ async function nsLaneCard(g, sub){
       list.forEach((s, i) => { const ry = y + 10 + i * h, c = ry + h / 2; if(i) line(P + 40, ry, W - 80);
         nsText(g, laneDay(s.d, true), P + 40, c - 6, 700, 38, t.ink); nsText(g, time(s), P + 40, c + 38, 500, 30, t.soft);
         const x = P + 330; g.font = nsF(600, 36); nsText(g, shareWrap(g, rd(s), W - 330 - (s.lanes ? 230 : 40), 1)[0], x, c + 13, 600, 36, t.ink); lane(s, P + W - 40, c); }); }]);
+  } else if(pick.who === 'oshi' && list.length > 8){
+    // several oshi with a full day: a block each, two across, her times down it
+    const ids = [...new Set(list.map(s => s.id))], w = (W - 20) / 2, hers = id => list.filter(s => s.id === id), bh = id => 136 + hers(id).length * 46 + 14;
+    body.push([110, y => { nsText(g, laneDay(list[0].d, true), P, y + 70, 700, 72, t.ink); nsText(g, en ? `${ids.length} members` : `${ids.length} คน`, P + W, y + 66, 500, 34, t.soft, 'right'); }]);
+    for(let i = 0; i < ids.length; i += 2){ const two = ids.slice(i, i + 2), h = Math.max(...two.map(bh));
+      body.push([h + 20, y => two.forEach((id, j) => { const x = P + j * (w + 20), nm = nickName(getMember(id)); nsPanel(g, t, x, y, w, h, 32); face(id, x + 24, y + 24, 92);
+        const f = nsFit(g, nm, w - 164, 42, 24, 700); nsText(g, nm, x + 136, y + 70 + f * .34, 700, f, t.ink);
+        hers(id).forEach((s, q) => { const ry = y + 136 + q * 46 + 30, end = s.wait ? (en ? 'TBA' : 'รอเลน') : s.lane != null ? `${laneW} ${s.lane}` : ''; nsText(g, s.a, x + 24, ry, 700, 27, t.accent);
+          g.font = nsF(700, 27); const ew = end ? g.measureText(end).width + 14 : 0; if(end) nsText(g, end, x + w - 24, ry, 700, 27, t.ink, 'right');
+          const what = rd(s), wf = nsFit(g, what, w - 134 - ew, 27, 20, 500); nsText(g, shareWrap(g, what, w - 134 - ew, 1)[0], x + 110, ry, 500, wf, t.ink); }); })]); }
   } else if(pick.who === 'oshi'){
     // several oshi: a panel a round, a row a face
     keys.forEach((k, q) => { const rows = list.filter(s => s.key === k), s0 = rows[0], h = 128;
@@ -37693,7 +37708,9 @@ async function nsLaneCard(g, sub){
           : nsText(g, en ? 'TBA' : 'รอเลน', P + 16 + lw / 2, y + 112 + i * h + 6 + z / 2 + 8, 600, 22, t.soft, 'center'); }]);
   }
   const need = body.reduce((a, b) => a + b[0], 0), H = Math.max(SHARE_W, Math.round(HEAD + need + FOOT));
-  g.canvas.height = H; g.fillStyle = t.bg; g.fillRect(0, 0, SHARE_W, H);
+  // never a taller picture than a phone can hold: past 4,000 px it is drawn smaller, whole
+  const k = Math.min(1, 4000 / H); g.canvas.width = Math.round(SHARE_W * k); g.canvas.height = Math.round(H * k); g.scale(k, k);
+  g.fillStyle = t.bg; g.fillRect(0, 0, SHARE_W, H);
   // the event: its poster small, its name, where
   let x = P;
   if(poster){ const s = 150 / poster.height, w = Math.min(230, poster.width * s); g.save(); shareRound(g, P, 72, w, 150, 18); g.clip(); shareCover(g, poster, P, 72, w, 150); g.restore(); x = P + w + 32; }
@@ -37710,7 +37727,7 @@ async function buildShareCard(sub){
   const c = document.createElement('canvas'); c.width = SHARE_W; c.height = SHARE_H;
   const g = c.getContext('2d');
   SK = SK_OLD;
-  if(sub.kind === 'lanes'){ await nsFonts(); await nsLaneCard(g, sub); return new Promise(res => c.toBlob(res, 'image/png')); }
+  if(sub.kind === 'lanes'){ await nsFonts(); await nsLaneCard(g, sub); return new Promise(res => c.toBlob(b => { c.width = c.height = 0; res(b); }, 'image/png')); }
   if(shareLook !== 'old'){
     await nsFonts();
     SK = shareSkinNs(nsTheme());   // the stats cards, a stats box and หาโอชิ draw through it
@@ -37798,10 +37815,10 @@ function cardClipType(){
   return null;
 }
 const cardClipOk = () => !!cardClipType();
-async function makeCardClip(blob){
+async function makeCardClip(blob, live = () => true){   // stops, and lets go of its pictures, once another card has been asked for
   const type = cardClipType(); if(!type) throw new Error('no recorder');
   const img = await createImageBitmap(blob);
-  const k = Math.min(1, 1080 / img.width), W = Math.round(img.width * k / 2) * 2, H = Math.round(img.height * k / 2) * 2;
+  const k = Math.min(1, 1080 / img.width, 1920 / img.height), W = Math.round(img.width * k / 2) * 2, H = Math.round(img.height * k / 2) * 2;
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const g = cv.getContext('2d');
   const ease = x => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
@@ -37827,13 +37844,16 @@ async function makeCardClip(blob){
   rec.start(250);
   const t0 = performance.now();
   await new Promise(res => {
-    const step = () => { const t = (performance.now() - t0) / 1000; frame(Math.min(t, DUR)); t < DUR ? requestAnimationFrame(step) : res(); };
+    const step = () => { const t = (performance.now() - t0) / 1000; frame(Math.min(t, DUR)); t < DUR && live() ? requestAnimationFrame(step) : res(); };
     requestAnimationFrame(step);
   });
   rec.stop(); await done; stream.getTracks().forEach(x => x.stop());
+  if(img.close) img.close(); cv.width = cv.height = 0;
+  if(!live()) throw new Error('left');
   const base = type.split(';')[0];
   return { blob:new Blob(parts, { type:base }), type:base, ext:base === 'video/mp4' ? 'mp4' : 'webm' };
 }
+const sleepMs = ms => new Promise(r => setTimeout(r, ms));
 async function openShareSheet(given){
   const en = isEN();
   const sub = given || shareSubject();
@@ -37941,7 +37961,8 @@ async function openShareSheet(given){
       pv.classList.remove('is-loading');
       pv.innerHTML = `<img src="${_shareUrl}" alt="${escapeAttr(sub.title)}">`;
       el.querySelectorAll('.share-act[disabled]').forEach(x => { if(!(x.dataset.share === 'save' && sub.orig && !orig) && x.dataset.share !== 'clip' && x.dataset.share !== 'mclip') x.disabled = false; });
-      if(mb) makeCardClip(blob).then(f => {
+      const live = () => el.isConnected && mine === ticket;
+      if(mb) sleepMs(sub.kind === 'lanes' ? 1500 : 0).then(() => { if(!live()) throw new Error('left'); return makeCardClip(made, live); }).then(f => {
         if(!el.isConnected || mine !== ticket) return;
         mclip = new File([f.blob], sub.file.replace(/[^\w.-]+/g, '-') + '.' + f.ext, { type:f.type });
         mb.disabled = false; mb.querySelector('span').textContent = en ? 'Share as a clip' : 'แชร์เป็นคลิป';
