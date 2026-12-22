@@ -40971,6 +40971,8 @@ function isSameScreen(a, b){
     && a.posterOf===b.posterOf && a.dayOf===b.dayOf && a.geTab===b.geTab
     && a.editingId===b.editingId && a.favoritesOnly===b.favoritesOnly && a.oshiOnly===b.oshiOnly
     && a.showGraduated===b.showGraduated && a.selectedSingle===b.selectedSingle
+    && (a.view !== 'elections' || !a.geYear===!b.geYear)   // a year's results is a page over the list of elections
+    && !a.lvMonth===!b.lvMonth   // past lives is a page of its own over the lives tab; its months are not (the owner, 22 Dec 2026: back went to the home page)
     && (a.bioOf || null)===(b.bioOf || null) && (a.tagOf || null)===(b.tagOf || null);
 }
 
@@ -41789,7 +41791,9 @@ function bindDelegatedEvents(){
     else if(action==='song-group'){ state.songGroup = GROUPS.some(g => g.id === id) ? id : 'all'; renderMain(); replaceHistory(); }
     else if(action==='song-scope'){ state.songScope = ['current','former','all'].includes(id) ? id : 'current'; renderMain(); replaceHistory(); }
     else if(action==='lives-group'){ state.livesGroup = GROUPS.some(g => g.id === id) ? id : 'all'; renderMain(); replaceHistory(); }
-    else if(action==='lv-past'){ state.lvWho = id === 'oshi' ? 'oshi' : ''; const ms = lvMonths(state.lvWho); state.lvMonth = ms.length ? ms[0][0] : lvNowKey(); renderMain(); pushHistory(); scrollTo(0, 0); }
+    else if(action==='lv-past'){ state.lvWho = id === 'oshi' ? 'oshi' : ''; const ms = lvMonths(state.lvWho); state.lvMonth = ms.length ? ms[0][0] : lvNowKey();
+      // the history entry first, the page a frame later, as pushThenDraw: iOS's swipe back shows the picture taken at the push
+      pushHistory(true); requestAnimationFrame(() => requestAnimationFrame(() => { renderMain(); window.scrollTo(0, 0); _scrollY = 0; replaceHistory(); })); }
     else if(action==='lv-past-close'){ goBack(() => { state.lvMonth = ''; }); }
     else if(action==='lv-month'){ lvGoMonth(id, el.classList.contains('lvz-next')); }
     else if(action==='lv-mine'){ _lvMine = id === '1'; renderMain(); }
