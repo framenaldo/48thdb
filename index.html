@@ -26351,7 +26351,7 @@ function b3Sync(){
 async function b3Load(slot, at){
   const ev = SEED_SCHEDULE.find(e => e.id === slot.dataset.ev), el = document.createElement('div'), me = _b3 = { ev:slot.dataset.ev, lang:state.lang, el, api:null };
   try{
-    const { mountBooths } = await import('/lib/three/booths-ui.js?v=2');   // raise v with every change to that file: phones keep the old one (sw.js)
+    const { mountBooths } = await import('/lib/three/booths-ui.js?v=3');   // raise v with every change to that file: phones keep the old one (sw.js)
     if(_b3 !== me) return;   // the sheet was closed while it loaded
     const members = Object.fromEntries([...new Set(ev.rota.rounds.flatMap(r => r.ids))].map(id => { const m = getMember(id) || {}; return [id, { n:nickName(m) || id, p:m.photo || '' }]; }));
     const now = document.querySelector('#main .b3-slot'); if(now) now.append(el);
@@ -35148,6 +35148,11 @@ function shareContain(g, im, x, y, w, h){
   return { x: x + (w - iw) / 2, y: y + (h - ih) / 2, w: iw, h: ih };
 }
 /* A face in a circle; without a photo, the whole nickname sized to fit. */
+/* Every share card is set in the page's own font (`--font`; the owner, 22 Dec 2026), so a new font on the page is on the cards
+   too. Its Thai (Anuphan) stops at 700, so the Latin beside it does as well. */
+let _cardFam = '';
+const cardFam = () => _cardFam || (_cardFam = getComputedStyle(document.documentElement).getPropertyValue('--font').trim() || '"Noto Sans Thai", sans-serif');
+const cardF = (w, s) => `${uiNew ? Math.min(w, 700) : w} ${s}px ${cardFam()}`;
 function shareFace(g, m, im, x, y, size, colour){
   const r = size / 2;
   g.save(); g.beginPath(); g.arc(x + r, y + r, r, 0, Math.PI * 2); g.clip();
@@ -35156,9 +35161,9 @@ function shareFace(g, m, im, x, y, size, colour){
     g.fillStyle = colour; g.fillRect(x, y, size, size);
     const name = nickName(m) || '?';
     let fs = size * 0.42;
-    g.font = `800 ${fs}px "Noto Sans Thai", sans-serif`;
+    g.font = cardF(800, fs);
     const w = g.measureText(name).width;
-    if(w > size * 0.8){ fs *= size * 0.8 / w; g.font = `800 ${fs}px "Noto Sans Thai", sans-serif`; }
+    if(w > size * 0.8){ fs *= size * 0.8 / w; g.font = cardF(800, fs); }
     g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText(name, x + r, y + r + fs * 0.06);
     g.textAlign = 'left'; g.textBaseline = 'alphabetic';
@@ -35182,7 +35187,7 @@ function shareMix(hex, t, to = '#ffffff'){
   return '#' + a.map((v, i) => Math.round(v + (b[i] - v) * t).toString(16).padStart(2, '0')).join('');
 }
 function sharePill(g, text, x, y, bg, fg, size = 30){
-  g.font = `800 ${size}px "Noto Sans Thai", sans-serif`;
+  g.font = cardF(800, size);
   const w = g.measureText(text).width + size * 1.1, h = size * 1.75;
   g.fillStyle = bg; shareRound(g, x, y, w, h, h / 2); g.fill();
   g.fillStyle = fg; g.textBaseline = 'middle'; g.fillText(text, x + size * 0.55, y + h / 2 + 1);
@@ -35193,7 +35198,7 @@ async function shareFooter(g, dark, url){
   const logo = await shareLogo(ink);
   if(logo) g.drawImage(logo, 64, SHARE_H - 128, 128, 74);
   g.fillStyle = ink; g.globalAlpha = .75; g.textBaseline = 'middle'; g.textAlign = 'right';
-  g.font = '600 28px "Noto Sans Thai", sans-serif';
+  g.font = cardF(600, 28);
   g.fillText(url.replace(/^https?:\/\//, '').replace(/\?.*$/, '').replace(/index\.html$/, ''), SHARE_W - 64, SHARE_H - 90);
   g.globalAlpha = 1; g.textAlign = 'left';
 }
@@ -35283,20 +35288,20 @@ async function drawMemberCard(g, m, url){
   g.beginPath(); g.arc(P + R, 80 + R, R + 8, 0, Math.PI * 2); g.fillStyle = c; g.fill();
   shareFace(g, m, im, P, 80, R * 2, c);
   const tx = P + R * 2 + 40, tw = SHARE_W - P - tx;
-  shareText(g, `48thDb · ${en ? 'PROFILE' : 'โปรไฟล์'}`, tx, 118, '800 26px "Noto Sans Thai", sans-serif', shareMix(c.startsWith('#') ? c : '#E4457E', .45));
-  let fs = 96; g.font = `800 ${fs}px "Noto Sans Thai", sans-serif`;
+  shareText(g, `48thDb · ${en ? 'PROFILE' : 'โปรไฟล์'}`, tx, 118, cardF(800, 26), shareMix(c.startsWith('#') ? c : '#E4457E', .45));
+  let fs = 96; g.font = cardF(800, fs);
   const big = en ? m.name : (m.nameTh || m.name);
-  while(g.measureText(big).width > tw && fs > 50){ fs -= 4; g.font = `800 ${fs}px "Noto Sans Thai", sans-serif`; }
-  shareText(g, big, tx, 216, `800 ${fs}px "Noto Sans Thai", sans-serif`, '#fff');
-  shareText(g, en ? (m.nameTh || '') : (m.name || ''), tx, 266, '700 36px "Noto Sans Thai", sans-serif', 'rgba(255,255,255,.8)');
+  while(g.measureText(big).width > tw && fs > 50){ fs -= 4; g.font = cardF(800, fs); }
+  shareText(g, big, tx, 216, cardF(800, fs), '#fff');
+  shareText(g, en ? (m.nameTh || '') : (m.name || ''), tx, 266, cardF(700, 36), 'rgba(255,255,255,.8)');
   const real = en ? (m.realName || m.realNameTh) : (m.realNameTh || m.realName);
-  if(real){ g.font = '600 26px "Noto Sans Thai", sans-serif'; shareText(g, shareWrap(g, real, tw, 1)[0], tx, 308, '600 26px "Noto Sans Thai", sans-serif', 'rgba(255,255,255,.6)'); }
+  if(real){ g.font = cardF(600, 26); shareText(g, shareWrap(g, real, tw, 1)[0], tx, 308, cardF(600, 26), 'rgba(255,255,255,.6)'); }
   const gBadge = getGroupCaptainBadge(m), tBadge = getTeamCaptainBadge(m);
   const chips = [grp && grp.name, team && team.name !== (grp && grp.name) ? team.name : null, m.gen ? (en ? `Gen ${m.gen}` : `รุ่น ${m.gen}`) : null,
     gBadge ? (gBadge === 'C' ? (en ? 'Captain' : 'กัปตันวง') : (en ? 'Vice-captain' : 'รองกัปตันวง')) : tBadge ? (tBadge === 'C' ? (en ? 'Team captain' : 'กัปตันทีม') : (en ? 'Vice team captain' : 'รองกัปตันทีม')) : null,
     m.graduated ? (en ? 'Graduated' : 'จบการศึกษา') : null].filter(Boolean);
   let x = tx, cy = 334;
-  chips.forEach((t, i) => { g.font = '800 24px "Noto Sans Thai", sans-serif'; const w = g.measureText(t).width + 26;
+  chips.forEach((t, i) => { g.font = cardF(800, 24); const w = g.measureText(t).width + 26;
     if(x + w > SHARE_W - P){ x = tx; cy += 52; }
     x += sharePill(g, t, x, cy, i === 0 ? c : 'rgba(255,255,255,.14)', '#fff', 24) + 10; });
 
@@ -35311,27 +35316,27 @@ async function drawMemberCard(g, m, url){
   ];
   const tile = (x0, y0, w, hh, label, value, sub, col) => {
     statsPanel(g, x0, y0, w, hh);
-    g.font = '600 22px "Noto Sans Thai", sans-serif';
-    shareText(g, shareWrap(g, label, w - 40, 1)[0], x0 + 22, y0 + 36, '600 22px "Noto Sans Thai", sans-serif', 'rgba(255,255,255,.65)');
-    let f = 38; g.font = `800 ${f}px "Noto Sans Thai", sans-serif`;
-    while(g.measureText(value).width > w - 40 && f > 22){ f -= 2; g.font = `800 ${f}px "Noto Sans Thai", sans-serif`; }
+    g.font = cardF(600, 22);
+    shareText(g, shareWrap(g, label, w - 40, 1)[0], x0 + 22, y0 + 36, cardF(600, 22), 'rgba(255,255,255,.65)');
+    let f = 38; g.font = cardF(800, f);
+    while(g.measureText(value).width > w - 40 && f > 22){ f -= 2; g.font = cardF(800, f); }
     // A song title can outrun even the smallest size: it takes two lines, and
     // what sat under it moves up beside the label.
     if(g.measureText(value).width > w - 40){
-      const ff = `800 26px "Noto Sans Thai", sans-serif`; g.font = ff;
+      const ff = cardF(800, 26); g.font = ff;
       shareWrap(g, value, w - 40, 2).forEach((ln, i) => shareText(g, ln, x0 + 22, y0 + 74 + i * 32, ff, col || '#fff'));
       if(sub){
-        g.font = '600 22px "Noto Sans Thai", sans-serif';
+        g.font = cardF(600, 22);
         const lw = g.measureText(label).width;
-        g.font = '600 18px "Noto Sans Thai", sans-serif';
+        g.font = cardF(600, 18);
         const room = w - 52 - lw;
         const side = g.measureText('· ' + sub).width <= room ? sub : sub.split(' · ')[0];
-        shareText(g, shareWrap(g, '· ' + side, room, 1)[0], x0 + 30 + lw, y0 + 36, '600 18px "Noto Sans Thai", sans-serif', 'rgba(255,255,255,.55)');
+        shareText(g, shareWrap(g, '· ' + side, room, 1)[0], x0 + 30 + lw, y0 + 36, cardF(600, 18), 'rgba(255,255,255,.55)');
       }
       return;
     }
-    shareText(g, value, x0 + 22, y0 + 78, `800 ${f}px "Noto Sans Thai", sans-serif`, col || '#fff');
-    if(sub) shareText(g, sub, x0 + 22, y0 + hh - 14, '600 20px "Noto Sans Thai", sans-serif', 'rgba(255,255,255,.6)');
+    shareText(g, value, x0 + 22, y0 + 78, cardF(800, f), col || '#fff');
+    if(sub) shareText(g, sub, x0 + 22, y0 + hh - 14, cardF(600, 20), 'rgba(255,255,255,.6)');
   };
   const fw = (W - 3 * 14) / 4;
   facts.forEach(([l, v, s], i) => tile(P + i * (fw + 14), y, fw, 128, l, v, s));
@@ -35341,7 +35346,7 @@ async function drawMemberCard(g, m, url){
   const main = worksOf(m.id), special = worksOf(m.id, 'special');
   const centres = [...main, ...special].filter(w => w.centre).length;
   const latest = main[0];
-  const sec = (title, yy) => shareText(g, title, P, yy, '800 30px "Noto Sans Thai", sans-serif', '#fff');
+  const sec = (title, yy) => shareText(g, title, P, yy, cardF(800, 30), '#fff');
   sec(en ? 'Songs' : 'ผลงานเพลง', y + 28); y += 46;
   const sw = (W - 2 * 14) / 3;
   tile(P, y, sw, 128, en ? 'Songs' : 'เพลงที่มีส่วนร่วม', String(main.length + special.length), special.length ? (en ? `${special.length} special` : `พิเศษ ${special.length} เพลง`) : '', '#FF6FA5');
@@ -35371,8 +35376,8 @@ async function drawMemberCard(g, m, url){
       const top = Math.max(1, ...months.map(x => x.n)), cw = (W - 52 - 11 * 10) / 12;
       months.forEach((mo, i) => { const bx = P + 26 + i * (cw + 10), base = y + room - 42, bh = (room - 100) * mo.n / top;
         g.fillStyle = i === 11 ? shareMix(c.startsWith('#') ? c : '#E4457E', .5) : c; shareRound(g, bx, base - bh, cw, Math.max(bh, 4), 6); g.fill();
-        shareText(g, String(mo.n), bx + cw / 2, base - bh - 8, '800 18px "Noto Sans Thai", sans-serif', '#fff', 'center');
-        shareText(g, mo.label, bx + cw / 2, base + 28, '600 16px "Noto Sans Thai", sans-serif', 'rgba(255,255,255,.65)', 'center'); });
+        shareText(g, String(mo.n), bx + cw / 2, base - bh - 8, cardF(800, 18), '#fff', 'center');
+        shareText(g, mo.label, bx + cw / 2, base + 28, cardF(600, 16), 'rgba(255,255,255,.65)', 'center'); });
     }
   } else {
     // no lives to show: hobbies and likes, or when she graduated
@@ -35384,11 +35389,11 @@ async function drawMemberCard(g, m, url){
       m.likes ? [en ? 'Likes' : 'สิ่งที่ชอบ', m.likes] : null,
     ].filter(Boolean);
     lines.forEach(([k, v]) => { if(y > SHARE_H - 300) return;
-      g.font = '800 30px "Noto Sans Thai", sans-serif';
+      g.font = cardF(800, 30);
       const vl = shareWrap(g, v, W - 52, 2), hh = 76 + vl.length * 42;
       statsPanel(g, P, y, W, hh);
-      shareText(g, k, P + 26, y + 42, '600 22px "Noto Sans Thai", sans-serif', 'rgba(255,255,255,.65)');
-      vl.forEach((l, i) => shareText(g, l, P + 26, y + 86 + i * 42, '800 30px "Noto Sans Thai", sans-serif', '#fff'));
+      shareText(g, k, P + 26, y + 42, cardF(600, 22), 'rgba(255,255,255,.65)');
+      vl.forEach((l, i) => shareText(g, l, P + 26, y + 86 + i * 42, cardF(800, 30), '#fff'));
       y += hh + 16; });
   }
   await shareFooter(g, true, url);
@@ -35410,14 +35415,14 @@ const shareFestFont = (K, k) => K.pal === 'blood' ? '"FC Jong Pen Suk"' : '"tt-r
 /* who is on: faces with names in rows, sized to the number; a whole-group line-up is said, not drawn */
 async function shareEventPeople(g, ev, x, y, w, maxH, ink, dark, compact){
   const en = isEN();
-  const say = (text, yy) => { g.font = '800 40px "Noto Sans Thai", sans-serif'; g.fillStyle = ink; g.textBaseline = 'alphabetic'; g.textAlign = 'center'; g.fillText(text, x + w / 2, yy); g.textAlign = 'left'; };
+  const say = (text, yy) => { g.font = cardF(800, 40); g.fillStyle = ink; g.textBaseline = 'alphabetic'; g.textAlign = 'center'; g.fillText(text, x + w / 2, yy); g.textAlign = 'left'; };
   if(ev.allMembers || (ev.members || []).length > 40){
     const gs = (ev.groups && ev.groups.length ? ev.groups : ['bnk48', 'cgm48']).map(id => getGroup(id)).filter(Boolean);
     say(gs.length > 1 ? (en ? 'All BNK48 & CGM48 members' : 'เมมเบอร์ BNK48 และ CGM48 ทุกคน') : (en ? 'All ' + gs[0].name + ' members' : 'เมมเบอร์ ' + gs[0].name + ' ทุกคน'), y + 54);
     if(compact) return;
-    let px = 0; const pills = gs.map(gr => { g.font = '800 30px "Noto Sans Thai", sans-serif'; return [gr, g.measureText(gr.name).width + 56]; });
+    let px = 0; const pills = gs.map(gr => { g.font = cardF(800, 30); return [gr, g.measureText(gr.name).width + 56]; });
     const total = pills.reduce((t, p) => t + p[1] + 16, -16); px = x + (w - total) / 2;
-    pills.forEach(([gr, pw]) => { g.fillStyle = gr.color; shareRound(g, px, y + 82, pw, 56, 28); g.fill(); g.fillStyle = '#fff'; g.font = '800 30px "Noto Sans Thai", sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillText(gr.name, px + pw / 2, y + 111); g.textAlign = 'left'; px += pw + 16; });
+    pills.forEach(([gr, pw]) => { g.fillStyle = gr.color; shareRound(g, px, y + 82, pw, 56, 28); g.fill(); g.fillStyle = '#fff'; g.font = cardF(800, 30); g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillText(gr.name, px + pw / 2, y + 111); g.textAlign = 'left'; px += pw + 16; });
     return;
   }
   const ms = (ev.members || []).map(getMember).filter(Boolean);
@@ -35431,10 +35436,10 @@ async function shareEventPeople(g, ev, x, y, w, maxH, ink, dark, compact){
     const fx = x + (w - rowW) / 2 + col * (size + gap), fy = y + row * rowH, c = (getGroup(m.groupId) || {}).color || '#888';
     shareFace(g, m, photos[i], fx, fy, size, c);
     g.strokeStyle = c; g.lineWidth = 6; g.beginPath(); g.arc(fx + size / 2, fy + size / 2, size / 2 + 3, 0, Math.PI * 2); g.stroke();
-    g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.font = `800 ${n <= 6 ? 32 : 26}px "Noto Sans Thai", sans-serif`;
+    g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.font = cardF(800, n <= 6 ? 32 : 26);
     g.fillText(shareWrap(g, nickName(m), size + gap - 6, 1)[0] || '', fx + size / 2, fy + size + 40); g.textAlign = 'left';
   });
-  if(more > 0){ g.font = '800 30px "Noto Sans Thai", sans-serif'; g.fillStyle = ink; g.globalAlpha = .8; g.textAlign = 'center'; g.fillText(en ? '+' + more + ' more' : '+ อีก ' + more + ' คน', x + w / 2, y + rows * rowH + 20); g.textAlign = 'left'; g.globalAlpha = 1; }
+  if(more > 0){ g.font = cardF(800, 30); g.fillStyle = ink; g.globalAlpha = .8; g.textAlign = 'center'; g.fillText(en ? '+' + more + ' more' : '+ อีก ' + more + ' คน', x + w / 2, y + rows * rowH + 20); g.textAlign = 'left'; g.globalAlpha = 1; }
 }
 /* the biggest faces that fit the room: every one of them if it can be, else as many rows as fit with "+ n more" */
 function sharePeopleGrid(n, w, maxH){
@@ -35464,9 +35469,9 @@ async function drawEventCard(g, ev, url){
     const im = await shareLoad(ev.poster.img);
     const art = null, logoW = 0, logoH = 0;   // the poster carries the release's lettering already
     const titleSize = 44, titleStep = 54;
-    g.font = `800 ${titleSize}px "Noto Sans Thai", sans-serif`;
+    g.font = cardF(800, titleSize);
     const lines = shareWrap(g, ev.title, SHARE_W - 192, art ? 2 : 3);
-    g.font = '600 30px "Noto Sans Thai", sans-serif';
+    g.font = cardF(600, 30);
     const placeLines = place ? shareWrap(g, place, SHARE_W - 192, 1) : [];
     const head = 48 + 52 + 16 + (art ? logoH + 20 : 0) + lines.length * titleStep + (placeLines.length ? 18 + 42 : 0);
     const peopleMax = 150, ph = shareEventPeopleH(ev, peopleMax, SHARE_W - 192, true), panelH = head + (ph ? ph + 24 : 0) + 26;
@@ -35481,9 +35486,9 @@ async function drawEventCard(g, ev, url){
     let y = panelTop + 48;
     sharePill(g, when, 96, y, accent, '#ffffff', 28); y += 52 + 16;
     if(art){ g.drawImage(shareTint(art, accent, logoW, logoH), 96, y, logoW, logoH); y += logoH + 20; }
-    g.textBaseline = 'alphabetic'; g.fillStyle = art ? '#5B5068' : '#1C1329'; g.font = `800 ${titleSize}px "Noto Sans Thai", sans-serif`;
+    g.textBaseline = 'alphabetic'; g.fillStyle = art ? '#5B5068' : '#1C1329'; g.font = cardF(800, titleSize);
     lines.forEach(l => { y += titleStep; g.fillText(l, 96, y); });
-    if(placeLines.length){ y += 18; g.font = '600 30px "Noto Sans Thai", sans-serif'; g.fillStyle = '#5B5068'; placeLines.forEach(l => { y += 42; g.fillText(l, 96, y); }); }
+    if(placeLines.length){ y += 18; g.font = cardF(600, 30); g.fillStyle = '#5B5068'; placeLines.forEach(l => { y += 42; g.fillText(l, 96, y); }); }
     if(ph) await shareEventPeople(g, ev, 96, y + 26, SHARE_W - 192, peopleMax, '#1C1329', false, true);
     await shareFooter(g, true, url);
     return;
@@ -35503,26 +35508,26 @@ async function drawEventCard(g, ev, url){
   g.textAlign = 'center'; g.textBaseline = 'alphabetic';
   if(wordImg){ const mh = 230, sc = Math.min(mh / wordImg.height, 760 / wordImg.width); const w = wordImg.width * sc, h = wordImg.height * sc; g.drawImage(wordImg, (SHARE_W - w) / 2, y, w, h); y += h + 18; }
   else {
-    const f = shareFestFont(T.K, T.k); let fs = 120; g.font = `${fs}px ${f}, "Noto Sans Thai", cursive`;
-    const ww = g.measureText(T.K.word).width; if(ww > 900){ fs = Math.floor(fs * 900 / ww); g.font = `${fs}px ${f}, "Noto Sans Thai", cursive`; }
+    const f = shareFestFont(T.K, T.k); let fs = 120; g.font = `${fs}px ${f}, ${cardFam()}`;
+    const ww = g.measureText(T.K.word).width; if(ww > 900){ fs = Math.floor(fs * 900 / ww); g.font = `${fs}px ${f}, ${cardFam()}`; }
     g.fillStyle = ink; g.save(); if(!dark){ g.shadowColor = 'rgba(255,255,255,.6)'; g.shadowOffsetY = 3; } g.fillText(T.K.word, SHARE_W / 2, y + fs * .9); g.restore(); y += fs * 1.15 + 8;
   }
-  if(T.sub){ g.font = '800 26px "Noto Sans Thai", sans-serif'; g.fillStyle = ink; g.globalAlpha = .75;
+  if(T.sub){ g.font = cardF(800, 26); g.fillStyle = ink; g.globalAlpha = .75;
     const sub = shareWrap(g, T.sub.split('').join(String.fromCharCode(8202)), 900, 2); sub.forEach(l => { g.fillText(l, SHARE_W / 2, y + 26); y += 38; }); g.globalAlpha = 1; y += 14; }
   g.textAlign = 'left';
   // the white panel
   const px = 56, pw = SHARE_W - 112;
-  g.font = '800 54px "Noto Sans Thai", sans-serif'; const lines = shareWrap(g, ev.title, pw - 96, 3);
-  g.font = '600 32px "Noto Sans Thai", sans-serif'; const placeLines = place ? shareWrap(g, place, pw - 96, 2) : [];
+  g.font = cardF(800, 54); const lines = shareWrap(g, ev.title, pw - 96, 3);
+  g.font = cardF(600, 32); const placeLines = place ? shareWrap(g, place, pw - 96, 2) : [];
   const panelH = 40 + 52 + 22 + lines.length * 66 + (placeLines.length ? 18 + placeLines.length * 44 : 0) + 38;
   const peopleTop = y + panelH + 40, peopleMax = SHARE_H - 170 - peopleTop, ph = shareEventPeopleH(ev, Math.max(peopleMax, 170), pw);
   const slack = Math.max(0, peopleMax - ph), top = y + Math.min(40, slack / 2);
   g.save(); g.shadowColor = 'rgba(0,0,0,.18)'; g.shadowBlur = 30; g.shadowOffsetY = 8; g.fillStyle = '#ffffff'; shareRound(g, px, top, pw, panelH, 34); g.fill(); g.restore();
   let yy = top + 40;
   sharePill(g, when, px + 40, yy, accent, '#ffffff', 28); yy += 52 + 22;
-  g.textBaseline = 'alphabetic'; g.fillStyle = '#1C1329'; g.font = '800 54px "Noto Sans Thai", sans-serif';
+  g.textBaseline = 'alphabetic'; g.fillStyle = '#1C1329'; g.font = cardF(800, 54);
   lines.forEach(l => { yy += 66; g.fillText(l, px + 40, yy - 8); });
-  if(placeLines.length){ yy += 18; g.font = '600 32px "Noto Sans Thai", sans-serif'; g.fillStyle = '#5B5068'; placeLines.forEach(l => { yy += 44; g.fillText(l, px + 40, yy - 8); }); }
+  if(placeLines.length){ yy += 18; g.font = cardF(600, 32); g.fillStyle = '#5B5068'; placeLines.forEach(l => { yy += 44; g.fillText(l, px + 40, yy - 8); }); }
   if(ph) await shareEventPeople(g, ev, 56, top + panelH + 30, pw, Math.max(peopleMax, 170), dark ? '#ffffff' : '#1C1329', dark);
   await shareFooter(g, dark, url);
 }
@@ -35691,8 +35696,8 @@ async function drawFFPlanCard(g, sub){
     : `วัน${['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'][D.getDay()]} ${D.getDate()} ${M[D.getMonth()]}`;
   g.fillStyle = '#17121A'; g.fillRect(0, 0, W, H);
   shareGlow(g, 240, 160, 520, '#B3121E', .28);
-  shareText(g, 'BNK48 & CGM48 FAN FESTIVAL 2026', 60, 88, '800 26px "Noto Sans Thai", sans-serif', '#FF8A93');
-  shareText(g, `${en ? 'Booth plan' : 'ผังบูธ'} · ${dayWords}${slot ? ` · ${slot.t}–${slot.to}` : ''}`, 60, 140, '800 44px "Noto Sans Thai", sans-serif', '#ffffff');
+  shareText(g, 'BNK48 & CGM48 FAN FESTIVAL 2026', 60, 88, cardF(800, 26), '#FF8A93');
+  shareText(g, `${en ? 'Booth plan' : 'ผังบูธ'} · ${dayWords}${slot ? ` · ${slot.t}–${slot.to}` : ''}`, 60, 140, cardF(800, 44), '#ffffff');
 
   // the hall, in the proportions of the one on the page
   const hx = 60, hy = 180, hh = 990, hw = Math.round(hh * .54);
@@ -35706,13 +35711,13 @@ async function drawFFPlanCard(g, sub){
   // doors on the left wall
   [['39', en ? 'In' : 'ทางเข้า', '#3CC4A5'], ['50', en ? 'Out' : 'ทางออก', '#F08A4B']].forEach(([y, t, c]) => {
     const yy = hy + +y / 100 * hh; g.fillStyle = c; g.fillRect(hx - 3, yy - 20, 6, 40);
-    shareText(g, t, hx + 14, yy + 7, '700 17px "Noto Sans Thai", sans-serif', c); });
+    shareText(g, t, hx + 14, yy + 7, cardF(700, 17), c); });
   // every booth: a quiet numbered tile; the ones visited this hour, her face
   const tile = 34;
   FF_BOOTHS.forEach((id, i) => { const n = i + 1, m = getMember(id); if(!m || lit.has(id)) return;
     const [x, y] = at(n), c = (getGroup(m.groupId) || {}).color || '#888';
     g.fillStyle = shareMix(c, .78, '#231B22'); shareRound(g, x - tile / 2, y - tile / 2, tile, tile, 7); g.fill();
-    g.fillStyle = shareMix(c, .35, '#231B22'); g.font = '800 15px "Noto Sans Thai", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = shareMix(c, .35, '#231B22'); g.font = cardF(800, 15); g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText(String(n), x, y + 1); g.textAlign = 'left'; g.textBaseline = 'alphabetic'; });
   FF_BOOTHS.forEach((id, i) => { if(!lit.has(id)) return; const n = i + 1, m = getMember(id); if(!m) return;
     const [x, y] = at(n), c = (getGroup(m.groupId) || {}).color || '#888', big = 70;
@@ -35722,22 +35727,22 @@ async function drawFFPlanCard(g, sub){
     if(faces[id]) shareCover(g, faces[id], x - big / 2, y - big / 2, big, big); else { g.fillStyle = c; g.fillRect(x - big / 2, y - big / 2, big, big); }
     g.restore();
     g.fillStyle = '#F2B84B'; shareRound(g, x - big / 2 - 10, y - big / 2 - 12, 34, 26, 7); g.fill();
-    shareText(g, String(n), x - big / 2 + 7, y - big / 2 + 7, '800 17px "Noto Sans Thai", sans-serif', '#2A1E08', 'center');
-    g.font = '800 17px "Noto Sans Thai", sans-serif'; const nw = g.measureText(m.name).width + 16;
+    shareText(g, String(n), x - big / 2 + 7, y - big / 2 + 7, cardF(800, 17), '#2A1E08', 'center');
+    g.font = cardF(800, 17); const nw = g.measureText(m.name).width + 16;
     g.fillStyle = 'rgba(20,14,18,.92)'; shareRound(g, x - nw / 2, y + big / 2 + 6, nw, 28, 8); g.fill();
-    shareText(g, m.name, x, y + big / 2 + 26, '800 17px "Noto Sans Thai", sans-serif', '#fff', 'center'); });
+    shareText(g, m.name, x, y + big / 2 + 26, cardF(800, 17), '#fff', 'center'); });
   // the stage across the top, with whoever is on it
   const sx = hx + hw * .2, sw = hw * .6, sy = hy + hh * .016, onStage = slot ? (slot.stage || []) : [];
   const sh = onStage.length ? 118 : 54;
   g.fillStyle = '#0B080B'; shareRound(g, sx, sy, sw, sh, 12); g.fill();
   g.strokeStyle = onStage.length ? '#D8243A' : 'rgba(255,255,255,.15)'; g.lineWidth = 3; g.stroke();
-  shareText(g, en ? 'STAGE' : 'เวที', sx + sw / 2, sy + 30, '800 20px "Noto Sans Thai", sans-serif', '#fff', 'center');
+  shareText(g, en ? 'STAGE' : 'เวที', sx + sw / 2, sy + 30, cardF(800, 20), '#fff', 'center');
   if(onStage.length){ const f = Math.min(56, (sw - 16) / onStage.length - 8), gap = (sw - f * onStage.length) / (onStage.length + 1);
     onStage.forEach((id, k) => { const m = getMember(id); if(!m) return; const x = sx + gap + k * (f + gap), y = sy + 40;
       g.save(); shareRound(g, x, y, f, f, 8); g.clip(); if(faces[id]) shareCover(g, faces[id], x, y, f, f);
       else { g.fillStyle = (getGroup(m.groupId) || {}).color || '#888'; g.fillRect(x, y, f, f); } g.restore();
-      g.font = '700 13px "Noto Sans Thai", sans-serif'; let nm = m.name; while(g.measureText(nm).width > f + gap - 4 && nm.length > 3) nm = nm.slice(0, -1);
-      shareText(g, nm === m.name ? nm : nm + '…', x + f / 2, y + f + 16, '700 13px "Noto Sans Thai", sans-serif', '#fff', 'center'); }); }
+      g.font = cardF(700, 13); let nm = m.name; while(g.measureText(nm).width > f + gap - 4 && nm.length > 3) nm = nm.slice(0, -1);
+      shareText(g, nm === m.name ? nm : nm + '…', x + f / 2, y + f + 16, cardF(700, 13), '#fff', 'center'); }); }
 
   // beside the hall: who is where this hour, or with no hour, whose booth is which
   const cx = hx + hw + 34, cw = W - 60 - cx;
@@ -35748,21 +35753,21 @@ async function drawFFPlanCard(g, sub){
     const rh = Math.min(32, (hh - 20 - acts.length * 66) / Math.max(1, names)), fs = Math.min(22, rh - 6);
     acts.forEach(a => {
       g.fillStyle = a.c; shareRound(g, cx, y, cw, 38, 10); g.fill();
-      shareText(g, en ? a.en : a.th, cx + 14, y + 27, '800 21px "Noto Sans Thai", sans-serif', '#fff');
+      shareText(g, en ? a.en : a.th, cx + 14, y + 27, cardF(800, 21), '#fff');
       y += 52;
       slot[a.k].forEach(id => { const m = getMember(id); if(!m) return;
-        shareText(g, m.name, cx + 8, y + fs - 4, `700 ${fs}px "Noto Sans Thai", sans-serif`, 'rgba(255,255,255,.92)');
-        if(a.k === 'booth') shareText(g, `${en ? 'booth' : 'บูธ'} ${ffBoothOf(id)}`, cx + cw - 6, y + fs - 4, `700 ${fs - 3}px "Noto Sans Thai", sans-serif`, '#F2B84B', 'right');
+        shareText(g, m.name, cx + 8, y + fs - 4, cardF(700, fs), 'rgba(255,255,255,.92)');
+        if(a.k === 'booth') shareText(g, `${en ? 'booth' : 'บูธ'} ${ffBoothOf(id)}`, cx + cw - 6, y + fs - 4, cardF(700, fs - 3), '#F2B84B', 'right');
         y += rh; });
       y += 14; });
   } else {
-    shareText(g, en ? 'Whose booth is which' : 'บูธของใคร', cx, y + 26, '800 24px "Noto Sans Thai", sans-serif', '#fff');
+    shareText(g, en ? 'Whose booth is which' : 'บูธของใคร', cx, y + 26, cardF(800, 24), '#fff');
     y += 50;
     const rows = Math.ceil(FF_BOOTHS.length / 2), colW = cw / 2, rowH = Math.min(30, (hy + hh - y) / rows);
     FF_BOOTHS.forEach((id, i) => { const m = getMember(id); if(!m) return; const col = Math.floor(i / rows), r = i % rows;
       const x = cx + col * colW, yy = y + r * rowH + 18;
-      shareText(g, String(i + 1), x + 26, yy, '800 16px "Noto Sans Thai", sans-serif', '#F2B84B', 'right');
-      shareText(g, m.name, x + 34, yy, '600 16px "Noto Sans Thai", sans-serif', 'rgba(255,255,255,.88)'); });
+      shareText(g, String(i + 1), x + 26, yy, cardF(800, 16), '#F2B84B', 'right');
+      shareText(g, m.name, x + 34, yy, cardF(600, 16), 'rgba(255,255,255,.88)'); });
   }
   await shareFooter(g, true, sub.url);
 }
@@ -35790,7 +35795,7 @@ function hsFlatHall(o, S){
   const W0 = HS_CARD_FLOOR, LH = 17, GAP = 4, PT = 10, PL = 34, PR = 8, H0 = PT * 2 + HS_LANES * LH + (HS_LANES - 1) * GAP + 60;
   const c = document.createElement('canvas'); c.width = W0 * S; c.height = H0 * S;
   const g = c.getContext('2d'); g.scale(S, S);
-  const F = (w, px) => `${w} ${px}px "Noto Sans Thai", sans-serif`;
+  const F = (w, px) => cardF(w, px);
   // the floor
   const fg = g.createLinearGradient(0, 0, 0, H0); fg.addColorStop(0, '#2B2429'); fg.addColorStop(1, '#231D22');
   g.fillStyle = fg; shareRound(g, 0, 0, W0, H0, 12); g.fill();
@@ -35908,7 +35913,7 @@ async function drawHSPlanCard(g, sub){
   const W = SHARE_W, H = SHARE_H, D = parseYmd(day.date), M = monthsShort();
   const dayWords = en ? `${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][D.getDay()]} ${D.getDate()} ${M[D.getMonth()]}`
     : `วัน${['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'][D.getDay()]} ${D.getDate()} ${M[D.getMonth()]}`;
-  const F = (w, px) => `${w} ${px}px "Noto Sans Thai", sans-serif`;
+  const F = (w, px) => cardF(w, px);
   const mine = new Set(state.oshi), keep = id => !sub.osh || mine.has(id);
   const who = rd ? hsWho(day, ri).filter(w => keep(w.id)) : [];
   const pick = sub.pick && getMember(sub.pick) ? sub.pick : null;
@@ -35977,9 +35982,9 @@ async function drawPosterCard(g, sub){
   g.fillStyle = '#08060C'; g.fillRect(0, 0, SHARE_W, SHARE_H);
   shareGlow(g, SHARE_W / 2, 420, 720, grp.color || '#E4457E', .2);
   if(im) gp3Scene(g, gp3Textures(im, 1500), { W:SHARE_W, H:SHARE_H, a, b, h:760, cx:SHARE_W / 2, cy:470, keepBg:true, soft:true });
-  shareText(g, en ? m.name : nickName(m), SHARE_W / 2, 1030, '800 64px "Noto Sans Thai", sans-serif', '#ffffff', 'center');
+  shareText(g, en ? m.name : nickName(m), SHARE_W / 2, 1030, cardF(800, 64), '#ffffff', 'center');
   shareText(g, `${grp.name || ''}${team ? ' · ' + team.name : ''} · ${en ? 'GE2026 candidate' : 'ผู้สมัคร GE2026'}`, SHARE_W / 2, 1086,
-    '600 30px "Noto Sans Thai", sans-serif', 'rgba(255,255,255,.72)', 'center');
+    cardF(600, 30), 'rgba(255,255,255,.72)', 'center');
   await shareFooter(g, true, sub.url);
 }
 
@@ -35996,7 +36001,7 @@ async function drawGECard(g, url){
   const vote = SEED_SCHEDULE.find(e => e.id === GE_PAGE.vote), res = SEED_SCHEDULE.find(e => e.id === GE_PAGE.results);
   const M = monthsShort(), dm = s => { const d = parseYmd(s); return `${d.getDate()} ${M[d.getMonth()]}`; };
   g.textAlign = 'center'; g.fillStyle = '#fff'; g.textBaseline = 'alphabetic';
-  g.font = '800 44px "Noto Sans Thai", sans-serif';
+  g.font = cardF(800, 44);
   if(vote) g.fillText(`${en ? 'Voting' : 'โหวต'} ${dm(vote.start)} – ${dm(eventLastDay(vote))}`, SHARE_W / 2, 1050);
   if(res){ g.fillStyle = '#FFD98A'; g.fillText(`${en ? 'Final results' : 'ประกาศผล'} ${dm(res.start)}`, SHARE_W / 2, 1115); }
   g.textAlign = 'left';
@@ -36064,15 +36069,15 @@ async function drawGalleryCard(g, sub){
   const k1 = `EXHIBITION ${galPad(room.no)} · ${N} `, k2 = en ? 'WORKS' : 'ภาพ';
   const sp = 'letterSpacing' in g;
   g.font = serif('600 26px'); if(sp) g.letterSpacing = '8px'; const w1 = g.measureText(k1).width;
-  if(sp && !en) g.letterSpacing = '0px'; g.font = `${en ? 600 : 700} 26px "tt-ricordi-allegria", "Noto Sans Thai", sans-serif`; const w2 = g.measureText(k2).width;
+  if(sp && !en) g.letterSpacing = '0px'; g.font = `${en ? 600 : 700} 26px "tt-ricordi-allegria", ${cardFam()}`; const w2 = g.measureText(k2).width;
   const kx = (SHARE_W - w1 - w2) / 2;
   if(sp) g.letterSpacing = '8px'; shareText(g, k1, kx, 132, serif('600 26px'), '#857C6E');
-  if(sp && !en) g.letterSpacing = '0px'; shareText(g, k2, kx + w1, 132, `${en ? 600 : 700} 26px "tt-ricordi-allegria", "Noto Sans Thai", sans-serif`, '#857C6E');
+  if(sp && !en) g.letterSpacing = '0px'; shareText(g, k2, kx + w1, 132, `${en ? 600 : 700} 26px "tt-ricordi-allegria", ${cardFam()}`, '#857C6E');
   if(sp) g.letterSpacing = '0px';
   g.font = serif('600 84px'); g.fillStyle = '#2E2A24'; g.textAlign = 'center';
   let y = 132;
   shareWrap(g, room.title, SHARE_W - 140, 2).forEach(l => { y += 96; g.fillText(l, SHARE_W / 2, y); });
-  if(room.alt) shareText(g, room.alt, SHARE_W / 2, y + 58, '700 36px "Noto Sans Thai", sans-serif', '#4A443B', 'center');
+  if(room.alt) shareText(g, room.alt, SHARE_W / 2, y + 58, cardF(700, 36), '#4A443B', 'center');
   shareText(g, room.kicker, SHARE_W / 2, y + (room.alt ? 108 : 60), serif('500 28px'), '#857C6E', 'center');
   g.textAlign = 'left';
   await shareFooter(g, false, sub.url);
@@ -36084,7 +36089,7 @@ async function drawPageCard(g, title, url){
   g.fillStyle = bg; g.fillRect(0, 0, SHARE_W, SHARE_H);
   const logo = await shareLogo('#1C1329');
   if(logo) shareContain(g, logo, 240, 380, SHARE_W - 480, 360);
-  g.fillStyle = '#1C1329'; g.textAlign = 'center'; g.font = '800 64px "Noto Sans Thai", sans-serif';
+  g.fillStyle = '#1C1329'; g.textAlign = 'center'; g.font = cardF(800, 64);
   shareWrap(g, title, SHARE_W - 200, 2).forEach((l, i) => g.fillText(l, SHARE_W / 2, 860 + i * 80));
   g.textAlign = 'left';
   await shareFooter(g, false, url);
@@ -36380,15 +36385,15 @@ async function drawTodayCard(g, url){
   shareGlow(g, 900, 120, 420, '#FFFFFF', .25);
   shareGlow(g, 100, 1200, 500, '#1C1329', .25);
   const DAYS_LONG = en ? ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'] : ['วันอาทิตย์','วันจันทร์','วันอังคาร','วันพุธ','วันพฤหัสบดี','วันศุกร์','วันเสาร์'];
-  shareText(g, `${DAYS_LONG[now.getDay()]}${en ? ' ' : 'ที่ '}${shareThaiDate(now)}`, P, 84, '700 32px "Noto Sans Thai", sans-serif', 'rgba(255,255,255,.9)');
-  shareText(g, en ? 'Today at 48' : 'วันนี้ที่ 48', P, 214, '800 104px "Noto Sans Thai", sans-serif', '#ffffff');
+  shareText(g, `${DAYS_LONG[now.getDay()]}${en ? ' ' : 'ที่ '}${shareThaiDate(now)}`, P, 84, cardF(700, 32), 'rgba(255,255,255,.9)');
+  shareText(g, en ? 'Today at 48' : 'วันนี้ที่ 48', P, 214, cardF(800, 104), '#ffffff');
 
   const todays = SEED_SCHEDULE.filter(e => !e.period && !shopOnly(e) && !e.cancelled && e.start <= iso && eventLastDay(e) >= iso)
     .sort((a, b) => (a.time || '99').localeCompare(b.time || '99'));
   const upcoming = SEED_SCHEDULE.filter(e => !e.period && !shopOnly(e) && e.start > iso).sort((a, b) => a.start.localeCompare(b.start) || (a.time || '99').localeCompare(b.time || '99'));
   const list = todays.length ? todays : upcoming;
   const heading = todays.length ? (en ? `${todays.length} on today` : `งานวันนี้ ${todays.length} งาน`) : (en ? 'Nothing today — coming up' : 'วันนี้ไม่มีงาน · งานถัดไป');
-  shareText(g, heading, P, 282, '800 32px "Noto Sans Thai", sans-serif', '#fff');
+  shareText(g, heading, P, 282, cardF(800, 32), '#fff');
 
   const bdays = activeMembers().filter(m => m.birthday && m.birthday.slice(5) === iso.slice(5));
   const open = SEED_SCHEDULE.filter(e => e.period && !shopItem(e) && e.start <= iso && eventLastDay(e) >= iso);
@@ -36411,26 +36416,26 @@ async function drawTodayCard(g, url){
       : eventDateLabel(ev);
     let px = tx;
     if(dayLabel) px += sharePill(g, dayLabel, px, y + 22, accent, '#fff', 22) + 10;
-    if(time){ g.font = '700 24px "Noto Sans Thai", sans-serif'; g.fillStyle = '#5B5068'; g.textBaseline = 'middle';
+    if(time){ g.font = cardF(700, 24); g.fillStyle = '#5B5068'; g.textBaseline = 'middle';
       g.fillText(shareWrap(g, time + (en ? '' : ' น.'), W - P - 30 - px, 1)[0], px, y + 42); }
-    g.font = '800 34px "Noto Sans Thai", sans-serif';
+    g.font = cardF(800, 34);
     const tl = shareWrap(g, ev.title, tw, 2);
-    tl.forEach((l, k) => shareText(g, l, tx, y + 104 + k * 44, '800 34px "Noto Sans Thai", sans-serif', '#1C1329'));
+    tl.forEach((l, k) => shareText(g, l, tx, y + 104 + k * 44, cardF(800, 34), '#1C1329'));
     const place = ev.venue || ev.online || '';
-    if(place){ g.font = '600 24px "Noto Sans Thai", sans-serif';
-      shareText(g, shareWrap(g, place, tw, 1)[0], tx, y + (tl.length > 1 ? 178 : 146), '600 24px "Noto Sans Thai", sans-serif', '#7A6E86'); }
+    if(place){ g.font = cardF(600, 24);
+      shareText(g, shareWrap(g, place, tw, 1)[0], tx, y + (tl.length > 1 ? 178 : 146), cardF(600, 24), '#7A6E86'); }
     y += cardH + gap;
   });
-  if(list.length > shown.length) { shareText(g, en ? `+ ${list.length - shown.length} more` : `+ อีก ${list.length - shown.length} งาน`, W - P, y + 4, '800 28px "Noto Sans Thai", sans-serif', '#fff', 'right'); y += 30; }
+  if(list.length > shown.length) { shareText(g, en ? `+ ${list.length - shown.length} more` : `+ อีก ${list.length - shown.length} งาน`, W - P, y + 4, cardF(800, 28), '#fff', 'right'); y += 30; }
 
   if(bdays.length){
     y += 14;
-    shareText(g, en ? '🎂 Birthday today' : '🎂 วันเกิดวันนี้', P, y + 30, '800 30px "Noto Sans Thai", sans-serif', '#fff');
+    shareText(g, en ? '🎂 Birthday today' : '🎂 วันเกิดวันนี้', P, y + 30, cardF(800, 30), '#fff');
     const photos = await Promise.all(bdays.map(m => shareLoad(m.photo)));
     bdays.slice(0, 6).forEach((m, i) => { const x = P + i * 160;
       g.beginPath(); g.arc(x + 50, y + 100, 54, 0, Math.PI * 2); g.fillStyle = '#fff'; g.fill();
       shareFace(g, m, photos[i], x, y + 50, 100, (getGroup(m.groupId) || {}).color || '#FF6FA5');
-      shareText(g, nickName(m), x + 132, y + 112, '800 30px "Noto Sans Thai", sans-serif', '#fff'); });
+      shareText(g, nickName(m), x + 132, y + 112, cardF(800, 30), '#fff'); });
     y += 170;
   }
   // the members out today, then what comes next, as far as the space goes
@@ -36443,17 +36448,17 @@ async function drawTodayCard(g, url){
     const faces = ids.length > cap ? ids.slice(0, Math.max(0, cap - 1)) : ids;
     if(faces.length){
       y += 16;
-      shareText(g, en ? `Out today · ${ids.length}` : `เมมเบอร์ที่ออกงานวันนี้ · ${ids.length} คน`, P, y + 30, '800 30px "Noto Sans Thai", sans-serif', '#fff');
+      shareText(g, en ? `Out today · ${ids.length}` : `เมมเบอร์ที่ออกงานวันนี้ · ${ids.length} คน`, P, y + 30, cardF(800, 30), '#fff');
       y += 54;
       const photos = await Promise.all(faces.map(id => shareLoad(getMember(id).photo)));
       faces.forEach((id, i) => { const m = getMember(id), x = P + (i % perRow) * (size + gx), yy = y + Math.floor(i / perRow) * rowH;
         g.beginPath(); g.arc(x + size / 2, yy + size / 2, size / 2 + 4, 0, Math.PI * 2); g.fillStyle = 'rgba(255,255,255,.9)'; g.fill();
         shareFace(g, m, photos[i], x, yy, size, (getGroup(m.groupId) || {}).color || '#FF6FA5');
-        if(photos[i]){ g.font = '800 21px "Noto Sans Thai", sans-serif';
-          shareText(g, shareWrap(g, nickName(m), size + gx - 4, 1)[0], x + size / 2, yy + size + 30, '800 21px "Noto Sans Thai", sans-serif', '#fff', 'center'); } });
+        if(photos[i]){ g.font = cardF(800, 21);
+          shareText(g, shareWrap(g, nickName(m), size + gx - 4, 1)[0], x + size / 2, yy + size + 30, cardF(800, 21), '#fff', 'center'); } });
       if(ids.length > faces.length){ const i = faces.length, x = P + (i % perRow) * (size + gx), yy = y + Math.floor(i / perRow) * rowH;
         g.beginPath(); g.arc(x + size / 2, yy + size / 2, size / 2 + 4, 0, Math.PI * 2); g.fillStyle = 'rgba(255,255,255,.9)'; g.fill();
-        shareText(g, `+${ids.length - faces.length}`, x + size / 2, yy + size / 2 + 13, '800 36px "Noto Sans Thai", sans-serif', '#C23E7A', 'center'); }
+        shareText(g, `+${ids.length - faces.length}`, x + size / 2, yy + size / 2 + 13, cardF(800, 36), '#C23E7A', 'center'); }
       y += Math.ceil((faces.length + (ids.length > faces.length ? 1 : 0)) / perRow) * rowH;
     }
   }
@@ -36461,29 +36466,29 @@ async function drawTodayCard(g, url){
   const nRows = Math.min(3, Math.floor((floor - y - 60) / 58));
   if(nRows > 0 && nextUp.length){
     y += 12;
-    shareText(g, en ? 'Coming up' : 'งานถัดไป', P, y + 30, '800 30px "Noto Sans Thai", sans-serif', '#fff');
+    shareText(g, en ? 'Coming up' : 'งานถัดไป', P, y + 30, cardF(800, 30), '#fff');
     y += 48;
     nextUp.slice(0, nRows).forEach(ev => {
       const c = ev.poster && ev.poster.accent || ((getGroup((ev.groups || [])[0]) || {}).color) || '#1C1329';
       g.fillStyle = 'rgba(255,255,255,.92)'; shareRound(g, P, y, W - P * 2, 48, 24); g.fill();
       const pw = sharePill(g, eventDateLabel(ev), P + 6, y + 6, c, '#fff', 20);
-      g.font = '800 24px "Noto Sans Thai", sans-serif';
-      shareText(g, shareWrap(g, ev.title, W - P * 2 - pw - 40, 1)[0], P + pw + 22, y + 33, '800 24px "Noto Sans Thai", sans-serif', '#1C1329');
+      g.font = cardF(800, 24);
+      shareText(g, shareWrap(g, ev.title, W - P * 2 - pw - 40, 1)[0], P + pw + 22, y + 33, cardF(800, 24), '#1C1329');
       y += 58;
     });
   }
   if(open.length){
     y = Math.max(y, floor) + 10;
-    shareText(g, en ? 'Open now' : 'เปิดอยู่ตอนนี้', P, y + 30, '800 30px "Noto Sans Thai", sans-serif', '#fff');
+    shareText(g, en ? 'Open now' : 'เปิดอยู่ตอนนี้', P, y + 30, cardF(800, 30), '#fff');
     y += 50;
     open.slice(0, 3).forEach(ev => {
       const c = eventIconName(ev) === 'token' ? TL_TRACKS.vote.color : (ev.poster && ev.poster.accent) || '#1C1329';
       const left = Math.round((parseYmd(eventLastDay(ev)) - parseYmd(iso)) / 864e5);
       g.fillStyle = 'rgba(255,255,255,.92)'; shareRound(g, P, y, W - P * 2, 44, 22); g.fill();
       g.fillStyle = c; shareRound(g, P, y, 16, 44, 8); g.fill();
-      g.font = '800 24px "Noto Sans Thai", sans-serif';
-      shareText(g, shareWrap(g, ev.bar || ev.title, W - P * 2 - 260, 1)[0], P + 30, y + 31, '800 24px "Noto Sans Thai", sans-serif', '#1C1329');
-      shareText(g, left === 0 ? (en ? 'last day' : 'วันสุดท้าย') : (en ? `${left} days left` : `เหลือ ${left} วัน`), W - P - 20, y + 31, '800 24px "Noto Sans Thai", sans-serif', c, 'right');
+      g.font = cardF(800, 24);
+      shareText(g, shareWrap(g, ev.bar || ev.title, W - P * 2 - 260, 1)[0], P + 30, y + 31, cardF(800, 24), '#1C1329');
+      shareText(g, left === 0 ? (en ? 'last day' : 'วันสุดท้าย') : (en ? `${left} days left` : `เหลือ ${left} วัน`), W - P - 20, y + 31, cardF(800, 24), c, 'right');
       y += 54;
     });
   }
@@ -36785,22 +36790,22 @@ async function drawMilestoneCard(g, sub){
   gold.addColorStop(0, '#FFF1C1'); gold.addColorStop(.55, '#FFD36E'); gold.addColorStop(1, '#E7A93A');
   g.textBaseline = 'alphabetic';
   sharePill(g, en ? '🎉  CONGRATULATIONS' : '🎉  ยินดีด้วย!', x0, fy + fh + 30, '#FFD36E', '#2A1605', 32);
-  g.font = '900 150px "Noto Sans Thai", sans-serif'; g.fillStyle = gold;
+  g.font = cardF(900, 150); g.fillStyle = gold;
   g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 24;
   const num = sub.mark.toLocaleString('en-US');
   g.fillText(num, x0 - 6, 900);
   const nw = g.measureText(num).width;
-  g.font = '800 54px "Noto Sans Thai", sans-serif'; g.fillStyle = '#FFF1C1';
+  g.font = cardF(800, 54); g.fillStyle = '#FFF1C1';
   g.fillText(en ? 'VIEWS' : 'วิว', x0 + nw + 18, 896);
   g.shadowBlur = 0;
-  g.font = '800 58px "Noto Sans Thai", sans-serif'; g.fillStyle = '#fff';
+  g.font = cardF(800, 58); g.fillStyle = '#fff';
   const lines = shareWrap(g, mixTitle(sub.track), SHARE_W - x0 * 2, 2);
   lines.forEach((l, k) => g.fillText(l, x0, 1000 + k * 70));
   let y = 1000 + (lines.length - 1) * 70 + 62;
   // the group alone under the song: naming the release (or the kind of video)
   // there read, under a coupling song, as if the MV were another song's
   sharePill(g, grp.name, x0, y - 34, grp.color, '#fff', 26);
-  g.font = '600 29px "Noto Sans Thai", sans-serif'; g.fillStyle = 'rgba(255,255,255,.82)'; g.textBaseline = 'middle';
+  g.font = cardF(600, 29); g.fillStyle = 'rgba(255,255,255,.82)'; g.textBaseline = 'middle';
   g.fillText(`${en ? 'on YouTube, reached' : 'บน YouTube · ครบเมื่อ'} ${shareThaiDate(new Date(...sub.at.slice(0, 10).split('-').map((v, k) => k === 1 ? v - 1 : +v)))}`, x0, y + 40);
   g.textBaseline = 'alphabetic';
   await shareFooter(g, true, sub.url);
@@ -36812,7 +36817,7 @@ async function drawMilestoneCard(g, sub){
    the foot, and a reminder that these are all votes together, not anyone's
    score. */
 const GCD = { P:72, gold:'#F3C969', pink:'#FF6FA5', teal:'#5FD6BE', grey:'#A7AEB8', ink:'#FFFFFF', soft:'rgba(255,255,255,.66)', faint:'rgba(255,255,255,.12)' };
-const gcdF = (w, s) => `${w} ${s}px "Noto Sans Thai", sans-serif`;
+const gcdF = (w, s) => cardF(w, s);
 function gcdFit(g, text, maxW, size, weight = 800, min = 28){
   let s = size; g.font = gcdF(weight, s);
   while(g.measureText(text).width > maxW && s > min){ s -= 2; g.font = gcdF(weight, s); }
@@ -37258,7 +37263,7 @@ async function drawGECCard(g, sub){
 }
 
 /* ===== Share cards in the new look (apple.com's manner; the owner's word, 10 Dec 2026): one quiet ground, the type
-   doing the work (IBM Plex Sans Thai, as on the page), white panels with no rim and a soft shadow, the pink only as
+   doing the work (the page's own font, `cardF`), white panels with no rim and a soft shadow, the pink only as
    an accent. Light (A) or dark (B): the card follows the reader's mode, and the sheet's สว่าง | มืด switch picks the
    other (`_shareDark`). `?share=old` keeps the old cards on one device, kept; `?share=new` back. */
 const shareLook = (() => { try{ const q = new URLSearchParams(location.search).get('share');
@@ -37266,14 +37271,13 @@ const shareLook = (() => { try{ const q = new URLSearchParams(location.search).g
   return localStorage.getItem('48thdb-share') === 'old' ? 'old' : 'new'; }catch(e){ return 'new'; } })();
 let _shareDark = null;
 const shareDark = () => _shareDark != null ? _shareDark : document.documentElement.dataset.theme === 'dark';
-const NS_FONT = '"IBM Plex Sans Thai", "IBM Plex Sans", "Noto Sans Thai", sans-serif';
-const nsF = (w, s) => `${w} ${s}px ${NS_FONT}`;
+const nsF = (w, s) => cardF(w, s);
 function nsTheme(){
   return shareDark()
     ? { bg:'#000000', card:'#1C1C1E', card2:'#2C2C2E', ink:'#F5F5F7', soft:'#A1A1A6', faint:'#86868B', accent:'#FF5C93', dark:true }
     : { bg:'#F5F5F7', card:'#FFFFFF', card2:'#F5F5F7', ink:'#1D1D1F', soft:'#6E6E73', faint:'#86868B', accent:'#E4457E', dark:false };
 }
-async function nsFonts(){ try{ await Promise.all(['400', '500', '600', '700'].flatMap(w => [document.fonts.load(`${w} 40px "IBM Plex Sans Thai"`, 'กขค'), document.fonts.load(`${w} 40px "IBM Plex Sans"`, 'ABC')])); }catch(e){} }
+async function nsFonts(){ try{ await Promise.all(['400', '500', '600', '700'].map(w => document.fonts.load(`${w} 40px ${cardFam()}`, 'กขคABC'))); }catch(e){} }
 function nsBg(g, t){ g.fillStyle = t.bg; g.fillRect(0, 0, SHARE_W, SHARE_H); }
 function nsPanel(g, t, x, y, w, h, r = 40){
   g.save(); if(!t.dark){ g.shadowColor = 'rgba(0,0,0,.07)'; g.shadowBlur = 36; g.shadowOffsetY = 10; }
@@ -37294,7 +37298,7 @@ async function nsFooter(g, t, url){
 /* The skin the older cards read their colours and type from (the stats cards, a stats box, หาโอชิจากดวง): white on the
    dark night for the old look, the page's ink on its quiet ground for the new. `SK.w(a)` stands for what was white at
    alpha a: full ink, soft grey, faint grey, or a hairline track. */
-const SK_OLD = { ns:false, f:(w, s) => `${w} ${s}px "Noto Sans Thai", sans-serif`, w:a => a >= 1 ? '#fff' : `rgba(255,255,255,${a})`, c:x => x,
+const SK_OLD = { ns:false, f:(w, s) => cardF(w, s), w:a => a >= 1 ? '#fff' : `rgba(255,255,255,${a})`, c:x => x,
   tiles:['#FF6FA5', '#FFD98A', '#8FE3CF', '#B9A7FF'], footer:(g, url) => shareFooter(g, true, url) };
 let SK = SK_OLD;
 function shareSkinNs(t){
@@ -37584,6 +37588,7 @@ async function nsMilestoneCard(g, sub){
   g.font = nsF(700, fs); const nw = g.measureText(num).width;
   nsText(g, en ? 'views' : 'วิว', P + nw + 20, y, 600, 56, t.soft);
   g.font = nsF(700, 50); const lines = shareWrap(g, mixTitle(sub.track), W, 2);
+  y += 22;   // clear of the big number's commas
   lines.forEach(l => { y += 66; nsText(g, l, P, y, 700, 50, t.ink); });
   const d = new Date(...sub.at.slice(0, 10).split('-').map((v, k) => k === 1 ? v - 1 : +v));
   y += 56; nsText(g, `${grp.name || ''} · ${en ? 'on YouTube, reached' : 'บน YouTube · ครบเมื่อ'} ${shareThaiDate(d)}`, P, y, 500, 30, t.soft);
@@ -37743,6 +37748,7 @@ async function nsLaneCard(g, sub){
 }
 
 async function buildShareCard(sub){
+  _cardFam = ''; await nsFonts();
   try{ await Promise.all(['500', '600', '700', '800'].map(w => document.fonts.load(`${w} 40px "Noto Sans Thai"`, 'กขABC'))); }catch(e){}
   const c = document.createElement('canvas'); c.width = SHARE_W; c.height = SHARE_H;
   const g = c.getContext('2d');
