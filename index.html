@@ -8012,6 +8012,10 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
   .bo-ico::after{ content:''; position:absolute; inset:10%; background:var(--ink); -webkit-mask:var(--ico) center / contain no-repeat; mask:var(--ico) center / contain no-repeat; }
   .bo-ico.is-pic::after{ background:var(--ico) center / contain no-repeat; -webkit-mask:none; mask:none; }
   .bo-tix{ flex-wrap:wrap; }
+  /* the 3D booths (b3Sync): the space they take is held while they load */
+  .b3-slot{ --b3-gut:18px; } @media (min-width:700px){ .b3-slot{ --b3-gut:0px; } }
+  .b3-ph{ min-height:900px; display:grid; place-items:center; border-radius:26px; background:color-mix(in srgb, var(--c) 7%, var(--card)); color:var(--ink-soft); font-size:15px; font-weight:600; }
+  .b3-slot:has(> .b3) .b3-ph{ display:none; }
   .bo-prizes{ margin:6px 0 0; padding:0 0 0 16px; font-size:12.5px; line-height:1.5; color:var(--ink); }
   .bo-prizes li::marker{ color:var(--c); }
   .bo-name{ margin:0; font-size:15.5px; font-weight:800; color:var(--ink); line-height:1.25; }
@@ -12536,7 +12540,7 @@ const SEED_SCHEDULE = [
       '2026-12-25':{ th:'ธีม Santa/Santy', en:'Theme: Santa/Santy', bg:'linear-gradient(100deg, #B81D2C 0%, #B81D2C 46%, #1E7449 54%, #1E7449 100%)', ink:'#fff', c:'#B81D2C', dots:['#D62A36', '#23894F', '#FFFFFF'] },
       '2026-12-26':{ th:'ธีม Christmas Props', en:'Theme: Christmas Props', bg:'linear-gradient(100deg, #8E2A8F, #C2408B)', ink:'#fff', c:'#A3348F', dots:['#E8455A', '#2F9A5C', '#F2C14E', '#7FC4E8'] },
       '2026-12-27':{ th:'ธีม Golden Celebration', en:'Theme: Golden Celebration', bg:'linear-gradient(100deg, #8A6416, #D4A22A 45%, #F3D37A 70%, #C08E1E)', ink:'#3A2606', c:'#9A6F12', dots:['#F6D77E', '#D4A22A', '#8A6416'] } },
-    booths:{ head:'Booth Activities · 10:30–18:30', en:'Booth Activities · 10:30–18:30', ticket:250, tok:3.6, pic:'bg/santy-booth-{k}-2.png',
+    booths:{ three:true, head:'Booth Activities · 10:30–18:30', en:'Booth Activities · 10:30–18:30', ticket:250, tok:3.6, pic:'bg/santy-booth-{k}-2.png',
       rules:[['เนื่องจากระยะเวลากิจกรรมมีจำกัด กรุณาบริหารการใช้บัตรกิจกรรมด้วยตัวท่านเอง', 'Time is limited, so please plan your tickets yourself'], ['การตัดสินของทีมงานถือเป็นที่สิ้นสุด บริษัทขอสงวนสิทธิ์ในการเปลี่ยนแปลงรายละเอียดกิจกรรมโดยไม่แจ้งให้ทราบล่วงหน้า', 'The staff\'s decision is final; the company may change the activities without notice']],
       every:'ใช้ Digital Event Ticket ใบละ 250 บาท · บริหารการใช้บัตรกิจกรรมเอง เพราะเวลามีจำกัด', everyEn:'Played with Digital Event Tickets, 250 baht each · time is limited, so plan your tickets',
       items:[
@@ -26296,6 +26300,48 @@ function openBooth(evId, i){
   document.addEventListener('keydown', esc);
   el.addEventListener('click', e => { if(e.target.closest('[data-share="close"]')) closeShareSheet(); });
 }
+/* The booths as 3D models with each round's members (`booths.three`; the owner, 22 Dec 2026): lib/three/booths-ui.js, loaded
+   when the reader scrolls near it, so nobody else pays for three.js. The viewer is one live element: a sheet drawn again gets the
+   same one back (b3Sync, after every draw), and it is let go with its 3D memory when the sheet closes. */
+let _b3 = null, _b3IO = null, _b3Bad = false;
+const b3Night = () => document.documentElement.dataset.theme === 'dark';
+function b3Sync(){
+  const slot = document.querySelector('#main .b3-slot');
+  if(_b3IO){ _b3IO.disconnect(); _b3IO = null; }
+  let at;
+  if(_b3 && (!slot || slot.dataset.ev !== _b3.ev || _b3.lang !== state.lang)){
+    if(slot && slot.dataset.ev === _b3.ev && _b3.api) at = { ..._b3.api.state };
+    if(_b3.api) _b3.api.dispose(); _b3.el.remove(); _b3 = null; }
+  if(!slot) return;
+  if(_b3Bad){ slot.hidden = true; return; }
+  if(_b3){ if(_b3.el.parentNode !== slot){ slot.append(_b3.el); if(_b3.api) _b3.api.back(); } return; }
+  if(at){ b3Load(slot, at); return; }
+  const sc = slot.closest('.modal-scroll'), root = sc && /auto|scroll/.test(getComputedStyle(sc).overflowY) ? sc : null;
+  _b3IO = new IntersectionObserver(es => { if(es.some(e => e.isIntersecting)){ _b3IO.disconnect(); _b3IO = null; b3Load(slot); } }, { root, rootMargin:'700px 0px' });
+  _b3IO.observe(slot);
+}
+async function b3Load(slot, at){
+  const ev = SEED_SCHEDULE.find(e => e.id === slot.dataset.ev), el = document.createElement('div'), me = _b3 = { ev:slot.dataset.ev, lang:state.lang, el, api:null };
+  try{
+    const { mountBooths } = await import('/lib/three/booths-ui.js');
+    if(_b3 !== me) return;   // the sheet was closed while it loaded
+    const members = Object.fromEntries([...new Set(ev.rota.rounds.flatMap(r => r.ids))].map(id => { const m = getMember(id) || {}; return [id, { n:nickName(m) || id, p:m.photo || '' }]; }));
+    const now = document.querySelector('#main .b3-slot'); if(now) now.append(el);
+    me.api = mountBooths(el, { ev, members, at, night:b3Night(), en:isEN(), save:b3Save });
+    if(!_b3Theme){ _b3Theme = new MutationObserver(() => { if(_b3 && _b3.api) _b3.api.night(b3Night()); }); _b3Theme.observe(document.documentElement, { attributes:true, attributeFilter:['data-theme'] }); }
+  }catch(err){ console.error(err); if(_b3 === me){ el.remove(); _b3 = null; _b3Bad = true; b3Sync(); } }
+}
+let _b3Theme = null;
+// a phone gets its share sheet (Save Image is in it), a computer a download; false opens the picture to press and hold
+async function b3Save(blob, name){
+  const f = new File([blob], name, { type:'image/png' });
+  if(matchMedia('(pointer:coarse)').matches){
+    if(!navigator.canShare || !navigator.canShare({ files:[f] })) return false;
+    try{ await navigator.share({ files:[f] }); }catch(err){ return err && err.name === 'AbortError'; }
+    return true;
+  }
+  saveShareBlob(blob, name); return true;
+}
 function renderBooths(ev){
   const b = ev.booths, en = isEN(), t = (th, e) => escapeHtml(en ? (e || th) : th);
   // what a booth takes, at the foot of its card: a stub a ticket, the count, and what that comes to at the ticket's price
@@ -26312,7 +26358,7 @@ function renderBooths(ev){
         ${x.full ? `<span class="bo-more">${en ? 'See details' : 'ดูรายละเอียด'}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span>` : ''}
       </div></article>`;
   const st = b.stamp;
-  return `<h3 class="evm-head">${t(b.head, b.en)}</h3>
+  return `${b.three && ev.rota ? `<div class="b3-slot" data-ev="${escapeAttr(ev.id)}" data-noloc><h3 class="evm-head">${en ? '3D booths' : 'บูธ 3D'}</h3><div class="b3-ph">${en ? 'Setting up the booth…' : 'กำลังตั้งบูธ…'}</div></div>` : ''}<h3 class="evm-head">${t(b.head, b.en)}</h3>
     <div class="bo">
       <div class="bo-cards">${b.items.map(card).join('')}</div>
       ${b.every ? `<p class="bo-every">${t(b.every, b.everyEn)}</p>` : ''}
@@ -34378,7 +34424,7 @@ function renderMain(){
     localize(layer);
     syncBodyScrollLock();
     geAnimate(layer); odoRun(layer);
-    sheetBirthdayFx(layer); bannerPlay(layer); cdTick(); rotaFitNames(layer); rotaArrive();
+    sheetBirthdayFx(layer); bannerPlay(layer); cdTick(); rotaFitNames(layer); rotaArrive(); b3Sync();
     bindPosterZoom();
     applyPageMeta();
     FEST.sync();
@@ -34430,7 +34476,7 @@ function renderMain(){
   if(state.view === 'timeline' && state.geTab === 'songs') addBoxShareButtons(main);
   geAnimate(main);
   odoRun(main);
-  sheetBirthdayFx(main); bannerPlay(main); cdTick(); rotaFitNames(main); rotaArrive();
+  sheetBirthdayFx(main); bannerPlay(main); cdTick(); rotaFitNames(main); rotaArrive(); b3Sync();
   attachMainEvents();
   startBirthdayFireworks();
   geHeroFx();
