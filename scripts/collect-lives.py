@@ -140,6 +140,26 @@ def group_stats(starts, now):
     }
 
 
+def write_archive(rows, failed):
+    """Every live by month, newest first, for the page of past lives (/stats/lives/<month>): data/lives/<YYYY-MM>.json,
+    a row a live, [number in the app, member, start, caption]. A line a row, so a night's change is a few lines, and a
+    month that has not changed is not written. A member whose list could not be read tonight keeps the rows she had."""
+    folder = OUT.parent / 'lives'
+    if failed:
+        for f in folder.glob('????-??.json'):
+            rows += [r for r in json.loads(f.read_text(encoding='utf-8')) if r[1] in failed]
+    by = {}
+    for r in rows:
+        by.setdefault(r[2][:7], []).append(r)
+    folder.mkdir(parents=True, exist_ok=True)
+    for month, rs in by.items():
+        rs.sort(key=lambda r: (r[2], r[0]), reverse=True)
+        text = '[\n' + ',\n'.join(json.dumps(r, ensure_ascii=False, separators=(',', ':')) for r in rs) + '\n]\n'
+        f = folder / f'{month}.json'
+        if not f.exists() or f.read_text(encoding='utf-8') != text:
+            f.write_text(text, encoding='utf-8')
+
+
 def when(s):
     return dt.datetime.fromisoformat(re.sub(r'\.\d+', '', s)).astimezone(TZ)
 
@@ -148,7 +168,7 @@ def main():
     old = json.loads(OUT.read_text(encoding='utf-8')) if OUT.exists() else {'members': {}}
     out, failed = {}, []
     now = dt.datetime.now(TZ)
-    starts = {}
+    starts, rows, missed = {}, [], set()
     for mid, path in members():
         try:
             iam = IAM_ID.get(mid) or (old.get('members', {}).get(mid) or {}).get('iam')
@@ -159,11 +179,14 @@ def main():
         except Exception as e:
             # keep yesterday's numbers rather than blanking a member for one bad request
             failed.append(f'{mid}: {e}')
+            missed.add(mid)
             if mid in old.get('members', {}):
                 out[mid] = old['members'][mid]
             continue
         times = sorted(when(v['videoContent']['publishedAt']) for v in lives)
         starts[mid] = times
+        rows += [[v['videoContent']['id'], mid, when(v['videoContent']['publishedAt']).strftime('%Y-%m-%dT%H:%M'),
+                  ' '.join((v['videoContent'].get('content') or '').split())[:120]] for v in lives]
         months, hours, days = {}, [0] * 24, [0] * 7
         for t in times:
             key = t.strftime('%Y-%m')
@@ -189,6 +212,7 @@ def main():
 
     if not out:
         sys.exit('nothing collected; leaving the old file alone')
+    write_archive(rows, missed)
     whole = len(starts) == len(out)
     current = {m: ts for m, ts in starts.items() if m not in GRAD}
     stats = group_stats(current, now) if whole else old.get('stats')
