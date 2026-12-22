@@ -21622,7 +21622,7 @@ function openGevCode(){
     const a = e.target.closest('[data-gevc]'); if(!a) return;
     const act = a.dataset.gevc;
     try{
-      if(act === 'go'){ closeShareSheet(); state.view = 'timeline'; state.timelineId = 'ge2026'; state.geTab = 'results'; state.selectedId = null; render(); pushHistory(); window.scrollTo(0, 0); }
+      if(act === 'go'){ closeShareSheet(); state.view = 'timeline'; state.timelineId = 'ge2026'; state.geTab = 'results'; leaveOverlays(); render(); pushHistory(); window.scrollTo(0, 0); }
       else if(act === 'copy'){ navigator.clipboard.writeText(a.dataset.v); a.textContent = t('คัดลอกแล้ว ✓', 'Copied ✓'); }
       else if(act === 'new'){ const r = await gevPost({ act:'new' }); msg = r.ok ? t(`โค้ดใหม่: ${r.d.code}`, `New code: ${r.d.code}`) : t('สร้างไม่ได้', 'Could not make one') + ` (${r.d.error || r.status})`; await load(); }
       else if(act === 'revoke'){ await gevPost({ act:'revoke', key:a.dataset.v }); msg = ''; await load(); }
@@ -21699,7 +21699,7 @@ async function geVotersLoad(id, box){
       else if(cp){ try{ navigator.clipboard.writeText(cp.dataset.gevCopy); cp.textContent = t('คัดลอกแล้ว ✓', 'Copied ✓'); }catch(err){} }
       else if(go){
         const w = go.dataset.gevGo; closeShareSheet();
-        state.view = 'timeline'; state.timelineId = 'ge2026'; state.geTab = 'chain'; state.selectedId = null; render(); pushHistory();
+        state.view = 'timeline'; state.timelineId = 'ge2026'; state.geTab = 'chain'; leaveOverlays(); render(); pushHistory();
         setTimeout(() => gecOpenWallet(w), 350);
       }
       else if(op){ const y = box.querySelector('.gev-list').scrollTop; open = open === op.dataset.gevOpen ? null : op.dataset.gevOpen; paint(); box.querySelector('.gev-list').scrollTop = y; }
@@ -41398,7 +41398,7 @@ function bindDelegatedEvents(){
     }
     else if(action==='nav-calendar'){
       state.view = 'calendar';
-      state.selectedEvent = null; state.selectedId = null; state.editingId = null;
+      leaveOverlays();
       state.query = ''; state.dayOf = null;
       render(); pushHistory();
     }
@@ -41411,19 +41411,19 @@ function bindDelegatedEvents(){
     }
     else if(action==='nav-shop'){
       state.view = 'shop';
-      state.selectedEvent = null; state.selectedId = null; state.editingId = null;
+      leaveOverlays();
       state.query = '';
       render(); pushHistory();
     }
     else if(action==='nav-elections' || action==='el-year'){
       state.view = 'elections'; state.geYear = action === 'el-year' && el.dataset.value ? el.dataset.value : null;
-      state.selectedEvent = null; state.selectedId = null; state.editingId = null;
+      leaveOverlays();
       state.query = '';
       render(); pushHistory(); window.scrollTo(0, 0);
     }
     else if(action==='nav-quiz'){
       state.view = 'quiz';
-      state.selectedEvent = null; state.selectedId = null; state.editingId = null;
+      leaveOverlays();
       state.query = '';
       render(); pushHistory(); window.scrollTo(0, 0);
     }
@@ -41432,22 +41432,22 @@ function bindDelegatedEvents(){
     else if(action.startsWith('quiz-')) quizAction(action, id);
     else if(action==='nav-gallery'){
       state.view = 'gallery';
-      state.selectedEvent = null; state.selectedId = null; state.editingId = null;
+      leaveOverlays();
       state.query = '';
       render(); pushHistory();
     }
-    else if(action==='open-ge-final'){ state.geRound = GE_ROUNDS[GE_ROUNDS.length - 1].id; state.view = 'timeline'; state.timelineId = 'ge2026'; state.geTab = 'results'; state.selectedId = null; state.selectedEvent = null; render(); pushHistory(); window.scrollTo(0, 0); }
+    else if(action==='open-ge-final'){ state.geRound = GE_ROUNDS[GE_ROUNDS.length - 1].id; state.view = 'timeline'; state.timelineId = 'ge2026'; state.geTab = 'results'; leaveOverlays(); render(); pushHistory(); window.scrollTo(0, 0); }
     else if(action==='open-ge-results'){
       state.timelineId = 'ge2026'; state.geTab = 'results'; state.geRound = null;
       state.view = 'timeline';
-      state.selectedEvent = null; state.selectedId = null; state.editingId = null;
+      leaveOverlays();
       state.query = '';
       render(); pushHistory(); window.scrollTo(0, 0);
     }
     else if(action==='open-ge'){
       state.timelineId = 'ge2026'; state.geTab = 'overview';
       state.view = 'timeline';
-      state.selectedEvent = null; state.selectedId = null; state.editingId = null;
+      leaveOverlays();
       state.query = '';
       render(); pushHistory();
     }
@@ -41549,7 +41549,7 @@ function bindDelegatedEvents(){
     }
     else if(action==='open-ge-hist'){
       state.geHist = el.dataset.value;
-      state.selectedId = null; state.selectedEvent = null; state.dayOf = null;
+      leaveOverlays();
       const he = GE_HISTORY.find(x => x.id === el.dataset.value);
       if(he){ state.view = 'elections'; state.geYear = he.date.slice(0, 4); render(); pushHistory(); window.scrollTo(0, 0); return; }
       state.view = 'timeline'; state.timelineId = 'ge2026'; state.geTab = 'results';
@@ -41622,7 +41622,7 @@ function bindDelegatedEvents(){
       fbDb.collection('feedback').doc(id).delete().then(() => { state.feedback = (state.feedback || []).filter(f => f.id !== id); renderMain(); })
         .catch(() => toast('ลบไม่ได้'));
     }
-    else if(action==='nav-vote'){ state.view = 'timeline'; state.timelineId = 'ge2026'; state.geTab = 'chain'; state.selectedId = null; render(); pushHistory(); window.scrollTo(0, 0); }
+    else if(action==='nav-vote'){ state.view = 'timeline'; state.timelineId = 'ge2026'; state.geTab = 'chain'; leaveOverlays(); render(); pushHistory(); window.scrollTo(0, 0); }
     else if(action==='cds-off'){ cdShopOn = false; try{ localStorage.removeItem('48thdb-cdshop'); }catch(e){} cdShopSync(); render(); }
     else if(action==='gec-volmode'){ gecVolMode = id === 'day' ? 'day' : 'hour'; gecVolX = null; gecDraw(); }
     else if(action==='gec-hours'){ gecHourMode = id === 'last24' ? 'last24' : 'first48'; gecDraw(); }
@@ -41660,7 +41660,7 @@ function bindDelegatedEvents(){
     else if(action==='open-timeline'){
       state.timelineId = id || 'ge2026'; state.geTab = 'timeline';
       state.view = 'timeline';
-      state.selectedEvent = null; state.selectedId = null; state.editingId = null;
+      leaveOverlays();
       state.query = '';
       render(); pushHistory();
     }
@@ -41748,7 +41748,7 @@ function bindDelegatedEvents(){
           state.captainFilter = 'all';
         }
         state.view = 'browse';
-        state.selectedId = null;
+        leaveOverlays();
         state.query = '';
         render(); pushHistory();
       }
@@ -41811,7 +41811,7 @@ function bindDelegatedEvents(){
       state.bdayScope = id === 'all' ? 'all' : 'current';
       renderMain(); replaceHistory();
     }
-    else if(action==='nav-lives'){ state.lvMonth = ''; state.statsTab = 'lives'; state.view = 'stats'; state.selectedId = null; state.editingId = null; render(); pushHistory(); }
+    else if(action==='nav-lives'){ state.lvMonth = ''; state.statsTab = 'lives'; state.view = 'stats'; leaveOverlays(); render(); pushHistory(); }
     else if(action==='stats-tab'){
       state.statsTab = el.dataset.value; state.lvMonth = '';
       renderMain(); replaceHistory();
@@ -41850,17 +41850,17 @@ function bindDelegatedEvents(){
     }
     else if(action==='add-new' && !(state.account && state.account.loggedIn)){
       toast('เข้าสู่ระบบก่อนเพิ่มหรือแก้ไขข้อมูล');
-      state.view='auth'; state.selectedId=null; render(); pushHistory();
+      leaveOverlays(); state.view='auth'; render(); pushHistory();
     }
     else if(action==='edit-member' && !(state.account && state.account.loggedIn)){
       toast('เข้าสู่ระบบก่อนเพิ่มหรือแก้ไขข้อมูล');
-      state.view='auth'; state.selectedId=null; render(); pushHistory();
+      leaveOverlays(); state.view='auth'; render(); pushHistory();
     }
     else if(action==='add-new'){
-      state.view='form'; state.editingId=null; render(); pushHistory();
+      leaveOverlays(); state.view='form'; render(); pushHistory();
     }
     else if(action==='edit-member'){
-      state.view='form'; state.editingId=id; state.selectedId=null; render(); pushHistory();
+      leaveOverlays(); state.view='form'; state.editingId=id; render(); pushHistory();
     }
     else if(action==='delete-member'){
       const m = getMember(id);
@@ -42164,7 +42164,15 @@ function bindDelegatedEvents(){
     if(_aiOn && (askHint(q) || none)){ askAI(q); e.target.blur(); }
   });
   document.body.addEventListener('input', (e)=>{
-    if(e.target.id==='search-input'){ state.query = e.target.value; renderMain(); replaceHistory(); askSoon(state.query); }
+    if(e.target.id==='search-input'){
+      state.query = e.target.value;
+      // over an open event or member the results were drawn behind it and nothing showed (23 Dec 2026): the page steps aside, and going back returns to it
+      const over = state.query.trim() && (state.selectedEvent || state.selectedId || state.dayOf || state.posterOf || state.bioOf);
+      if(over){ _sheetY = sheetScrollTop(); leaveOverlays(); }   // where the reader stood in it, for the way back
+      renderMain();
+      if(over){ pushHistory(); window.scrollTo(0, 0); } else replaceHistory();
+      askSoon(state.query);
+    }
     else if(e.target.id==='cmp-search'){
       state.compareQuery = e.target.value;
       const caret = e.target.selectionStart;
