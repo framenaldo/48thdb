@@ -5,7 +5,7 @@
  *   node .claude/tools/phone-shot.mjs <url> <out prefix> [options]
  *     --themes light,dark       the modes (default both)
  *     --langs mix               mix (EN/TH, what a visitor gets first), th, en; a comma list
- *     --ui new|glass|off        the look (what ?ui= keeps); left out = the look everyone sees
+ *     --ui new|old|off          the look (what ?ui= keeps); left out = the look everyone sees
  *     --width 390 --height 844 --scale 2     the screen (375×667: a small iPhone)
  *     --desktop                 1280×900 with a mouse instead (the new look's computer layout starts at 960)
  *     --signed-in               a signed-in reader, faked in the page only (no account, nothing saved)
