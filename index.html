@@ -2951,6 +2951,7 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
   @media (prefers-reduced-motion:reduce){ .es-who .rt-f.rt-tap, .es-who .rt-f.rt-new, .es-who .rt-f img{ animation:none !important; } }
   .rt-go{ position:absolute; z-index:8; left:50%; bottom:14px; transform:translateX(-50%); max-width:calc(100% - 28px); white-space:nowrap; font:inherit; font-size:13.5px; font-weight:800; padding:9px 18px; border-radius:var(--r-pill); border:2px solid #FFC83D; background:var(--card); color:var(--ink); cursor:pointer; box-shadow:0 3px 9px color-mix(in srgb, #FFC83D 60%, transparent), 0 8px 20px -6px rgba(0,0,0,.45); animation:rt-go-in .22s ease-out; }
   .rt-go:active{ transform:translateX(-50%) translateY(2px); box-shadow:0 1px 0 #FFC83D; }
+  html.evp-page .rt-go{ position:fixed; bottom:calc(18px + env(safe-area-inset-bottom)); }   /* there the document scrolls the sheet: at the card's foot it lay a page below the screen (22 Dec 2026) */
   @keyframes rt-go-in{ from{ opacity:0; transform:translateX(-50%) translateY(10px); } }
   @media (prefers-reduced-motion:reduce){ .rt-go, .rt-f.rt-new{ animation:none; } }
   .rt-none{ margin:6px 0; font-size:13px; color:var(--ink-soft); } .rt-none[hidden]{ display:none; }
@@ -19447,6 +19448,9 @@ function startsAt(ev, todayIso){
   return d.getTime();
 }
 
+// on now, not merely today: an event at 18:00 is not on at 07:00
+const onAirNow = (ev, iso) => { const at = startsAt(ev, iso); return at == null || at <= Date.now(); };
+
 /** The same words whether the screen was just drawn or the clock just ticked. */
 function startsLabel(at, end){
   const now = Date.now(), left = at - now;
@@ -27668,6 +27672,7 @@ function renderPastRow({ r, d }, today){
 /* What is on right now, for the foot of the masthead; the day's and the week's
    counts are on the dashboard's calendar tile. */
 function feedSummary(nowOn){
+  nowOn = nowOn.filter(e => onAirNow(e, toYmd(todayStart())));
   if(!nowOn.length) return '';
   const en = isEN();
   return `<p class="feed-sum"><span class="is-now">${en ? `<b>${nowOn.length}</b> on now` : `กำลังจัด <b>${nowOn.length}</b> งาน`}</span></p>`;
@@ -27777,7 +27782,7 @@ function renderFeedHeadNew(today, nowOn, overToday){
     : (en ? 'Nothing on today' : 'วันนี้ไม่มีงาน');
   // one place for today's events (the owner, 11 Dec 2026: the posters up here and the cards further down said the same thing twice, and three posters left some out).
   // every event of the day in the head, fanned like a hand of cards, and no list of today's events further down
-  const live = new Set(nowOn.map(e => e.id));
+  const live = new Set(nowOn.filter(e => onAirNow(e, toYmd(today))).map(e => e.id));
   const pics = all.map(e => ({ e, img:e.poster && e.poster.img, w:e.poster && e.poster.w, h:e.poster && e.poster.h }));
   if(pics.length === 1 && pics[0].img && (pics[0].e.poster.more || [])[0]){ const m = pics[0].e.poster.more[0]; pics.push({ e:pics[0].e, img:m.img, w:m.w, h:m.h, again:true }); }
   const dot = () => '';   // no red "on now" dot on the posters (the owner, 11 Dec 2026); the label still says กำลังจัด
