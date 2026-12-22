@@ -2949,8 +2949,19 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
   .es-who .rt-f.rt-tap img{ animation:rt-ring-o .55s ease-out; } .es-who .rt-f.rt-ping img{ animation:rt-ring-o .55s ease-out .12s 2 backwards; } .es-who .rt-f.rt-new img{ animation:rt-ring-o .6s ease-out; }
   @keyframes rt-ring-o{ from{ box-shadow:0 0 0 2.5px var(--rb), 0 0 0 2.5px rgba(255,200,61,.8); } to{ box-shadow:0 0 0 2.5px var(--rb), 0 0 0 10px rgba(255,200,61,0); } }
   @media (prefers-reduced-motion:reduce){ .es-who .rt-f.rt-tap, .es-who .rt-f.rt-new, .es-who .rt-f img{ animation:none !important; } }
-  .rt-go{ position:absolute; z-index:8; left:50%; bottom:14px; transform:translateX(-50%); max-width:calc(100% - 28px); white-space:nowrap; font:inherit; font-size:13.5px; font-weight:800; padding:9px 18px; border-radius:var(--r-pill); border:2px solid #FFC83D; background:var(--card); color:var(--ink); cursor:pointer; box-shadow:0 3px 9px color-mix(in srgb, #FFC83D 60%, transparent), 0 8px 20px -6px rgba(0,0,0,.45); animation:rt-go-in .22s ease-out; }
-  .rt-go:active{ transform:translateX(-50%) translateY(2px); box-shadow:0 1px 0 #FFC83D; }
+  /* while a face is lit: the way to her page, and her lanes as a picture, one bar at the foot of the sheet */
+  .rt-go{ position:absolute; z-index:8; left:50%; bottom:14px; transform:translateX(-50%); max-width:calc(100% - 28px); display:flex; white-space:nowrap; border-radius:var(--r-pill); border:2px solid #FFC83D; background:var(--card); color:var(--ink); overflow:hidden; box-shadow:0 3px 9px color-mix(in srgb, #FFC83D 60%, transparent), 0 8px 20px -6px rgba(0,0,0,.45); animation:rt-go-in .22s ease-out; }
+  .rt-go button{ display:flex; align-items:center; gap:6px; min-height:40px; padding:0 16px; border:0; background:none; color:inherit; font:inherit; font-size:13.5px; font-weight:800; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  .rt-go button + button{ background:#FFC83D; color:#2A1D08; }
+  .rt-go button:active{ opacity:.6; }
+  .rt-go svg, .rt-share svg, .rt-oshi-share svg{ flex:none; width:16px; height:16px; }
+  /* the table's own share button, at the end of its heading; under โอชิฉัน the hint gives its place to one for the oshi's lanes */
+  .rt-share{ flex:none; margin-left:auto; display:inline-flex; align-items:center; justify-content:center; gap:6px; min-width:38px; height:38px; padding:0 11px; border-radius:var(--r-pill); border:1px solid color-mix(in srgb, var(--ink) 18%, transparent); background:var(--card); color:var(--ink); font:inherit; font-size:13.5px; font-weight:700; letter-spacing:0; cursor:pointer; transition:scale .15s; -webkit-tap-highlight-color:transparent; }
+  .rt-share:active, .rt-oshi-share:active{ scale:.94; }
+  @media (min-width:700px){ .rt-share{ margin-left:10px; } }   /* beside the place: at the far end it slid under the sheet’s own share and close buttons */
+  @media (max-width:699px){ .rt-share{ padding:0; } .rt-share span{ display:none; } }
+  .rt-oshi-share{ display:none; align-items:center; gap:7px; min-height:38px; margin:0 0 10px; padding:0 16px; border:0; border-radius:var(--r-pill); background:#E4457E; color:#fff; font:inherit; font-size:13.5px; font-weight:700; cursor:pointer; transition:scale .15s; -webkit-tap-highlight-color:transparent; }
+  .is-oshi-only .rt-oshi-share{ display:inline-flex; } .is-oshi-only .rt-oshi-share ~ .rt-hint{ display:none; }
   html.evp-page .rt-go{ position:fixed; bottom:calc(18px + env(safe-area-inset-bottom)); }   /* there the document scrolls the sheet: at the card's foot it lay a page below the screen (22 Dec 2026) */
   @keyframes rt-go-in{ from{ opacity:0; transform:translateX(-50%) translateY(10px); } }
   @media (prefers-reduced-motion:reduce){ .rt-go, .rt-f.rt-new{ animation:none; } }
@@ -25884,8 +25895,20 @@ const rotaClearHl = root => { root.dataset.hl = ''; root.classList.remove('has-h
   const c = root.closest('.modal-glass-card'), b = c && c.querySelector('.rt-go'); if(b) b.remove(); };
 // a second tap on a face now lets her go, so the way to her page is a pill at the foot of the sheet while she is lit
 const rotaGo = (root, id) => { const c = root.closest('.modal-glass-card'), m = getMember(id); if(!c || !m) return;
-  let b = c.querySelector('.rt-go'); if(!b){ b = document.createElement('button'); b.className = 'rt-go'; b.dataset.action = 'open-member'; c.appendChild(b); }
-  b.dataset.id = id; b.innerHTML = `<span data-noloc>${escapeHtml(nickName(m))}</span> · ${isEN() ? 'Open profile' : 'ดูโปรไฟล์'} ›`; };
+  let b = c.querySelector('.rt-go'); if(!b){ b = document.createElement('div'); b.className = 'rt-go'; c.appendChild(b); }
+  const en = isEN(), ev = root.classList.contains('rt-box') && SEED_SCHEDULE.find(e => e.id === state.selectedEvent);
+  b.innerHTML = `<button data-action="open-member" data-id="${id}"><span><span data-noloc>${escapeHtml(nickName(m))}</span> · ${en ? 'Open profile' : 'ดูโปรไฟล์'} ›</span></button>`
+    + (ev && ev.rota ? `<button data-action="share-lanes" data-id="${id}">${ICONS.share}<span>${ev.rota.lanes ? (en ? 'Share lanes' : 'แชร์เลน') : (en ? 'Share' : 'แชร์รอบ')}</span></button>` : ''); };
+/* A shared lane link (/event/<id>?lane=<day>[.<member>]) opens on the table with her lit. The sheet is drawn again a few times as the
+   page loads, so it is brought back to the table each time, until the reader touches the page. */
+let _rotaHold = 0;
+['pointerdown', 'wheel', 'touchstart', 'keydown'].forEach(t => addEventListener(t, () => { _rotaHold = 0; }, { passive:true, capture:true }));
+function rotaArrive(){
+  const a = state.rotaAt; if(!a || a.ev !== state.selectedEvent || Date.now() > _rotaHold) return;
+  requestAnimationFrame(() => { const root = document.querySelector('.ov-layer .rt-box'); if(!root || Date.now() > _rotaHold) return;
+    const h = root.previousElementSibling || root; h.style.scrollMarginTop = evpOn() ? '130px' : '20px'; h.scrollIntoView({ block:'start' });
+    if(root.dataset.hl && !root.closest('.modal-glass-card').querySelector('.rt-go')) rotaGo(root, root.dataset.hl); });
+}
 // one short play on a rota: rt-wave going in and out of โอชิฉัน, rt-in when the tables change
 const rotaAnim = (root, c) => { if(matchMedia('(prefers-reduced-motion:reduce)').matches) return;
   root.classList.remove('rt-wave', 'rt-in'); void root.offsetWidth; root.classList.add(c);
@@ -25910,16 +25933,18 @@ function renderTakeover(ev){
 }
 /* The reader's oshi wears no gold ring in a rota: its โอชิฉัน tab shows her (the owner, 16 Dec 2026). Her tile is
    is-mine there, which the tab's dimming and its pop still find; a tap still rings her as before. */
+const rotaGeIds = () => { const sl = geSlots('ge2026-final'); return Array.from({ length:12 }, (_, k) => (sl[k + 1] && sl[k + 1].id && getMember(sl[k + 1].id)) ? sl[k + 1].id : null); };
 const renderRota = ev => renderRotaRaw(ev).replace(/class="(rt-[fc]) is-oshi"/g, 'class="$1 is-mine"');
 function renderRotaRaw(ev){
   const R = ev.rota, en = isEN(), iso = toYmd(todayStart()), now = Date.now();
-  const days = [...new Set(R.rounds.map(r => r.d || R.day))].sort(), pick = days.includes(iso) ? iso : days.find(d => d > iso) || days[0];
+  const days = [...new Set(R.rounds.map(r => r.d || R.day))].sort(), told = state.rotaAt && state.rotaAt.ev === ev.id ? state.rotaAt : null,   // a shared lane link: its day, and her lit
+    pick = told && days.includes(told.d) ? told.d : days.includes(iso) ? iso : days.find(d => d > iso) || days[0];
   const at = (hm, day) => { const d = parseYmd(day); const [h, m] = hm.split(':').map(Number); d.setHours(h, m, 0, 0); return d.getTime(); };
   const kind = k => R.kinds.find(x => x.k === k), mine = state.oshi || [];
   const tile = rotaTile;
   // a `ge` round takes ranks 1–12 from the final results, lane = rank: each face comes up the moment her name is entered (rotaLiveGe);
   // until then her lane says its rank, as the poster's table does (the owner's word, 9 Nov)
-  const geIds = () => { const sl = geSlots('ge2026-final'); return Array.from({ length:12 }, (_, k) => (sl[k + 1] && sl[k + 1].id && getMember(sl[k + 1].id)) ? sl[k + 1].id : null); };
+  const geIds = rotaGeIds;
   const rounds = R.rounds.map(r => r.ge ? { ...r, ids: geIds() } : r), dayOf = r => r.d || R.day;
   const stateOf = r => { const D = dayOf(r), done = D < iso || (D === iso && at(r.b, D) <= now); return { done, on:D === iso && !done && at(r.a, D) <= now }; };
   const laneTile = (r, id, i) => !R.lanes || kind(r.k).nolane ? tile(id) : id ? tile(id).replace('<span data-noloc>', `<i class="rt-lane">${i + 1}</i><span data-noloc>`) : `<span class="rt-f rt-gap${r.ge ? ' is-rank' : ''}"><i class="rt-lane">${i + 1}</i>${r.ge ? `<span>${en ? `Rank ${i + 1}` : `อันดับ ${i + 1}`}</span>` : ''}</span>`;
@@ -25962,12 +25987,15 @@ function renderRotaRaw(ev){
   const dayPills = days.length > 1 ? `<div class="rt-days" role="tablist">${days.map(d => { const x = parseYmd(d); return `<button class="rt-day${d === pick ? ' on' : ''}" data-action="rota-day" data-id="${d}"><small>${WD[x.getDay()]}</small>${x.getDate()} ${M[x.getMonth()]}</button>`; }).join('')}</div>` : '';
   const tab = (k, label, c) => `<button class="rt-tab${k === 'all' ? ' on' : ''}" data-action="rota-tab" data-id="${k}"${c ? ` style="--b:${c}"` : ''}>${label}</button>`;
   const rowsHtml = rows.replace(/<div class="rt-row([^"]*)" data-d="([^"]+)"/g, (m, c, d) => d === pick && !/\brt-only\b/.test(c) ? m : `<div class="rt-row${c}" hidden data-d="${d}"`);   // the Senbatsu round's own row is for its own tab
-  return `<h3 class="evm-head">${en ? 'Member schedule' : R.head}${R.where ? ` <small class="rt-where">${escapeHtml(R.where)}</small>` : ''}</h3>
-    <div class="rt-box" data-rota data-day="${pick}">
+  const lit = told && told.m, html = lit ? rowsHtml.replace(new RegExp(`class="(rt-[fc])([^"]*)" data-action="rota-hl" data-id="${lit}"`, 'g'), 'class="$1$2 hl" data-action="rota-hl" data-id="' + lit + '"') : rowsHtml;
+  const hasMine = R.rounds.some(r => (r.ids || []).concat(r.wait || []).some(id => mine.includes(id)));
+  return `<h3 class="evm-head rt-head">${en ? 'Member schedule' : R.head}${R.where ? ` <small class="rt-where">${escapeHtml(R.where)}</small>` : ''}${R.lanes || hasMine ? `<button class="rt-share" data-action="share-lanes" aria-label="${en ? 'Share lanes as a picture' : 'แชร์เลนเป็นภาพ'}">${ICONS.share}<span>${en ? 'Share' : 'แชร์'}</span></button>` : ''}</h3>
+    <div class="rt-box${lit ? ' has-hl' : ''}" data-rota data-day="${pick}"${lit ? ` data-hl="${lit}"` : ''}>
       ${dayPills}
       <div class="rt-tabs" role="tablist">${tab('all', en ? 'All' : 'ทั้งหมด')}${(R.grid || R.kinds).map(K => tab(K.k, en ? K.en : K.th, K.c)).join('')}${mine.length ? tab('oshi', en ? 'My oshi' : 'โอชิฉัน', '#E4457E') : ''}</div>
+      ${hasMine ? `<button class="rt-oshi-share" data-action="share-lanes" data-id="oshi">${ICONS.share}<span>${R.lanes ? (en ? "Share my oshi's lanes" : 'แชร์เลนของโอชิฉัน') : (en ? "Share my oshi's rounds" : 'แชร์รอบของโอชิฉัน')}</span></button>` : ''}
       <p class="rt-hint">${en ? 'Tap a face to see every round she is in, tap it again or elsewhere to clear' : 'แตะหน้าเมมเบอร์เพื่อดูทุกรอบที่เธออยู่ แตะซ้ำหรือแตะที่อื่นเพื่อยกเลิก'}</p>
-      <div class="rt-list">${rowsHtml}<p class="rt-none" hidden>${en ? 'None of your oshi are on this day.' : 'โอชิของคุณไม่อยู่ในรอบของวันนี้'}</p></div></div>`;
+      <div class="rt-list">${html}<p class="rt-none" hidden>${en ? 'None of your oshi are on this day.' : 'โอชิของคุณไม่อยู่ในรอบของวันนี้'}</p></div></div>`;
 }
 /* A name of the final's top twelve was entered: the open sheet's Senbatsu row is swapped where it stands, so the reader's tab and
    place on the page stay, and the new face pops in. */
@@ -34404,7 +34432,7 @@ function renderMain(){
     localize(layer);
     syncBodyScrollLock();
     geAnimate(layer); odoRun(layer);
-    sheetBirthdayFx(layer); bannerPlay(layer); cdTick(); rotaFitNames(layer);
+    sheetBirthdayFx(layer); bannerPlay(layer); cdTick(); rotaFitNames(layer); rotaArrive();
     bindPosterZoom();
     applyPageMeta();
     FEST.sync();
@@ -34456,7 +34484,7 @@ function renderMain(){
   if(state.view === 'timeline' && state.geTab === 'songs') addBoxShareButtons(main);
   geAnimate(main);
   odoRun(main);
-  sheetBirthdayFx(main); bannerPlay(main); cdTick(); rotaFitNames(main);
+  sheetBirthdayFx(main); bannerPlay(main); cdTick(); rotaFitNames(main); rotaArrive();
   attachMainEvents();
   startBirthdayFireworks();
   geHeroFx();
@@ -34910,6 +34938,9 @@ function applyUrlToState(){
     if(ff && FF_DAYS[+ff[1]]){ state.ffTab = 'plan'; state.ffDay = +ff[1];
       state.ffSlot = ff[2] != null && FF_DAYS[+ff[1]].slots[+ff[2]] ? +ff[2] : null;
       state.ffHold = true; state.ffScrollUntil = Date.now() + 6000; }
+    // a shared lane or round of a rota: its day, and the member lit (laneShare)
+    const ln = /^(\d{4}-\d\d-\d\d)(?:\.((?:bnk|cgm)-[\w-]+))?$/.exec(p.get('lane') || '');
+    if(ln){ state.rotaAt = { ev, d:ln[1], m:ln[2] && getMember(ln[2]) ? ln[2] : null }; _rotaHold = Date.now() + 6000; }
     // a shared lane plan: that day, round and member, held there rather than following the clock
     const hs = /^(\d)(?:\.(\d))?(?:\.((?:bnk|cgm)-[\w-]+))?$/.exec(p.get('hs') || '');
     if(hs && HS_DAYS[+hs[1]]){ state.hsDay = +hs[1]; state.hsRound = hs[2] != null && HS_ROUNDS[+hs[2]] ? +hs[2] : null;
@@ -37549,11 +37580,137 @@ async function nsPageCard(g, title, url){
   nsText(g, url.replace(/^https?:\/\//, '').replace(/\?.*$/, ''), SHARE_W / 2, SHARE_H - 80, 500, 28, t.faint, 'center');
 }
 
+/* A rota's lanes as a picture (the owner's word, 22 Dec 2026): whose — the reader's oshi, the member tapped, or everyone — and
+   which — every round, or one. The share sheet's two rows of pills pick both (lanePills); the picture is as tall as what it holds. */
+function laneSlots(ev){
+  const R = ev.rota, out = [];
+  R.rounds.forEach(r => { const K = R.kinds.find(x => x.k === r.k) || {}, d = r.d || R.day, key = `${d}|${r.k}|${r.a}`, lanes = !!R.lanes && !K.nolane;
+    (r.ge ? rotaGeIds() : r.ids || []).forEach((id, i) => { if(id && getMember(id)) out.push({ id, d, K, key, lanes, n:r.n, a:r.a, b:r.b, ge:!!r.ge, lane:lanes ? i + 1 : null }); });
+    (r.wait || []).forEach(id => { if(getMember(id)) out.push({ id, d, K, key, lanes, n:r.n, a:r.a, b:r.b, lane:null, wait:true }); }); });
+  return out.sort((x, y) => (x.d + x.a).localeCompare(y.d + y.a) || (x.lane || 99) - (y.lane || 99));
+}
+const laneDay = (d, full) => { const x = parseYmd(d), en = isEN(), wd = (en ? ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'] : ['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'])[x.getDay()];
+  return `${full ? wd + ' ' : ''}${x.getDate()} ${monthsShort()[x.getMonth()]}`; };
+const laneRound = (s, kinds) => { const en = isEN(), k = en ? s.K.en : s.K.th;
+  return s.ge ? k : !s.lanes ? k : `${kinds > 1 ? k + ' ' : ''}${en ? 'Round' : 'รอบ'} ${s.n}`; };
+function laneShare(ev, pick){
+  const en = isEN(), all = laneSlots(ev), mine = (state.oshi || []).filter(id => all.some(s => s.id === id));
+  let who = pick.who; if(who === 'oshi' && !mine.length) who = 'all'; if(who === 'all' && !ev.rota.lanes) who = mine.length ? 'oshi' : pick.m;
+  const m = getMember(who) || (who === 'oshi' && mine.length === 1 ? getMember(mine[0]) : null);
+  // everyone: the lane tables of the day on screen; a member or the oshi: all their rounds, every day
+  const pool = who === 'all' ? all.filter(s => s.lanes && s.d === pick.day) : all.filter(s => who === 'oshi' ? mine.includes(s.id) : s.id === who);
+  const kinds = [...new Set(pool.map(s => s.K.k))], days = [...new Set(all.map(s => s.d))];
+  const tables = kinds.filter(k => new Set(pool.filter(s => s.K.k === k).map(s => s.key)).size > 1);
+  const keys = [], seen = new Set();
+  if(who === 'all') tables.forEach(k => { const K = pool.find(s => s.K.k === k).K; keys.push(['k:' + k, kinds.length > 1 ? `${en ? K.en : K.th} ${en ? 'all rounds' : 'ทุกรอบ'}` : (en ? 'All rounds' : 'ทุกรอบ')]); });
+  else if(new Set(pool.map(s => s.key)).size > 1) keys.push(['all', en ? 'All rounds' : 'ทุกรอบ']);
+  pool.forEach(s => { if(seen.has(s.key)) return; seen.add(s.key);
+    keys.push([s.key, `${who !== 'all' && days.length > 1 ? laneDay(s.d) + ' · ' : ''}${laneRound(s, kinds.length)} · ${s.a}`]); });
+  const key = keys.some(x => x[0] === pick.key) ? pick.key : (keys[0] || ['all'])[0];
+  const list = key === 'all' ? pool : key.startsWith('k:') ? pool.filter(s => s.K.k === key.slice(2)) : pool.filter(s => s.key === key);
+  const named = [...new Set([...(pick.m ? [pick.m] : []), ...(mine.length > 1 || !mine.length ? mine : [])])];
+  const whos = [...(mine.length ? [['oshi', en ? 'My oshi' : 'โอชิฉัน']] : []), ...named.filter(id => !(mine.length === 1 && mine[0] === id)).slice(0, 12).map(id => [id, nickName(getMember(id))]),
+    ...(ev.rota.lanes ? [['all', en ? 'Everyone' : 'ทุกคน']] : [])];
+  const d = (list[0] || {}).d || pick.day, link = `${location.origin}/event/${encodeURIComponent(ev.id)}?lane=${d}${m ? '.' + m.id : ''}`;
+  const what = m ? nickName(m) : who === 'oshi' ? (en ? 'My oshi' : 'โอชิฉัน') : (list[0] ? `${laneDay(d)} ${key.startsWith('k:') ? '' : laneRound(list[0], kinds.length)}`.trim() : '');
+  return { kind:'lanes', ev, pick:{ ...pick, who: who === 'oshi' ? 'oshi' : who, key }, list, m, whos, keys, multi:kinds.length > 1, url:link, link,
+    title:`${what} · ${eventShortName(ev)} — 48thDb`, file:`48thdb-lanes-${ev.id}-${m ? m.id : who}-${key}` };
+}
+const lanePills = sub => { const row = (items, on, attr, label) => items.length < 2 ? '' : `<div class="share-cats" role="group" aria-label="${label}">${items.map(([k, l]) =>
+    `<button class="share-cat${k === on ? ' is-on' : ''}" data-share="lane" data-${attr}="${escapeAttr(k)}" data-noloc>${escapeHtml(l)}</button>`).join('')}</div>`;
+  return row(sub.whos, sub.whos.some(w => w[0] === sub.pick.who) ? sub.pick.who : 'oshi', 'who', isEN() ? 'Whose' : 'ของใคร') + row(sub.keys, sub.pick.key, 'key', isEN() ? 'Which round' : 'รอบไหน'); };
+async function nsLaneCard(g, sub){
+  const en = isEN(), t = nsTheme(), P = 72, W = SHARE_W - P * 2, { ev, list, m, pick } = sub, R = ev.rota;
+  const time = s => `${s.a}–${s.b}${en ? '' : ' น.'}`, laneW = en ? 'Lane' : 'เลน', rd = s => laneRound(s, sub.multi ? 2 : 1);
+  const pics = new Map(await Promise.all([...new Set(list.map(s => s.id))].map(async id => [id, await shareLoad(getMember(id).photo)])));
+  const poster = ev.poster && ev.poster.img ? await shareLoad(evThumb(ev.poster.img)) || await shareLoad(ev.poster.img) : null;
+  // a face as on the event's page: a square with small corners
+  const face = (id, x, y, z) => { const im = pics.get(id), mm = getMember(id); g.save(); shareRound(g, x, y, z, z, Math.max(8, z * .07)); g.clip();
+    if(im) shareCover(g, im, x, y, z, z); else { g.fillStyle = (getGroup(mm.groupId) || {}).color || t.accent; g.fillRect(x, y, z, z);
+      const f = nsFit(g, nickName(mm), z * .84, z * .3, 12, 700); nsText(g, nickName(mm), x + z / 2, y + z / 2 + f * .35, 700, f, '#fff', 'center'); } g.restore();
+    g.strokeStyle = t.dark ? 'rgba(255,255,255,.14)' : 'rgba(0,0,0,.10)'; g.lineWidth = 2; shareRound(g, x + 1, y + 1, z - 2, z - 2, Math.max(8, z * .07)); g.stroke(); };   // a white backdrop needs its edge
+  const line = (x, y, w) => { g.fillStyle = t.dark ? 'rgba(255,255,255,.12)' : 'rgba(0,0,0,.08)'; g.fillRect(x, y, w, 2); };
+  // the lane at a row's end: a small word and a large number; a booth has none, a lane not told yet says so
+  const lane = (s, x, y) => { if(s.wait) return nsText(g, en ? 'Lane TBA' : 'รอเลน', x, y + 12, 600, 32, t.soft, 'right');
+    if(s.lane == null) return; g.font = nsF(700, 76); const w = g.measureText(String(s.lane)).width;
+    nsText(g, String(s.lane), x, y + 27, 700, 76, t.accent, 'right'); nsText(g, laneW, x - w - 14, y + 27, 600, 30, t.soft, 'right'); };
+  const HEAD = 72 + 150 + 48, FOOT = 170;
+  const body = [];   // [height, draw(y)]
+  const keys = [...new Set(list.map(s => s.key))];
+  if(m && list.length === 1){
+    // one member, one round: a ticket
+    const s = list[0];
+    body.push([400, y => { face(m.id, P, y, 400); const x = P + 444, w = W - 444;
+      const f = nsFit(g, nickName(m), w, 104, 48, 700); nsText(g, nickName(m), x, y + 40 + f * .8, 700, f, t.ink);
+      nsText(g, laneDay(s.d, true), x, y + 262, 600, 44, t.ink); nsText(g, time(s), x, y + 318, 500, 40, t.soft); }], [40, () => {}]);
+    body.push([250, y => { nsPanel(g, t, P, y, W, 250, 40); const two = s.lane != null || s.wait;
+      nsText(g, s.lanes && !s.ge ? (en ? 'Round' : 'รอบ') : (en ? 'At' : 'ช่วง'), P + 48, y + 68, 600, 32, t.soft);
+      const v = s.lanes && !s.ge ? String(s.n) : rd(s), vw = two ? W / 2 - 80 : W - 96, f = nsFit(g, v, vw, 140, 44, 700); nsText(g, v, P + 48, y + 200 - (140 - f) * .3, 700, f, t.ink);
+      if(sub.multi && s.lanes && !s.ge) { g.font = nsF(500, 28); nsText(g, shareWrap(g, en ? s.K.en : s.K.th, vw - 110, 1)[0], P + 150, y + 68, 500, 28, t.soft); }
+      if(two){ g.fillStyle = t.dark ? 'rgba(255,255,255,.12)' : 'rgba(0,0,0,.08)'; g.fillRect(P + W / 2, y + 40, 2, 170);
+        nsText(g, laneW, P + W / 2 + 48, y + 68, 600, 32, t.soft);
+        nsText(g, s.wait ? (en ? 'TBA' : 'รอประกาศ') : String(s.lane), P + W / 2 + 48, y + 200, 700, s.wait ? 60 : 140, t.accent); } }]);
+  } else if(m){
+    // one member, every round of hers: her name, and a row a round
+    body.push([220, y => { face(m.id, P, y, 220); const f = nsFit(g, nickName(m), W - 260, 104, 48, 700); nsText(g, nickName(m), P + 260, y + 70 + f * .5, 700, f, t.ink);
+      nsText(g, en ? `${keys.length} rounds` : `${keys.length} รอบ`, P + 262, y + 186, 500, 36, t.soft); }], [36, () => {}]);
+    const h = list.length > 8 ? 112 : 136;
+    body.push([list.length * h + 20, y => { nsPanel(g, t, P, y, W, list.length * h + 20, 40);
+      list.forEach((s, i) => { const ry = y + 10 + i * h, c = ry + h / 2; if(i) line(P + 40, ry, W - 80);
+        nsText(g, laneDay(s.d, true), P + 40, c - 6, 700, 38, t.ink); nsText(g, time(s), P + 40, c + 38, 500, 30, t.soft);
+        const x = P + 330; g.font = nsF(600, 36); nsText(g, shareWrap(g, rd(s), W - 330 - (s.lanes ? 230 : 40), 1)[0], x, c + 13, 600, 36, t.ink); lane(s, P + W - 40, c); }); }]);
+  } else if(pick.who === 'oshi'){
+    // several oshi: a panel a round, a row a face
+    keys.forEach((k, q) => { const rows = list.filter(s => s.key === k), s0 = rows[0], h = 128;
+      if(q) body.push([34, () => {}]);
+      body.push([56, y => { nsText(g, `${laneDay(s0.d, true)} · ${rd(s0)}`, P, y + 32, 700, 36, t.ink); nsText(g, time(s0), P + W, y + 32, 500, 32, t.soft, 'right'); }],
+        [rows.length * h + 12, y => { nsPanel(g, t, P, y, W, rows.length * h + 12, 36);
+          rows.forEach((s, i) => { const ry = y + 6 + i * h; if(i) line(P + 146, ry, W - 178); face(s.id, P + 24, ry + 14, 100);
+            const f = nsFit(g, nickName(getMember(s.id)), W - 420, 44, 26, 700); nsText(g, nickName(getMember(s.id)), P + 150, ry + 79, 700, f, t.ink); lane(s, P + W - 36, ry + h / 2); }); }]); });
+  } else if(keys.length === 1){
+    // one round, everyone: a row a lane while there are few, else a grid
+    const s0 = list[0];
+    body.push([150, y => { nsText(g, `${laneDay(s0.d, true)} · ${time(s0)}`, P, y + 32, 600, 36, t.accent); const f = nsFit(g, rd(s0), W, 84, 44, 700); nsText(g, rd(s0), P, y + 118, 700, f, t.ink); }]);
+    if(list.length <= 6){ const h = 172; body.push([list.length * h + 16, y => { nsPanel(g, t, P, y, W, list.length * h + 16, 40);
+      list.forEach((s, i) => { const ry = y + 8 + i * h; if(i) line(P + 32, ry, W - 64); face(s.id, P + 32, ry + 16, 140);
+        const f = nsFit(g, nickName(getMember(s.id)), W - 480, 60, 30, 700); nsText(g, nickName(getMember(s.id)), P + 208, ry + h / 2 + f * .34, 700, f, t.ink); lane(s, P + W - 44, ry + h / 2); }); }]); }
+    else { const c = list.length <= 9 ? 3 : 4, gap = 20, z = (W - gap * (c - 1)) / c, h = z + 104, n = Math.ceil(list.length / c);
+      body.push([n * h, y => list.forEach((s, i) => { const x = P + (i % c) * (z + gap), ry = y + Math.floor(i / c) * h; face(s.id, x, ry, z);
+        nsText(g, s.wait ? (en ? 'TBA' : 'รอเลน') : `${laneW} ${s.lane}`, x, ry + z + 36, 700, 28, t.accent);
+        const nm = nickName(getMember(s.id)), f = nsFit(g, nm, z, 36, 20, 700); nsText(g, nm, x, ry + z + 76, 700, f, t.ink); })]); }
+  } else {
+    // a day's table, everyone: lanes down, rounds across
+    const L = Math.max(...list.map(s => s.lane || 0)), waits = Math.max(0, ...keys.map(k => list.filter(s => s.key === k && s.wait).length)), n = L + waits;
+    const lw = 70, cw = (W - 32 - lw) / keys.length, z = Math.min(150, cw - 22, L > 8 ? 116 : 150), h = z + 56, s0 = list[0];
+    body.push([150, y => { nsText(g, laneDay(s0.d, true), P, y + 32, 600, 36, t.accent); const ti = en ? s0.K.en : s0.K.th, f = nsFit(g, ti, W, 72, 40, 700); nsText(g, ti, P, y + 114, 700, f, t.ink); }],
+      [n * h + 132, y => { nsPanel(g, t, P, y, W, n * h + 132, 40); const x0 = P + 16 + lw;
+        nsText(g, laneW, P + 16 + lw / 2, y + 76, 500, 24, t.soft, 'center');
+        keys.forEach((k, i) => { const s = list.find(q => q.key === k), cx = x0 + cw * (i + .5); nsText(g, `${en ? 'Round' : 'รอบ'} ${s.n}`, cx, y + 46, 500, 24, t.soft, 'center');
+          const tx = cw > 200 ? `${s.a}–${s.b}` : s.a, f = nsFit(g, tx, cw - 36, 32, 18, 700); nsText(g, tx, cx, y + 86, 700, f, t.ink, 'center');
+          let w = 0; list.filter(q => q.key === k).forEach(q => { const r = q.wait ? L + w++ : q.lane - 1, ry = y + 112 + r * h; face(q.id, cx - z / 2, ry + 6, z);
+            const nm = nickName(getMember(q.id)), nf = nsFit(g, nm, cw - 10, 26, 14, 600); nsText(g, nm, cx, ry + z + 36, 600, nf, t.ink, 'center'); }); });
+        for(let i = 0; i < n; i++) i < L ? nsText(g, String(i + 1), P + 16 + lw / 2, y + 112 + i * h + 6 + z / 2 + 13, 700, 38, t.accent, 'center')
+          : nsText(g, en ? 'TBA' : 'รอเลน', P + 16 + lw / 2, y + 112 + i * h + 6 + z / 2 + 8, 600, 22, t.soft, 'center'); }]);
+  }
+  const need = body.reduce((a, b) => a + b[0], 0), H = Math.max(SHARE_W, Math.round(HEAD + need + FOOT));
+  g.canvas.height = H; g.fillStyle = t.bg; g.fillRect(0, 0, SHARE_W, H);
+  // the event: its poster small, its name, where
+  let x = P;
+  if(poster){ const s = 150 / poster.height, w = Math.min(230, poster.width * s); g.save(); shareRound(g, P, 72, w, 150, 18); g.clip(); shareCover(g, poster, P, 72, w, 150); g.restore(); x = P + w + 32; }
+  const tw = SHARE_W - P - x, where = R.where || ev.venue || ''; g.font = nsF(700, 42); const tl = nsQuotes(shareWrap(g, eventShortName(ev), tw, 2));
+  let y = 72 + (150 - (tl.length * 52 + (where ? 44 : 0))) / 2; tl.forEach(l => { y += 52; nsText(g, l, x, y - 12, 700, 42, t.ink); });
+  if(where){ g.font = nsF(500, 30); nsText(g, shareWrap(g, where, tw, 1)[0], x, y + 30, 500, 30, t.soft); }
+  y = HEAD + Math.max(0, Math.round((H - HEAD - FOOT - need) / 2));
+  body.forEach(([h, draw]) => { draw(y); y += h; });
+  g.save(); g.translate(0, H - SHARE_H); await nsFooter(g, t, sub.url); g.restore();
+}
+
 async function buildShareCard(sub){
   try{ await Promise.all(['500', '600', '700', '800'].map(w => document.fonts.load(`${w} 40px "Noto Sans Thai"`, 'กขABC'))); }catch(e){}
   const c = document.createElement('canvas'); c.width = SHARE_W; c.height = SHARE_H;
   const g = c.getContext('2d');
   SK = SK_OLD;
+  if(sub.kind === 'lanes'){ await nsFonts(); await nsLaneCard(g, sub); return new Promise(res => c.toBlob(res, 'image/png')); }
   if(shareLook !== 'old'){
     await nsFonts();
     SK = shareSkinNs(nsTheme());   // the stats cards, a stats box and หาโอชิ draw through it
@@ -37686,7 +37843,8 @@ async function openShareSheet(given){
   el.innerHTML = `<div class="share-back" data-share="close"></div>
     <div class="share-panel" role="dialog" aria-label="${en ? 'Share' : 'แชร์'}">
       <div class="share-head"><b>${en ? 'Share' : 'แชร์'}</b><button class="share-x" data-share="close" aria-label="${en ? 'Close' : 'ปิด'}">✕</button></div>
-      ${shareLook !== 'old' ? `<div class="share-cats share-mode">${[[0, en ? 'Light' : 'สว่าง'], [1, en ? 'Dark' : 'มืด']].map(([d, l]) => `<button class="share-cat${!!d === shareDark() ? ' is-on' : ''}" data-share="mode" data-dark="${d}">${l}</button>`).join('')}</div>` : ''}
+      ${sub.kind === 'lanes' ? `<div class="lane-pick">${lanePills(sub)}</div>` : ''}
+      ${shareLook !== 'old' || sub.kind === 'lanes' ? `<div class="share-cats share-mode">${[[0, en ? 'Light' : 'สว่าง'], [1, en ? 'Dark' : 'มืด']].map(([d, l]) => `<button class="share-cat${!!d === shareDark() ? ' is-on' : ''}" data-share="mode" data-dark="${d}">${l}</button>`).join('')}</div>` : ''}
       ${sub.kind === 'stats' ? `<div class="share-cats">${STATS_TABS.map(t => `<button class="share-cat${t.id === sub.cat ? ' is-on' : ''}" data-share="cat" data-cat="${t.id}">${t.label}</button>`).join('')}</div>` : ''}
       <div class="share-preview is-loading"><span>${en ? 'Making the card…' : 'กำลังสร้างการ์ด…'}</span></div>
       <div class="share-actions">
@@ -37732,6 +37890,14 @@ async function openShareSheet(given){
       const d = b.dataset.dark === '1'; if(d === shareDark()) return;
       _shareDark = d;
       b.parentNode.querySelectorAll('.share-cat').forEach(x => x.classList.toggle('is-on', x === b));
+      return paint();
+    }
+    if(act === 'lane'){
+      if(b.classList.contains('is-on')) return;
+      const box = el.querySelector('.lane-pick'), at = [...box.querySelectorAll('.share-cats')].map(x => x.scrollLeft), who = b.dataset.who;
+      Object.assign(sub, laneShare(sub.ev, { ...sub.pick, ...(who ? { who, key:'all' } : { key:b.dataset.key }) }));
+      box.innerHTML = lanePills(sub);
+      box.querySelectorAll('.share-cats').forEach((x, i) => { x.scrollLeft = i === 1 && who ? 0 : at[i] || 0; });
       return paint();
     }
     if(act === 'cat'){
@@ -40649,7 +40815,7 @@ function bindDelegatedEvents(){
   bindNuGn();
   document.body.addEventListener('click', async (e)=>{
     // a tap anywhere but on a face (or the day and kind tabs) lets go of the member lit in a rota
-    if(!e.target.closest('.rt-f[data-id], .rt-c[data-id], .rt-tabs, .rt-days')) document.querySelectorAll('[data-rota].has-hl').forEach(rotaClearHl);
+    if(!e.target.closest('.rt-f[data-id], .rt-c[data-id], .rt-tabs, .rt-days, [data-action="share-lanes"], .share-sheet')) document.querySelectorAll('[data-rota].has-hl').forEach(rotaClearHl);
     const el = e.target.closest('[data-action]');
     if(!el){
       if(state.profileMenuOpen){ state.profileMenuOpen=false; renderProfileSlot(); }
@@ -40713,6 +40879,9 @@ function bindDelegatedEvents(){
       leaveOverlays(); state.view = 'tag'; state.tagOf = id;
       render(); pushHistory(); window.scrollTo(0, 0);
     }
+    else if(action==='share-lanes'){ const ev = SEED_SCHEDULE.find(x => x.id === state.selectedEvent), root = document.querySelector('.ov-layer .rt-box'); if(!ev || !ev.rota || !root) return;
+      const who = id || root.dataset.hl || (root.dataset.k === 'oshi' ? 'oshi' : 'all');
+      openShareSheet(laneShare(ev, { who, key:'all', day:root.dataset.day, m:getMember(id) ? id : root.dataset.hl || null })); }
     else if(action==='rota-tab'){ const root = el.closest('[data-rota]'), k = el.dataset.id;
       root.querySelectorAll('.rt-tab').forEach(x => x.classList.toggle('on', x === el));
       if((root.dataset.k || 'all') !== k) rotaAnim(root, k === 'oshi' || root.dataset.k === 'oshi' ? 'rt-wave' : 'rt-in');
