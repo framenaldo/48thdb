@@ -6984,12 +6984,13 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
     border:1px solid color-mix(in srgb, var(--pc, var(--c)) 40%, rgba(255,255,255,.1));
     box-shadow:0 8px 22px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.06);
   }
-  .sp-map > svg{ display:block; width:100%; height:auto; overflow:hidden; border-radius:var(--r-sm); font-family:var(--font);
+  .sp-view{ position:relative; border-radius:var(--r-sm); }   /* the drawn plan, and the 3D one laid over it (hallSync) */
+  .sp-view > svg{ display:block; width:100%; height:auto; overflow:hidden; border-radius:var(--r-sm); font-family:var(--font);
     touch-action:pan-y; user-select:none; -webkit-user-select:none; }
   /* zoomed in, one finger pans the hall instead of scrolling the page */
-  .sp.is-zoomed .sp-map > svg{ touch-action:none; }
-  .sp:not(.is-flat) .sp-map > svg, .sp.is-zoomed .sp-map > svg{ cursor:grab; }
-  .sp:not(.is-flat) .sp-map > svg:active, .sp.is-zoomed .sp-map > svg:active{ cursor:grabbing; }
+  .sp.is-zoomed .sp-view > svg{ touch-action:none; }
+  .sp:not(.is-flat) .sp-view > svg, .sp.is-zoomed .sp-view > svg{ cursor:grab; }
+  .sp:not(.is-flat) .sp-view > svg:active, .sp.is-zoomed .sp-view > svg:active{ cursor:grabbing; }
   .sp .sp-floor{ fill:rgba(255,255,255,.035); stroke:rgba(255,255,255,.09); stroke-width:1; }
   /* depth: the floor lit from the stage, a soft shadow beside every block, a lit edge on the stage */
   .sp .sp-floor-glow{ fill:url(#sp-glow); pointer-events:none; }
@@ -7049,6 +7050,14 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
   .sp .sp-hint .is-2d, .sp.is-flat .sp-hint .is-3d{ display:none; }
   .sp.is-flat .sp-hint .is-2d{ display:inline; }
   .sp-list{ display:grid; gap:7px; }
+  /* อยากจะไปกับเธอ's plans: the same panel in the posters' white and olive; dark mode keeps the dark one */
+  :root:not([data-theme="dark"]) .sp.is-sky{ background:#FBFCFA; color:#3B3826; border-color:rgba(94,90,58,.2); box-shadow:0 8px 22px rgba(70,120,160,.14); }
+  :root:not([data-theme="dark"]) .sp.is-sky :is(.sp-seg, .sp-zoom button, .sp-row){ background:#fff; border-color:rgba(94,90,58,.2); box-shadow:0 2px 6px rgba(70,90,110,.1); }
+  :root:not([data-theme="dark"]) .sp.is-sky :is(.sp-row, .sp-zoom button){ color:#3B3826; } :root:not([data-theme="dark"]) .sp.is-sky .sp-seg button{ color:#6B6650; } :root:not([data-theme="dark"]) .sp.is-sky .sp-seg button.is-on{ background:#524D3B; color:#fff; }
+  :root:not([data-theme="dark"]) .sp.is-sky .sp-floor{ fill:#ECEFEA; stroke:rgba(94,90,58,.2); } :root:not([data-theme="dark"]) .sp.is-sky .sp-cap{ fill:#6B6650; } :root:not([data-theme="dark"]) .sp.is-sky .sp-pick b{ color:#3B3826; }
+  :root:not([data-theme="dark"]) .sp.is-sky :is(.sp-hint, .sp-src, .sp-notes, .sp-secs, .sp-n, .sp-pick, .sp-perk.is-none){ color:#6B6650; }
+  :root:not([data-theme="dark"]) .sp.is-sky .sp-row.is-on{ background:color-mix(in srgb, var(--z) 16%, #fff); border-color:var(--z); } :root:not([data-theme="dark"]) .sp.is-sky .sp-perk:not(.is-none){ background:color-mix(in srgb, var(--z) 14%, #fff); color:#3B3826; } :root:not([data-theme="dark"]) .sp.is-sky :is(.sp-seg, .sp-zoom) button:focus-visible{ outline-color:#524D3B; }
+  :root:not([data-theme="dark"]) .sp.is-sky .sp-dark-t:not(.sp-stage){ fill:#3B3826; stroke:#FBFCFA; }
   .sp-row{
     display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:10px;
     padding:6px 12px 6px 6px; border-radius:var(--r-pill); cursor:pointer; text-align:left;
@@ -15379,6 +15388,8 @@ const EN = {
   'แพลตฟอร์ม 1 · สูง 0.40 ม.': 'Platform 1 · 0.40 m high',
   'แพลตฟอร์ม 2 · สูง 0.60 ม.': 'Platform 2 · 0.60 m high',
   'อัฒจันทร์': 'Grand stand',
+  'ในภาพ 3D คน จอ ไฟ และลำโพงวาดไว้ให้เห็นขนาด ไม่ใช่ของจริงในงาน': 'In the 3D picture the people, screens, lights and speakers are drawn for scale; they are not the event’s own',
+  'ผังจำลองจากผังโซนที่ผู้จัดประกาศ วาดตามตำแหน่งของแต่ละโซน ไม่ได้ตามสัดส่วนจริงและไม่ใช่ผังทางการ': 'A sketch after the organiser’s zone chart: each zone is in its place, but not to scale, and it is not an official plan',
   'ลากหรือบิดสองนิ้วเพื่อหมุน · ถ่างนิ้วเพื่อซูม': 'Drag, or twist two fingers, to turn · pinch to zoom',
   'ถ่างนิ้วเพื่อซูม': 'Pinch to zoom',
   'บัตร Digital Group Hi-Touch งาน [GE2026] Single Roadshow 1 ใบ': 'One Digital Group Hi-Touch ticket for the [GE2026] Single Roadshow',
@@ -24185,7 +24196,7 @@ const SEAT_LAYOUTS = {
   /* Traced from the organiser's chart (the Journey of Dreams / GE2026 seat
      plan, 1500 px square): chart pixels less (176, 420), times 0.705. */
   'mcc-bangkapi': {
-    cx:226, cy:281, w:452,
+    cx:226, cy:281, w:452, mpu:9.5,   // units to the metre, by a chair's width (3D only)
     levels:{
       floor:{ th:'พื้นล่าง', en:'Floor', m:0, cap:{ th:['พื้นล่าง'], en:['Floor', 'level'] } },
       p1:{ th:'แพลตฟอร์ม 1 · สูง 0.40 ม.', en:'Platform 1 · 0.40 m high', m:.4,
@@ -24193,7 +24204,7 @@ const SEAT_LAYOUTS = {
       p2:{ th:'แพลตฟอร์ม 2 · สูง 0.60 ม.', en:'Platform 2 · 0.60 m high', m:.6,
         cap:{ th:['แพลตฟอร์ม', 'ชั้น 2', '(0.60 ม.)'], en:['Platform', 'Level 2', '(0.60 m)'] } },
       // the organiser gives no height for the stand; these are steps above platform 2
-      stand:{ th:'อัฒจันทร์', en:'Grand stand', m:.9, cap:{ th:['อัฒจันทร์'], en:['Grand', 'stand'] } } },
+      stand:{ th:'อัฒจันทร์', en:'Grand stand', m:.9, rise:.2, cap:{ th:['อัฒจันทร์'], en:['Grand', 'stand'] } } },
     // the level names stand in a column left of the hall, as on the chart (flat view only)
     captions:[['floor', -51.5, 254], ['p1', -51.5, 360], ['p2', -51.5, 437], ['stand', -51.5, 522]],
     rules:[316.5, 407.5, 471.6, 573.9], ruleFrom:-96,
@@ -24205,7 +24216,13 @@ const SEAT_LAYOUTS = {
           [226.7,146.3],[215.7,135.4],[148,203],[103.3,158.3],[171,90.6],[150.9,70.5],[7.8,70.5]],
         h:32, text:'STAGE', at:[226.7,35.2], big:true },   // 0.8 m on the same scale as the seats
       { pts:SP_R(148.8, 413.8, 155.8, 50.8), h:24, text:'RESERVE', at:[226.7,439.2] },
-      { pts:SP_R(148, 478, 156.6, 50), h:26, text:'F O H', at:[226.3,504.8] } ],
+      { pts:SP_R(148, 478, 156.6, 50), h:26, k:'desk', text:'F O H', at:[226.3,504.8] } ],
+    // a show's screens, lights and speakers, in the 3D picture alone: the chart shows none of them
+    dress:[
+      { k:'led', pts:SP_R(141, -5, 171, 2.5), z0:50, h:250 }, { k:'led', plain:true, pts:SP_R(56, -4, 62, 2.5), z0:70, h:190 }, { k:'led', plain:true, pts:SP_R(334, -4, 62, 2.5), z0:70, h:190 },
+      { k:'truss', pts:SP_R(18, 46, 417, 5), z0:350, h:22 }, { k:'truss', pts:SP_R(14, 46, 5, 5), h:366 }, { k:'truss', pts:SP_R(434, 46, 5, 5), h:366 },
+      { k:'array', pts:SP_R(28, 53, 11, 8), z0:180, h:160 }, { k:'array', pts:SP_R(414, 53, 11, 8), z0:180, h:160 },
+      ...[60, 108, 156, 204, 248, 296, 344, 392].map((x, i) => ({ k:'par', hang:true, c:i % 4, pts:SP_R(x - 2, 46, 4, 4), z0:350, h:0, aim:[226 + (x - 226) * (i % 2 ? .35 : .75), i % 2 ? 120 : 34, .9] })) ],
     sections:{
       // AL and AR are notched on the inside, where the runway's arms reach them
       AL:{ level:'floor', pts:[[0,308.1],[0,160.7],[23.3,129.7],[103.6,129.7],[71.9,159.3],[130.4,218.5],[130.4,308.1]], at:[66.3,259.4] },
@@ -24218,8 +24235,8 @@ const SEAT_LAYOUTS = {
       CR:{ level:'p2', pts:SP_R(321.5, 413.8, 130.4, 50.8), at:[386.7,439.2] },
       DL:{ level:'stand', pts:[[0,478],[100.1,478],[100.1,494.2],[124.8,494.2],[124.8,528],[0,528]], at:[62.4,507.6] },
       DR:{ level:'stand', pts:[[451.9,478],[351.8,478],[351.8,494.2],[327.1,494.2],[327.1,528],[451.9,528]], at:[389.5,507.6] },
-      EL:{ level:'stand', pts:SP_R(0, 536.5, 124.8, 25.4), at:[62.4,549.2], small:true, m:1.1 },
-      ER:{ level:'stand', pts:SP_R(327.1, 536.5, 124.8, 25.4), at:[389.5,549.2], small:true, m:1.1 } },
+      EL:{ level:'stand', pts:SP_R(0, 536.5, 124.8, 25.4), at:[62.4,549.2], small:true, m:1.1, from:8 },
+      ER:{ level:'stand', pts:SP_R(327.1, 536.5, 124.8, 25.4), at:[389.5,549.2], small:true, m:1.1, from:8 } },
     /* Every chair, counted one by one off the organiser's seat chart (the
        Journey of Dreams / GE2026 plan): x marks a chair. A section's grid
        starts at o (its first chair's middle) and steps p across and back.
@@ -24254,16 +24271,16 @@ function spChairs(sec, xs, y0, rows, pitch){
   const out = [];
   for(let r = 0; r < rows; r++) for(const x of xs){
     const y = y0 + r * pitch;
-    out.push({ sec, pts:SP_RM(x, y, 0.45, 0.42), h:0.45 * SP_M, top:'#EEE8DA', side:'#EEE8DA' });          // the seat
+    out.push({ sec, k:'seat', pts:SP_RM(x, y, 0.45, 0.42), h:0.45 * SP_M, top:'#EEE8DA', side:'#EEE8DA' });          // the seat
     out.push({ sec, pts:SP_RM(x, y + 0.42, 0.45, 0.07), h:0.86 * SP_M, top:'#EEE8DA', side:'#EEE8DA' });   // its back
   }
   return out;
 }
 const SP_FIVE = (from, step) => [0, 1, 2, 3, 4].map(c => from + c * step);
-const SP_WALL = { top:'#2B3A4A', side:'#5C7891' };   // the screen behind every roadshow stage, one colour for all
+const SP_WALL = { k:'led', top:'#2B3A4A', side:'#5C7891' };   // the screen behind every roadshow stage, one colour for all
 /* speakers stacked on the floor beside a stage: a sub and two tops, some 2.1 m. One
    footprint for all three, so they paint bottom to top and the name stays on top. */
-const SP_STACK = (x, y) => { const dark = { top:'#151116', side:'#3a3139' }; return [
+const SP_STACK = (x, y) => { const dark = { k:'stack', top:'#151116', side:'#3a3139' }; return [
   { pts:SP_RM(x, y, 0.7, 0.6), h:0.6 * SP_M, ...dark },
   { pts:SP_RM(x + 0.05, y, 0.6, 0.6), z0:0.6 * SP_M, h:0.75 * SP_M, ...dark },
   { pts:SP_RM(x + 0.05, y, 0.6, 0.6), z0:1.35 * SP_M, h:0.75 * SP_M, ...dark, text:'ลำโพง', at:[(x + 0.35) * SP_M, (y + 0.3) * SP_M] } ]; };
@@ -24278,11 +24295,12 @@ SEAT_LAYOUTS['union-roadshow'] = (() => {
     blocks:[
       { pts:SP_RM(0.4, -0.4, 7.2, 0.22), h:3 * SP_M, ...SP_WALL },                                             // LED wall
       { pts:SP_RM(0, 0, 8, 3.2), h:0.55 * SP_M, text:'STAGE', at:[4 * SP_M, 1.5 * SP_M], big:true },             // the stage
-      ...[1.0, 2.65, 4.85, 6.5].map(x => ({ pts:SP_RM(x, 2.65, 0.55, 0.42), z0:0.55 * SP_M, h:0.3 * SP_M, ...dark })),  // monitors on its edge
-      { pts:SP_RM(-1.35, 1.7, 0.7, 0.75), h:2 * SP_M, ...dark, text:'ลำโพง', at:[-1 * SP_M, 2.07 * SP_M] },          // speaker stacks
-      { pts:SP_RM(8.65, 1.7, 0.7, 0.75), h:2 * SP_M, ...dark, text:'ลำโพง', at:[9 * SP_M, 2.07 * SP_M] },
-      { pts:SP_RM(-0.45, 2.85, 0.3, 0.3), h:3 * SP_M, top:'#9AA0A8', side:'#9AA0A8' },                           // lighting towers
-      { pts:SP_RM(8.15, 2.85, 0.3, 0.3), h:3 * SP_M, top:'#9AA0A8', side:'#9AA0A8' } ],
+      ...[1.0, 2.65, 4.85, 6.5].map(x => ({ pts:SP_RM(x, 2.65, 0.55, 0.42), z0:0.55 * SP_M, h:0.3 * SP_M, ...dark, k:'mon' })),  // monitors on its edge
+      { pts:SP_RM(-1.35, 1.7, 0.7, 0.75), h:2 * SP_M, ...dark, k:'stack', text:'ลำโพง', at:[-1 * SP_M, 2.07 * SP_M] },          // speaker stacks
+      { pts:SP_RM(8.65, 1.7, 0.7, 0.75), h:2 * SP_M, ...dark, k:'stack', text:'ลำโพง', at:[9 * SP_M, 2.07 * SP_M] },
+      { pts:SP_RM(-0.45, 2.85, 0.3, 0.3), h:3 * SP_M, k:'truss', top:'#9AA0A8', side:'#9AA0A8' },                           // lighting towers
+      { pts:SP_RM(8.15, 2.85, 0.3, 0.3), h:3 * SP_M, k:'truss', top:'#9AA0A8', side:'#9AA0A8' } ],
+    dress:[-0.3, 8.3].flatMap((x, i) => [0, 1].map(j => ({ k:'par', pts:SP_RM(x - 0.15, 2.85, 0.3, 0.3), z0:(3 - j * 0.55) * SP_M, h:0, c:i * 2 + j, aim:[(i ? 5.2 - j : 2.8 + j) * SP_M, 1.2 * SP_M] }))),   // lamps on the towers
     sections:{
       Z1:{ level:'floor', pts:SP_RM(0, 3.8, 8, 7.5), at:[4 * SP_M, 7.55 * SP_M], text:'ZONE 1', under:true, labelTop:true, small:true },
       Z3L:{ level:'floor', pts:SP_RM(-2.2, 3.8, 1.9, 10), at:[-1.25 * SP_M, 8.8 * SP_M], text:'3', under:true },
@@ -24307,13 +24325,13 @@ SEAT_LAYOUTS['major-t6'] = (() => {
   // behind the last rows, past a walkway: seats that are not on sale, shown as a dark area with no name and nothing to tap
   const vipY = Y.B + 2 * py + 34, vipH = 2.6 * py, tall = vipY + vipH, dark = { top:'#17131a', side:'#2a232d' };
   return {
-    cx:(2 * W + GAP) / 2, cy:tall / 2, w:2 * W + GAP + 60, tightZ:true,
+    cx:(2 * W + GAP) / 2, cy:tall / 2, w:2 * W + GAP + 60, tightZ:true, mpu:28,
     levels:{ floor:{ th:'พื้นโรง', en:'Floor', m:0, cap:{ th:['พื้นโรง'], en:['Floor'] } } },
     captions:[], rules:[],
     floor:[[-34, -64], [2 * W + GAP + 34, -64], [2 * W + GAP + 34, tall + 30], [-34, tall + 30]],
     blocks:[
       { pts:SP_R(0, vipY, W, vipH), h:4, ...dark }, { pts:SP_R(XR, vipY, W, vipH), h:4, ...dark },
-      { pts:SP_R(8, -40, 2 * W + GAP - 16, 8), h:170, ...SP_WALL, text:'จอภาพยนตร์', at:[(2 * W + GAP) / 2, -36], big:true },       // the screen, tall and thin as a cinema's
+      { pts:SP_R(8, -40, 2 * W + GAP - 16, 8), h:170, ...SP_WALL, k:'cinema', text:'จอภาพยนตร์', at:[(2 * W + GAP) / 2, -36], big:true },       // the screen, tall and thin as a cinema's
     ],
     sections, seats,
   };
@@ -24330,12 +24348,12 @@ SEAT_LAYOUTS['cnx-roadshow'] = (() => {
   const W = 8, dark = { top:'#151116', side:'#3a3139' }, steel = { top:'#9AA0A8', side:'#9AA0A8' };
   // on the floor at a front corner of the stage, close in
   const speaker = x => [
-    { pts:SP_RM(x, 3.0, 0.6, 0.6), h:0.6 * SP_M, ...dark },                                              // the sub
-    { pts:SP_RM(x + 0.26, 3.26, 0.08, 0.08), z0:0.6 * SP_M, h:1.2 * SP_M, ...steel },                      // the pole
-    { pts:SP_RM(x, 3.05, 0.6, 0.5), z0:1.8 * SP_M, h:0.8 * SP_M, ...dark, text:'ลำโพง', at:[(x + 0.3) * SP_M, 3.3 * SP_M] } ];
+    { pts:SP_RM(x, 3.0, 0.6, 0.6), h:0.6 * SP_M, ...dark, k:'stack' },                                              // the sub
+    { pts:SP_RM(x + 0.26, 3.26, 0.08, 0.08), z0:0.6 * SP_M, h:1.2 * SP_M, ...steel, k:'pole' },                      // the pole
+    { pts:SP_RM(x, 3.05, 0.6, 0.5), z0:1.8 * SP_M, h:0.8 * SP_M, ...dark, k:'stack', text:'ลำโพง', at:[(x + 0.3) * SP_M, 3.3 * SP_M] } ];
   // the lights along the foot of the backdrop: moving heads and LED bars, left to right as in the photo
-  const head = x => ({ pts:SP_RM(x, 0.12, 0.36, 0.36), z0:0.8 * SP_M, h:0.5 * SP_M, ...dark });
-  const bar = x => ({ pts:SP_RM(x, 0.18, 0.95, 0.22), z0:0.8 * SP_M, h:0.14 * SP_M, top:'#9FE3B0', side:'#2b2630' });
+  const head = x => ({ pts:SP_RM(x, 0.12, 0.36, 0.36), z0:0.8 * SP_M, h:0.5 * SP_M, ...dark, k:'mover' });
+  const bar = x => ({ pts:SP_RM(x, 0.18, 0.95, 0.22), z0:0.8 * SP_M, h:0.14 * SP_M, k:'bar', top:'#9FE3B0', side:'#2b2630' });
   return {
     cx:W / 2 * SP_M, cy:6.7 * SP_M, w:(W + 5.4) * SP_M, tightZ:true,
     levels:{ floor:{ th:'พื้น', en:'Floor', m:0, cap:{ th:['พื้น'], en:['Floor'] } } },
@@ -24345,7 +24363,7 @@ SEAT_LAYOUTS['cnx-roadshow'] = (() => {
       { pts:SP_RM(0.3, -0.35, W - 0.6, 0.2), h:3.2 * SP_M, ...SP_WALL },                                    // the screen
       { pts:SP_RM(0, 0, W, 3.6), h:0.8 * SP_M, text:'STAGE', at:[W / 2 * SP_M, 1.7 * SP_M], big:true },   // the stage
       head(0.25), bar(0.95), head(2.05), bar(2.75), bar(3.85), head(5.15), bar(5.85), head(7.35),
-      { pts:SP_RM(-0.05, -0.45, 0.3, 0.3), h:3.4 * SP_M, ...steel },                                       // the lighting truss
+      { pts:SP_RM(-0.05, -0.45, 0.3, 0.3), h:3.4 * SP_M, ...steel, k:'truss' },                                       // the lighting truss
       ...speaker(-0.75), ...speaker(W + 0.15) ],
     sections:{
       Z1:{ level:'floor', pts:SP_RM(0, 3.7, W, 5.7), at:[W / 2 * SP_M, 6.55 * SP_M], text:'ZONE 1', under:true, labelTop:true, small:true },
@@ -24364,9 +24382,9 @@ SEAT_LAYOUTS['cnx-roadshow'] = (() => {
 SEAT_LAYOUTS['paradise-roadshow'] = (() => {
   const W = 9, dark = { top:'#151116', side:'#3a3139' }, steel = { top:'#9AA0A8', side:'#9AA0A8' };
   const speaker = x => [
-    { pts:SP_RM(x, 3.0, 0.6, 0.6), h:0.6 * SP_M, ...dark },                                              // the sub
-    { pts:SP_RM(x + 0.26, 3.26, 0.08, 0.08), z0:0.6 * SP_M, h:1.2 * SP_M, ...steel },                      // the pole
-    { pts:SP_RM(x, 3.05, 0.6, 0.5), z0:1.8 * SP_M, h:0.8 * SP_M, ...dark, text:'ลำโพง', at:[(x + 0.3) * SP_M, 3.3 * SP_M] } ];
+    { pts:SP_RM(x, 3.0, 0.6, 0.6), h:0.6 * SP_M, ...dark, k:'stack' },                                              // the sub
+    { pts:SP_RM(x + 0.26, 3.26, 0.08, 0.08), z0:0.6 * SP_M, h:1.2 * SP_M, ...steel, k:'pole' },                      // the pole
+    { pts:SP_RM(x, 3.05, 0.6, 0.5), z0:1.8 * SP_M, h:0.8 * SP_M, ...dark, k:'stack', text:'ลำโพง', at:[(x + 0.3) * SP_M, 3.3 * SP_M] } ];
   return {
     cx:W / 2 * SP_M, cy:6.4 * SP_M, w:(W + 5.4) * SP_M, tightZ:true,
     levels:{ floor:{ th:'พื้น', en:'Floor', m:0, cap:{ th:['พื้น'], en:['Floor'] } } },
@@ -24375,7 +24393,7 @@ SEAT_LAYOUTS['paradise-roadshow'] = (() => {
     blocks:[
       { pts:SP_RM(1.5, -0.35, W - 3, 0.2), h:3 * SP_M, ...SP_WALL },                                        // the screen
       { pts:SP_RM(0, 0, W, 3.6), h:0.8 * SP_M, text:'STAGE', at:[W / 2 * SP_M, 1.7 * SP_M], big:true },   // the stage
-      ...[1.6, 3.6, 4.85, 6.85].map(x => ({ pts:SP_RM(x, 3.1, 0.55, 0.42), z0:0.8 * SP_M, h:0.3 * SP_M, ...dark })),   // monitors
+      ...[1.6, 3.6, 4.85, 6.85].map(x => ({ pts:SP_RM(x, 3.1, 0.55, 0.42), z0:0.8 * SP_M, h:0.3 * SP_M, ...dark, k:'mon' })),   // monitors
       ...speaker(-0.8), ...speaker(W + 0.2) ],
     sections:{
       Z1:{ level:'floor', pts:SP_RM(0, 3.8, W, 4.8), at:[W / 2 * SP_M, 6.2 * SP_M], text:'ZONE 1', under:true },
@@ -24400,7 +24418,7 @@ SEAT_LAYOUTS['t21-roadshow'] = (() => {
     blocks:[
       { pts:SP_RM(0.8, -0.3, W - 1.6, 0.2), h:2.8 * SP_M, ...SP_WALL },                                      // the screen
       { pts:SP_RM(0.6, 0, W - 1.2, 3), h:0.85 * SP_M, text:'STAGE', at:[W / 2 * SP_M, 1.4 * SP_M], big:true },   // the stage
-      ...[2.9, 3.75].map(x => ({ pts:SP_RM(x, 2.5, 0.55, 0.42), z0:0.85 * SP_M, h:0.3 * SP_M, ...dark })),       // monitors
+      ...[2.9, 3.75].map(x => ({ pts:SP_RM(x, 2.5, 0.55, 0.42), z0:0.85 * SP_M, h:0.3 * SP_M, ...dark, k:'mon' })),       // monitors
       ...SP_STACK(-0.4, 2.0), ...SP_STACK(W - 0.3, 2.0) ],
     sections:{
       Z1:{ level:'floor', pts:SP_RM(0, 3.2, W, 8), at:[W / 2 * SP_M, 7.2 * SP_M], text:'ZONE 1', under:true, labelTop:true, small:true },
@@ -24421,7 +24439,7 @@ SEAT_LAYOUTS['t21-roadshow'] = (() => {
    back. The organiser has not put out a zone chart for this one, so the zones
    are those of the single's other roadshows. A sketch. */
 SEAT_LAYOUTS['mbk-roadshow'] = (() => {
-  const W = 7.2, dark = { top:'#151116', side:'#3a3139' }, panel = { top:'#DCE6F2', side:'#B8C8DA' };
+  const W = 7.2, dark = { top:'#151116', side:'#3a3139' }, panel = { k:'print', top:'#DCE6F2', side:'#B8C8DA' };
   return {
     cx:W / 2 * SP_M, cy:8.2 * SP_M, w:(W + 6.8) * SP_M, tightZ:true,
     levels:{ floor:{ th:'พื้น', en:'Floor', m:0, cap:{ th:['พื้น'], en:['Floor'] } } },
@@ -24432,7 +24450,7 @@ SEAT_LAYOUTS['mbk-roadshow'] = (() => {
       { pts:SP_RM(-0.9, -0.3, 1.5, 0.15), h:2.5 * SP_M, ...panel },                                         // printed panels
       { pts:SP_RM(6.6, -0.3, 1.5, 0.15), h:2.5 * SP_M, ...panel },
       { pts:SP_RM(-1.4, 0, 10, 4), h:0.7 * SP_M, text:'STAGE', at:[W / 2 * SP_M, 1.9 * SP_M], big:true },   // the stage
-      ...[-1.1, 1.75, 4.9, 7.75].map(x => ({ pts:SP_RM(x, 3.5, 0.55, 0.42), z0:0.7 * SP_M, h:0.3 * SP_M, ...dark })),   // monitors
+      ...[-1.1, 1.75, 4.9, 7.75].map(x => ({ pts:SP_RM(x, 3.5, 0.55, 0.42), z0:0.7 * SP_M, h:0.3 * SP_M, ...dark, k:'mon' })),   // monitors
       ...SP_STACK(-2.3, 3.0), ...SP_STACK(W + 1.6, 3.0) ],
     sections:{
       Z1:{ level:'floor', pts:SP_RM(0, 4.2, W, 8), at:[W / 2 * SP_M, 8.2 * SP_M], text:'ZONE 1', under:true, labelTop:true, small:true },
@@ -24463,6 +24481,8 @@ SEAT_LAYOUTS['rama9-roadshow'] = (() => {
     floor:SP_RM(-3.3, -1, W + 6.6, 10.9),
     blocks:[
       { pts:SP_RM(0, 0, W, 1.2), h:0.7 * SP_M, text:'STAGE', at:[W / 2 * SP_M, 0.6 * SP_M], big:true } ],
+    // the chart shows only the stage: a screen and speakers as a roadshow has them, in the 3D picture alone
+    dress:[ { pts:SP_RM(1.8, -0.35, W - 3.6, 0.2), h:2.8 * SP_M, ...SP_WALL }, ...SP_STACK(-0.85, 0.3), ...SP_STACK(W + 0.15, 0.3) ],
     sections:{
       Z1:{ level:'floor', pts:SP_RM(0, 1.35, W, 3.9), at:[W / 2 * SP_M, 3.3 * SP_M], text:'ZONE 1', under:true, labelTop:true },
       Z3L:{ level:'floor', pts:SP_RM(-1.6, 1.35, 1.5, 5.7), at:[-0.85 * SP_M, 4.2 * SP_M], text:'3', under:true },
@@ -24478,12 +24498,12 @@ SEAT_LAYOUTS['rama9-roadshow'] = (() => {
    a rope on posts in front, and a long hall behind. The sizes are judged by eye. A sketch. */
 SEAT_LAYOUTS['muanmore-popup'] = (() => {
   const W = 12, H = 0.9, D = 4.4, dark = { top:'#2A242B', side:'#4A424B' }, steel = { top:'#AEB4BC', side:'#9AA0A8' };
-  const led = { top:'#2C7F84', side:'#5CC9CB', glow:true }, step = { top:'#8D868C', side:'#B9B1B6' }, wall = { top:'#8F878F', side:'#B8B0B7' };
+  const led = { k:'led', top:'#2C7F84', side:'#5CC9CB', glow:true }, step = { k:'step', top:'#8D868C', side:'#B9B1B6' }, wall = { k:'wall', top:'#8F878F', side:'#B8B0B7' };
   const box = (x, y, w, d, z0, h, look) => ({ pts:SP_RM(x, y, w, d), z0:z0 * SP_M, h:h * SP_M, ...look });
   const side = x => [ box(x, 1.9, 2.4, 0.5, H, 0.25, dark), box(x + 0.1, 2.05, 2.2, 0.15, H + 0.25, 2.5, led) ];   // an upright screen on its riser
-  const chair = x => [ box(x, 1.35, 0.42, 0.4, H, 0.42, dark), box(x, 1.3, 0.42, 0.08, H + 0.42, 0.45, dark) ];
-  const tower = x => box(x, D - 0.4, 0.32, 0.32, H, 3.4, steel);
-  const post = x => box(x, 6.3, 0.1, 0.1, 0, 0.95, steel);
+  const chair = x => [ box(x, 1.35, 0.42, 0.4, H, 0.42, { ...dark, k:'seat' }), box(x, 1.3, 0.42, 0.08, H + 0.42, 0.45, { ...dark, k:'back' }) ];
+  const tower = x => box(x, D - 0.4, 0.32, 0.32, H, 3.4, { ...steel, k:'truss' });
+  const post = x => box(x, 6.3, 0.1, 0.1, 0, 0.95, { ...steel, k:'post' });
   return {
     cx:W / 2 * SP_M, cy:7 * SP_M, w:(W + 1.6) * SP_M, tightZ:true,
     levels:{ floor:{ th:'พื้น', en:'Floor', m:0, cap:{ th:['พื้น'], en:['Floor'] } } },
@@ -24495,15 +24515,22 @@ SEAT_LAYOUTS['muanmore-popup'] = (() => {
       box(2.9, 0.15, 6.2, 0.18, H, 2.5, led), ...side(0.15), ...side(W - 2.55),
       ...[0, 1, 2, 3, 4, 5].flatMap(i => chair(4.45 + i * 0.54)),
       box(4.9, D, 2.2, 0.36, 0, 0.68, step), box(4.9, D + 0.36, 2.2, 0.36, 0, 0.45, step), box(4.9, D + 0.72, 2.2, 0.36, 0, 0.22, step),
-      box(3.3, D + 0.1, 1.35, 0.75, 0, 0.65, dark), box(7.35, D + 0.1, 1.35, 0.75, 0, 0.65, dark),   // the subs
-      tower(0.1), tower(W - 0.42), box(0.1, D - 0.36, W - 0.2, 0.24, H + 3.4, 0.28, steel),
-      box(2.35, D - 0.45, 0.5, 0.45, H + 2.3, 1.1, dark), box(W - 2.85, D - 0.45, 0.5, 0.45, H + 2.3, 1.1, dark),   // hung speakers
-      ...[0, 3, 6, 9, W].map(x => post(x - 0.05)), box(0, 6.33, W, 0.04, 0.78, 0.1, { top:'#2F49B8', side:'#4A67E0' }) ],
+      box(3.3, D + 0.1, 1.35, 0.75, 0, 0.65, { ...dark, k:'stack' }), box(7.35, D + 0.1, 1.35, 0.75, 0, 0.65, { ...dark, k:'stack' }),   // the subs
+      tower(0.1), tower(W - 0.42), box(0.1, D - 0.36, W - 0.2, 0.24, H + 3.4, 0.28, { ...steel, k:'truss' }),
+      box(2.35, D - 0.45, 0.5, 0.45, H + 2.3, 1.1, { ...dark, k:'array' }), box(W - 2.85, D - 0.45, 0.5, 0.45, H + 2.3, 1.1, { ...dark, k:'array' }),   // hung speakers
+      ...[0, 3, 6, 9, W].map(x => post(x - 0.05)), box(0, 6.33, W, 0.04, 0.78, 0.1, { k:'rope', top:'#2F49B8', side:'#4A67E0' }) ],
+    dress:[1.6, 4, 8, 10.4].map((x, i) => ({ k:'par', hang:true, c:i, pts:SP_RM(x - 0.15, D - 0.4, 0.3, 0.3), z0:(H + 3.4) * SP_M, h:0, aim:[(6 + (x - 6) * 0.55) * SP_M, 2.6 * SP_M, 1.1] })),   // lamps on the truss
     sections:{
       Z1:{ level:'floor', pts:SP_RM(0, 6.6, W, 5.9), at:[W / 2 * SP_M, 9.6 * SP_M], text:'ZONE 1', under:true },
       Z2:{ level:'floor', pts:SP_RM(0, 12.7, W, 2.5), at:[W / 2 * SP_M, 13.95 * SP_M], text:'ZONE 2', under:true } },
   };
 })();
+/* people in the standing zones, for the 3D picture only: round the outside, with cameras in the photographers' zone, and on MBK's
+   floor when it had no chairs (12–13 Dec). A seated zone whose chairs are not known stays empty. */
+for(const [k, L] of Object.entries(SEAT_LAYOUTS)) for(const [n, sec] of Object.entries(L.sections)){
+  if(/roadshow/.test(k) && /^Z[23]/.test(n) || k === 'muanmore-popup' || k === 'mbk-roadshow-kl') sec.stand = true;
+  if(n === 'Z2') sec.cams = true; if(n === 'KL') sec.kids = true;
+}
 /* how many chairs a section has, and a zone (0 when the hall has no chairs drawn) */
 const spSeatsIn = (L, name) => { const g = L.seats && L.seats[name]; return g ? g.g.join('').split('x').length - 1 : 0; };
 const spZoneSeats = (L, z) => z.sections.reduce((n, name) => n + spSeatsIn(L, name), 0);
@@ -24688,18 +24715,20 @@ function spState(box){
    frame it is drawn once more in full, chair by chair */
 function spDraw(box, quick){
   const ev = SEED_SCHEDULE.find(e => e.id === box.dataset.ev);
-  const svg = box.querySelector('.sp-map > svg');
+  const svg = box.querySelector('.sp-view > svg');
   if(!ev || !svg) return;
   const st = spState(box), flat = box.classList.contains('is-flat');
   clearTimeout(box._spSettle);
   st.lod = !!quick && !flat;
-  if(st.lod) box._spSettle = setTimeout(() => spDraw(box), 150);
+  if(st.lod && !(_hl && _hl.box === box && _hl.api)) box._spSettle = setTimeout(() => spDraw(box), 150);
   const v = spViewBox(SEAT_LAYOUTS[ev.seatPlan.layout], st, flat);
   st.view = v;
   svg.setAttribute('viewBox', spVbAttr(v));
   svg.style.aspectRatio = `${Math.round(v.frame.w)} / ${Math.round(v.frame.h)}`;
   box.classList.toggle('is-zoomed', st.zoom > 1.02);
-  svg.querySelector('.sp-scene').innerHTML = spScene(ev, st).svg;
+  const hl = _hl && _hl.box === box && _hl.api;
+  if(hl) hl.hall.draw(st, hallWin(v, st));
+  if(!hl || flat) svg.querySelector('.sp-scene').innerHTML = spScene(ev, st).svg;   // under the 3D picture the drawn plan rests
 }
 const spCalm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* ease one value of the view towards `to`, redrawing as it goes */
@@ -24745,7 +24774,7 @@ function renderSeatPlan(ev){
   const { svg } = spScene(ev, st0), v = spViewBox(SEAT_LAYOUTS[plan.layout], st0, false);
   return `
   <h3 class="evm-head">${escapeHtml(plan.head || 'ผังที่นั่งและราคาบัตร')}</h3>
-  <div class="sp" data-ev="${ev.id}"><div class="sp-in">
+  <div class="sp${spSky(ev) ? ' is-sky' : ''}" data-ev="${ev.id}"><div class="sp-in">
     <div class="sp-map">
       <div class="sp-tools">
         <span class="sp-seg"><button data-action="seat-view" data-id="3d" aria-pressed="true" class="is-on">3D</button><button data-action="seat-view" data-id="2d" aria-pressed="false">2D</button></span>
@@ -24755,7 +24784,7 @@ function renderSeatPlan(ev){
           <button data-action="seat-zoom" data-id="reset" title="คืนมุมมองเดิม" aria-label="คืนมุมมองเดิม"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg></button>
         </span>
       </div>
-      <svg viewBox="${spVbAttr(v)}" style="aspect-ratio:${Math.round(v.frame.w)} / ${Math.round(v.frame.h)}" aria-hidden="true" focusable="false"><defs><radialGradient id="sp-glow" cx="50%" cy="6%" r="80%"><stop offset="0" stop-color="#F06C9B" stop-opacity=".2"/><stop offset=".5" stop-color="#F06C9B" stop-opacity=".05"/><stop offset="1" stop-color="#F06C9B" stop-opacity="0"/></radialGradient></defs><g class="sp-scene">${svg}</g><g class="sp-fx"></g></svg>
+      <div class="sp-view"><svg viewBox="${spVbAttr(v)}" style="aspect-ratio:${Math.round(v.frame.w)} / ${Math.round(v.frame.h)}" aria-hidden="true" focusable="false"><defs><radialGradient id="sp-glow" cx="50%" cy="6%" r="80%"><stop offset="0" stop-color="#F06C9B" stop-opacity=".2"/><stop offset=".5" stop-color="#F06C9B" stop-opacity=".05"/><stop offset="1" stop-color="#F06C9B" stop-opacity="0"/></radialGradient></defs><g class="sp-scene">${svg}</g><g class="sp-fx"></g></svg></div>
       <p class="sp-hint"><span class="is-3d">ลากหรือบิดสองนิ้วเพื่อหมุน · ถ่างนิ้วเพื่อซูม</span><span class="is-2d">ถ่างนิ้วเพื่อซูม</span></p>
     </div>
     <div class="sp-side">
@@ -24763,6 +24792,7 @@ function renderSeatPlan(ev){
       <p class="sp-pick" aria-live="polite">${spIdle(plan)}</p>
       ${plan.notes ? spNotes(plan.notes) : ''}
       ${plan.source ? `<p class="sp-src">${escapeHtml(plan.source)}</p>` : ''}
+      <p class="sp-src">ในภาพ 3D คน จอ ไฟ และลำโพงวาดไว้ให้เห็นขนาด ไม่ใช่ของจริงในงาน</p>
       ${host ? `<div class="sp-bundle-card">
         <p>${isEN() ? `<b>Also sold as a bundle</b> with ${escapeHtml(pair ? pair.title : '')}${plan.bundleNote ? ': ' + escapeHtml(plan.bundleNote.en) : ''}.`
           : `<b>มีบันเดิล</b> ขายคู่กับบัตร ${escapeHtml(pair ? pair.title : '')}${plan.bundleNote ? ' ' + escapeHtml(plan.bundleNote.th) : ''}`}</p>
@@ -24777,6 +24807,7 @@ function setSeatView(el){
   if(!box) return;
   const flat = el.dataset.id === '2d';
   box.classList.toggle('is-flat', flat);
+  if(_hl && _hl.box === box && _hl.api) _hl.api.leave();
   spSegPick(el);
   box.querySelector('.sp-fx').innerHTML = '';
   spHome(box, flat);
@@ -24815,11 +24846,13 @@ function pickSeatZone(el){
     n.classList.toggle('is-on', on); n.setAttribute('aria-pressed', on ? 'true' : 'false');
   });
   spDraw(box);
+  const in3 = _hl && _hl.box === box && _hl.api && !box.classList.contains('is-flat');
+  if(_hl && _hl.box === box && _hl.api) _hl.api.zone(st.pick);
   const fx = box.querySelector('.sp-fx'), read = box.querySelector('.sp-pick');
   fx.innerHTML = '';
   // with a mouse the view eases in on the zone and back out when it is let go; on a touch screen
   // it stays put, since a zoomed hall takes the finger away from scrolling the page
-  const glide = matchMedia('(pointer:fine)').matches;
+  const glide = matchMedia('(pointer:fine)').matches && !in3;   // the 3D picture holds still too: the stage stays in sight beside the zone that rose
   if(off){
     if(glide && st.zoom > 1.02){ spTween(box, 'zoom', 1, 480); spTween(box, 'px', 0, 480); spTween(box, 'py', 0, 480); }
     read.textContent = spIdle(ev.seatPlan); localize(read);
@@ -24842,7 +24875,7 @@ function pickSeatZone(el){
   const z = ev.seatPlan.zones.find(x => x.id === zone);
   // a ring on every block of the zone, where it will stand once risen
   const ph = st.pitch * Math.PI / 180, th = st.yaw * Math.PI / 180;
-  fx.innerHTML = z.sections.map(name => {
+  if(!in3) fx.innerHTML = z.sections.map(name => {
     const sec = L.sections[name];
     if(!sec) return '';
     const dx = sec.at[0] - L.cx, dy = sec.at[1] - L.cy;
@@ -24889,7 +24922,7 @@ function spPointAt(g, x, y){
   return { sx:v.vx + (x - r.left) / r.width * v.vw, sy:v.vy + (y - r.top) / r.height * v.vh };
 }
 document.addEventListener('pointerdown', e => {
-  const svg = e.target.closest && e.target.closest('.sp-map > svg');
+  const svg = e.target.closest && e.target.closest('.sp-view > svg');
   const box = svg && svg.closest('.sp');
   if(!box) return;
   if(!spG || spG.box !== box) spG = { box, svg, pts:new Map(), moved:false };
@@ -24968,14 +25001,56 @@ function spFling(box, v){
   };
   requestAnimationFrame(step);
 }
+/* The plan in 3D (lib/three/halls.js): loaded when a sheet's plan comes near the screen, laid over the drawn one and let go with its
+   memory when the sheet closes; a sheet drawn again gets the same picture back, as turned and picked as it was. Without WebGL, or
+   when it cannot load, the drawn plan stays. */
+let _hl = null, _hlIO = null, _hlBad = false;
+const spSky = ev => ev.logo === 'kimi' || (ev.poster && ev.poster.scene === 'kimi');   // อยากจะไปกับเธอ's own bright setting
+const hallWin = (v, st) => ({ x:(v.frame.w / 2 - v.vw / 2 + st.px) / v.frame.w, y:(v.frame.h / 2 - v.vh / 2 + st.py) / v.frame.h, w:v.vw / v.frame.w, h:v.vh / v.frame.h });
+function hallSync(){
+  const box = document.querySelector('#main .sp'), view = box && box.querySelector('.sp-view');
+  if(_hlIO){ _hlIO.disconnect(); _hlIO = null; }
+  if(_hl && (!view || box.dataset.ev !== _hl.ev || _hl.lang !== state.lang)){ if(_hl.api) _hl.api.dispose(); _hl.el.remove(); _hl = null; }
+  if(!view || _hlBad) return;
+  if(_hl){
+    if(_hl.el.parentNode === view && _hl.box === box) return;
+    const old = _hl.box._sp; _hl.box = box; view.append(_hl.el);
+    if(old && !box._sp){ const pick = old.pick; box._sp = { ...old, pick:'', lift:0 }; const row = pick && box.querySelector(`.sp-row[data-zone="${pick}"]`); if(row) pickSeatZone(row); else spDraw(box); }
+    return; }
+  const sc = box.closest('.modal-scroll'), root = sc && /auto|scroll/.test(getComputedStyle(sc).overflowY) ? sc : null;
+  _hlIO = new IntersectionObserver(es => { if(es.some(e => e.isIntersecting)){ _hlIO.disconnect(); _hlIO = null; hallLoad(box); } }, { root, rootMargin:'600px 0px' });
+  _hlIO.observe(view);
+}
+async function hallLoad(box){
+  const ev = SEED_SCHEDULE.find(e => e.id === box.dataset.ev), el = document.createElement('div'), me = _hl = { ev:ev.id, lang:state.lang, el, box, api:null };
+  try{
+    const { mountHall } = await import('/lib/three/halls.js?v=1');   // raise v with every change to that file: phones keep the old one (sw.js)
+    await document.fonts.ready;
+    if(_hl !== me || !me.box.isConnected) return;
+    const now = me.box, k = FEST_EVENT[ev.id] || {}, x = FX2_EVENT[ev.id] || {}, song = SONG_LOGOS[ev.logo];
+    now.querySelector('.sp-view').append(el);
+    const api = mountHall(el, { L:SEAT_LAYOUTS[ev.seatPlan.layout], zones:ev.seatPlan.zones, pitch:SP_PITCH, en:isEN(), font:getComputedStyle(document.body).fontFamily,
+      logo:spSky(ev) ? SONG_LOGOS.kimiwavy.png : x.img || k.img || (song && song.png) || '', logoWhite:!!song,
+      sky:spSky(ev) ? { bg:'bg/kimi3d/screen-1.jpg', clocks:'bg/kimi3d/clocks-1.webp', seeds:'bg/kimi3d/seeds-1.webp' } : null });
+    const st = spState(now); st.view = st.view || spViewBox(SEAT_LAYOUTS[ev.seatPlan.layout], st, now.classList.contains('is-flat'));
+    api.start(st, hallWin(st.view, st)); me.api = api; if(st.pick) api.zone(st.pick);
+  }catch(err){ console.error(err); if(_hl === me){ el.remove(); _hl = null; _hlBad = true; } }
+}
 document.addEventListener('pointerup', spLift);
 document.addEventListener('pointercancel', spLift);
 document.addEventListener('click', e => {
-  if(spSwallowClick){ spSwallowClick = false; e.stopPropagation(); e.preventDefault(); }
+  if(spSwallowClick){ spSwallowClick = false; e.stopPropagation(); e.preventDefault(); return; }
+  // over the 3D picture, what was tapped is what the 3D picture has there, not the drawn plan under it
+  const svg = e.target.closest && e.target.closest('.sp-view > svg'), box = svg && svg.closest('.sp');
+  if(!box || !_hl || _hl.box !== box || !_hl.api || box.classList.contains('is-flat')) return;
+  e.stopPropagation(); e.preventDefault();
+  const r = svg.getBoundingClientRect(), z = _hl.api.hall.pick((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+  const row = z && box.querySelector(`.sp-row[data-zone="${z}"]`);
+  if(row) pickSeatZone(row);
 }, true);
 // a trackpad pinch (or Ctrl + wheel) zooms about the pointer
 document.addEventListener('wheel', e => {
-  const svg = e.ctrlKey && e.target.closest && e.target.closest('.sp-map > svg');
+  const svg = e.ctrlKey && e.target.closest && e.target.closest('.sp-view > svg');
   const box = svg && svg.closest('.sp');
   if(!box) return;
   e.preventDefault();
@@ -34801,7 +34876,7 @@ function renderMain(){
     localize(layer);
     syncBodyScrollLock();
     geAnimate(layer); odoRun(layer);
-    sheetBirthdayFx(layer); bannerPlay(layer); cdTick(); rotaFitNames(layer); rotaArrive(); b3Sync(); lvSync();
+    sheetBirthdayFx(layer); bannerPlay(layer); cdTick(); rotaFitNames(layer); rotaArrive(); b3Sync(); hallSync(); lvSync();
     bindPosterZoom();
     applyPageMeta();
     FEST.sync();
@@ -34853,7 +34928,7 @@ function renderMain(){
   if(state.view === 'timeline' && state.geTab === 'songs') addBoxShareButtons(main);
   geAnimate(main);
   odoRun(main);
-  sheetBirthdayFx(main); bannerPlay(main); cdTick(); rotaFitNames(main); rotaArrive(); b3Sync(); lvSync();
+  sheetBirthdayFx(main); bannerPlay(main); cdTick(); rotaFitNames(main); rotaArrive(); b3Sync(); hallSync(); lvSync();
   attachMainEvents();
   startBirthdayFireworks();
   geHeroFx();
