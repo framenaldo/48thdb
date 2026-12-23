@@ -41345,8 +41345,9 @@ function bindDelegatedEvents(){
       render(); pushHistory(); window.scrollTo(0, 0);
     }
     else if(action==='share-lanes'){ const ev = SEED_SCHEDULE.find(x => x.id === state.selectedEvent), root = document.querySelector('.ov-layer .rt-box'); if(!ev || !ev.rota || !root) return;
-      const who = id || root.dataset.hl || (root.dataset.k === 'oshi' ? 'oshi' : 'all');
-      openShareSheet(laneShare(ev, { who, key:'all', day:root.dataset.day, m:getMember(id) ? id : root.dataset.hl || null })); }
+      const b3 = root.hidden && _b3 && _b3.ev === ev.id && _b3.api && _b3.api.state, lit = b3 ? b3.m : root.dataset.hl;   // the 3D booths are on show: their day and the member picked there, not the hidden table's
+      const who = id || lit || (!b3 && root.dataset.k === 'oshi' ? 'oshi' : 'all');
+      openShareSheet(laneShare(ev, { who, key:'all', day:b3 ? b3.d : root.dataset.day, m:getMember(id) ? id : lit || null })); }
     else if(action==='rota-tab'){ const root = el.closest('[data-rota]'), k = el.dataset.id;
       root.querySelectorAll('.rt-tab').forEach(x => x.classList.toggle('on', x === el));
       if((root.dataset.k || 'all') !== k) rotaAnim(root, k === 'oshi' || root.dataset.k === 'oshi' ? 'rt-wave' : 'rt-in');
