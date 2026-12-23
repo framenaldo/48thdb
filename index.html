@@ -27971,7 +27971,10 @@ function renderFeedHeadNew(today, nowOn, overToday){
   const d1 = en ? `${EN_DAYS[today.getDay()]} ${today.getDate()}` : `${['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'][today.getDay()]}ที่ ${today.getDate()}`;
   const d2 = en ? `${EN_MONTHS[today.getMonth()]} ${today.getFullYear()}` : `${MONTH_NAMES[today.getMonth()]} ${today.getFullYear() + 543}`;
   const first = all.filter(e => e.time && /^\d{1,2}:\d{2}/.test(e.time)).map(e => e.time.slice(0, 5)).sort()[0];
-  const sum = n ? (en ? `${n} ${n === 1 ? 'event' : 'events'} today${first ? ` — the first starts at ${first}` : ''}` : `วันนี้มี ${n} งาน${first ? ` — งานแรกเริ่ม ${first} น.` : ''}`)
+  // once every event of the day is over the line says so, not when the first one started (the owner, 23 Dec 2026)
+  const tail = !nowOn.length ? (en ? (n === 1 ? ' — now over' : ' — all over') : n === 1 ? ' — จบแล้ว' : ' — จบครบแล้ว')
+    : first ? (en ? ` — the first starts at ${first}` : ` — งานแรกเริ่ม ${first} น.`) : '';
+  const sum = n ? (en ? `${n} ${n === 1 ? 'event' : 'events'} today` : `วันนี้มี ${n} งาน`) + tail
     : (en ? 'Nothing on today' : 'วันนี้ไม่มีงาน');
   // one place for today's events (the owner, 11 Dec 2026: the posters up here and the cards further down said the same thing twice, and three posters left some out).
   // every event of the day in the head, fanned like a hand of cards, and no list of today's events further down
