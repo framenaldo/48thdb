@@ -4288,6 +4288,20 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
     background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.14); transition:opacity .4s; }
   .gp3.is-touched .gp3-hint{ opacity:0; }
   @media (prefers-reduced-motion:reduce){ .gp3-card{ will-change:auto; } }
+  /* the photo print on a poster (turn: its place there) turns the same way, over the poster it lies on: the poster and its words stay put,
+     plain white paper where the print was, and its back is white */
+  .poster-viewer.has-turn{ flex-direction:column; gap:20px; background:rgba(8,6,12,.97); }
+  .turn-poster{ position:relative; width:min(100%, calc((100dvh - 130px) * var(--ar))); aspect-ratio:var(--ar); cursor:default; }
+  .turn-poster > img{ display:block; width:100%; height:100%; border-radius:var(--r-sm); -webkit-user-drag:none; }
+  .turn-under{ position:absolute; background:#fff; }
+  .turn-poster .gp3{ position:absolute; inset:0; }
+  .turn-poster .gp3-face{ box-shadow:0 5px 18px rgba(30,20,40,.3); }
+  .turn-poster .gp3-back{ background:#fff; }
+  .turn-poster .gp3-back::before{ opacity:.3; }
+  .turn-poster .gp3-img{ position:absolute; max-width:none; object-fit:fill; }
+  .turn-poster .gp3-refl{ display:none; }
+  .turn-poster .gp3-shadow{ background:radial-gradient(closest-side, rgba(30,20,40,.42), rgba(30,20,40,0)); }
+  .turn-foot{ min-height:24px; color:rgba(255,255,255,.74); font-size:14px; text-align:center; }
   /* poster or clip, switched at the top of the viewer */
   .gev-mode{ position:absolute; top:16px; left:50%; transform:translateX(-50%); z-index:1; display:flex; gap:3px; padding:3px;
     border-radius:var(--r-pill); background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.22); cursor:default; }
@@ -13050,8 +13064,8 @@ const SEED_SCHEDULE = [
         { name:"รูปที่ระลึก Luksorn & Mail's Birthday Fanmeet", what:'จากงานวันที่ 20 ธ.ค. 2026 รอบ 17:00 น.', img:'posters/bday-photo-luksorn-mail-1220.jpg', w:1500, h:1500 }] },
     groups:['bnk48'], members:['bnk-praew','bnk-wawa','bnk-luksorn','bnk-mail'], price:'100',
     related:['ev-praew-wawa-bday-1220','ev-luksorn-mail-bday-1220'],
-    poster:{ accent:'#7A3E8E', surface:'#F6EAF3', ink:'#4A1F5C', img:'posters/bday-photo-praew-wawa-1220.jpg', w:1500, h:1500, th:'Praew & Wawa', en:'Praew & Wawa',
-      more:[{ img:'posters/bday-photo-luksorn-mail-1220.jpg', w:1500, h:1500, th:'Luksorn & Mail', en:'Luksorn & Mail' }] },
+    poster:{ accent:'#7A3E8E', surface:'#F6EAF3', ink:'#4A1F5C', img:'posters/bday-photo-praew-wawa-1220.jpg', w:1500, h:1500, turn:[141,305,1218,854], th:'Praew & Wawa', en:'Praew & Wawa',
+      more:[{ img:'posters/bday-photo-luksorn-mail-1220.jpg', w:1500, h:1500, turn:[141,305,1218,854], th:'Luksorn & Mail', en:'Luksorn & Mail' }] },
     info:['พรีออเดอร์ทาง iAM Shop ในแอป iAM48 และ app.bnk48.com/shop 24 – 31 ธ.ค. 2026 23:59 น.',
       'ส่งสินค้า 14 ม.ค. 2027 เป็นต้นไป',
       'การจัดส่งอาจล่าช้าตามจำนวนคำสั่งซื้อ ไม่เกิน 45 วันทำการจากวันที่กำหนด',
@@ -18109,16 +18123,23 @@ function bindPullToRefresh(){
    shadow and the reflection all follow the angle through CSS variables. */
 function gp3Size(stage){
   const W = stage.clientWidth, H = stage.clientHeight;
+  if(stage.dataset.box){                     // a print lying on a poster: its own place there, and far enough off not to swell over the words
+    const [, y, w, h] = stage.dataset.box.split(',').map(Number), d = stage._gp3 = { w:w * W, h:h * H };
+    stage.style.setProperty('--w', d.w + 'px'); stage.style.setProperty('--h', d.h + 'px'); stage.style.setProperty('--top', y * H + 'px');
+    stage.style.perspective = Math.round(d.w * 9) + 'px'; return;
+  }
   const h = Math.max(140, Math.min(H / 1.2, (W - 16) / 0.7071));   // room below for the reflection
   stage.style.setProperty('--h', h + 'px');
   stage.style.setProperty('--w', h * 0.7071 + 'px');
   stage._gp3 = { h, w:h * 0.7071 };
   stage.style.setProperty('--top', Math.max(0, (H - h * 1.2) / 2) + 'px');
 }
+let _gp3Kept = null;           // how a print on a poster stood, for a redraw of the page meanwhile
 function bindPoster3D(view, stage){
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // it arrives turned a little and swings round to face you
-  let ry = reduce ? 0 : -34, rx = reduce ? 0 : 8, vy = 0, target = null;
+  const flat = !!stage.dataset.box, kept = flat && _gp3Kept && _gp3Kept.of === state.posterOf ? _gp3Kept : null, tip = flat ? 10 : 24;
+  let ry = kept ? kept.a : reduce ? 0 : -34, rx = kept ? kept.b : reduce ? 0 : 8, vy = 0, target = null;
   let z = 1, tx = 0, ty = 0, hx = 0, hy = 0;
   const pts = new Map();
   let last = null, moved = 0, pinch = null, raf = 0, tapAt = 0, drawRaf = 0, wasBack = null;
@@ -18131,7 +18152,7 @@ function bindPoster3D(view, stage){
     const a = ry + hy, b = rx + hx, R = Math.PI / 180;
     const sa = Math.sin(a * R), ca = Math.cos(a * R), sb = Math.sin(b * R);
     const d = stage._gp3 || { h:354, w:250 };
-    stage._ang = { a, b };
+    stage._ang = { a, b }; if(flat) _gp3Kept = { of:state.posterOf, a, b };
     const rot = `rotateX(${b.toFixed(2)}deg) rotateY(${a.toFixed(2)}deg)`;
     const at = `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(${z.toFixed(3)})`;
     // the floor is wherever its lowest corner is: a corner (x, y) ends up y·cos(rx) + x·sin(ry)·sin(rx) below the middle
@@ -18189,7 +18210,7 @@ function bindPoster3D(view, stage){
   stage.addEventListener('pointermove', e => {
     if(!pts.has(e.pointerId)){
       // a mouse over it, no button down: lean toward the pointer
-      if(e.pointerType === 'mouse' && z <= 1.02 && !reduce){
+      if(e.pointerType === 'mouse' && z <= 1.02 && !reduce && !flat){
         const r = stage.getBoundingClientRect();
         hy = ((e.clientX - r.left) / r.width - .5) * 16; hx = -((e.clientY - r.top) / r.height - .5) * 10; go();
       }
@@ -18207,7 +18228,7 @@ function bindPoster3D(view, stage){
     moved += Math.abs(dx) + Math.abs(dy);
     if(z > 1.02){ tx += dx; ty += dy; req(); return; }         // brought close: a drag moves it
     ry += dx * .5;
-    rx = Math.max(-24, Math.min(24, rx - dy * .28));
+    rx = Math.max(-tip, Math.min(tip, rx - dy * .28));
     const now = performance.now(), dt = Math.max(8, now - last.t);
     vy = vy * .35 + dx * .5 * (16 / dt) * .65;
     last = { t:now };
@@ -18251,7 +18272,7 @@ document.addEventListener('keydown', e => {
 });
 
 function bindPosterZoom(){
-  const view = document.querySelector('.poster-viewer');
+  const view = document.querySelector('.poster-viewer'); if(!view) _gp3Kept = null;
   const g3 = view && view.querySelector('.gp3');
   if(g3){ bindPoster3D(view, g3); return; }
   const img = view && view.querySelector('.poster-full');
@@ -18358,7 +18379,29 @@ function renderPosterViewer(){
   const ev = SEED_SCHEDULE.find(e => e.id === pmId);
   if(!ev || !ev.poster || !ev.poster.img) return '';
   // One file for both: the poster as it was published, at its own size.
-  const full = pmN && ev.poster.more && ev.poster.more[pmN - 1] ? ev.poster.more[pmN - 1].img : ev.poster.img;
+  const pic = pmN && ev.poster.more && ev.poster.more[pmN - 1] ? ev.poster.more[pmN - 1] : ev.poster, full = pic.img;
+  if(pic.turn){
+    // the photo print on this poster, to pick up and turn round; the words about it stay where they are (the owner, 24 Dec 2026)
+    const en = isEN(), src = escapeAttr(full), [x, y, w, h] = pic.turn, pc = v => (v * 100).toFixed(3) + '%', W = pic.w, H = pic.h;
+    return `
+  <div class="poster-viewer has-turn">
+    <button class="poster-close" data-action="close-poster" title="ปิด" aria-label="ปิด">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+    <div class="turn-poster" style="--ar:${W / H}">
+      <img src="${src}" width="${W}" height="${H}" alt="${en ? 'Photo' : 'รูป'} ${escapeAttr(ev.title)}" draggable="false" decoding="async">
+      <span class="turn-under" style="left:${pc((x - 23) / W)};top:${pc((y - 23) / H)};width:${pc((w + 46) / W)};height:${pc((h + 72) / H)}"></span>
+      <div class="gp3" data-box="${[x / W, y / H, w / W, h / H].join()}">
+        <span class="gp3-refl"></span><span class="gp3-shadow"></span>
+        <div class="gp3-card">
+          <div class="gp3-face gp3-front"><img class="gp3-img" src="${src}" alt="" draggable="false" style="width:${pc(W / w)};height:${pc(H / h)};left:${pc(-x / w)};top:${pc(-y / h)}"><span class="gp3-shade"></span><span class="gp3-sheen"></span><span class="gp3-glare"></span></div>
+          <div class="gp3-face gp3-back"><span class="gp3-sheen"></span><span class="gp3-glare"></span></div>
+        </div>
+      </div>
+    </div>
+    <div class="turn-foot">${en ? 'Drag to turn · double tap to flip' : 'ลากเพื่อหมุน · แตะสองครั้งเพื่อพลิก'}</div>
+  </div>`;
+  }
   return `
   <div class="poster-viewer">
     <button class="poster-close" data-action="close-poster" title="ปิด" aria-label="ปิด">
