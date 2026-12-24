@@ -54,10 +54,10 @@ def grid(nu, nv, wrap=False):
     for i in range(nu - 1):
         for j in range(nv if wrap else nv - 1): F.append((i * nv + j, i * nv + (j + 1) % nv, (i + 1) * nv + (j + 1) % nv, (i + 1) * nv + j))
     return F
-def rbox(w, h, d, r=.05, step=.25, wob=0, seed=0):
+def rbox(w, h, d, r=.05, step=.25, wob=0, seed=0, lite=False):
     H = np.array([w, h, d]) / 2; r = min(r, H.min() * .98); ax = []
     for k, q in zip(H, np.broadcast_to(step, 3)):
-        n = max(1, int(math.ceil((2 * k - 2 * r) / q))); ax.append(np.r_[-k, -k + r * .3, np.linspace(-k + r, k - r, n + 1), k - r * .3, k])
+        n = max(1, int(math.ceil((2 * k - 2 * r) / q))); ax.append(np.r_[-k, np.linspace(-k + r, k - r, n + 1), k] if lite else np.r_[-k, -k + r * .3, np.linspace(-k + r, k - r, n + 1), k - r * .3, k])
     V, F = [], []
     for a in range(3):
         b, c = [(1, 2), (2, 0), (0, 1)][a]
