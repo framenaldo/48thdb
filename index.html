@@ -12594,7 +12594,7 @@ const SEED_SCHEDULE = [
         { img:'posters/kimi-roadshow-paradise-1219-merch.jpg', w:1500, h:2752, th:'Official Merchandise', en:'Official Merchandise' }] },
     members:['bnk-saonoi','bnk-proud','bnk-niya','bnk-berry','bnk-fame','bnk-yoghurt','cgm-ploen','cgm-praifa','cgm-valentine','cgm-prae','cgm-namphet','cgm-nisha'],
     seatPlan:{ layout:'paradise-roadshow', head:'ผังพื้นที่จัดงาน (จำลอง)',
-      source:'ผังจำลองจากผังโซนที่ผู้จัดประกาศ เวที ลำโพง และขนาดต่าง ๆ วาดตามเวทีโรดโชว์ทั่วไป (เวทีกว้างราว 9 ม.) ไม่ใช่ผังทางการ',
+      source:'ผังจำลองจากผังโซนที่ผู้จัดประกาศและภาพถ่ายในงาน เก้าอี้นับคร่าว ๆ จากภาพ ฝั่งละ 30 ตัว (แถวละ 10 สามแถว) ขนาดต่าง ๆ กะจากภาพ ไม่ใช่ผังทางการ',
       zones:[
         { id:'Z1', label:'Zone 1', sections:['Z1'], color:'#5A5240', note:'โซนนั่งชมด้านใน ถ่ายด้วยโทรศัพท์มือถือเท่านั้น ยกไม่เกินระดับศีรษะ' },
         { id:'Z2', label:'Zone 2', sections:['Z2'], color:'#72AB52', note:'โซนช่างภาพ ใช้กล้องได้ทุกชนิดและใช้อุปกรณ์เสริมได้' },
@@ -24376,31 +24376,39 @@ SEAT_LAYOUTS['cnx-roadshow'] = (() => {
   };
 })();
 /* Paradise Park, 1st FL Royal Park Plaza, 19–20 Dec 2026: the organiser's zone chart (the stage as wide as Zone 1, Zone 3 down
-   both sides and behind it, Zone 2 across the back) laid out in metres, with what a roadshow stage carries — about 9 m wide,
-   3.6 m deep and 0.8 m high, a screen behind, monitors on its edge, speakers on the floor at its front corners. No photo of
-   this floor yet: the sizes are a roadshow's usual ones. A sketch. */
+   both sides and behind it, Zone 2 across the back) laid out in metres, with what the owner's photo of the day shows (taken from
+   the stage, 24 Dec 2026): a low stage in grey carpet with monitors on its edge, blue carpet under the seats, some 60 chairs —
+   three rows of ten either side of an aisle, the owner's count — a belt on posts behind them, the crowd standing, a lamp stand
+   in white cloth at each side, and the photographers at the back on ladders and with tall tripods. The screen and the speakers
+   are not in the photo: a roadshow's usual ones. Sizes by eye. A sketch. */
 SEAT_LAYOUTS['paradise-roadshow'] = (() => {
-  const W = 9, dark = { top:'#151116', side:'#3a3139' }, steel = { top:'#9AA0A8', side:'#9AA0A8' };
+  const W = 11.4, dark = { top:'#151116', side:'#3a3139' }, steel = { top:'#9AA0A8', side:'#9AA0A8' };
   const speaker = x => [
     { pts:SP_RM(x, 3.0, 0.6, 0.6), h:0.6 * SP_M, ...dark, k:'stack' },                                              // the sub
     { pts:SP_RM(x + 0.26, 3.26, 0.08, 0.08), z0:0.6 * SP_M, h:1.2 * SP_M, ...steel, k:'pole' },                      // the pole
     { pts:SP_RM(x, 3.05, 0.6, 0.5), z0:1.8 * SP_M, h:0.8 * SP_M, ...dark, k:'stack', text:'ลำโพง', at:[(x + 0.3) * SP_M, 3.3 * SP_M] } ];
+  const ten = from => Array.from({ length:10 }, (_, i) => from + i * 0.5), end = 8.35;   // where Zone 1 ends
+  const post = (x, y) => ({ pts:SP_RM(x - 0.05, y - 0.05, 0.1, 0.1), h:0.95 * SP_M, ...steel, k:'post' }), belt = (x, y, w, d) => ({ pts:SP_RM(x, y, w, d), z0:0.84 * SP_M, h:0.06 * SP_M, k:'rope', c:'#1d1b20' });
   return {
-    cx:W / 2 * SP_M, cy:6.4 * SP_M, w:(W + 5.4) * SP_M, tightZ:true,
+    cx:W / 2 * SP_M, cy:6.6 * SP_M, w:(W + 5.4) * SP_M, tightZ:true,
     levels:{ floor:{ th:'พื้น', en:'Floor', m:0, cap:{ th:['พื้น'], en:['Floor'] } } },
     captions:[], rules:[],
-    floor:SP_RM(-2.7, -1, W + 5.4, 14.6),
+    floor:SP_RM(-2.7, -1, W + 5.4, 15.4),
     blocks:[
-      { pts:SP_RM(1.5, -0.35, W - 3, 0.2), h:3 * SP_M, ...SP_WALL },                                        // the screen
-      { pts:SP_RM(0, 0, W, 3.6), h:0.8 * SP_M, text:'STAGE', at:[W / 2 * SP_M, 1.7 * SP_M], big:true },   // the stage
-      ...[1.6, 3.6, 4.85, 6.85].map(x => ({ pts:SP_RM(x, 3.1, 0.55, 0.42), z0:0.8 * SP_M, h:0.3 * SP_M, ...dark, k:'mon' })),   // monitors
+      { pts:SP_RM(2, -0.35, W - 4, 0.2), h:3.2 * SP_M, ...SP_WALL },                                        // the screen
+      { pts:SP_RM(0, 0, W, 3.6), h:0.6 * SP_M, carpet:'#b4b6bb', text:'STAGE', at:[W / 2 * SP_M, 1.7 * SP_M], big:true },   // the stage
+      ...[0.9, 4.2, 6.65, 9.95].map(x => ({ pts:SP_RM(x, 3.1, 0.55, 0.42), z0:0.6 * SP_M, h:0.3 * SP_M, ...dark, k:'mon' })),   // monitors
       ...speaker(-0.8), ...speaker(W + 0.2) ],
+    dress:[ ...[0, 1, 2, 3, 4, 5, 6].map(i => post(i * W / 6, end + 0.05)), belt(0, end + 0.04, W, 0.02),
+      ...[-0.05, W + 0.05].map((x, i) => ({ k:'mast', pts:SP_RM(x - 0.15, 9.6, 0.3, 0.3), h:3.5 * SP_M, aim:[(i ? 7.4 : 4) * SP_M, 1.6 * SP_M, 1.2] })) ],
     sections:{
-      Z1:{ level:'floor', pts:SP_RM(0, 3.8, W, 4.8), at:[W / 2 * SP_M, 6.2 * SP_M], text:'ZONE 1', under:true },
-      Z3L:{ level:'floor', pts:SP_RM(-1.7, 3.8, 1.6, 6.8), at:[-0.9 * SP_M, 7.2 * SP_M], text:'3', under:true },
-      Z3R:{ level:'floor', pts:SP_RM(W + 0.1, 3.8, 1.6, 6.8), at:[(W + 0.9) * SP_M, 7.2 * SP_M], text:'3', under:true },
-      Z3B:{ level:'floor', pts:SP_RM(0, 8.7, W, 1.9), at:[W / 2 * SP_M, 9.65 * SP_M], text:'ZONE 3', under:true },
-      Z2:{ level:'floor', pts:SP_RM(-1.7, 10.7, W + 3.4, 1.9), at:[W / 2 * SP_M, 11.65 * SP_M], text:'ZONE 2', under:true } },
+      Z1:{ level:'floor', pts:SP_RM(0, 3.8, W, end - 3.8), at:[W / 2 * SP_M, 4.6 * SP_M], text:'ZONE 1', under:true, labelTop:true, small:true, carpet:'#2f5590' },
+      Z3L:{ level:'floor', pts:SP_RM(-1.7, 3.8, 1.6, 7.2), at:[-0.9 * SP_M, 7.4 * SP_M], text:'3', under:true, gap:.7, fill:.86 },
+      Z3R:{ level:'floor', pts:SP_RM(W + 0.1, 3.8, 1.6, 7.2), at:[(W + 0.9) * SP_M, 7.4 * SP_M], text:'3', under:true, gap:.7, fill:.86 },
+      Z3B:{ level:'floor', pts:SP_RM(0, end + 0.1, W, 2.55), at:[W / 2 * SP_M, 9.7 * SP_M], text:'ZONE 3', under:true, gap:.66, fill:.88 },
+      Z2:{ level:'floor', pts:SP_RM(-1.7, 11.1, W + 3.4, 2.2), at:[W / 2 * SP_M, 12.2 * SP_M], text:'ZONE 2', under:true } },
+    // open carpet before the first row, then the owner's count: three rows, ten to a side
+    props:spChairs('Z1', [...ten(0.2), ...ten(6.25)], 5.35, 3, 0.95),
   };
 })();
 /* Terminal21 Rama 3, LG floor, Caribbean Village: the same zones again, from a

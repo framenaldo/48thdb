@@ -88,6 +88,9 @@ def camera():
     b, _ = legs('jeans'); a = arm(-1, (-.225, 1.21, -.13), (-.045, 1.49, -.30), 0, 1.7, 1.12); c = arm(1, (.225, 1.24, -.11), (.085, 1.545, -.20), 0, 1.7, 1.12)
     cam = u(.006, box((0, 1.60, -.175), (.073, .05, .04), .014), box((0, 1.655, -.165), (.03, .018, .035), .01), cone((0, 1.592, -.21), (0, 1.592, -.33), .042, .042), cone((0, 1.592, -.33), (0, 1.592, -.44), .046, .053)); bag = u(.03, box((0, 1.17, .19), (.145, .21, .08), .05), box((0, 1.1, .26), (.11, .11, .03), .025))
     return { SKIN:u(.008, head(0), a[0], c[0]), TOP:u(.045, torso(0, .84, 1.05), a[1], c[1]), BOT:b, SHOE:shoes(), HAIR:hair('cap'), THING:np.minimum(cam, bag) }
+def operator():   # behind a tripod: a hand on the lens, a hand on the camera (the tripod and the camera are drawn in halls.js)
+    b, _ = legs('jeans'); a = arm(-1, (-.235, 1.25, -.17), (-.075, 1.50, -.37), 0, .62, 1.06); c = arm(1, (.235, 1.27, -.12), (.115, 1.52, -.25), 0, .62, 1.06)
+    return { SKIN:u(.008, head(0), a[0], c[0]), TOP:u(.045, torso(0, .84, 1.06), a[1], c[1]), BOT:b, SHOE:shoes(), HAIR:hair('short') }
 
 SHARE = { SKIN:.24, TOP:.27, BOT:.2, SHOE:.12, HAIR:.13, THING:.12 }
 def mesh(P, big=False):
@@ -107,7 +110,7 @@ def mesh(P, big=False):
             n0[L] += len(w)
     return [tuple(np.concatenate(x) for x in o) for o in out]
 LODS = (1250, 5200)   # from above, and near a pair of eyes
-FIGS = [man_phone, woman_stick, woman_bag, man_stand, woman_tail, camera]
+FIGS = [man_phone, woman_stick, woman_bag, man_stand, woman_tail, camera, operator]
 def make(i):
     global f_seed
     f_seed = i; return mesh(FIGS[i](), i == 5)
