@@ -243,7 +243,7 @@ Everything else is in forum/README.md.
   turns it off on one device): the release's own lettering on the banner, the sheet in its artwork's colours, only a
   little movement. The Original Stage "สถานีเชียงใหม่" (scene `cnxstage`, the owner's word, 15 Dec 2026) wears its key visual: grey paper and navy (navy at night), the poster's own train, cloud, plane, umbrellas, songthaew and seeds cut from it (`bg/cnx-stage-*`, `STAGE_ART`) round the banner logo, the train pulling in once; the page rebuilds the sheet several times as it loads, so `stageArtPlay` carries the motion on where it was; who is on in each round is small square photos with spaced capital names, as its posters show them. Kimi to Doko's roadshows, pop-ups and Meeting You Online wear its sky (scene `kimi`, clouds drifting
   across the whole sheet) and the wavy lettering lifted off the Busking poster (`SONG_LOGOS.kimiwavy`; the title line
-  then drops its own logo); Journey of Dreams its gold logo cut from the poster (`logos/journey-of-dreams.png`), the
+  then drops its own logo; the sky needs a `poster` on the event, so one whose poster is not out yet carries its colours alone, `poster:{ accent, surface, ink }` with no `img`: without it the sheet came out cream, the owner, 24 Dec 2026); Journey of Dreams its gold logo cut from the poster (`logos/journey-of-dreams.png`), the
   results night the GE2026 logo, both with a passing shine (`glint`). These three logos are *written* when the sheet
   opens (`penWrite`, WebGL): beside each is a time map `logos/…-t.png` from `scripts/make-writing-map.mjs` (a pen
   going along the strokes, line by line), and the ink fades in just behind the pen; without WebGL it is the old

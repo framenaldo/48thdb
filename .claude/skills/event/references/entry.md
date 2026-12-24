@@ -53,6 +53,8 @@ Read the one you copy in full before writing (`sed -n '<line>,+40p' index.html`)
 - `poster:{ accent, surface, ink, img:'posters/<file>', w, h }`. `accent` is the poster's strongest colour, dark enough
   for white type on it; `surface` a very pale wash of it; `ink` a deep shade of it for text. Siblings show the range:
   `{ accent:'#B8232F', surface:'#FBEDEE', ink:'#3A1418' }`.
+  A Kimi to Doko roadshow or pop-up with no poster yet still gets its colours, with no `img`:
+  `poster:{ accent:'#5A5638', surface:'#EEF3F5', ink:'#34321F' }`; without them its page is cream instead of the sky.
 - `th` / `en` name the picture for screen readers; `more:[{ img, w, h, th, en }]` adds pictures to swipe (schedule,
   rules, zones). The cards and the shop show the first only.
 - `grad:{ light, dark }` only when the owner wants a wash other than the poster's; `scene:'night'` is the Halloween
