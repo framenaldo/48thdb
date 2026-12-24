@@ -13417,8 +13417,8 @@ const SEED_SCHEDULE = [
             { img:'posters/kimi-roadshow-bigc-rajdamri-3.jpg', w:1200, h:1200, th:'กำหนดการ', en:'Schedule' },
             { img:'posters/kimi-roadshow-bigc-rajdamri-4.jpg', w:1200, h:1200, th:'กฎติกาและผังโซน', en:'Rules & zones' }] },
     members:[...['bnk-arlee','bnk-luksorn','bnk-sindy','bnk-janry','bnk-patt','bnk-emmy'], ...['bnk-grape','bnk-mail','bnk-mirin','bnk-praew','bnk-monet','bnk-blythe']],
-    seatPlan:{ layout:'rama9-roadshow', head:'ผังโซน (จำลอง)',
-      source:'ผังจำลองจากผังโซนที่ผู้จัดประกาศ วาดตามตำแหน่งของแต่ละโซน ไม่ได้ตามสัดส่วนจริงและไม่ใช่ผังทางการ',
+    seatPlan:{ layout:'bigc-roadshow', head:'ผังพื้นที่จัดงาน (จำลอง)',
+      source:'ผังจำลองจากผังโซนที่ผู้จัดประกาศและภาพถ่ายในงาน Zone 1 นั่งกับพื้น ไม่มีเก้าอี้ ขนาดต่าง ๆ กะจากภาพ ไม่ใช่ผังทางการ',
       zones:[
         { id:'Z1', label:'Zone 1', sections:['Z1'], color:'#5A5240', note:'โซนนั่งชมด้านใน ถ่ายด้วยโทรศัพท์มือถือเท่านั้น ยกไม่เกินระดับศีรษะ' },
         { id:'Z2', label:'Zone 2', sections:['Z2'], color:'#72AB52', note:'โซนช่างภาพ ใช้กล้องได้ทุกชนิดและใช้อุปกรณ์เสริมได้' },
@@ -15781,6 +15781,8 @@ const EN = {
   'ลำโพง': 'Speakers',
   'ผังจำลองจากผังโซนที่ผู้จัดประกาศและภาพสถานที่จริง ขนาดเป็นการกะจากภาพ ไม่ใช่ผังทางการ':
     'A sketch from the organiser’s zone chart and photos of the place; sizes are judged from the photos, not an official plan',
+  'ผังจำลองจากผังโซนที่ผู้จัดประกาศและภาพถ่ายในงาน เก้าอี้นับคร่าว ๆ จากภาพ ฝั่งละ 30 ตัว (แถวละ 10 สามแถว) ขนาดต่าง ๆ กะจากภาพ ไม่ใช่ผังทางการ':'A sketch from the organiser’s zone chart and a photo from the day. Chairs roughly counted from the photo, 30 a side (three rows of ten); sizes by eye. Not an official plan.',
+  'ผังจำลองจากผังโซนที่ผู้จัดประกาศและภาพถ่ายในงาน Zone 1 นั่งกับพื้น ไม่มีเก้าอี้ ขนาดต่าง ๆ กะจากภาพ ไม่ใช่ผังทางการ':'A sketch from the organiser’s zone chart and a photo from the day. Zone 1 sits on the floor, no chairs; sizes by eye. Not an official plan.',
   'ผังจำลองคร่าว ๆ จากภาพโรดโชว์ครั้งก่อนที่ลานเดียวกัน (19–20 ก.ย.) ไม่ใช่ผังทางการ · ผู้จัดยังไม่ประกาศผังโซนของรอบนี้ จึงใช้โซนแบบโรดโชว์อื่นของซิงเกิลนี้ · เวทีสูงราว 70 ซม. · Zone 1 มีเก้าอี้ราว 80 ที่ 8 แถว แถวละ 10 ที่ มีทางเดินตรงกลาง':
     'A rough sketch from photos of the last roadshow on the same floor (19–20 Sep), not an official plan · the organiser has not put out this one’s zone chart, so the zones are those of the single’s other roadshows · the stage is about 70 cm high · Zone 1 has some 80 chairs, eight rows of ten, with an aisle down the middle',
   'ผังจำลองคร่าว ๆ จากผังโซนของผู้จัดและภาพจากงานก่อนหน้าที่ลานเดียวกัน ไม่ใช่ผังทางการ · เวทีสูงราว 80–90 ซม. · Zone 1 มีเก้าอี้ราว 80 ที่ 8 แถว แถวละ 10 ที่ มีทางเดินตรงกลาง':
@@ -24417,6 +24419,33 @@ SEAT_LAYOUTS['paradise-roadshow'] = (() => {
     props:spChairs('Z1', [...ten(0.2), ...ten(6.25)], 5.35, 3, 0.95),
   };
 })();
+/* Big C Rajdamri, 5th floor, 28–29 Nov 2026: the organiser's zone chart in metres, with what the owner's photo of the day shows
+   (taken from the stage, 24 Dec 2026): a low stage in pale grey carpet with monitors on its edge, Zone 1 sitting on the floor
+   right up to it, a red belt on posts down both sides and behind them, the crowd standing close, and the photographers at the
+   back, up on ladders. The screen and the speakers are not in the photo: a roadshow's usual ones. Sizes by eye. A sketch. */
+SEAT_LAYOUTS['bigc-roadshow'] = (() => {
+  const W = 10.4, dark = { top:'#151116', side:'#3a3139' }, steel = { top:'#9AA0A8', side:'#9AA0A8' }, t = 3.45, end = 8.0;   // where Zone 1 begins and ends
+  const post = (x, y) => ({ pts:SP_RM(x - 0.05, y - 0.05, 0.1, 0.1), h:0.95 * SP_M, ...steel, k:'post' }), belt = (x, y, w, d) => ({ pts:SP_RM(x, y, w, d), z0:0.82 * SP_M, h:0.08 * SP_M, k:'rope', c:'#c8102e' });
+  return {
+    cx:W / 2 * SP_M, cy:6 * SP_M, w:(W + 5.4) * SP_M, tightZ:true,
+    levels:{ floor:{ th:'พื้น', en:'Floor', m:0, cap:{ th:['พื้น'], en:['Floor'] } } },
+    captions:[], rules:[],
+    floor:SP_RM(-2.7, -1, W + 5.4, 14.6),
+    blocks:[
+      { pts:SP_RM(1.6, -0.35, W - 3.2, 0.2), h:3 * SP_M, ...SP_WALL },                                      // the screen
+      { pts:SP_RM(0, 0, W, 3.2), h:0.5 * SP_M, carpet:'#c3c4c9', text:'STAGE', at:[W / 2 * SP_M, 1.5 * SP_M], big:true },   // the stage
+      ...[0.7, 4.93, 9.15].map(x => ({ pts:SP_RM(x, 2.7, 0.55, 0.42), z0:0.5 * SP_M, h:0.3 * SP_M, ...dark, k:'mon' })),   // monitors
+      ...SP_STACK(-0.95, 1.6), ...SP_STACK(W + 0.25, 1.6) ],
+    dress:[ ...[0, 1, 2, 3].flatMap(i => [post(-0.05, t + 0.15 + i * (end - t - 0.1) / 3), post(W + 0.05, t + 0.15 + i * (end - t - 0.1) / 3)]), ...[1, 2, 3, 4].map(i => post(i * W / 5, end + 0.05)),
+      belt(-0.06, t + 0.15, 0.02, end - t - 0.1), belt(W + 0.04, t + 0.15, 0.02, end - t - 0.1), belt(-0.05, end + 0.04, W + 0.1, 0.02) ],
+    sections:{
+      Z1:{ level:'floor', pts:SP_RM(0, t, W, end - t), at:[W / 2 * SP_M, 5.7 * SP_M], text:'ZONE 1', under:true, sit:true, gap:.72, fill:.94 },
+      Z3L:{ level:'floor', pts:SP_RM(-1.7, t, 1.6, 7), at:[-0.9 * SP_M, 6.9 * SP_M], text:'3', under:true, gap:.68, fill:.88 },
+      Z3R:{ level:'floor', pts:SP_RM(W + 0.1, t, 1.6, 7), at:[(W + 0.9) * SP_M, 6.9 * SP_M], text:'3', under:true, gap:.68, fill:.88 },
+      Z3B:{ level:'floor', pts:SP_RM(0, end + 0.1, W, 2.35), at:[W / 2 * SP_M, 9.25 * SP_M], text:'ZONE 3', under:true, gap:.64, fill:.9 },
+      Z2:{ level:'floor', pts:SP_RM(-1.7, 10.55, W + 3.4, 2.2), at:[W / 2 * SP_M, 11.65 * SP_M], text:'ZONE 2', under:true } },
+  };
+})();
 /* Terminal21 Rama 3, LG floor, Caribbean Village: the same zones again, from a
    photo of an earlier show there — a stage about 0.85 m high and narrower than
    the seats, a screen behind, a monitor or two on its edge, speakers stacked on
@@ -25038,7 +25067,7 @@ function hallSync(){
 async function hallLoad(box){
   const ev = SEED_SCHEDULE.find(e => e.id === box.dataset.ev), el = document.createElement('div'), me = _hl = { ev:ev.id, lang:state.lang, el, box, api:null };
   try{
-    const { mountHall } = await import('/lib/three/halls.js?v=2');   // raise v with every change to that file: phones keep the old one (sw.js)
+    const { mountHall } = await import('/lib/three/halls.js?v=3');   // raise v with every change to that file: phones keep the old one (sw.js)
     await document.fonts.ready;
     if(_hl !== me || !me.box.isConnected) return;
     const now = me.box, k = FEST_EVENT[ev.id] || {}, x = FX2_EVENT[ev.id] || {}, song = SONG_LOGOS[ev.logo];

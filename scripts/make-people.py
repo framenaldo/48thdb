@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""The people in the 3D plans (lib/three/people-1.bin): plain figures modelled here from smooth solids, nobody in particular.
+"""The people in the 3D plans (lib/three/people-2.bin): plain figures modelled here from smooth solids, nobody in particular.
 Each is drawn as a distance field a part at a time (skin, top, bottoms, shoes, hair, thing in the hand), meshed and thinned.
-  pip install numpy scikit-image scipy pyfqmr;  python3 scripts/make-people.py lib/three/people-1.bin lib/three/people-near-1.bin
+  pip install numpy scikit-image scipy pyfqmr;  python3 scripts/make-people.py lib/three/people-2.bin lib/three/people-near-2.bin
 File: uint32 count, then for each figure: uint32 vertices, uint32 triangles, int16 xyz (metres * S),
 int8 normal x3 + uint8 (part + 8 * how open the spot is, 0-15), uint16 index."""
 import sys, struct, numpy as np
@@ -92,10 +92,33 @@ def operator():   # behind a tripod: a hand on the lens, a hand on the camera (t
     b, _ = legs('jeans'); a = arm(-1, (-.235, 1.25, -.17), (-.075, 1.50, -.37), 0, .62, 1.06); c = arm(1, (.235, 1.27, -.12), (.115, 1.52, -.25), 0, .62, 1.06)
     return { SKIN:u(.008, head(0), a[0], c[0]), TOP:u(.045, torso(0, .84, 1.06), a[1], c[1]), BOT:b, SHOE:shoes(), HAIR:hair('short') }
 
+LOW = .80   # sitting on the floor: how far the upper half comes down
+def upper(f):   # what is modelled standing, brought down to the floor
+    global Y
+    Y0 = Y; Y = Y0 + LOW
+    try: return f()
+    finally: Y = Y0
+def crossed(r=1.):   # legs crossed on the floor: trousers, and a shoe tucked under each knee
+    L = [u(.03, cone((s * .085, .125, .015), (s * .305, .135, -.265), .094 * r, .066 * r), cone((s * .305, .135, -.265), (-s * .085, .072 + (.03 if s > 0 else 0), -.335 - (.05 if s > 0 else 0)), .064 * r, .046 * r)) for s in (-1, 1)]
+    b = u(.035, *L, egg((0, .115, .03), (.168 * r, .115, .125))) + folds(7, .0035); b = np.maximum(b, .006 - Y)
+    return b, np.maximum(np.minimum(*[u(.02, egg((-s * .165, .055 + (.03 if s > 0 else 0), -.335 - (.05 if s > 0 else 0)), (.095, .044, .048)), egg((-s * .215, .06 + (.03 if s > 0 else 0), -.35 - (.05 if s > 0 else 0)), (.05, .042, .045))) for s in (-1, 1)]), -Y)
+def man_sit():
+    b, sh = crossed(); up = upper(lambda: ([arm(s, (s * .245, 1.12, -.03), (s * .10, .99, -.235), 0, .6, 1.06) for s in (-1, 1)], head(0), torso(0, .84, 1.06), hair('short'))); L, h, t, r = up
+    return { SKIN:u(.008, h, L[0][0], L[1][0]), TOP:u(.045, t, L[0][1], L[1][1]), BOT:b, SHOE:sh, HAIR:r }
+def woman_sit():
+    b, sh = crossed(.92)
+    def f():
+        a = arm(-1, (-.23, 1.12, -.02), (-.09, .99, -.22), 1, 1.7, 1.08); c = arm(1, (.255, 1.19, -.12), (.215, 1.43, -.2), 1, 1.7, 1.08); st = cone((.212, 1.47, -.215), (.204, 1.57, -.245), .013, .013)
+        return a, c, head(1), torso(1, .86, 1.06), hair('long'), u(.004, st, cone((.203, 1.585, -.25), (.193, 1.72, -.29), .021, .021))
+    a, c, h, t, r, st = upper(f); return { SKIN:u(.008, h, a[0], c[0]), TOP:u(.04, t, a[1], c[1]), BOT:b, SHOE:sh, HAIR:r, THING:st }
+def woman_sit2():
+    b, sh = crossed(.92); L, h, t, r = upper(lambda: ([arm(s, (s * .235, 1.12, -.04), (s * .045, 1.0, -.25), 1, .5) for s in (-1, 1)], head(1), torso(1, .86, 1.04), hair('bob')))
+    return { SKIN:u(.008, h, L[0][0], L[1][0]), TOP:u(.04, t, L[0][1], L[1][1]), BOT:b, SHOE:sh, HAIR:r }
+
 SHARE = { SKIN:.24, TOP:.27, BOT:.2, SHOE:.12, HAIR:.13, THING:.12 }
 def mesh(P, big=False):
     from scipy.ndimage import map_coordinates as mc, gaussian_filter as gf
-    hem = float(Y[P[TOP] < 0].min()); P[TOP] = u(.012, P[TOP], np.maximum(P[BOT] - .009, hem + .012 - Y)); ALL = np.min(list(P.values()), 0)   # the shirt goes over what is under it
+    hem = float(Y[P[TOP] < 0].min()); P[TOP] = u(.012, P[TOP], np.maximum(P[BOT] - .009, hem + .012 - Y)) if hem > .3 else P[TOP]; ALL = np.min(list(P.values()), 0)   # the shirt goes over what is under it
     out = [([], [], [], []) for _ in LODS]; n0 = [0 for _ in LODS]
     for part, f in P.items():
         v, t, *_ = marching_cubes(f.astype('f4'), 0); o = np.min([g for q, g in P.items() if q != part], 0); iv = np.clip(np.round(v).astype(int), 0, np.array(f.shape) - 1); deep = o[iv[:, 0], iv[:, 1], iv[:, 2]] < -.013; t = t[~deep[t].all(1)]   # nothing kept that is buried in another part
@@ -110,7 +133,7 @@ def mesh(P, big=False):
             n0[L] += len(w)
     return [tuple(np.concatenate(x) for x in o) for o in out]
 LODS = (1250, 5200)   # from above, and near a pair of eyes
-FIGS = [man_phone, woman_stick, woman_bag, man_stand, woman_tail, camera, operator]
+FIGS = [man_phone, woman_stick, woman_bag, man_stand, woman_tail, camera, operator, man_sit, woman_sit, woman_sit2]
 def make(i):
     global f_seed
     f_seed = i; return mesh(FIGS[i](), i == 5)
