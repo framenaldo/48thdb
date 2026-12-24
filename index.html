@@ -28462,10 +28462,11 @@ function renderFeedNew(){
   const shownSoon = editing ? layShort(soon) : state.nuSoonAll ? thisYear : thisYear.slice(0, NU_SOON), shownNy = state.nuSoonAll ? nyList : nyList.slice(0, 4);
   const nextYear = nyList.length && !editing ? `<div class="nu-ny"><h3 class="nu-ny-h">${en ? `Coming in ${nyList[0].start.slice(0, 4)}` : `งานปี ${nyList[0].start.slice(0, 4)}`}</h3>
     <div class="nu-rows">${shownNy.map(e => renderSoonRowNew(e, iso)).join('')}</div></div>` : '';
+  // the button stands at the end of the list it opens: under next year's when that one is folded, else under this year's
+  const nyFolds = nyList.length > 4, soonMore = !editing && (thisYear.length > NU_SOON || nyFolds) ? `<button class="nu-more" data-action="nu-soon-all" aria-expanded="${state.nuSoonAll ? 'true' : 'false'}">${state.nuSoonAll
+    ? (en ? 'Show fewer' : 'ย่อ') : (en ? `All ${soon.length} events ›` : `ตารางงานทั้งหมด ${soon.length} งาน ›`)}</button>` : '';
   const schedZone = `<section class="feed-block is-schedule">${nuHead(en ? 'Coming up' : 'ตารางงานที่จะถึง', schedSub)}
-    ${soon.length ? `${shownSoon.length ? `<div class="nu-rows">${shownSoon.map(e => renderSoonRowNew(e, iso)).join('')}</div>` : ''}${layMore(soon)}${
-      !editing && (thisYear.length > NU_SOON || nyList.length > 4) ? `<button class="nu-more" data-action="nu-soon-all" aria-expanded="${state.nuSoonAll ? 'true' : 'false'}">${state.nuSoonAll
-        ? (en ? 'Show fewer' : 'ย่อ') : (en ? `All ${soon.length} events ›` : `ตารางงานทั้งหมด ${soon.length} งาน ›`)}</button>` : ''}${nextYear}`
+    ${soon.length ? `${shownSoon.length ? `<div class="nu-rows">${shownSoon.map(e => renderSoonRowNew(e, iso)).join('')}</div>` : ''}${layMore(soon)}${nyFolds ? nextYear + soonMore : soonMore + nextYear}`
     : `<p class="muted-note">${mine ? 'ยังไม่มีงานที่โอชิของคุณไป — กด “ทั้งหมด” เพื่อดูทุกงาน' : 'ยังไม่มีงานที่ประกาศไว้ล่วงหน้า'}</p>`}</section>`;
   const otdZone = otd.rows.length ? `<section class="feed-block is-otd">${renderOtdNew(otd, today)}</section>` : '';
   const calKey = state.calMonth || iso.slice(0, 7), calN = Object.keys(calendarIndex().events).filter(k => k.startsWith(calKey)).length;
@@ -42341,8 +42342,12 @@ function bindDelegatedEvents(){
     }
     // the new look's schedule: the rest of the rows, or back to the first few
     else if(action==='nu-soon-all'){
+      const top0 = el.getBoundingClientRect().top;
       state.nuSoonAll = !state.nuSoonAll;
       renderMain();
+      // folding takes rows away above the button: keep it under the finger, or the page is left standing past the list
+      const b = !state.nuSoonAll && document.querySelector('#main .is-schedule .nu-more');
+      if(b) window.scrollBy({ top: b.getBoundingClientRect().top - top0, behavior:'instant' });
     }
     // the new look's ‹ › over the iAM48 posts on a computer
     else if(action==='tl-page'){ nuTlPage(el, Number(id) < 0 ? -1 : 1); }
