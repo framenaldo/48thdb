@@ -8348,6 +8348,12 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
   html[data-ui="new"] #ticker-slot .nu-rib-dot.is-live{ background:#E5243B; }
   html[data-ui="new"] #ticker-slot .nu-rib-go{ flex:none; color:var(--nu-pink); font-weight:600; white-space:nowrap; }
   html[data-ui="new"] #ticker-slot button.nu-rib-i:active .nu-rib-t{ opacity:.6; }
+  html[data-ui="new"] #ticker-slot .nu-rib-i.is-many{ gap:0; padding-block:0; }
+  html[data-ui="new"] #ticker-slot .is-many > .nu-rib-t{ margin-left:8px; flex:0 1 auto; }
+  html[data-ui="new"] #ticker-slot .nu-rib-n{ display:flex; align-items:center; gap:4px; flex:0 1 auto; min-width:0; min-height:40px; margin:0; padding:0 0 0 10px; border:0; background:none;
+    color:inherit; font:inherit; cursor:pointer; }
+  html[data-ui="new"] #ticker-slot .nu-rib-n:active{ opacity:.6; }
+  @media (max-width:384px){ html[data-ui="new"] #ticker-slot .nu-rib-i.is-many{ padding-inline:8px; } html[data-ui="new"] #ticker-slot .nu-rib-n{ padding-left:7px; gap:3px; } }
 
   /* the bottom bar, on every screen but a phone on its side: the mock-up's floating pill, line icons with their names, a pink lens one
      tab wide that springs across (placeNavBlob) */
@@ -33692,7 +33698,7 @@ function tickerItems(){
   if(born.length) items.push({ kind:'hbd', parts: [
     en ? 'Happy birthday' : 'สุขสันต์วันเกิด',
     ...born.map(m => { const a = calcAge(m.birthday);
-      return { text: `${nick(m)}${a != null ? (en ? ` (${a})` : ` อายุ ${a} ปี`) : ''}`, action:'open-member', id:m.id }; }) ] });
+      return { text: `${nick(m)}${a != null ? (en ? ` (${a})` : ` อายุ ${a} ปี`) : ''}`, short:nick(m), action:'open-member', id:m.id }; }) ] });
 
   // 4. ticket sales opening today, or closing within three days
   for(const e of SEED_SCHEDULE.filter(e => e.sales && !e.bookClosed)){
@@ -33738,7 +33744,11 @@ function renderTicker(){
   if(uiNew){
     const one = it => {
       const parts = (it.parts || []).filter(Boolean), words = parts.map(p => typeof p === 'string' ? p : p.text || '').filter(Boolean).join(' · ');
-      const act = it.to || parts.find(p => typeof p !== 'string' && p.action);
+      const own = it.to ? [] : parts.filter(p => typeof p !== 'string' && p.action);
+      // a line about several people (birthdays on one day): each name opens her own page; three or more go by name alone to fit
+      if(own.length > 1) return `<div class="nu-rib-i is-many"><span class="nu-rib-dot" aria-hidden="true"></span>${parts.map(p => typeof p === 'string' ? `<span class="nu-rib-t">${escapeHtml(p)}</span>`
+        : `<button class="nu-rib-n" data-action="${p.action}" data-id="${escapeAttr(p.id)}"><span class="nu-rib-t">${escapeHtml(own.length > 2 && p.short || p.text)}</span><span class="nu-rib-go" aria-hidden="true">›</span></button>`).join('')}</div>`;
+      const act = it.to || own[0];
       const inner = `<span class="nu-rib-dot${it.kind === 'live' ? ' is-live' : ''}" aria-hidden="true"></span><span class="nu-rib-t">${escapeHtml(words)}</span>${act ? `<span class="nu-rib-go" aria-hidden="true">${en ? 'See ›' : 'ดู ›'}</span>` : ''}`;
       return act ? `<button class="nu-rib-i" data-action="${act.action}" data-id="${escapeAttr(act.id)}">${inner}</button>` : `<span class="nu-rib-i">${inner}</span>`;
     };
