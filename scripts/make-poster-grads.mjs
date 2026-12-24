@@ -34,7 +34,7 @@ await run(`new Promise(r => { const w = () => (typeof sheetGrad === 'function' &
 // the page's own sums, on every poster a sheet would wash
 const grads = await run(`(async () => {
   const out = {};
-  const imgs = [...new Set(SEED_SCHEDULE.filter(e => e.poster && e.poster.img && !e.poster.scene).map(e => e.poster.img))].sort();
+  const imgs = [...new Set([...SEED_SCHEDULE, ...EVENT_PARTS].filter(e => e.poster && e.poster.img && !e.poster.scene).map(e => e.poster.img))].sort();
   for(const src of imgs){ const g = await sheetGrad(src); if(g) out[src] = g; }
   return out;
 })()`);
