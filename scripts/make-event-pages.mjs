@@ -88,7 +88,7 @@ const data = JSON.parse(await run(`JSON.stringify((() => {
     if(rows.some(r => !r.name || r.v == null)) return null;
     const rest = ((typeof GE_REST !== 'undefined' && GE_REST['ge2026-final']) || []).map(([n, id, v]) => one(n, id, v));
     return { rows, rest, sum:(typeof GEC_FINAL === 'object' && GEC_FINAL.sum) || null }; })();
-  return { events, works, ge, today: new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10) };
+  return { events, works, ge, moved: typeof MOVED_EVENTS === 'object' ? MOVED_EVENTS : {}, today: new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10) };
 })())`));
 
 const CSS = `:root{--pink:#E4457E;--teal:#2E8C82;--ink:#231B2B;--soft:#6E6478;--line:#EADDE6;--card:#fff;--bg:#FBF5F8}
@@ -185,6 +185,17 @@ const upcoming = data.events.filter(e => (e.end || e.start) >= data.today).sort(
 const past = data.events.filter(e => (e.end || e.start) < data.today).sort((a, b) => b.start.localeCompare(a.start));
 const byMonth = list => { const out = []; for(const e of list){ const k = e.start.slice(0, 7); let g = out.find(x => x.k === k); if(!g) out.push(g = { k, list:[] }); g.list.push(e); } return out; };
 const evRow = e => `<li><a href="/e/${esc(e.id)}">${esc(e.title)}</a><small>${esc([when(e), where(e)].filter(Boolean).join(' · '))}</small></li>`;
+// an event folded into another (MOVED_EVENTS): the page it had sends on to the one that stands
+for(const [old, to] of Object.entries(data.moved)) if(existsSync(join(ROOT, `e/${old}.html`)) && data.events.some(e => e.id === to))
+  put(`e/${old}.html`, `<!doctype html>
+<html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>48thDb</title>
+<link rel="canonical" href="${ORIGIN}/e/${to}">
+<script>location.replace('/e/${to}' + location.search)</script>
+<meta http-equiv="refresh" content="0;url=/e/${to}">
+</head><body><p><a href="/e/${to}">ไปหน้างาน</a></p></body></html>
+`);
 put('e/index.html', `${HEAD('ตารางงาน BNK48 และ CGM48 — 48thDb', 'ตารางงาน อีเวนต์ คอนเสิร์ต โรดโชว์ ป๊อปอัป และพรีออเดอร์สินค้าของ BNK48 และ CGM48 พร้อมวันเวลา สถานที่ และเมมเบอร์ที่ร่วมงาน', `${ORIGIN}/e/`, `${ORIGIN}/og-image2.jpg`)}
 </head><body><div class="wrap">
 <div class="top"><a href="/">48thDb</a><a href="/calendar">ปฏิทินในเว็บ →</a></div>

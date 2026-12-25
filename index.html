@@ -82,6 +82,18 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
     appId: "1:786675755170:web:0c96de3abb4dcf24e50ffb",
     measurementId: "G-RB8KWSK0PN"
   };
+  /* On a weak line or a network that blocks them, Firebase's scripts may not arrive. The page then goes on without sign-in, on what it
+     carries and what the device keeps: every question to the database fails as it does offline, instead of the page stopping at the
+     first mention of it (the profile came out blank). */
+  if(!window.firebase || !firebase.auth || !firebase.firestore){
+    const off = code => () => Promise.reject(Object.assign(new Error('offline'), { code })), no = off('unavailable'), noAuth = off('auth/network-request-failed');
+    const db = { get:no, set:no, update:no, delete:no, add:no, commit:no, onSnapshot:(f, e) => { if(e) setTimeout(() => e({ code:'unavailable' }), 0); return () => {}; } };
+    ['collection', 'doc', 'where', 'orderBy', 'limit', 'batch'].forEach(k => { db[k] = () => db; });
+    const auth = { currentUser:null, onAuthStateChanged:() => () => {}, signOut:async () => {} };
+    ['signInAnonymously', 'signInWithEmailAndPassword', 'createUserWithEmailAndPassword', 'signInWithPopup', 'signInWithCredential', 'sendPasswordResetEmail'].forEach(k => { auth[k] = noAuth; });
+    window.firebase = { initializeApp(){}, auth:Object.assign(() => auth, { GoogleAuthProvider:function(){}, EmailAuthProvider:{ credential:() => ({}) } }),
+      firestore:Object.assign(() => db, { FieldValue:{ serverTimestamp:() => null, increment:n => n, arrayUnion:(...a) => a, arrayRemove:() => [], delete:() => null }, Timestamp:{ fromDate:d => d, now:() => new Date() } }) };
+  }
   firebase.initializeApp(firebaseConfig);
   const fbAuth = firebase.auth();
   const fbDb = firebase.firestore();
@@ -4061,6 +4073,7 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
   .shop-status{ font-size:11.5px; font-weight:800; color:var(--ink-soft); }
   .shop-card.is-open .shop-status{ color:#1B8E52; }
   .shop-card.is-over .shop-status{ color:#C8231A; }
+  :root[data-theme="dark"] .shop-card.is-over .shop-status{ color:#FF8F86; }
   .shop-title{ margin:7px 0 0; font-size:16px; font-weight:800; line-height:1.35; }
   .shop-price{ margin:4px 0 0; font-size:15px; font-weight:800; color:var(--c); }
   .shop-facts{ margin:8px 0 10px; padding-left:16px; font-size:12.5px; color:var(--ink-soft); line-height:1.65; }
@@ -6037,6 +6050,7 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
     font:inherit; font-weight:800; color:#fff; font-size:16px; }
   .lay-swatch.lay-add{ background:var(--card); border:2px dashed var(--ink-soft); color:var(--ink-soft); font-size:22px; font-weight:700; line-height:1; }
   .lay-swatch.is-dot{ width:35px; height:35px; border-radius:50%; font-size:14px; }
+  .lay-swatch.is-dot[data-id=""]{ color:var(--ink-soft); }   /* the way back to the usual colour: its arrow was white on a pale ground */
   .lay-swatch.is-on{ box-shadow:0 0 0 3px #E4457E, 0 3px 9px color-mix(in srgb, var(--line) 60%, transparent); }
   .lay-swatch:active{ transform:translateY(2px); }
   .lay-resetall{ align-self:flex-start; margin-top:6px; font-size:12.5px; }
@@ -10112,7 +10126,7 @@ const SEED_MEMBERS = [
   // ---- BNK48 Team BIII ----
   { id:'bnk-fame', name:'Fame', nameTh:'เฟม', realName:'Nunthapak Kittirattanaviwat', realNameTh:'นันทภัค กิตติรัตนวิวัฒน์', groupId:'bnk48', teamId:'biii', gen:3, birthday:'2004-10-15', height:167, blood:'O', hometown:'กรุงเทพฯ', hobby:'กินชานมไข่มุก เล่นมือถือ เต้น', likes:'K-Pop เล่นกับสุนัข', photo:'photos/bnk-fame.jpg', facts:[] },
   { id:'bnk-hoop', name:'Hoop', nameTh:'ฮูพ', realName:'Patalee Prasertteerachai', realNameTh:'ปาฏลี ประเสริฐธีระชัย', groupId:'bnk48', teamId:'biii', gen:3, birthday:'2002-09-18', height:158, blood:'B', hometown:'ชลบุรี', club:'Liverpool', hobby:'ฝึกดริฟท์ แต่งตัวถ่ายรูป หาของกินใหม่ ๆ', likes:'แมว วาดรูป กิน วิ่ง', photo:'photos/bnk-hoop.jpg', facts:['กัปตันวง BNK48','อยู่ในซับยูนิต Maha Tevi Nang Songkran 48 (2024) และ SYR3N (2025)'] },
-  { id:'bnk-janry', name:'Janry', nameTh:'แจนรี่', realName:'Kalnyarat Panphiphat', realNameTh:'กัลยารัตน์ ปั้นพิพัฒน์', groupId:'bnk48', teamId:'biii', gen:4, birthday:'2008-01-03', height:163, blood:'O', hometown:'กรุงเทพฯ', hobby:'ดูซีรี่ย์ กิน นอน', likes:'Sanrio', photo:'photos/bnk-janry.jpg', facts:['เอซและเซ็นเตอร์ของรุ่น 4','เคยร่วมรายการ Idol Paradise','ชื่อจีน 钟娇乐','สีไฟฉายเขียว-ขาว'] },
+  { id:'bnk-janry', name:'Janry', nameTh:'แจนรี่', realName:'Kalnyarat Panphiphat', realNameTh:'กัลยารัตน์ ปั้นพิพัฒน์', groupId:'bnk48', teamId:'biii', gen:4, birthday:'2008-01-03', height:163, blood:'O', hometown:'กรุงเทพฯ', hobby:'ดูซีรี่ย์ กิน นอน', likes:'Sanrio', photo:'photos/bnk-janry.jpg', facts:['ชื่อจีน 钟娇乐','สีไฟฉายเขียว-ขาว'] },
   { id:'bnk-luksorn', name:'Luksorn', nameTh:'ลูกศร', realName:'Thasluck Kaewbourabat', realNameTh:'ทัศน์ลักษณ์ แก้วบัวรบัติ', groupId:'bnk48', teamId:'biii', gen:6, birthday:'2005-06-27', height:162, blood:'A', hometown:'นนทบุรี', hobby:'ดูซีรีส์ ฟังเพลง อ่านนิยาย', likes:'สุนัข แมว นกแก้ว แซลมอน อุด้ง ชานมไข่มุก', photo:'photos/bnk-luksorn.jpg', facts:['สมาชิกอายุมากที่สุดของรุ่น 6','เคยออดิชันรุ่น 1, 3 และ 4 ไม่ผ่าน','สมาชิกรุ่น 6 ชุดแรกที่ได้เลื่อนขั้น พร้อมเมลและแพรว (30 พ.ค. 2026)','อยากเป็นกัปตัน'] },
   { id:'bnk-mail', name:'Mail', nameTh:'เมล', realName:'Sidaporn Lintaworndee', realNameTh:'สิดาพร หลินถาวรดี', groupId:'bnk48', teamId:'biii', gen:6, birthday:'2010-07-17', height:160, blood:'O', hobby:'ดูซีรีส์ ดูการ์ตูน ไปเที่ยว เล่นเกม', hometown:'กรุงเทพฯ', likes:'สุนัข อาหารเกาหลี-ญี่ปุ่น ไอศกรีม ของหวานทุกอย่าง', photo:'photos/bnk-mail.jpg', facts:['ชอบอาหารเกาหลีและญี่ปุ่น'] },
   { id:'bnk-marine', name:'Marine', nameTh:'มารีน', realName:'Kotchapon Ponchokchai', realNameTh:'กชพร พรโชคชัย', groupId:'bnk48', teamId:'biii', gen:4, birthday:'2006-04-29', height:169, blood:'A', hometown:'กรุงเทพฯ', hobby:'ร้องเพลง กิน ดูอนิเมะ', likes:'แมว หมา ขนมหวาน โคนัน สีม่วง', photo:'photos/bnk-marine.jpg', facts:['สีโปรดคือสีม่วง ชอบแมวและสุนัข','ถนัดมือซ้าย'] },
@@ -10137,7 +10151,7 @@ const SEED_MEMBERS = [
   { id:'bnk-blythe', name:'Blythe', nameTh:'บลายธ์', realName:'Natransa Sirilapviboon', realNameTh:'ณัฏฐ์รัญศา ศิริลาภวิบูรณ์', groupId:'bnk48', teamId:'trainee-bnk', gen:6, birthday:'2010-07-22', height:164, blood:'B', hometown:'กรุงเทพฯ', club:'Manchester United', hobby:'ดูหนัง ฟังเพลง เต้น ร้องเพลง เล่นเกม ไปเที่ยว', likes:'สัตว์ทุกชนิด ข้าวผัดกุ้ง มาการอง ช็อคโกแล็ต', photo:'photos/bnk-blythe.jpg', facts:['สมาชิกคนเดียวของรุ่น 6 ที่มาจากการทาบทาม — ฮูพเห็นเธอร้องนำกับวงดนตรีที่สยามสแควร์ ซอย 3','คนที่ 2 ของวงที่มาจากการทาบทาม ต่อจากแก้ว','MBTI ENFP'] },
   { id:'bnk-cartoon', name:'Cartoon', nameTh:'การ์ตูน', realName:'Natthathida Na Amphai', realNameTh:'ณัฎฐธิดา ณ อัมภัย', groupId:'bnk48', teamId:'trainee-bnk', gen:6, birthday:'2009-08-26', height:163, blood:'AB', hometown:'ศรีสะเกษ', hobby:'อ่านนิยาย ร้องเพลง ดูอะนิเมะ เล่นเกม', likes:'แมว กระต่าย แพนด้าแดง ก๋วยเตี๋ยวน้ำตกไม่ผัก', photo:'photos/bnk-cartoon.jpg', facts:['MBTI INFP'] },
   { id:'bnk-galeya', name:'Galeya', nameTh:'เกลญ่า', realName:'Napapak Phachiranuntakul', realNameTh:'นภภัค พชิรนันทกุล', groupId:'bnk48', teamId:'trainee-bnk', gen:5, birthday:'2008-12-24', height:160, blood:'A', hometown:'กรุงเทพฯ', club:'Manchester United', hobby:'คุยกับเพื่อน ร้องเพลง เต้น ทำขนม', likes:'อาซาอิ ผักโขมอบชีส แซลมอน ขนมหวาน', photo:'photos/bnk-galeya.jpg', facts:[] },
-  { id:'bnk-grape', name:'Grape', nameTh:'เกรพ', realName:'Amika Yodsaeng', realNameTh:'เอมิกา ยอดแสง', groupId:'bnk48', teamId:'trainee-bnk', gen:6, birthday:'2011-04-08', height:165, blood:'A', hometown:'ปทุมธานี', hobby:'ดูหนัง-ซีรีส์ เล่นกีฬา เต้น เล่นเกม เล่นกับหมา', likes:'สุนัข ซูชิ ไดฟุกุ', photo:'photos/bnk-grape.jpg', facts:['สมาชิกอายุน้อยที่สุดของวง BNK48'] },
+  { id:'bnk-grape', name:'Grape', nameTh:'เกรฟ', realName:'Amika Yodsaeng', realNameTh:'เอมิกา ยอดแสง', groupId:'bnk48', teamId:'trainee-bnk', gen:6, birthday:'2011-04-08', height:165, blood:'A', hometown:'ปทุมธานี', hobby:'ดูหนัง-ซีรีส์ เล่นกีฬา เต้น เล่นเกม เล่นกับหมา', likes:'สุนัข ซูชิ ไดฟุกุ', photo:'photos/bnk-grape.jpg', facts:['สมาชิกอายุน้อยที่สุดของวง BNK48'] },
   { id:'bnk-inkcha', name:'Inkcha', nameTh:'อิ้งค์ชา', realName:'Chalita Kittikoon', realNameTh:'ชลิตา กิตติคุณ', groupId:'bnk48', teamId:'trainee-bnk', gen:6, birthday:'2007-07-31', height:160, blood:'B', hometown:'กรุงเทพฯ', hobby:'ต่อโมเดลบ้านจิ๋ว ถัก Crochet ทำขนม เล่นกีตาร์ ร้องเพลง อ่านหนังสือ ตีแบดมินตัน', likes:'สุนัข แมว กระต่าย Kakigoori Strawberry Shortcake มาการอง', photo:'photos/bnk-inkcha.jpg', facts:['เมมเบอร์ที่ชื่นชมคือ เอ็มมี่','MBTI ENTJ'] },
   { id:'bnk-khaimook', name:'Khaimook', nameTh:'ไข่มุก', realName:'Nanthnapas Somwat', realNameTh:'นันท์นภัส สมวัฒน์', groupId:'bnk48', teamId:'trainee-bnk', gen:5, birthday:'2004-01-05', height:159, blood:'B', hometown:'กรุงเทพฯ', hobby:'ร้องเพลง วาดรูป ดูหนัง', likes:'กระต่าย ราเม็ง คาโบนาร่า', photo:'photos/bnk-khaimook.jpg', facts:['ชื่อเล่นเดียวกับไข่มุกรุ่น 1 แต่สะกดอังกฤษต่างกัน เป็นคนแรกที่ชื่อเล่นซ้ำกับสมาชิกเก่า'] },
   { id:'bnk-khowjow', name:'Khowjow', nameTh:'ข้าวจ้าว', realName:'Chanyanuch Pokrud', realNameTh:'ชัญญานุช โผกรุด', groupId:'bnk48', teamId:'trainee-bnk', gen:6, birthday:'2007-02-23', height:165, blood:'O', hometown:'กรุงเทพฯ', hobby:'ดูอะนิเมะ ดูหนัง เต้น ร้องเพลง ฟังเพลง', likes:'จิ้งจอก สุนัข แมว กระต่าย ไก่ทอด อาหารเกาหลี-ญี่ปุ่น-ไทย ชา อาหารทะเล ไอศกรีม', photo:'photos/bnk-khowjow.jpg', facts:['เมมเบอร์ที่ชื่นชมคือ เฌอปราง','MBTI INFJ'] },
@@ -10147,11 +10161,11 @@ const SEED_MEMBERS = [
   { id:'bnk-nall', name:'Nall', nameTh:'แนล', realName:'Nalliya Wipakkit', realNameTh:'แนลริยา วิภาคกิจ', groupId:'bnk48', teamId:'trainee-bnk', gen:5, birthday:'2001-08-25', height:161, blood:'O', hometown:'เชียงใหม่', hobby:'อาบน้ำ นวดแผนไทย ว่ายน้ำ เล่นเกม มาส์กหน้า', likes:'เธอ เชอรี่ หิมะ อนิเมะ ลอตเตอรี่ เกม เมคอัพ สุกี้แห้งใส่ไข่เจียว มันฮวา ไอดอล', photo:'photos/bnk-nall.jpg', facts:['สมาชิกอายุมากที่สุดของวง BNK48'] },
   { id:'bnk-nammonn', name:'Nammonn', nameTh:'น้ำมนต์', realName:'Nattamon Songtis', realNameTh:'ณัฐมนต์ สองทิศ', groupId:'bnk48', teamId:'trainee-bnk', gen:5, birthday:'2003-08-10', height:168, blood:'O', hometown:'กรุงเทพฯ', hobby:'อนิเมะ ไอดอลญี่ปุ่น', likes:'อนิเมะ ไอดอลญี่ปุ่น', photo:'photos/bnk-nammonn.jpg', facts:['แฟน J-pop ตัวยง (PSYCHIC FEVER, THE RAMPAGE, timelesz)'] },
   { id:'bnk-neen', name:'Neen', nameTh:'นีน', realName:'Neira Bunnag', realNameTh:'นีร บุนนาค', groupId:'bnk48', teamId:'trainee-bnk', gen:5, birthday:'2002-04-14', height:160, blood:'A', hometown:'กรุงเทพฯ', hobby:'ดูอนิเมะ อ่านมังงะ เล่นเกม ฟังเพลง ทำขนม นอน', likes:'แมว ช็อกโกแลต สีแดง', photo:'photos/bnk-neen.jpg', facts:['เคยเป็นผู้สมัครรุ่น 2 พร้อมเนเน่'] },
-  { id:'bnk-niya', name:'Niya', nameTh:'นีญ่า', realName:'Suvibha Laithomya', realNameTh:'สุวิภาส์ ลายถมยา', groupId:'bnk48', teamId:'trainee-bnk', gen:5, birthday:'2009-02-14', height:157, blood:'B', hometown:'กรุงเทพฯ', hobby:'ฟังเพลง ฟังเรื่องผี', likes:'ไดฟุกุ แซลมอนซาชิมิ ข้าวหน้าหมู', photo:'photos/bnk-niya.jpg', facts:['สมาชิกอายุน้อยที่สุดของรุ่น 5','อันดับ 1 โพลโครงการทูตวัฒนธรรมไทย-จีน ได้เป็นเซ็นเตอร์ Sky Lantern Wish'] },
+  { id:'bnk-niya', name:'Niya', nameTh:'นีญ่า', realName:'Suvibha Laithomya', realNameTh:'สุวิภาส์ ลายถมยา', groupId:'bnk48', teamId:'trainee-bnk', gen:5, birthday:'2009-02-14', height:157, blood:'B', hometown:'กรุงเทพฯ', hobby:'ฟังเพลง ฟังเรื่องผี ถ่ายรูป วาดรูป', likes:'ไดฟุกุ แซลมอนซาชิมิ ข้าวหน้าหมู', photo:'photos/bnk-niya.jpg', facts:['สมาชิกอายุน้อยที่สุดของรุ่น 5','อันดับ 1 โพลโครงการทูตวัฒนธรรมไทย-จีน ได้เป็นเซ็นเตอร์ Sky Lantern Wish'] },
   { id:'bnk-rose', name:'Rose', nameTh:'โรส', realName:'Panisara Buranapha', realNameTh:'ปาณิสรา บูรณาภา', groupId:'bnk48', teamId:'trainee-bnk', gen:6, birthday:'2007-11-01', height:167, blood:'B', hometown:'นครปฐม', hobby:'ดูซีรีส์ เล่นเกม ช็อปปิ้ง แต่งนิยาย', likes:'แมว สุนัข กระต่าย อาหารญี่ปุ่น ปิ้งย่าง ส้มตำ', photo:'photos/bnk-rose.jpg', facts:['อันดับ 1 โพลโครงการพิเศษไทย-ญี่ปุ่น ได้เป็นเซ็นเตอร์ Kimi ga Iru Dake de','MBTI INFP'] },
   // ---- CGM48 Team C ----
-  { id:'cgm-lookked', name:'Lookked', nameTh:'ลูกเกด', realName:'Pimlapas Suwannoi', realNameTh:'พิมพ์ลภัส สุวรรณน้อย', groupId:'cgm48', teamId:'teamc', gen:2, birthday:'2000-07-06', height:161, blood:'B', hometown:'พัทยา จ.ชลบุรี', edu:{ u:'มหาวิทยาลัยบูรพา', f:'คณะสหเวชศาสตร์ สาขาโภชนบำบัดและการกำหนดอาหาร' }, photo:'photos/cgm-lookked-cnx.jpg', facts:['กัปตันใหญ่ของ CGM48','สมาชิกคนแรกที่ได้ร่วมซิงเกิลของ AKB48'] },
-  { id:'cgm-nana', name:'Nana', nameTh:'นานา', realName:'Penpichaya Boonsaner', realNameTh:'เพ็ญพิชญา บุญเสนอ', groupId:'cgm48', teamId:'teamc', gen:2, birthday:'2003-02-27', height:168, blood:'O', hometown:'อำนาจเจริญ', photo:'photos/cgm-nana-cnx.jpg', facts:['รองกัปตันใหญ่ของ CGM48','สมาชิกรุ่น 2 คนแรกที่ติดเซนบัตสึซิงเกิล BNK48 และได้เซ็นเตอร์ A-side เดี่ยว'] },
+  { id:'cgm-lookked', name:'Lookked', nameTh:'ลูกเกด', realName:'Pimlapas Suwannoi', realNameTh:'พิมพ์ลภัส สุวรรณน้อย', groupId:'cgm48', teamId:'teamc', gen:2, birthday:'2000-07-06', height:161, blood:'B', hometown:'พัทยา จ.ชลบุรี', edu:{ u:'มหาวิทยาลัยบูรพา', f:'คณะสหเวชศาสตร์ สาขาโภชนบำบัดและการกำหนดอาหาร' }, photo:'photos/cgm-lookked-cnx.jpg', facts:['กัปตันวง CGM48','สมาชิกคนแรกที่ได้ร่วมซิงเกิลของ AKB48'] },
+  { id:'cgm-nana', name:'Nana', nameTh:'นานา', realName:'Penpichaya Boonsaner', realNameTh:'เพ็ญพิชญา บุญเสนอ', groupId:'cgm48', teamId:'teamc', gen:2, birthday:'2003-02-27', height:168, blood:'O', hometown:'อำนาจเจริญ', photo:'photos/cgm-nana-cnx.jpg', facts:['รองกัปตันวง CGM48','สมาชิกรุ่น 2 คนแรกที่ติดเซนบัตสึซิงเกิล BNK48 และได้เซ็นเตอร์ A-side เดี่ยว'] },
   { id:'cgm-jingjing', name:'Jingjing', nameTh:'จิงจิง', realName:'Aranya Kaewmalai', realNameTh:'อรัญญา แก้วมาลัย', groupId:'cgm48', teamId:'teamc', gen:2, birthday:'2002-01-30', height:162, blood:'B', hometown:'เชียงใหม่', photo:'photos/cgm-jingjing-cnx.jpg', facts:['กัปตันทีม C','เซ็นเตอร์ของรุ่น 2'] },
   { id:'cgm-prae', name:'Prae', nameTh:'แพร', realName:'Nattapond Pinyoying', realNameTh:'ณัฐภรณ์ ภิญโญยิ่ง', groupId:'cgm48', teamId:'teamc', gen:3, birthday:'2005-01-03', height:158, blood:'O', hometown:'เพชรบูรณ์', photo:'photos/cgm-prae-cnx.jpg', facts:['รองกัปตันทีม C'] },
   { id:'cgm-lingling', name:'Lingling', nameTh:'หลิงหลิง', realName:'Sirathreethip Panachanapat', realNameTh:'ศิรตรีทิพย์ พนาชนาภัทร์', groupId:'cgm48', teamId:'teamc', gen:3, birthday:'2002-07-20', height:162, blood:'A', hometown:'ชลบุรี', photo:'photos/cgm-lingling-cnx.jpg', facts:['คนแรกของรุ่นที่ได้ A-side Senbatsu','อดีตผู้เข้ารอบคัดเลือกรุ่น 5 ของ BNK48','เรียนโรงเรียนสอนเต้นมาก่อนเข้าวง'] },
@@ -14730,7 +14744,7 @@ const SEED_MEDIA = [
   { kind:'concert', title:'BNK48 1st Concert "STARTO"', year:2018, by:'BITEC Hall 106, Bangkok', own:true, whole:'bnk48', date:'2018-03-31', end:'2018-04-01', members:[] },
   { kind:'concert', title:'AKB48 53rd Single World Senbatsu General Election Concert', year:2018, by:'Nagoya Dome, Nagoya', note:'akb', whole:'bnk48', date:'2018-06-16', members:[] },
   { kind:'concert', title:'Thailand for Attapeu', year:2018, by:'KBank Siam Pic-Ganesha Theatre, Bangkok', note:'charity', own:true, whole:'bnk48', date:'2018-07-31', members:[] },
-  { kind:'concert', title:'BNK48 Concert "1st 2gether"', year:2018, by:'CentralWorld Square, Bangkok', note:'free', own:true, date:'2018-09-15', members:['bnk-bamboo', 'bnk-cake', 'bnk-can', 'bnk-cherprang', 'bnk-deenee', 'bnk-faii', 'bnk-fifa', 'bnk-fond', 'bnk-gygee', 'bnk-jaa', 'bnk-jan', 'bnk-jane', 'bnk-jennis', 'bnk-jib', 'bnk-june', 'bnk-kaew', 'bnk-kaimook', 'bnk-kate', 'bnk-khamin', 'bnk-kheng', 'bnk-korn', 'bnk-maira', 'bnk-maysa', 'bnk-mewnich', 'bnk-mind', 'bnk-minmin', 'bnk-miori', 'bnk-mobile', 'bnk-music', 'bnk-myyu', 'bnk-namhom', 'bnk-namneung', 'bnk-namsai', 'bnk-natherine', 'bnk-new', 'bnk-niky', 'bnk-nine', 'bnk-nink', 'bnk-noey', 'bnk-oom', 'bnk-orn', 'bnk-pakwan', 'bnk-panda', 'bnk-phukkhom', 'bnk-piam', 'bnk-pun', 'bnk-pupe', 'bnk-ratah', 'bnk-satchan', 'bnk-stang', 'bnk-tarwaan', 'bnk-view', 'bnk-wee'] },
+  { kind:'concert', title:'BNK48 Concert "1st 2gether"', year:2018, by:'CentralWorld Square, Bangkok', note:'free', own:true, date:'2018-09-15', members:['bnk-bamboo', 'bnk-cake', 'bnk-cherprang', 'bnk-deenee', 'bnk-faii', 'bnk-fifa', 'bnk-fond', 'bnk-gygee', 'bnk-jaa', 'bnk-jane', 'bnk-jennis', 'bnk-jib', 'bnk-june', 'bnk-kaew', 'bnk-kaimook', 'bnk-kate', 'bnk-khamin', 'bnk-kheng', 'bnk-korn', 'bnk-maira', 'bnk-maysa', 'bnk-mewnich', 'bnk-mind', 'bnk-minmin', 'bnk-miori', 'bnk-mobile', 'bnk-music', 'bnk-myyu', 'bnk-namneung', 'bnk-namsai', 'bnk-natherine', 'bnk-new', 'bnk-niky', 'bnk-nine', 'bnk-nink', 'bnk-noey', 'bnk-oom', 'bnk-orn', 'bnk-pakwan', 'bnk-panda', 'bnk-phukkhom', 'bnk-piam', 'bnk-pun', 'bnk-pupe', 'bnk-ratah', 'bnk-satchan', 'bnk-stang', 'bnk-tarwaan', 'bnk-view', 'bnk-wee'] },
   { kind:'concert', title:'BNK48 D-DAY -Jiradapa Produced Concert-', year:2018, by:'KBank Siam Pic-Ganesha Theatre, Bangkok', note:'produced', own:true, date:'2018-10-23', members:['bnk-pupe'] },
   { kind:'concert', title:'BNK48 Space Mission Concert', year:2019, by:'IMPACT Arena, Muang Thong Thani', note:'election', own:true, whole:'bnk48', date:'2019-01-26', members:[] },
   { kind:'concert', title:'AKB48 Group Asia Festival 2019 in Bangkok', year:2019, by:'IMPACT Arena, Muang Thong Thani', note:'akb', whole:'bnk48', date:'2019-01-27', members:[] },
@@ -14741,7 +14755,7 @@ const SEED_MEDIA = [
   { kind:'concert', title:'AKB48 Group Asia Festival 2019 in Shanghai', year:2019, by:'National Exhibition and Convention Center, Shanghai', note:'akb', whole:'bnk48', date:'2019-08-24', members:[] },
   { kind:'concert', title:'AKB48 in Taipei 2019 ～Are You Ready For It?～', year:2019, by:'Taipei Arena, Taipei', note:'akb-guest', date:'2019-10-19', members:['cgm-izurina'] },
   { kind:'concert', title:'BNK48 The Journey to 7th Single "77 no Suteki na Machi e"', year:2019, by:'The Street Ratchada, Bangkok', note:'first', own:true, whole:'bnk48', date:'2019-10-30', members:[] },
-  { kind:'concert', title:'BNK48 2nd Generation Concert "Blooming Season"', year:2019, by:'BITEC Hall 106, Bangkok', note:'gen', own:true, date:'2019-11-02', members:['bnk-bamboo', 'bnk-cake', 'bnk-deenee', 'bnk-faii', 'bnk-fifa', 'bnk-fond', 'bnk-gygee', 'bnk-june', 'bnk-khamin', 'bnk-kheng', 'bnk-maira', 'bnk-mewnich', 'bnk-minmin', 'bnk-myyu', 'bnk-natherine', 'bnk-new', 'bnk-niky', 'bnk-nine', 'bnk-oom', 'bnk-pakwan', 'bnk-panda', 'bnk-phukkhom', 'bnk-ratah', 'bnk-stang', 'bnk-view', 'bnk-wee'] },
+  { kind:'concert', title:'BNK48 2nd Generation Concert "Blooming Season"', year:2019, by:'BITEC Hall 106, Bangkok', note:'gen', own:true, date:'2019-11-02', members:['bnk-bamboo', 'bnk-faii', 'bnk-fifa', 'bnk-fond', 'bnk-gygee', 'bnk-june', 'bnk-khamin', 'bnk-kheng', 'bnk-maira', 'bnk-mewnich', 'bnk-minmin', 'bnk-myyu', 'bnk-natherine', 'bnk-new', 'bnk-niky', 'bnk-nine', 'bnk-oom', 'bnk-pakwan', 'bnk-panda', 'bnk-phukkhom', 'bnk-ratah', 'bnk-stang', 'bnk-view', 'bnk-wee'] },
   { kind:'concert', title:'BNK48 Welcome to High Tension Company', year:2020, by:'River Park, ICONSIAM, Bangkok', note:'first', own:true, whole:'bnk48', date:'2020-02-23', members:[] },
   { kind:'concert', title:'BNK48 Wonderland', year:2020, by:'Ultra Arena Hall, Show DC, Bangkok', note:'election', own:true, whole:'bnk48', date:'2020-07-26', members:[] },
   { kind:'concert', title:'Live GrabFood AGENTS OF S.A.L.E – FINAL MISSION', year:2021, by:'Grab Thailand Facebook and YouTube', note:'online', whole:'bnk48', date:'2021-06-22', members:[] },
@@ -14754,7 +14768,7 @@ const SEED_MEDIA = [
   { kind:'concert', title:'BNK48 1st Generation Graduation Concert "Dan D\'1ion"', year:2022, by:'BITEC Live, Bangkok', note:'gengrad', own:true, date:'2022-12-18', members:['bnk-jaa', 'bnk-jane', 'bnk-jennis', 'bnk-jib', 'bnk-kaew', 'bnk-kaimook', 'bnk-kate', 'bnk-korn', 'bnk-mind', 'bnk-mobile', 'bnk-music', 'bnk-namneung', 'bnk-namsai', 'bnk-noey', 'bnk-orn', 'bnk-piam', 'bnk-pun', 'bnk-pupe', 'bnk-tarwaan'] },
   { kind:'concert', title:'INDY CAMP Festival Concert 02', year:2022, by:'MORE SPACE, Chiang Mai', own:true, whole:'both', date:'2022-12-25', members:[] },
   { kind:'concert', title:'AKB48 Group Circle Jam 2023', year:2023, by:'centralwOrld LIVE, Bangkok', note:'akb', whole:'both', date:'2023-02-04', members:[] },
-  { kind:'concert', title:'BNK48 3rd Generation Concert "Rabbit in Wonderland"', year:2023, by:'Union Hall, Union Mall, Bangkok', note:'gen', own:true, date:'2023-08-05', members:['bnk-earn', 'bnk-earth', 'bnk-eve', 'bnk-fame', 'bnk-grace', 'bnk-hoop', 'bnk-jaokhem', 'bnk-kaofrang', 'bnk-mean', 'bnk-monet', 'bnk-paeyah', 'bnk-pampam', 'bnk-pancake', 'bnk-peak', 'bnk-pim', 'bnk-popper', 'bnk-yayee', 'bnk-yoghurt'] },
+  { kind:'concert', title:'BNK48 3rd Generation Concert "Rabbit in Wonderland"', year:2023, by:'Union Hall, Union Mall, Bangkok', note:'gen', own:true, date:'2023-08-05', members:['bnk-earn', 'bnk-earth', 'bnk-eve', 'bnk-fame', 'bnk-grace', 'bnk-hoop', 'bnk-jaokhem', 'bnk-kaofrang', 'bnk-mean', 'bnk-monet', 'bnk-paeyah', 'bnk-pancake', 'bnk-peak', 'bnk-popper', 'bnk-yayee', 'bnk-yoghurt'] },
   { kind:'concert', title:'CGM48 1st Concert "Magical ChuChuChu♡"', year:2023, by:'Union Hall, Union Mall, Bangkok', own:true, whole:'cgm48', date:'2023-08-05', members:[] },
   { kind:'concert', title:'BNK48 vs CGM48 Concert "The Battle of Idols"', year:2023, by:'Union Hall, Union Mall, Bangkok', own:true, whole:'both', date:'2023-08-06', members:[] },
   { kind:'concert', title:'I-Riginal Live 2023', year:2023, by:'Thunder Dome, Muang Thong Thani', own:true, whole:'both', date:'2023-10-28', members:[] },
@@ -14784,7 +14798,7 @@ const SEED_MEDIA = [
   { kind:'concert', title:'CGM48 7th Single "LOVE TRIP" First Performance', year:2024, by:'Chiang Mai Hall, Central Chiangmai Airport, Chiang Mai', note:'first', own:true, whole:'cgm48', date:'2024-05-18', members:[] },
   { kind:'concert', title:'BNK48 & TSH48 Special Single "Sky Lantern Wish" First Performance', year:2026, by:'MBK Center, Bangkok', note:'first', own:true, date:'2026-01-24', members:['bnk-hoop', 'bnk-grace', 'bnk-galeya', 'bnk-jew', 'bnk-nall', 'bnk-niya'] },
   { kind:'concert', title:'48 Sister Group Collaboration Stage "THE ABC HOUR"', alt:'AKB48 × BNK48 × CGM48', year:2026, by:'centralwOrld Pulse, 7th centralwOrld, Bangkok', note:'akb', date:'2026-02-06', members:['bnk-hoop', 'bnk-janry', 'bnk-marine', 'bnk-yoghurt', 'bnk-arlee', 'bnk-luksorn', 'cgm-lookked', 'cgm-ploen', 'cgm-nisha', 'cgm-nana', 'cgm-kwan', 'cgm-else'] },
-  { kind:'concert', title:'TSH48 × BNK48 "Sky Lantern Wish" Special Performance in SHANGHAI', year:2026, by:'NSE COSMOS Theater, Shanghai', note:'abroad', own:true, date:'2026-07-11', members:['bnk-hoop', 'bnk-grace', 'bnk-galeya', 'bnk-jew', 'bnk-nall', 'bnk-niya'] },
+  { kind:'concert', title:'TSH48 × BNK48 "Sky Lantern Wish" Special Performance in SHANGHAI', year:2026, by:'NSE COSMOS Theater, Shanghai', note:'abroad', own:true, date:'2026-07-11', members:['bnk-hoop', 'bnk-galeya', 'bnk-jew', 'bnk-nall', 'bnk-niya'] },
   { kind:'concert', title:'BNK48 & CGM48 Special Single "Kimi to Doko ka e Ikitai" First Performance & MV Premiere', year:2026, by:'MCC Hall, The Mall Lifestore Bangkapi', note:'first', own:true, whole:'both', date:'2026-10-03', ev:'ev-kimi-first-performance', members:[] },
   { kind:'event', title:'BNK48 6th Single Senbatsu General Election', year:2019, by:'IMPACT Arena, Muang Thong Thani', note:'ge', own:true, whole:'bnk48', date:'2019-01-26', members:[] },
   { kind:'event', title:'เทศกาลกีฬาบางกอก๔๘', alt:'BNK48 Sports Day', year:2019, by:'Indoor Stadium Huamark, Bangkok', note:'sports', own:true, whole:'bnk48', date:'2019-09-07', members:[] },
@@ -15348,6 +15362,7 @@ const EN = {
   'เข้าสู่ระบบก่อนเพิ่มหรือแก้ไขข้อมูล': 'Sign in to add or edit details',
   'เข้าสู่ระบบก่อนส่งข้อมูล': 'Sign in before sending',
   'ส่งข้อมูลไม่สำเร็จ ลองใหม่อีกครั้ง': 'Could not send — please try again',
+  'บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง': 'Could not save — please try again',
   'ยกเลิก': 'Cancel',
   'กรุณากรอกชื่อเล่น (อังกฤษ และ ไทย) ก่อนบันทึก': 'Please fill in both nicknames (English and Thai) before saving',
   'แอปของวง': 'The group\'s app',
@@ -15367,6 +15382,8 @@ const EN = {
   'ผลการค้นหา': 'Search results',
   'ไม่พบอะไรที่ตรงกับคำนี้': 'Nothing matches that',
   'ลองค้นด้วยชื่อสมาชิก ชื่อเพลง ชื่อซิงเกิล ชื่องาน หรือสถานที่': 'Try a member, a song, a single, an event or a venue',
+  'ลองค้นด้วยชื่อสมาชิก ชื่อเพลง ชื่อซิงเกิล ชื่องาน หรือสถานที่ หรือพิมพ์เป็นคำถาม': 'Try a member, a song, a single, an event or a venue, or type a question',
+  'เว้นว่างได้': 'Optional',
   'วงและทีม': 'Groups and teams',
   'ตารางงาน': 'Schedule',
   'สมาชิกที่ร่วมงาน': 'Members attending',
@@ -15524,8 +15541,6 @@ const EN = {
   'GE6 Token ได้เฉพาะผู้ที่ซื้อบัตรก่อน 1 พ.ย. 2026 และกรอก Wallet Code จาก iAM48 Application ตอนซื้อบัตร ถ้ากรอกเลขผิดอาจไม่ได้รับ':
     'GE6 Tokens come only with tickets bought before 1 Nov 2026, with the Wallet Code from the iAM48 Application entered at purchase; a wrong code may lose them',
   'ทุกโซนได้ Wristband ถ้าทำหาย ผู้จัดไม่ออกให้ใหม่ในทุกกรณี': 'Every zone gets a wristband; a lost one is never replaced',
-  'ซูมเข้า': 'Zoom in',
-  'ซูมออก': 'Zoom out',
   'คืนมุมมองเดิม': 'Reset the view',
   'เปิดขายบัตร Journey of Dreams 夢の旅 และงานประกาศผล': 'Tickets on sale for Journey of Dreams 夢の旅 and the results show',
   'ทาง eventpop.me': 'At eventpop.me',
@@ -15772,10 +15787,10 @@ const EN = {
     'The youngest of generation 3',
   'กัปตันวง BNK48':
     'Captain of BNK48',
-  'กัปตันใหญ่ของ CGM48':
-    'Group captain of CGM48',
-  'รองกัปตันใหญ่ของ CGM48':
-    'Group vice-captain of CGM48',
+  'กัปตันวง CGM48':
+    'Captain of CGM48',
+  'รองกัปตันวง CGM48':
+    'Vice-captain of CGM48',
   'กัปตันทีม C':
     'Captain of Team C',
   'รองกัปตันทีม C':
@@ -16007,6 +16022,105 @@ const EN = {
     'A girl idol group from Chiang Mai. It debuted with the single "Chiang Mai 106" in February 2020. A sister group of BNK48 and the seventh sister group of AKB48; its colour is mint green.',
   '24 กุมภาพันธ์ ตรงกับวันศิลปินแห่งชาติ ซึ่งกำหนดตามวันพระราชสมภพของรัชกาลที่ 2 — และวาเลนไทน์เกิดวันที่ 14 กุมภาพันธ์ ตรงกับชื่อตัวเองพอดี':
     '24 February is National Artist Day in Thailand, set by the birthday of King Rama II — and Valentine was born on 14 February, matching her name exactly',
+  /* labels found still in Thai on the English pages (25 Dec 2026) */
+  'งานนี้ไม่อยู่ในตารางแล้ว': 'This event is no longer on the schedule',
+  'รูปที่ระลึก Birthday Fanmeet': 'Birthday Fanmeet souvenir photos',
+  'รูปที่ระลึกจากการแสดง BNK48 Birthday Fanmeet · Pre-Order': 'BNK48 Birthday Fanmeet souvenir photos · Pre-Order',
+  'รูปที่ระลึกจากการแสดง BNK48 Birthday Fanmeet': 'BNK48 Birthday Fanmeet souvenir photos',
+  'บัตรกิจกรรม': 'Event ticket',
+  'สินค้า': 'Merchandise',
+  'เสื้อวันเกิด': 'Birthday T-shirt',
+  'ส่งความคิดเห็นถึง 48thDb': 'Tell 48thDb what you think',
+  'เสื้อยืดและหมวกแก๊ป CGM48 สถานีเชียงใหม่': 'CGM48 สถานีเชียงใหม่ T-Shirt & Cap',
+  'Exhibition Book และแก้วมัค CGM48 สถานีเชียงใหม่': 'CGM48 สถานีเชียงใหม่ Exhibition Book & Mug',
+  'รูปที่ระลึก BNK48 Birthday Fanmeet': 'BNK48 Birthday Fanmeet souvenir photos',
+  'Memories Book, Special Photo, Postcard รับลายเซ็นสดในงาน, Selfie Card, บัตรเข้า Sign Event (จำนวนจำกัด)': 'Memories Book, Special Photo, a Postcard signed live at the event, Selfie Card, a Sign Event ticket (limited number)',
+  'Memories Book, Special Photo, Postcard ลายเซ็นจริงที่เซ็นไว้แล้ว, Selfie Card': 'Memories Book, Special Photo, a Postcard already signed by hand, Selfie Card',
+  'Memories Book (ขนาด A4 จำนวน 80 หน้า)': 'Memories Book (A4, 80 pages)',
+  'Special Photo 1 ใบ (สุ่มจาก 36 แบบ)': '1 Special Photo (at random, one of 36)',
+  'Postcard สำหรับรับลายเซ็นสดในงาน Sign Event (ตามเมมเบอร์ที่เลือก)': 'A Postcard to have signed live at the Sign Event (by the member you pick)',
+  'Postcard พร้อมลายเซ็นจริงที่เซ็นไว้ล่วงหน้า (ตามเมมเบอร์ที่เลือก)': 'A Postcard signed by hand beforehand (by the member you pick)',
+  'Selfie Card (ตามเมมเบอร์ที่เลือก)': 'Selfie Card (of the member you pick)',
+  'Digital Event Ticket สำหรับเข้าร่วม Sign Event': 'Digital Event Ticket for the Sign Event',
+  'สินค้าจำนวนจำกัด · รับ Postcard จากมือเมมเบอร์ภายในงาน ส่วนสินค้าอื่น ๆ จัดส่งตามที่อยู่ในคำสั่งซื้อ': 'Limited stock · the Postcard is handed to you by the member at the event; the rest is sent to the address on the order',
+  'เครื่องดื่ม POP UP LIVE ON TOUR': 'A POP UP LIVE ON TOUR drink',
+  'ผังโซน (จำลอง)': 'Zone plan (a sketch)',
+  'ผังที่นั่ง Theater 6 และราคาบัตร': 'Theater 6 seating and ticket prices',
+  'จอภาพยนตร์': 'Screen',
+  'กฎของงาน': 'Rules of the event',
+  'กฎระเบียบ': 'Rules',
+  'เงื่อนไขการเข้าชม': 'Terms of entry',
+  'Special Christmas Parade (20:00–21:00 ทั้ง 3 วัน)': 'Special Christmas Parade (20:00–21:00, all 3 days)',
+  'โซนรับชมด้านในบริเวณกิจกรรม ถ่ายภาพได้โดยยกความสูงไม่เกินศีรษะ และไม่รบกวนผู้อื่น': 'Inside, by the stage: photos allowed, held no higher than your head and without disturbing others',
+  'โซนสำหรับช่างภาพที่ต้องการบันทึกภาพและวีดีโอ ใช้กล้องได้ทุกชนิด และใช้อุปกรณ์เสริมได้': 'Photographers, for pictures and video: any camera, rigs allowed',
+  'โซนยืนรับชมด้านใน ถ่ายด้วยมือถือเท่านั้น ยกไม่เกินระดับศีรษะ': 'Standing, inside: phones only, held no higher than your head',
+  'โซนนั่งชมด้านใน ถ่ายด้วยโทรศัพท์มือถือเท่านั้น ยกไม่เกินระดับศีรษะ': 'Seated, inside: phones only, held no higher than your head',
+  'มุมหน้าซ้ายของ Zone 1 สำหรับเด็กและผู้หญิง': 'The front left corner of Zone 1, for children and women',
+  'แถว P–N': 'Rows P–N',
+  'แถว M–I': 'Rows M–I',
+  'แถว H–D และ C–B': 'Rows H–D and C–B',
+  'ที่นั่งสุ่มในโซน': 'a random seat in the zone',
+  'Postcard 1 ใบ': '1 Postcard',
+  'Postcard 2 ใบ': '2 Postcards',
+  'เข็มกลัดไฮโซตัวกลม 1 ลาย': '1 round badge',
+  'เข็มกลัดไฮโซตัวกลม 2 ลาย': '2 round badges',
+  'ผังจำลองคร่าว ๆ จากผังโซนของผู้จัดและภาพโรดโชว์ที่ลานเดียวกัน (19–20 ก.ย.) ไม่ใช่ผังทางการ · Zone 1 เป็นโซนยืน ไม่มีเก้าอี้': 'A rough sketch from the organiser’s zone chart and photos of the roadshow on the same floor (19–20 Sep), not an official plan · Zone 1 stands, no chairs',
+  'ผังจำลองคร่าว ๆ จากผังโซนของผู้จัดและภาพโรดโชว์ครั้งก่อนที่ลานเดียวกัน (19–20 ก.ย.) ไม่ใช่ผังทางการ · เวทีสูงราว 70 ซม. · Zone 1 มีเก้าอี้ราว 80 ที่ 8 แถว แถวละ 10 ที่ มีทางเดินตรงกลาง': 'A rough sketch from the organiser’s zone chart and photos of the last roadshow on the same floor (19–20 Sep), not an official plan · the stage is about 70 cm high · Zone 1 has some 80 chairs, eight rows of ten, with an aisle down the middle',
+  'คลิปประกาศ': 'The announcement clip',
+  'จองบัตรในแอป iAM48': 'Book in the iAM48 app',
+  'พรีออเดอร์ Sign Event Pack': 'Pre-order the Sign Event Pack',
+  'ดูซีซัน 2 ที่ TikTok': 'Watch season 2 on TikTok',
+  'ดูไลฟ์ Christmas Stage (25 ธ.ค. 19:00 น.)': 'Watch the Christmas Stage live (25 Dec, 19:00)',
+  'ฟอร์มสำหรับผู้ที่ทำ E-KYC ในแอปไม่ได้': 'Form for those who cannot do E-KYC in the app',
+  'ภาพสินค้าใช้เพื่อการโฆษณาเท่านั้น': 'Pictures are for advertising only',
+  'ภาพสินค้าสำหรับการโฆษณาเท่านั้น': 'Pictures are for advertising only',
+  'นับทุกเพลงทั้งเพลงหลักและเพลงรอง รวมซิงเกิลพิเศษและซิงเกิลดิจิทัล เฉพาะสมาชิกปัจจุบัน': 'Counts A-sides and B-sides, special and digital singles too, for current members only',
+  'นับทุกเพลงทั้งเพลงหลักและเพลงรอง รวมซิงเกิลพิเศษและซิงเกิลดิจิทัล เฉพาะสมาชิกที่จบการศึกษาแล้ว': 'Counts A-sides and B-sides, special and digital singles too, for graduates only',
+  'นับทุกเพลงทั้งเพลงหลักและเพลงรอง รวมซิงเกิลพิเศษและซิงเกิลดิจิทัล รวมสมาชิกที่จบการศึกษาแล้ว': 'Counts A-sides and B-sides, special and digital singles too, graduates included',
+  'รวมซิงเกิลพิเศษและซิงเกิลดิจิทัล เพลงที่มีเซ็นเตอร์ร่วมกันหลายคน นับให้ทุกคน': 'Special and digital singles count too; a song with joint centres counts for each of them',
+  'เพลงเดิมที่ยูนิต Charaline (QUINNIES) อัดใหม่คนละเพลง ปล่อยทีละเพลง 7–21 ธ.ค. 2021': 'Earlier songs recorded again by the unit Charaline (QUINNIES), one each, released one at a time from 7 to 21 Dec 2021',
+  'ยังไม่ทราบวันปล่อยแน่ชัด': 'Release day not known for certain',
+  'ซิงเกิลแรกของยูนิต eRAA (ค่าย Independent Records)': 'The first single of the unit eRAA (Independent Records)',
+  'ซิงเกิลที่ 2 ของยูนิต eRAA (ค่าย Independent Records)': 'The second single of the unit eRAA (Independent Records)',
+  'เพลงประกอบซีรีส์ Shock Me Girls ซีซัน 2': 'From the soundtrack of Shock Me Girls season 2',
+  'ดิจิทัลอัลบั้มแรกของ BNK48 · รุ่น 3 ร้องเพลงเดิมในเรียบเรียงใหม่': 'BNK48’s first digital album · generation 3 sings earlier songs in new arrangements',
+  'สเตจแรกของทีม BIII (11 พ.ค. 2018 – 14 ธ.ค. 2019) จากสเตจ Team A 1st ของ AKB48': 'Team BIII’s first stage (11 May 2018 – 14 Dec 2019), from AKB48’s Team A 1st Stage',
+  'สเตจที่ 2 ของทีม BIII (เริ่ม 9 ส.ค. 2020) จากสเตจ Team K 2nd ของ AKB48': 'Team BIII’s second stage (from 9 Aug 2020), from AKB48’s Team K 2nd Stage',
+  'สเตจแรกของทีม NV (เริ่ม 9 ส.ค. 2020) จากสเตจ Team B 5th ของ AKB48': 'Team NV’s first stage (from 9 Aug 2020), from AKB48’s Team B 5th Stage',
+  'สเตจแรกของทีม C ของ CGM48 (เริ่ม 22 พ.ย. 2024) จากสเตจ Team K 6th ของ AKB48': 'The first stage of CGM48’s Team C (from 22 Nov 2024), from AKB48’s Team K 6th Stage',
+  'สเตจออริจินัลแรกของ BNK48 (เริ่ม 20 ธ.ค. 2024) เป็นเพลงไทยทั้งสเตจ': 'BNK48’s first original stage (from 20 Dec 2024), Thai songs throughout',
+  'ฟังเพลง ฟังเรื่องผี ถ่ายรูป วาดรูป': 'Music, ghost stories, taking photos, drawing',
+  'มหาวิทยาลัยกรุงเทพ': 'Bangkok University',
+  'มหาวิทยาลัยนานาชาติแสตมฟอร์ด': 'Stamford International University',
+  'มหาวิทยาลัยบูรพา': 'Burapha University',
+  'มหาวิทยาลัยธรรมศาสตร์': 'Thammasat University',
+  'มหาวิทยาลัยศิลปากร': 'Silpakorn University',
+  'จุฬาลงกรณ์มหาวิทยาลัย': 'Chulalongkorn University',
+  'มหาวิทยาลัยราชภัฏสวนสุนันทา': 'Suan Sunandha Rajabhat University',
+  'มหาวิทยาลัยเกษตรศาสตร์': 'Kasetsart University',
+  'มหาวิทยาลัยรังสิต': 'Rangsit University',
+  'มหาวิทยาลัยศรีนครินทรวิโรฒ': 'Srinakharinwirot University',
+  'มหาวิทยาลัยเชียงใหม่': 'Chiang Mai University',
+  'เกียรตินิยมอันดับ 1': 'First-class honours',
+  'เกียรตินิยมอันดับ 2': 'Second-class honours',
+  'คณะบริหารธุรกิจ สาขาการตลาดดิจิทัล': 'Business administration: digital marketing',
+  'คณะนิเทศศาสตร์และการออกแบบ สาขาการผลิตสื่อและความบันเทิง (หลักสูตรนานาชาติ)': 'Communication arts and design: media and entertainment production (international programme)',
+  'คณะสหเวชศาสตร์ สาขาโภชนบำบัดและการกำหนดอาหาร': 'Allied health sciences: nutrition therapy and dietetics',
+  'คณะวารสารศาสตร์และสื่อสารมวลชน สาขาวิชาสื่อสารองค์กร': 'Journalism and mass communication: corporate communication',
+  'คณะดุริยางคศาสตร์ สาขาวิชาเอกการจัดการและพัฒนาไอดอลและอินฟลูเอนเซอร์': 'Music: idol and influencer management and development',
+  'คณะวิทยาศาสตร์และเทคโนโลยี สาขาวิชาวิทยาศาสตร์สิ่งแวดล้อม': 'Science and technology: environmental science',
+  'คณะวิทยาศาสตร์ สาขาเทคโนโลยีทางอาหาร': 'Science: food technology',
+  'Bachelor of Business Administration สาขาวิชา International Business Management': 'Business administration: international business management',
+  'วิทยาการจัดการ สาขานิเทศศาสตร์ (ภาพยนตร์)': 'Management science: communication arts (film)',
+  'คณะสังคมศาสตร์ ภาควิชานิติศาสตร์': 'Social sciences: law',
+  'คณะนิเทศศาสตร์ สาขาวิทยุกระจายเสียงและวิทยุโทรทัศน์': 'Communication arts: radio and television broadcasting',
+  'คณะนิเทศศาสตร์ สาขาการผลิตอีเว้นท์และการจัดการนิทรรศการและการประชุม': 'Communication arts: event production, exhibition and convention management',
+  'คณะนิเทศศาสตร์ สาขาวิชาวิทยุกระจายเสียง วิทยุโทรทัศน์ และการผลิตสื่อสตรีมมิง': 'Communication arts: radio, television and streaming media production',
+  'คณะนิเทศศาสตร์ สาขาวิชาวิทยุกระจายเสียง วิทยุโทรทัศน์': 'Communication arts: radio and television broadcasting',
+  'คณะศิลปกรรมศาสตร์ สาขาดุริยางคศาสตร์สากล เอกขับร้องคลาสสิก': 'Fine arts: Western music, classical voice',
+  'คณะวิทยาศาสตร์ ภาควิชาเคมี': 'Science: chemistry',
+  'คณะรัฐศาสตร์และรัฐประศาสนศาสตร์ สาขาวิชาการระหว่างประเทศ': 'Political science and public administration: international affairs',
+  'วิทยาลัยนวัตกรรมสื่อสารสังคม สาขาการออกแบบเพื่องานภาพยนตร์และสื่อดิจิทัล': 'Social communication innovation: design for film and digital media',
 };
 /* Text built at runtime — a count, a name, a date — cannot sit in the table
    above, so it is matched by shape instead. First match wins, so the narrow
@@ -16053,12 +16167,25 @@ const EN_PATTERNS = [
   [rx('เริ่มใน (\\d+) ชม\\.'), m => `Starts in ${m[1]} h`],
   [rx('เริ่มใน (\\d+) นาที'), m => `Starts in ${m[1]} min`],
   [rx('อีก (\\d+) วัน( ·)?'), m => `in ${m[1]} days${m[2] ? ' ·' : ''}`],
+  /* a link's arrow, and a line that begins with a separator */
+  [rx('(.+) ↗'), m => { const w = toEn(m[1]); return w == null ? null : `${w} ↗`; }],
+  [rx('· (.+)'), m => { const w = toEn(m[1]); return w == null ? null : `· ${w}`; }],
+  [rx('(Pre-Order|Online Shop): (.+)'), m => { const w = toEn(m[2]); return w == null ? null : `${m[1]}: ${w}`; }],
   /* a label followed by a separator whose next part is its own element */
   [rx('(.+) ·'), m => { const w = toEn(m[1]); return w == null ? null : `${w} ·`; }],
   [rx('วันที่ (\\d+) จาก (\\d+)'), m => `Day ${m[1]} of ${m[2]}`],
   /* the shop */
   [rx('เปิดอยู่ · เหลืออีก (\\d+) วัน'), m => `Open · ${m[1]} ${plural(m[1],'day','days')} left`],
   [rx('เปิดในอีก (\\d+) วัน'), m => `Opens in ${m[1]} ${plural(m[1],'day','days')}`],
+  [rx('(?:ส่งสินค้า|จัดส่ง) (\\d{1,2} (?:' + TH_MONTH_RE + ') \\d{4}) เป็นต้นไป'), m => `Ships from ${enPart(m[1])}`],
+  [rx('ส่งสินค้า (\\d{1,2} (?:' + TH_MONTH_RE + ') \\d{4}) เป็นต้นไป \\(สั่งก่อน (.+)\\)'), m => `Ships from ${enPart(m[1])} (orders before ${enPart(m[2])})`],
+  [rx('ส่งสินค้า ภายใน (\\S+) วันทำการหลังสั่งซื้อ'), m => `Ships within ${m[1]} working days of the order`],
+  [rx('ทาง (.+)'), m => `On ${m[1]}`],
+  [rx('จากงานวันที่ (\\d{1,2} (?:' + TH_MONTH_RE + ') \\d{4}) รอบ (\\d{1,2}:\\d{2}) น\\.'), m => `From the ${m[2]} show on ${enPart(m[1])}`],
+  [rx('เสื้อวันเกิดที่ (.+) ออกแบบเอง สำหรับวันเกิดครบ (\\d+) ปี (\\d{1,2} (?:' + TH_MONTH_RE + ') \\d{4}) \\(ชุดเดือน(' + TH_FULL_RE + ')\\)'),
+    m => `A birthday T-shirt ${enPart(m[1])} designed for turning ${m[2]} on ${enPart(m[3])} (the ${enMonth(m[4])} set)`],
+  [rx('พรีออเดอร์เท่านั้น (\\d{1,2} (?:' + TH_MONTH_RE + ')) (\\d{1,2}:\\d{2}) – (\\d{1,2} (?:' + TH_MONTH_RE + ') \\d{4}) (\\d{1,2}:\\d{2}) น\\. ทาง (.+)'),
+    m => `Pre-order only, ${enPart(m[1])} ${m[2]} – ${enPart(m[3])} ${m[4]}, on ${m[5]}`],
 
   /* counts */
   [rx('เซ็มบัตสึ (\\d+) คน'), m => `Senbatsu of ${m[1]}`],
@@ -16115,6 +16242,11 @@ const EN_PATTERNS = [
   [rx('เหลือ (\\d+) วัน'), m => `${m[1]} ${plural(m[1],'day','days')} left`],
   [rx('(\\d+) วัน'), m => `${m[1]} ${plural(m[1],'day','days')}`],
   [rx('(\\d+) คน ทุกวง รวมที่จบแล้ว'), m => `${m[1]} across both groups, graduates included`],
+  [rx('(\\d+) คน ทุกวง สมาชิกปัจจุบัน'), m => `${m[1]} across both groups, current members`],
+  [rx('(\\d+) คน (BNK48|CGM48) รวมที่จบแล้ว'), m => `${m[1]} in ${m[2]}, graduates included`],
+  [rx('(\\d+) คน (BNK48|CGM48) สมาชิกปัจจุบัน'), m => `${m[1]} current members of ${m[2]}`],
+  [rx('(\\d+) แถว'), m => `${m[1]} ${plural(m[1],'row','rows')}`],
+  [rx('เพลงประจำอัลบั้ม (\\d+) คน'), m => `Album track, ${m[1]} ${plural(m[1],'member','members')}`],
   [rx('(.+) ชั้น (\\S+), (.+)'), m => `${enPart(m[1])}, Floor ${m[2]}, ${m[3]}`],
   [rx('(.+) ชั้น (\\S+)'), m => `${enPart(m[1])}, Floor ${m[2]}`],
 ];
@@ -16285,7 +16417,7 @@ function applyDocumentLanguage(){
 /* Each address its own title, description and canonical, so a search engine
    that runs the page sees /gallery, /works, /stats … as pages of their own
    rather than copies of the home page. The HTML carries no canonical: one
-   there would contradict this. A member's sheet points at her own page, /m/<id>. */
+   there would contradict this. A member's sheet points at her own page, /m/<id>, an event's at its own, /e/<id>. */
 const PAGE_META = {
   feed:     ['48thDb — ฐานข้อมูล BNK48 และ CGM48', '48thDb — BNK48 & CGM48 Database', null, null],
   browse:   ['สมาชิก BNK48 และ CGM48 ทั้งหมด', 'All BNK48 & CGM48 members', 'รายชื่อสมาชิก BNK48 และ CGM48 พร้อมโปรไฟล์ วันเกิด ส่วนสูง ทีม และรุ่น', 'Every BNK48 and CGM48 member with profile, birthday, height, team and generation.'],
@@ -16294,6 +16426,7 @@ const PAGE_META = {
   calendar: ['ปฏิทินงาน BNK48 และ CGM48', 'BNK48 & CGM48 event calendar', 'ตารางงาน อีเวนต์ ไลฟ์ และคอนเสิร์ตของ BNK48 และ CGM48', 'BNK48 and CGM48 events, lives and concerts by date.'],
   shop:     ['ร้านค้า BNK48 และ CGM48', 'BNK48 & CGM48 shop', 'สินค้าและบัตรของ BNK48 และ CGM48 ที่เปิดขายอยู่', 'BNK48 and CGM48 goods and tickets on sale now.'],
   groups:   ['ประวัติวง BNK48 และ CGM48', 'BNK48 & CGM48 history', 'ประวัติวง BNK48 และ CGM48 ทีม รุ่น และเหตุการณ์สำคัญ', 'The story of BNK48 and CGM48: teams, generations and milestones.'],
+  org:      ['ผังวง BNK48 และ CGM48', 'BNK48 & CGM48 org chart', 'ผังวง BNK48 และ CGM48 ใครเป็นชิไฮนิน กัปตัน รองกัปตัน อยู่ทีมไหน', 'Who holds which role in BNK48 and CGM48: shihainin, captains, teams and trainees.'],
   gallery:  ['แกลเลอรี', 'Gallery', null, null],
   quiz:     ['หาโอชิจากดวง — เทียบวันเกิดกับเมมเบอร์ BNK48 และ CGM48', 'Find your BNK48 or CGM48 oshi by the stars', 'ดูดวงหาโอชิ เทียบวันเกิดของคุณกับเมมเบอร์ทุกคนตามตำราทักษา ราศี และปีนักษัตร', 'A horoscope quiz: your birthday against every BNK48 and CGM48 member’s'],
   timeline: ['Senbatsu General Election 2026 (GE2026)', 'Senbatsu General Election 2026 (GE2026)', 'ข้อมูลการเลือกตั้ง GE2026 ของ BNK48 และ CGM48 ผู้สมัคร กำหนดการ และผลคะแนน', 'BNK48 and CGM48 GE2026: candidates, schedule and results.'],
@@ -16309,7 +16442,11 @@ function applyPageMeta(){
   if(!PAGE_META[key]) key = 'feed';
   const row = PAGE_META[key];
   let title = en ? row[1] : row[0], desc = (en ? row[3] : row[2]) || (en ? (EN[META_DESC_TH] || META_DESC_TH) : META_DESC_TH);
-  let path = urlForSnapshot({ view: state.view, geTab: state.geTab, galleryId: state.galleryId, geYear: state.geYear });
+  let path = urlForSnapshot({ view: state.view, geTab: state.geTab, galleryId: state.galleryId, geYear: state.geYear, worksCat: state.worksCat });
+  // each kind of work is a page of its own, as the sitemap has it: they all used to say they were copies of the songs
+  const wc = key === 'discography' && state.worksCat !== 'music' ? WORKS_CATS.find(c => c.id === state.worksCat) : null;
+  if(wc) title = wc.id === 'top' ? (en ? 'The BNK48 & CGM48 works fans love most' : 'ผลงาน BNK48 และ CGM48 ที่แฟนรักที่สุด')
+    : en ? `BNK48 & CGM48 ${wc.en}` : `${wc.th}${/\w$/.test(wc.th) ? ' ' : ''}ของ BNK48 และ CGM48`;
   if(key === 'elections' && state.geYear && elYearOf(state.geYear)){ const e = elYearOf(state.geYear); title = e.title;
     desc = en ? `${e.title}: the full results, rank by rank` : `ผล ${e.title} ครบทุกอันดับ`; }
   if(key === 'gallery'){ const g = galRoom(state.galleryId);
@@ -16319,10 +16456,12 @@ function applyPageMeta(){
     path = '/tag/' + encodeURIComponent(state.tagOf); }
   const m = state.selectedId ? getMember(state.selectedId) : null;
   const s = state.view === 'single' && state.selectedSingle ? findWork(state.selectedSingle) : null;
+  const ev = !m && state.selectedEvent ? SEED_SCHEDULE.find(e => e.id === state.selectedEvent) : null;
   if(m){ title = nickName(m); path = '/m/' + m.id; }
+  else if(ev){ title = en ? toEn(ev.title) || ev.title : ev.title; path = (ev.partOf ? '/event/' : '/e/') + encodeURIComponent(ev.id); }
   else if(s){ title = s.title; path = `/song/${encodeURIComponent(s.id)}`; }
   else if(key === 'feed' && state.view !== 'tag') path = '/';
-  document.title = key === 'feed' && !m && !s && state.view !== 'tag' ? title : `${title} — 48thDb`;
+  document.title = key === 'feed' && !m && !ev && !s && state.view !== 'tag' ? title : `${title} — 48thDb`;
   const d = document.querySelector('meta[name="description"]'); if(d) d.content = desc;
   let c = document.querySelector('link[rel="canonical"]');
   if(!c){ c = document.createElement('link'); c.rel = 'canonical'; document.head.appendChild(c); }
@@ -16332,7 +16471,7 @@ function applyPageMeta(){
 function toEn(s){
   const key = s.trim().replace(/\s+/g, ' ');
   if(!key) return null;
-  if(EN[key] != null) return EN[key];
+  if(typeof EN[key] === 'string') return EN[key];   // a word the reader typed may be __proto__
   for(const [re, out] of EN_PATTERNS){
     const m = key.match(re);
     if(!m) continue;
@@ -16340,6 +16479,12 @@ function toEn(s){
        only speaks for names it knows — so keep looking rather than give up. */
     const hit = typeof out === 'function' ? out(m) : out;
     if(hit != null) return hit;
+  }
+  // several things on one line, " · " between them: each in its own words
+  if(key.includes(' · ')){
+    let any = false;
+    const parts = key.split(' · ').map(p => { const w = toEn(p) ?? enFragments(p); if(w != null) any = true; return w ?? p; });
+    if(any) return parts.join(' · ');
   }
   return null;
 }
@@ -16393,9 +16538,16 @@ const EN_FRAGMENTS = [
   [/(\d+) วัน/g, (_, n) => `${n} ${plural(n,'day','days')}`],
 ];
 
+/* Thai runs its words together, so a piece counts only where it stands by itself: with a Thai letter hard against it, it is part of
+   something longer and stays as it is ("365 วันกับเครื่องบินกระดาษ", a song, had come out as "365 daysกับเครื่องบินกระดาษ"). */
+const THAI_CH = /[\u0E01-\u0E4E]/;
 function enFragments(s){
   let out = s;
-  for(const [re, to] of EN_FRAGMENTS) out = out.replace(re, to);
+  for(const [re, to] of EN_FRAGMENTS) out = out.replace(re, (...a) => {
+    const hit = a[0], str = a[a.length - 1], at = a[a.length - 2];
+    if((THAI_CH.test(hit[0]) && THAI_CH.test(str[at - 1] || '')) || (THAI_CH.test(hit[hit.length - 1]) && THAI_CH.test(str[at + hit.length] || ''))) return hit;
+    return typeof to === 'function' ? to(...a) : to;
+  });
   return out === s ? null : out;
 }
 
@@ -16519,7 +16671,11 @@ function liftProfileFacts(m){
 
 async function loadMembers(){
   const snap = await fbDb.collection('members').get();
+  // cut off, Firestore answers with its own empty copy and no error: read as "nothing is stored", it would have had the owner's
+  // device write the page's list over everything they had edited
+  if(snap.empty && snap.metadata && snap.metadata.fromCache) throw new Error('offline');
   let stored = snap.docs.map(d => d.data());
+  stored.forEach(m => ['gen', 'height'].forEach(k => { if(typeof m[k] === 'string') m[k] = +m[k] || null; }));   // numbers, printed as they are
 
   if(stored.length === 0){
     if(!state.isOwner) return SEED_ALL_MEMBERS.slice();
@@ -16579,7 +16735,17 @@ async function loadMembers(){
     }
   }
   if(changed && state.isOwner){ try{ await batch.commit(); }catch(e){} }
-  return stored;
+  // in the page's own order: Firestore hands them over by id
+  const at = new Map(SEED_ALL_MEMBERS.map((m, i) => [m.id, i])), pos = m => at.has(m.id) ? at.get(m.id) : at.size;
+  return stored.sort((a, b) => pos(a) - pos(b));
+}
+/* Do two lists of members say the same? By content: Firestore keeps the fields in an order of its own and an empty field as null, so
+   comparing the two as text found a difference on every visit, and the whole page was drawn a second time a moment after it opened. */
+function sameMembers(a, b){
+  const blank = v => v == null || v === '' || (Array.isArray(v) && !v.length);
+  const plain = v => Array.isArray(v) ? v.map(plain) : v && typeof v === 'object' ? Object.keys(v).filter(k => !blank(v[k])).sort().map(k => [k, plain(v[k])]) : v;
+  const sig = l => JSON.stringify(l.map(plain));
+  return a.length === b.length && sig(a) === sig(b);
 }
 /* Only the owner may change the shared member list; the Firestore rules say
    who that is and let only them read the admin collection. So a read that
@@ -16690,17 +16856,55 @@ async function loadOshiData(){
   if(!fbAuth.currentUser) return {oshi:[], kamiOshi:null};
   try{
     const doc = await fbDb.collection('users').doc(fbAuth.currentUser.uid).get();
+    if(!doc.exists && doc.metadata && doc.metadata.fromCache) throw new Error('offline');
     const d = doc.exists ? doc.data() : {};
     return {oshi:d.oshi||[], kamiOshi:d.kamiOshi||null, avatar:d.avatar||null, layout:d.layout||null, meow:d.meow||null, quiz:d.quiz||null, stamps:d.stamps||null, going:d.going||null, goingAt:d.goingAt||0};
-  }catch(e){ return {oshi:[], kamiOshi:null}; }
+  }catch(e){ return {failed:true}; }   // not the same as an account with nothing in it
 }
-async function saveOshiData(){
-  if(!fbAuth.currentUser) return;
-  try{
-    await fbDb.collection('users').doc(fbAuth.currentUser.uid).set(
-      { oshi:state.oshi, kamiOshi:state.kamiOshi }, { merge:true }
-    );
-  }catch(e){}
+/* The reader's oshi live with the account (users/<uid>; a guest has one too). The device keeps a copy (localStorage `48thdb-oshi`), which
+   is what the page shows until the account answers, and when it cannot be read. A change goes up as the change itself — her added, her
+   taken off — never as the whole list: a page that had failed to read the account took it for one with no oshi, and the next star tapped
+   was saved over the six that were there (found 25 Dec 2026). Changes not yet known to have arrived wait in `48thdb-oshi-ops:<uid>`
+   { m:{ id:1 added | 0 taken off }, k:her new Kami Oshi }, and go up on the next visit if this one ends first. */
+const OSHI_LS = '48thdb-oshi';
+const _oshiOps = {};                          // by uid; '' for the taps made before it is known who this is
+let _oshiWas = { l:[], k:null }, _oshiFor = '';   // the list as last loaded or saved; whose copy the page opened on
+function oshiOps(uid){
+  if(!(uid in _oshiOps)){ let o = null; try{ o = uid && JSON.parse(localStorage.getItem('48thdb-oshi-ops:' + uid) || 'null'); }catch(e){} _oshiOps[uid] = o && o.m ? o : null; }
+  return _oshiOps[uid];
+}
+function oshiOpsKeep(uid, o){
+  _oshiOps[uid] = o;
+  try{ if(!uid) return; if(o) localStorage.setItem('48thdb-oshi-ops:' + uid, JSON.stringify(o)); else localStorage.removeItem('48thdb-oshi-ops:' + uid); }catch(e){}
+}
+function oshiCopy(uid){ try{ const c = JSON.parse(localStorage.getItem(OSHI_LS) || 'null'); return c && Array.isArray(c.l) && (!uid || c.uid === uid) ? c : null; }catch(e){ return null; } }
+function oshiCopyKeep(uid){ try{ if(uid) localStorage.setItem(OSHI_LS, JSON.stringify({ uid, l:state.oshi, k:state.kamiOshi })); else localStorage.removeItem(OSHI_LS); }catch(e){} }
+// the list as the page shows it: what the account or the device's copy holds, with the changes still on their way
+function oshiSet(uid, list, kami){
+  const o = oshiOps(uid); list = [...(list || [])];
+  if(o){ list = list.filter(id => o.m[id] !== 0); for(const id in o.m) if(o.m[id] && !list.includes(id)) list.push(id); if('k' in o) kami = o.k; }
+  state.oshi = list; state.kamiOshi = kami || null;
+  _oshiWas = { l:[...list], k:state.kamiOshi };
+}
+function saveOshiData(){
+  const uid = (fbAuth.currentUser && fbAuth.currentUser.uid) || _oshiFor, was = _oshiWas, now = state.oshi, o = oshiOps(uid) || { m:{} }, n = { ...o, m:{ ...o.m } };
+  now.forEach(id => { if(!was.l.includes(id)) n.m[id] = 1; });
+  was.l.forEach(id => { if(!now.includes(id)) n.m[id] = 0; });
+  if(state.kamiOshi !== was.k) n.k = state.kamiOshi;
+  _oshiWas = { l:[...now], k:state.kamiOshi };
+  oshiOpsKeep(uid, n); if(uid) oshiCopyKeep(uid);
+  pushSync();
+  return oshiSend();
+}
+async function oshiSend(){
+  const u = fbAuth.currentUser, o = u && oshiOps(u.uid); if(!o) return;
+  const F = firebase.firestore.FieldValue, ref = fbDb.collection('users').doc(u.uid), b = fbDb.batch();
+  const on = Object.keys(o.m).filter(id => o.m[id]), off = Object.keys(o.m).filter(id => !o.m[id]);
+  const add = { ...(on.length ? { oshi:F.arrayUnion(...on) } : {}), ...('k' in o ? { kamiOshi:o.k } : {}) };
+  if(Object.keys(add).length) b.set(ref, add, { merge:true });
+  if(off.length) b.set(ref, { oshi:F.arrayRemove(...off) }, { merge:true });
+  // kept until the account has been read as well: the answer to a question asked before this change does not have it yet
+  try{ await b.commit(); if(_oshiOps[u.uid] === o && _acctRead === u.uid) oshiOpsKeep(u.uid, null); }catch(e){}
 }
 
 // ============================= RENDER: PIECES =============================
@@ -16748,14 +16952,16 @@ function checkPush(){
   return fetch(`${LIVE_API}/push/key`, { cache:'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
     if(!j || !j.key) return; _pushKey = j.key; if(state.setMenuOpen) render(); pushSync(); }).catch(() => {});
 }
+// what the Worker is told: the mode, the oshi, the events the reader is going to
+const pushSig = mode => JSON.stringify([mode, pushOshi().sort(), [...goMine()].sort()]);
 async function pushSubscribe(mode){
-  const reg = await navigator.serviceWorker.ready;
+  const sig = pushSig(mode), reg = await navigator.serviceWorker.ready;
   let sub = await reg.pushManager.getSubscription();
   if(!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly:true, applicationServerKey:urlB64(_pushKey) });
   const res = await fetch(`${LIVE_API}/push/sub`, { method:'POST', body:JSON.stringify({ sub:sub.toJSON(), prefs:{ mode, oshi:pushOshi(), ev:goMine() } }) });
   if(!res.ok) throw new Error('push ' + res.status);
   const j = await res.json();
-  try{ localStorage.setItem(PUSH_LS, JSON.stringify({ mode, k:j.k, at:Date.now() })); }catch(e){}
+  try{ localStorage.setItem(PUSH_LS, JSON.stringify({ mode, k:j.k, at:Date.now(), s:sig })); }catch(e){}
 }
 async function pushOff(){
   const pr = pushPrefs();
@@ -16764,10 +16970,16 @@ async function pushOff(){
     if(sub) await sub.unsubscribe(); }catch(e){}
   try{ localStorage.removeItem(PUSH_LS); }catch(e){}
 }
-/* once a day, tell the Worker again (keeps the subscription alive and carries a changed oshi) */
+/* told again once a day (which keeps the subscription alive) and when the oshi or the events have changed — but only once the reader's own
+   copy has been read: it used to go out before that, with an empty list, so "only events with my oshi" fell silent from the second day on
+   (found 25 Dec 2026). A reader signed out since keeps the reminders they asked for on this device. */
+let _pushT = 0;
 function pushSync(){
-  const pr = pushPrefs();
-  if(pr && pushCan() && Notification.permission === 'granted' && Date.now() - pr.at > 86400000) pushSubscribe(pr.mode).catch(() => {});
+  const pr = pushPrefs(), u = fbAuth.currentUser;
+  if(!pr || !_pushKey || !u || _acctRead !== u.uid || !pushCan() || Notification.permission !== 'granted') return;
+  if(pr.s === pushSig(pr.mode) && Date.now() - pr.at < 86400000) return;
+  if(!state.account && pr.mode === 'oshi' && !pushOshi().length) return;
+  clearTimeout(_pushT); _pushT = setTimeout(() => pushSubscribe(pr.mode).catch(() => {}), 1500);
 }
 function openPushSheet(){
   const en = isEN(), pr = pushPrefs(), on = !!pr && pushCan() && Notification.permission === 'granted';
@@ -16940,7 +17152,7 @@ function checkSocial(){
     _socOn = true; _socOshi = j.oshi || {};
     socialOshiSync();
     loadTrend();
-    if(state.selectedEvent || state.selectedMember) renderMain();
+    if(state.selectedEvent || state.selectedId) renderMain();
   }).catch(() => {});
 }
 // counts for these events, asked in one go a moment after a sheet opens; the pills are filled in place
@@ -16965,28 +17177,31 @@ function goRead(){
   const u = socUid(); if(!u) return { l:[], at:0 };
   try{ const a = JSON.parse(localStorage.getItem('48thdb-going:' + u) || '[]');
     if(Array.isArray(a)) return { l:a, at:0 };
-    return { l:Array.isArray(a && a.l) ? a.l : [], at:+(a && a.at) || 0 }; }catch(e){ return { l:[], at:0 }; }
+    return { l:Array.isArray(a && a.l) ? a.l : [], at:+(a && a.at) || 0, w:(a && a.w) || null }; }catch(e){ return { l:[], at:0 }; }
 }
 const goMine = () => goRead().l;
-function goKeep(list, at){
+function goKeep(list, at, w){
   const u = socUid(); if(!u) return;
-  try{ localStorage.setItem('48thdb-going:' + u, JSON.stringify({ l:list, at })); }catch(e){}
+  try{ localStorage.setItem('48thdb-going:' + u, JSON.stringify({ l:list, at, ...(w ? { w } : {}) })); }catch(e){}
 }
-function goSave(list){
+// `id` on or off. Before the account's copy has been read the change waits on its own (`w`), or this device's short list, being the newer,
+// would go up over the longer one kept there
+function goSave(list, id, on){
   const u = socUid(); if(!u) return;
+  if(!_socCloudRead){ const me = goRead(); goKeep(list, me.at, { ...(me.w || {}), [id]:on ? 1 : 0 }); return; }
   const at = Date.now();
   goKeep(list, at);
-  if(_socCloudRead) fbDb.collection('users').doc(u).set({ going:list, goingAt:at }, { merge:true }).catch(() => {});
+  fbDb.collection('users').doc(u).set({ going:list, goingAt:at }, { merge:true }).catch(() => {});
 }
-// after sign-in: whichever copy was changed last
+// after sign-in: whichever copy was changed last, then the changes that waited for it; true when the list is another one now
 function goFromAccount(cloud, cloudAt){
   _socCloudRead = true;
-  const me = goRead(), cat = +cloudAt || 0, has = Array.isArray(cloud);
-  if(has && cat >= me.at){ if(JSON.stringify(cloud) !== JSON.stringify(me.l)){ goKeep(cloud, cat); return true; } return false; }
-  if(me.at > cat || (!has && me.l.length)){
-    const u = socUid(); if(!u) return;
-    fbDb.collection('users').doc(u).set({ going:me.l, goingAt:me.at || Date.now() }, { merge:true }).catch(() => {});
-  }
+  const u = socUid(), me = goRead(), cat = +cloudAt || 0, has = Array.isArray(cloud), w = me.w; if(!u) return false;
+  let l = has && cat >= me.at ? cloud : me.l, up = !(has && cat >= me.at) && (me.at > cat || (!has && me.l.length > 0)), at = up ? me.at || Date.now() : cat;
+  if(w){ l = l.filter(x => !(x in w)).concat(Object.keys(w).filter(x => w[x])); up = true; at = Date.now(); }
+  goKeep(l, at);
+  if(up) fbDb.collection('users').doc(u).set({ going:l, goingAt:at }, { merge:true }).catch(() => {});
+  return JSON.stringify(l) !== JSON.stringify(me.l);
 }
 // over once its last day's last time has passed (no time known: the end of that day), Thai time
 const goEnded = ev => { const end = ev.end || ev.start, t = (ev.time && eventUntil(ev, end)) || '23:59';
@@ -17006,7 +17221,7 @@ function renderCheckinCount(ev){
 }
 function renderOshiCount(m){
   if(!_socOn || !m || !_socOshi) return '';
-  const n = _socOshi[m.id] || 0; if(!n) return '';
+  const n = +_socOshi[m.id] || 0; if(!n) return '';
   const en = isEN();
   return `<p class="oshi-count">${en ? `${n.toLocaleString()} ${n === 1 ? 'person' : 'people'} here have ${escapeHtml(nickName(m))} as oshi` : `${n.toLocaleString()} คนในเว็บนี้มี ${escapeHtml(nickName(m))} เป็นโอชิ`}</p>`;
 }
@@ -17028,7 +17243,7 @@ async function goToggle(id){
   if(!socUid()){ toast(en ? 'Sign in first to say you are going' : 'เข้าสู่ระบบก่อน แล้วกดไปงานนี้ได้เลย'); return; }
   const list = goMine(), on = !list.includes(id);
   const next = on ? [...list, id] : list.filter(x => x !== id);
-  goSave(next);
+  goSave(next, id, on);
   _socGoing[id] = Math.max(0, (_socGoing[id] || 0) + (on ? 1 : -1));
   document.querySelectorAll(`.go-chip[data-id="${CSS.escape(id)}"]`).forEach(b => {
     b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on);
@@ -17044,13 +17259,13 @@ async function goToggle(id){
   }catch(e){}
   // reminders: a reader who has them on is told about this event too, whatever the mode
   const pr = pushPrefs();
-  if(on && pr && pushCan() && Notification.permission === 'granted') pushSubscribe(pr.mode).catch(() => {});
+  if(pr && pushCan() && Notification.permission === 'granted') pushSync();
   else if(on && _pushKey && !(pr && pushCan() && Notification.permission === 'granted')) toast(en ? 'Turn on reminders in the ☰ menu to be told before it starts' : 'เปิด "แจ้งเตือนงาน" ในเมนู ☰ แล้วจะเตือนก่อนงานนี้เริ่ม');
 }
 // the reader's oshi, told to the Worker when they change and once a day (for the counts on member sheets)
 let _socOshiT = 0;
 function socialOshiSync(force){
-  const u = socUid(); if(!_socOn || !u) return;
+  const u = socUid(); if(!_socOn || !u || _acctRead !== u) return;   // a list not yet read is not an empty one
   const key = '48thdb-oshi-sent:' + u, now = JSON.stringify([...state.oshi].sort());
   let last = null; try{ last = JSON.parse(localStorage.getItem(key) || 'null'); }catch(e){}
   if(!force && last && last.v === now && Date.now() - last.at < 86400000) return;
@@ -18930,13 +19145,13 @@ function loadLives(){
   if(LIVES || _livesLoading) return;
   _livesLoading = true;
   fetch('data/lives.json', { cache:'no-cache' })
-    .then(r => r.ok ? r.json() : null)
-    .then(d => { LIVES = d || { members:{} };
+    .then(r => { if(!r.ok) throw r.status; return r.json(); })
+    .then(d => { if(!d || !d.members) throw 0; for(const k in d.members) if(!d.members[k]) delete d.members[k]; LIVES = d;
       if(LIVES.stats && LIVES.stats.months){ const had = (() => { try{ return JSON.parse(localStorage.getItem('48thdb-lives-m') || 'null'); }catch(e){ return null; } })();
         try{ localStorage.setItem('48thdb-lives-m', JSON.stringify({ at:Date.now(), m:LIVES.stats.months })); }catch(e){}
         if(state.view === 'feed' && (!had || JSON.stringify(had.m) !== JSON.stringify(LIVES.stats.months))) calmRender(() => renderMain()); }
       if(state.selectedId || state.view === 'stats') renderMain(); refreshRecentLives(true); })
-    .catch(() => { LIVES = { members:{} }; })
+    .catch(() => { if(LIVES) return; LIVES = { members:{}, bad:true }; if(state.selectedId || state.view === 'stats') renderMain(); })   // not "none yet": loadAgain
     .finally(() => { _livesLoading = false; });
 }
 /* ================= iAM48 TIMELINE =================
@@ -18946,7 +19161,8 @@ function loadLives(){
    the first lines and a small picture and opens the post on iAM48; a post
    locked to the app says only that there is one. */
 const TL_LS = '48thdb-tl';
-let IAMTL = (() => { try{ const c = JSON.parse(localStorage.getItem(TL_LS) || 'null'); return c && Array.isArray(c.posts) ? c : null; }catch(e){ return null; } })(), _tlTimer = null, _tlTried = false;
+const postsOf = c => { if(!c || !Array.isArray(c.posts)) return null; c.posts = c.posts.filter(p => p && p.n > 0 && Date.parse(p.at) > 0); return c; };   // an empty entry in the list took the page down with it
+let IAMTL = (() => { try{ return postsOf(JSON.parse(localStorage.getItem(TL_LS) || 'null')); }catch(e){ return null; } })(), _tlTimer = null, _tlTried = false;
 const TL_POST = p => `https://app.bnk48.com/timeline/content-member-${p.ty ? 'batch-thankyou' : 'timeline'}/${p.n}`;   // ty: a Special Thanks, her letter to her fans, on a page of its own
 function refreshTimeline(){
   if(!_tlTimer) _tlTimer = setInterval(() => { if(!document.hidden) refreshTimeline(); }, 2 * 60000);   // the Worker walks every minute (Workers Paid, 10 Nov 2026)
@@ -18954,7 +19170,7 @@ function refreshTimeline(){
     .then(r => r.ok ? r.json() : null)
     .then(d => {
       const first = !_tlTried; _tlTried = true;
-      if(!d || !Array.isArray(d.posts)){ if(first && !IAMTL && state.view === 'feed') calmRender(() => renderMain()); return; }
+      if(!postsOf(d)){ if(first && !IAMTL && state.view === 'feed') calmRender(() => renderMain()); return; }
       const was = IAMTL ? IAMTL.posts.map(p => p.n).join() : null;
       IAMTL = d;
       try{ localStorage.setItem(TL_LS, JSON.stringify({ posts:d.posts.slice(0, 60) })); }catch(e){}
@@ -18976,8 +19192,10 @@ function bdcTier(t, i){
   return escapeHtml(out.join(' · '));
 }
 let BDC = (() => { try{ const c = JSON.parse(localStorage.getItem(BDC_LS) || 'null'); return c && Array.isArray(c.list) ? c : null; }catch(e){ return null; } })(), _bdcTimer = null, _bdcTried = false, _bdcWs = null, _bdcTry = 0, _bdcPing = null, _bdcAfter = 0, _bdcGot = 0;
-const bdcLive = c => Date.parse(c.end) > Date.now() && Array.isArray(c.tiers) && c.tiers.length > 0;
-const bdcOf = id => BDC && BDC.list.find(c => c.m === id && bdcLive(c));
+// only a campaign with everything the card prints: one odd answer took the whole home page down with it
+const bdcLive = c => !!c && Date.parse(c.end) > Date.now() && c.sum >= 0 && c.sup >= 0 && Array.isArray(c.tiers) && c.tiers.length > 0 && c.tiers.every(t => t && t.at > 0 && Array.isArray(t.app) && Array.isArray(t.place));
+const bdcOf = id => BDC && BDC.list.find(c => c && c.m === id && bdcLive(c));
+const zoneSafe = f => { try{ return f(); }catch(err){ console.error(err); return ''; } };
 const bdcNum = n => Math.round(n).toLocaleString('en-US');
 function bdcLeft(c){
   const ms = Date.parse(c.end) - Date.now(), d = Math.floor(ms / 864e5), h = Math.max(1, Math.floor(ms / 36e5)), en = isEN();
@@ -19011,7 +19229,7 @@ function renderBdc(m){
 }
 /* Under the birthday chips on the home page: every open campaign as a card, in a row to swipe (the owner's word, 14 Dec 2026: no
    "see all" line under one card), the one closing soonest first (the owner's word, same day): never by total. */
-const bdcOpen = () => (BDC ? BDC.list : []).map(c => ({ c, m:getMember(c.m) })).filter(x => x.m && !x.m.graduated && bdcLive(x.c))
+const bdcOpen = () => (BDC ? BDC.list : []).filter(bdcLive).map(c => ({ c, m:getMember(c.m) })).filter(x => x.m && !x.m.graduated && bdcLive(x.c))
   .sort((a, b) => Date.parse(a.c.end) - Date.parse(b.c.end) || nickName(a.m).localeCompare(nickName(b.m)));
 const bdcLastDay = c => { const d = new Date(Date.parse(c.end) - 60000 + 7 * 36e5); return `${d.getUTCDate()} ${monthsShort()[d.getUTCMonth()]}`; };
 function renderBdcZone(){
@@ -19105,11 +19323,11 @@ function bdcWatch(){
    night comes from the timeline. The file is asked for once, the first time a member's page opens, and the copy kept on the phone
    draws it at once the next time. */
 const THX_LS = '48thdb-thx';
-let THX = (() => { try{ const c = JSON.parse(localStorage.getItem(THX_LS) || 'null'); return c && Array.isArray(c.posts) ? c : null; }catch(e){ return null; } })(), _thxTried = false;
+let THX = (() => { try{ return postsOf(JSON.parse(localStorage.getItem(THX_LS) || 'null')); }catch(e){ return null; } })(), _thxTried = false;
 function loadThanks(){
   if(_thxTried) return; _thxTried = true;
   fetch('data/thanks.json', { cache:'no-cache' }).then(r => r.ok ? r.json() : null).then(d => {
-    if(!d || !Array.isArray(d.posts)) return;
+    if(!postsOf(d)) return;
     const same = THX && JSON.stringify(THX) === JSON.stringify(d); THX = d;
     try{ localStorage.setItem(THX_LS, JSON.stringify(d)); }catch(e){}
     if(!same && state.selectedId) renderMain();
@@ -19306,7 +19524,7 @@ function renderMemberLives(m){
   const fmt = iso => { const d = new Date(iso);
     return `${d.getDate()} ${M[d.getMonth()]} ${d.getFullYear()} · ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}${en ? '' : ' น.'}`; };
   const recent = (L.recent || []).slice(0, 3).map(r =>
-    `<a class="lv-item" href="https://app.bnk48.com/member-playback/${r.id}" target="_blank" rel="noopener noreferrer">
+    `<a class="lv-item" href="https://app.bnk48.com/member-playback/${encodeURIComponent(r.id)}" target="_blank" rel="noopener noreferrer">
       <span class="lv-play" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.6-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg></span>
       <span class="lv-when">${fmt(r.at)}</span>
       <span class="lv-text">${escapeHtml(r.text || (en ? '(no caption)' : '(ไม่มีข้อความ)'))}</span>
@@ -19519,7 +19737,7 @@ function renderRow(m){
     <div class="cell col-age mono">${age!==null?age:'-'}</div>
     <div class="cell col-birthday mono">${formatDateShort(m.birthday)}</div>
     <div class="cell col-height mono">${state.showGraduated ? formatDateShort(m.graduated) : (m.height?m.height+' ซม.':'-')}</div>
-    <div class="cell col-fav"><button class="fav-btn-sm ${isOshi?'is-oshi':''}" data-action="toggle-oshi" data-id="${m.id}">${favInner}</button></div>
+    <div class="cell col-fav"><button class="fav-btn-sm ${isOshi?'is-oshi':''}" data-action="toggle-oshi" data-id="${m.id}" aria-label="Oshi: ${escapeHtml(nickName(m))}" aria-pressed="${isOshi}">${favInner}</button></div>
   </div>`;
 }
 
@@ -21229,6 +21447,30 @@ const GE_HISTORY = [
       ['bnk-nammonn',10219.79],['cgm-jingjing',10084.99],['bnk-marine',9879.16],['bnk-nall',9702.67],['bnk-patt',9184.77],['cgm-lookked',8861.25],
       ['bnk-palmmy',8758.81],['bnk-proud',7699.06],['bnk-sindy',7309.45],['bnk-galeya',6803.52],['cgm-ploen',5876.25],['bnk-khaimook',5807.6] ] },
 ];
+/* The three GE2026 rounds as they were read out, complete since 14 Nov 2026 (the database holds the same). A first visit shows them at once
+   and they stand when the database cannot be reached: the page used to say "not announced, 0 of 36" to both (25 Dec 2026). */
+const GE_DONE = Object.fromEntries(Object.entries({
+  'ge2026-q1': [
+    ['bnk-rose',23107.77],['bnk-hoop',14745.83],['cgm-emma',8659.56],['cgm-prae',6615.33],['bnk-nall',6206.24],['bnk-jew',6089.16],
+    ['bnk-monet',5953.7],['bnk-marine',5874.18],['bnk-niya',5225.2],['bnk-neen',5222.06],['bnk-arlee',4972.75],['bnk-luksorn',4938.29],
+    ['bnk-galeya',4744.17],['cgm-ploen',4520.12],['bnk-micha',4397.66],['bnk-praew',4217.66],['bnk-nammonn',3951.53],['bnk-wawa',3828.93],
+    ['bnk-sindy',3720.7],['bnk-pancake',3528.34],['bnk-emmy',3193.23],['bnk-patt',3154.93],['cgm-lingling',3009.23],['cgm-jingjing',2538.61],
+    ['bnk-blythe',2450.03],['bnk-janry',2413.74],['cgm-nana',2201.06],['bnk-mail',2196.85],['bnk-grape',2154.41],['cgm-nisha',2117.06],
+    ['cgm-shenae',2078.6],['bnk-cartoon',2063.53],['bnk-mint',1969.43],['bnk-khowjow',1857.64],['bnk-saonoi',1812.25],['bnk-yoghurt',1724.28] ],
+  'ge2026-q2': [
+    ['bnk-rose'],['cgm-emma'],['bnk-hoop'],['bnk-marine'],['bnk-niya'],['bnk-jew'],['bnk-nall'],['bnk-luksorn'],['bnk-arlee'],['bnk-monet'],
+    ['cgm-prae'],['bnk-micha'],['bnk-neen'],['bnk-pancake'],['bnk-praew'],['cgm-nana'],['bnk-blythe'],['cgm-lookked'],['cgm-ploen'],['bnk-galeya'],
+    ['bnk-janry'],['bnk-l'],['bnk-palmmy'],['bnk-fame'],['bnk-nammonn'],['bnk-wawa'],['cgm-lingling'],['cgm-shenae'],['bnk-patt'],['bnk-emmy'],
+    ['bnk-saonoi'],['bnk-sindy'],['cgm-kwan'],['bnk-cartoon'],['bnk-grape'],['bnk-khowjow'] ],
+  'ge2026-final': [
+    ['bnk-pancake',244170.46],['bnk-rose',95547.25],['bnk-monet',92174.7],['bnk-nall',79585.97],['bnk-hoop',71358.29],['bnk-fame',55487.07],
+    ['bnk-neen',54251.53],['bnk-micha',52783.31],['cgm-emma',50647.64],['bnk-marine',48116.63],['bnk-jew',46298.47],['bnk-yoghurt',45371.69],
+    ['bnk-l',44980.98],['cgm-nana',44751.95],['bnk-arlee',44468.83],['bnk-niya',42788.29],['cgm-prae',41290.39],['bnk-luksorn',40650.58],
+    ['bnk-emmy',36692.73],['bnk-janry',30289.36],['bnk-galeya',28692.66],['bnk-praew',28319.84],['cgm-lingling',24990.54],['bnk-blythe',24826.17],
+    ['cgm-lookked',22765.12],['bnk-saonoi',22317.81],['bnk-nammonn',21525.99],['bnk-wawa',21110.07],['bnk-patt',20444.63],['bnk-khowjow',16334.74],
+    ['bnk-palmmy',16211.34],['cgm-ploen',15863.2],['bnk-sindy',14857.78],['cgm-nisha',13667.28],['cgm-jingjing',13608.73],['bnk-grape',12875.77] ],
+}).map(([id, rows], k) => [id, { live:false, last:[23, 1, 1][k], at:{ seconds:[1791035155, 1794656518, 1794663687][k] }, slots:Object.fromEntries(rows.map(([m, v], i) => [i + 1, v == null ? { id:m } : { id:m, v }])) }]));
+state.geRounds = GE_DONE;
 let _geUnsub = null, _geLoaded = false;
 /* the rounds as last seen, kept on the device: the dashboard's square is drawn on the first paint instead of
    arriving seconds later and pushing the page down under a finger. A copy older than half an hour drops "live". */
@@ -21236,16 +21478,19 @@ const GE_LS = '48thdb-ge';
 (() => { try{ const c = JSON.parse(localStorage.getItem(GE_LS) || 'null');
   if(!c || !c.rounds) return;
   if(Date.now() - c.at > 30 * 60000) for(const k in c.rounds) if(c.rounds[k]) delete c.rounds[k].live;
-  state.geRounds = c.rounds; }catch(e){} })();
+  state.geRounds = { ...GE_DONE, ...c.rounds }; }catch(e){} })();
 // who holds ranks 1–12 of the final results, as one string: a change is a new name for the Senbatsu Round of the thank-you event
 const geFinalTopKey = () => { const sl = geSlots('ge2026-final'); return Array.from({ length:12 }, (_, k) => (sl[k + 1] && sl[k + 1].id) || '').join(); };
 function listenGE(){
   if(_geUnsub) return;
   try{
     _geUnsub = fbDb.collection('ge').onSnapshot(snap => {
-      const next = {};
+      if(snap.empty && snap.metadata && snap.metadata.fromCache) return;   // cut off: no answer, not "no results" (it wiped the copy kept here)
+      const next = { ...GE_DONE };   // the finished rounds stand whatever comes back; the owner's own document wins over the page's copy
       snap.docs.forEach(d => { next[d.id] = d.data(); });
-      const same = JSON.stringify(next) === JSON.stringify(state.geRounds || {}), topWas = geFinalTopKey();
+      // what is drawn from them, in one order: the database hands the fields over in its own, and carries more (the ticker's speed, the theme)
+      const sig = r => JSON.stringify(GE_ROUNDS.map(({ id }) => { const x = (r || {})[id] || {}; return [!!x.live, x.last || 0, Object.entries(x.slots || {}).map(([n, y]) => [+n, y && y.id, y && y.v])]; }));
+      const same = sig(next) === sig(state.geRounds), topWas = geFinalTopKey();
       state.geRounds = next; _geLoaded = true;
       try{ localStorage.setItem(GE_LS, JSON.stringify({ at:Date.now(), rounds:next })); }catch(e){}
       if(tickerSpeedMine != null && +((next.ticker || {}).speed) === tickerSpeedMine) tickerSpeedMine = null;
@@ -22736,7 +22981,8 @@ function gecKick(force){
    and if the socket drops, the 3-second look carries on by itself. */
 const GEC_WS = 'wss://scan.tokenx.finance/socket/v2/websocket?vsn=2.0.0';
 let gecWs = null, gecWsAt = 0, gecWsBeat = null, gecWsRetry = 0, gecAgain = false, gecLiteAgain = false;
-const gecWsWanted = () => (gecOnScreen() && !gecDone()) || (state.view === 'feed' && !!gecLiteTimer);
+// never once the vote is closed: a first visit has not read the site's final copies yet, and used to open the socket for nothing
+const gecWsWanted = () => !(typeof gecClosed === 'function' && gecClosed()) && ((gecOnScreen() && !gecDone()) || (state.view === 'feed' && !!gecLiteTimer));
 function gecSocket(){
   if(gecWs || typeof WebSocket === 'undefined' || !gecWsWanted()) return;
   let ws, ref = 0;
@@ -23818,7 +24064,7 @@ function loadLiveNow(again){
     const list = d && (Array.isArray(d.youtube) ? d.youtube : (Array.isArray(d.live) ? d.live : null));
     if(!list) return false;
     const was = JSON.stringify(LIVE_NOW.live || []);
-    LIVE_NOW = { checked:(d && d.checked) || null, live:list };
+    LIVE_NOW = { checked:(d && d.checked) || null, live:list.filter(Boolean) };
     if(JSON.stringify(LIVE_NOW.live) === was) return true;
     if(!document.getElementById('main')) return true;   // the first paint will show it
     syncTicker();
@@ -24296,12 +24542,12 @@ function listenEventLinks(){
   if(_evLinksUnsub) return;
   try{
     _evLinksUnsub = fbDb.collection('eventlinks').onSnapshot(snap => {
-      const was = JSON.stringify(_evLinks || {});
+      const links = () => JSON.stringify(SEED_SCHEDULE.map(ev => [ev.stream, ev.ticketUrl, ev.shop && ev.shop.url, (ev.links || []).map(l => l.url)])), was = links();
       _evLinks = {};
       snap.docs.forEach(d => { _evLinks[d.id] = d.data(); });
       applyEventLinks();
-      // an answer that changes nothing (the usual one) draws nothing
-      if(JSON.stringify(_evLinks) === was) return;
+      // an answer that changes nothing (the usual one: what is stored is written here too) draws nothing
+      if(links() === was) return;
       if(!document.getElementById('main')) return;
       if(document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return;
       calmRender(() => {
@@ -28492,7 +28738,7 @@ function renderFeedNew(){
   const bdNext = upcoming.length ? `<section class="feed-block is-birthday is-bday-next">${nuHead(en ? 'Coming birthdays' : 'วันเกิดที่ใกล้ถึง', `${escapeHtml(nickName(upcoming[0].m))} ${inDays(upcoming[0].d)}`)}
     <div class="nu-bds">${upcoming.map(({ m, d }, i) => { const g = getGroup(m.groupId), a = calcAge(m.birthday);
       return `<button class="nu-bd${i ? '' : ' is-first'}" data-action="open-member" data-id="${m.id}">${renderAvatar(m, 'nu-bd-face', g.color)}
-        <span class="nu-bd-t"><b>${escapeHtml(nickName(m))}</b><small>${inDays(d)}${a != null ? ` · ${a} → ${a + 1}` : ''}</small></span>${bdcPill(m)}</button>`; }).join('')}</div>${renderBdcZone()}</section>` : '';
+        <span class="nu-bd-t"><b>${escapeHtml(nickName(m))}</b><small>${inDays(d)}${a != null ? ` · ${a} → ${a + 1}` : ''}</small></span>${zoneSafe(() => bdcPill(m))}</button>`; }).join('')}</div>${zoneSafe(renderBdcZone)}</section>` : '';
   const first = soon.find(e => !e.cancelled), firstN = first ? dDays(first.start) : 0;
   const schedSub = first && firstN > 0 ? (firstN === 1 ? (en ? 'starts tomorrow' : 'เริ่มพรุ่งนี้') : (en ? `next in ${firstN} days` : `เริ่มอีก ${firstN} วัน`)) : '';
   // next year's events stay in sight on the home page (the owner's word, 8 Dec 2026)
@@ -28515,9 +28761,9 @@ function renderFeedNew(){
   <div class="feed-page nu-page">
     ${renderFeedHeadNew(today, nowOn, overToday)}
     <div class="feed-cols${geLive ? ' is-ge-live' : ''}"><div class="feed-main">
-    ${geLive ? '' : gecHomeCard(en)}
+    ${geLive ? '' : zoneSafe(() => gecHomeCard(en))}
     ${(() => { const ge = renderHomeGE(); return ge.includes('feed-dash') ? ge : ge + renderHomeDash(null); })()}
-    ${renderTimelineZone()}
+    ${zoneSafe(renderTimelineZone)}
     ${renderFeedFanFest(mine)}
     ${todayZone}
     ${geLive ? gecHomeCard(en) : ''}
@@ -28528,7 +28774,7 @@ function renderFeedNew(){
     ${homeExtraZone('gallery')}
     ${pastZone}
     </div><aside class="feed-side">
-    ${renderTrendZone()}
+    ${zoneSafe(renderTrendZone)}
     ${bdToday}
     ${bdNext}
     ${otdZone}
@@ -28589,8 +28835,8 @@ function renderFeed(){
     <div class="feed-cols${geLive ? ' is-ge-live' : ''}"><div class="feed-main">
     ${geLive ? '' : gecHomeCard(isEN())}
     ${(() => { const ge = renderHomeGE(); return ge.includes('feed-dash') ? ge : ge + renderHomeDash(null); })()}
-    ${renderTimelineZone()}
-    ${renderTrendZone()}
+    ${zoneSafe(renderTimelineZone)}
+    ${zoneSafe(renderTrendZone)}
 
     ${nowOn.length ? `
     <section class="feed-block today-hero-block">
@@ -28714,11 +28960,11 @@ function renderBrowse(){
     <div class="mb-row mb-tools">
       ${(()=>{ const n=activeAdvCount();
         return `<button class="pill mb-adv ${n?'adv-on':''}" data-action="toggle-adv">ตัวกรอง${n?' · '+n:''}</button>`; })()}
-      <select class="filter-select" id="team-filter">
+      <select class="filter-select" id="team-filter" aria-label="ทีม">
         <option value="all">ทุกทีม</option>
         ${teamsAvailable.map(t=>`<option value="${t.id}" ${state.teamFilter===t.id?'selected':''}>${t.name}</option>`).join('')}
       </select>
-      <select class="filter-select" id="sort-filter">
+      <select class="filter-select" id="sort-filter" aria-label="${isEN() ? 'Sort by' : 'เรียงตาม'}">
         <option value="name" ${state.sortBy==='name'?'selected':''}>เรียงตามชื่อ</option>
         <option value="age" ${state.sortBy==='age'?'selected':''}>เรียงตามอายุ</option>
         <option value="gen" ${state.sortBy==='gen'?'selected':''}>เรียงตามรุ่น</option>
@@ -28882,8 +29128,8 @@ function renderDetailModal(){
           <div style="flex:1;min-width:200px;">
             <div class="detail-name-th">${escapeHtml(nickName(m))}</div>
             <div class="detail-name-en">${isEN()
-              ? (secondName(m) || m.name)
-              : m.name + (m.realNameTh?' · '+m.realNameTh:'') + (m.realName?' ('+m.realName+')':'')}</div>
+              ? escapeHtml(secondName(m) || m.name)
+              : escapeHtml(m.name + (m.realNameTh?' · '+m.realNameTh:'') + (m.realName?' ('+m.realName+')':''))}</div>
             <div>${badges.join('')}</div>
           </div>
         </div>
@@ -28901,32 +29147,32 @@ function renderDetailModal(){
         </div>
         <div class="sheet-body">
         <div class="sheet-col sheet-col-a">
-        ${renderBdc(m)}
+        ${zoneSafe(() => renderBdc(m))}
         <div class="stat-grid sec-stats">
           <div class="stat-cell stat-wide stat-bio sec-bio">${renderBioBlock(m)}</div>
           <!-- a fact the site does not have is left out, not drawn as "-" (the owner, 16 Dec 2026) -->
           ${m.birthday ? `<div class="stat-cell"><div class="label">วันเกิด</div><div class="value">${formatDate(m.birthday)}</div></div>` : ''}
           ${age!==null ? `<div class="stat-cell"><div class="label">อายุ</div><div class="value">${age+' ปี'}</div></div>` : ''}
           ${m.height ? `<div class="stat-cell"><div class="label">ส่วนสูง</div><div class="value">${m.height+' ซม.'}</div></div>` : ''}
-          ${m.blood ? `<div class="stat-cell"><div class="label">กรุ๊ปเลือด</div><div class="value">${m.blood}</div></div>` : ''}
+          ${m.blood ? `<div class="stat-cell"><div class="label">กรุ๊ปเลือด</div><div class="value">${escapeHtml(m.blood)}</div></div>` : ''}
           ${m.hometown ? `<div class="stat-cell"><div class="label">บ้านเกิด</div><div class="value">${escapeHtml(m.hometown)}</div></div>` : ''}
           ${m.club ? `<div class="stat-cell"><div class="label">ทีมฟุตบอลที่เชียร์</div><div class="value">${escapeHtml(m.club)}</div></div>` : ''}
           ${m.artist ? `<div class="stat-cell"><div class="label">ศิลปินที่ชอบ</div><div class="value">${escapeHtml(m.artist)}</div></div>` : ''}
-          ${m.edu && m.edu.u ? `<div class="stat-cell stat-wide stat-edu"><div class="label">การศึกษา</div><div class="value"><span class="edu-u">${escapeHtml(m.edu.u)}</span>${m.edu.f ? `<span class="edu-f">${eduKeep(escapeHtml(m.edu.f))}</span>` : ''}${m.edu.h ? `<span class="edu-h">${escapeHtml(m.edu.h)}</span>` : ''}</div></div>` : ''}
+          ${m.edu && m.edu.u ? `<div class="stat-cell stat-wide stat-edu"><div class="label">การศึกษา</div><div class="value"><span class="edu-u">${escapeHtml(m.edu.u)}</span>${m.edu.f ? `<span class="edu-f">${isEN() ? escapeHtml(m.edu.f) : eduKeep(escapeHtml(m.edu.f))}</span>` : ''}${m.edu.h ? `<span class="edu-h">${escapeHtml(m.edu.h)}</span>` : ''}</div></div>` : ''}
           ${m.hobby ? `<div class="stat-cell stat-wide"><div class="label">งานอดิเรก</div><div class="value">${escapeHtml(m.hobby)}</div></div>` : ''}
           ${m.likes ? `<div class="stat-cell stat-wide"><div class="label">สิ่งที่ชอบ</div><div class="value">${escapeHtml(m.likes)}</div></div>` : ''}
         </div>
         <div class="sec-history">${renderTeamHistory(m)}${renderGEHistoryOf(m)}</div>
         <div class="sec-facts">
         <h3 class="section-label">ข้อเท็จจริง</h3>
-        ${m.facts && m.facts.length ? `<ul class="facts-list">${m.facts.map(f=>`<li>${f}</li>`).join('')}</ul>` : `<p class="muted-note">ยังไม่มีข้อมูลเพิ่มเติม — กด "แก้ไขข้อมูล" เพื่อเพิ่ม</p>`}
+        ${m.facts && m.facts.length ? `<ul class="facts-list">${m.facts.map(f=>`<li>${escapeHtml(f)}</li>`).join('')}</ul>` : `<p class="muted-note">ยังไม่มีข้อมูลเพิ่มเติม — กด "แก้ไขข้อมูล" เพื่อเพิ่ม</p>`}
         </div>
         <div class="action-row sec-actions">
           <button class="btn-secondary" data-action="edit-member" data-id="${m.id}">แก้ไขข้อมูล</button>
           ${state.isOwner ? `<button class="btn-danger" data-action="delete-member" data-id="${m.id}">ลบสมาชิก</button>` : ''}
         </div>
         </div>
-        <div class="sheet-col sheet-col-b"><div class="sec-events">${renderMemberEvents(m)}</div><div class="sec-thanks">${renderMemberThanks(m)}</div><div class="sec-lives">${renderMemberLives(m)}</div></div>
+        <div class="sheet-col sheet-col-b"><div class="sec-events">${renderMemberEvents(m)}</div><div class="sec-thanks">${zoneSafe(() => renderMemberThanks(m))}</div><div class="sec-lives">${renderMemberLives(m)}</div></div>
         <div class="sheet-col sheet-col-c"><div class="sec-works">${renderMemberWorks(m)}${renderMemberMedia(m)}</div></div>
         </div>
       </div>
@@ -29268,7 +29514,7 @@ function renderPendingQueue(){
         <div class="pd-new">${pendingValue(k, p.data[k])}</div></div>`).join('');
     const when = p.at && p.at.seconds ? new Date(p.at.seconds * 1000) : null;
     return `<article class="pd-card">
-      <p class="pd-meta"><span class="pd-kind is-${p.kind}">${p.kind === 'add' ? 'เพิ่มสมาชิก' : 'แก้ไขข้อมูล'}</span>
+      <p class="pd-meta"><span class="pd-kind is-${p.kind === 'add' ? 'add' : 'edit'}">${p.kind === 'add' ? 'เพิ่มสมาชิก' : 'แก้ไขข้อมูล'}</span>
         <b>${escapeHtml(p.data.nameTh || p.data.name || '')}</b></p>
       <p class="pd-by">ส่งโดย ${escapeHtml((p.by && (p.by.name || p.by.email)) || '-')}${when ? ` · ${formatDateShort(when.toISOString().slice(0,10))} ${String(when.getHours()).padStart(2,'0')}:${String(when.getMinutes()).padStart(2,'0')} น.` : ''}</p>
       <div class="pd-rows">${rows || '<p class="muted-note">ไม่มีช่องที่เปลี่ยน</p>'}</div>
@@ -29321,7 +29567,7 @@ async function loadBio(id){
     const d = await fbDb.collection('bios').doc(id).get();
     _bios[id] = d.exists ? bioFromDoc(d.data()) : null;
     bioCacheSave();
-  }catch(e){ if(_bios[id] === undefined) _bios[id] = null; }
+  }catch(e){ _bioAsked.delete(id); return; }   // not read: say nothing about it (never "no biography yet") and ask again the next time she is drawn
   if(JSON.stringify(_bios[id]) !== was) bioRefresh(id);
 }
 // a biography arrived or changed: redraw just its part of the open sheet
@@ -29435,8 +29681,30 @@ function renderBioSheet(){
 async function loadBioTags(){
   if(_bioTags) return _bioTags;
   try{ const d = await fbDb.collection('bios').doc('_tags').get(); _bioTags = d.exists ? d.data() : { n:{}, label:{} }; }
-  catch(e){ _bioTags = { n:{}, label:{} }; }
+  catch(e){ return { n:{}, label:{} }; }
+  // the counts gone while the labels stand (see bioCountTags): the owner's page counts them again from the biographies themselves
+  if(state.isOwner && !Object.keys(_bioTags.n || {}).length && Object.keys(_bioTags.label || {}).length){
+    try{
+      const snap = await fbDb.collection('bios').get(), t = bioTally(snap.docs.filter(d => d.id !== '_tags').map(d => bioFromDoc(d.data())));
+      for(const k in t.label) t.label[k] = { ...t.label[k], ...(_bioTags.label[k] || {}) };
+      if(Object.keys(t.n).length){ await fbDb.collection('bios').doc('_tags').set(t); _bioTags = t; }
+    }catch(e){ console.warn('bio tags', e); }
+  }
   return _bioTags;
+}
+// every tag in these biographies: how many carry it, and how it reads in each language
+function bioTally(list){
+  const n = {}, label = {};
+  for(const b of list){
+    const src = b.src || 'th', other = src === 'th' ? 'en' : 'th', there = bioTagsOf(b[other] || '');
+    for(const [k, l] of bioTagsOf(b[src] || '')){
+      n[k] = (n[k] || 0) + 1;
+      const L = label[k] = label[k] || {};
+      if(!L[src]) L[src] = l;
+      if(!L[other] && there.has(k)) L[other] = there.get(k);
+    }
+  }
+  return { n, label };
 }
 const tagLabel = key => { const l = _bioTags && _bioTags.label && _bioTags.label[key];
   return (l && ((isEN() ? l.en : l.th) || l.th || l.en)) || _tagSeen[key] || key; };
@@ -29445,8 +29713,9 @@ async function loadTag(key){
   _tagHits[key] = 'loading';
   try{
     const [snap] = await Promise.all([fbDb.collection('bios').where('tags', 'array-contains', key).get(), loadBioTags()]);
+    if(snap.empty && snap.metadata && snap.metadata.fromCache) throw new Error('offline');   // with no line Firestore answers "none" rather than fail
     _tagHits[key] = snap.docs.map(d => { _bios[d.id] = bioFromDoc(d.data()); return d.id; });
-  }catch(e){ _tagHits[key] = []; }
+  }catch(e){ _tagHits[key] = 'failed'; }
   if(state.view === 'tag' && state.tagOf === key) renderMain();
 }
 function bioSnippet(text, key){
@@ -29467,12 +29736,12 @@ function renderTagPage(){
   const rows = ids.map(id => { const m = getMember(id), g = getGroup(m.groupId);
     return `<button class="tag-row" data-action="open-member" data-id="${id}">${renderAvatar(m, 'avatar-sm tag-row-av', g.color)}
       <span><b>${escapeHtml(nickName(m))}</b><small data-noloc>${bioSnippet(bioText(_bios[id]), key)}</small></span></button>`; }).join('');
-  const found = !Array.isArray(hits) ? (en ? 'Looking…' : 'กำลังค้น…')
+  const found = hits === 'failed' ? (en ? 'Could not read the biographies' : 'อ่านประวัติย่อไม่ได้ตอนนี้') : !Array.isArray(hits) ? (en ? 'Looking…' : 'กำลังค้น…')
     : en ? `In ${ids.length} ${ids.length === 1 ? 'biography' : 'biographies'}` : `อยู่ในประวัติของ ${ids.length} คน`;
   return `<div class="tag-page">
     <div class="page-top-row"><button class="back-btn is-cap" data-action="go-back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>${en ? 'Back' : 'กลับ'}</span></button></div>
     ${uiNew ? nuLead(`<span data-noloc>#${escapeHtml(label)}</span>`, found) : `<header class="feed-head page-head"><p class="feed-today">${en ? 'Tag' : 'แท็ก'}</p><h1 class="feed-title" data-noloc>#${escapeHtml(label)}</h1><p class="feed-note">${found}</p></header>`}
-    ${rows ? `<div class="tag-list">${rows}</div>` : Array.isArray(hits) ? `<p class="muted-note">${en ? 'No biography carries this tag yet.' : 'ยังไม่มีประวัติไหนใช้แท็กนี้'}</p>` : ''}
+    ${rows ? `<div class="tag-list">${rows}</div>` : Array.isArray(hits) ? `<p class="muted-note">${en ? 'No biography carries this tag yet.' : 'ยังไม่มีประวัติไหนใช้แท็กนี้'}</p>` : hits === 'failed' ? `<p class="muted-note"><button class="chip" data-action="tag-again">${en ? 'Try again' : 'ลองอีกครั้ง'}</button></p>` : ''}
     ${top.length ? `<h3 class="section-label is-bio">${en ? 'Popular tags' : 'แท็กที่ใช้บ่อย'}</h3>
       <div class="bio-tags" data-noloc>${top.map(([k]) => `<button class="bio-tag" data-action="open-tag" data-id="${escapeAttr(k)}">#${escapeHtml(tagLabel(k))}</button>`).join('')}</div>` : ''}
   </div>`;
@@ -29490,7 +29759,9 @@ async function bioTranslate(text, to){
   return d.text;
 }
 async function saveBio(id, text){
-  const prev = _bios[id] || null, ref = fbDb.collection('bios').doc(id);
+  const ref = fbDb.collection('bios').doc(id);
+  if(_bios[id] === undefined){ const d = await ref.get(); _bios[id] = d.exists ? bioFromDoc(d.data()) : null; }   // approved from the queue: the one it replaces, for the tag counts
+  const prev = _bios[id] || null;
   const before = prev ? bioTagsOf(prev[prev.src] || '') : new Map();
   if(!text){
     await ref.delete();
@@ -29517,7 +29788,9 @@ async function bioCountTags(before, after, label){
   for(const k of before.keys()) if(!after.has(k)) n[k] = inc(-1);
   for(const k of after.keys()) if(!before.has(k)) n[k] = inc(1);
   if(!Object.keys(n).length && !Object.keys(label).length) return;
-  try{ await fbDb.collection('bios').doc('_tags').set({ n, label }, { merge:true }); }catch(e){ console.warn('bio tags', e); }
+  // an empty map in a merged write replaces the whole map: a biography saved with its tags unchanged used to wipe every count (found 25 Dec 2026)
+  const up = {}; if(Object.keys(n).length) up.n = n; if(Object.keys(label).length) up.label = label;
+  try{ await fbDb.collection('bios').doc('_tags').set(up, { merge:true }); }catch(e){ console.warn('bio tags', e); }
   _bioTags = null;
   for(const k of new Set([...before.keys(), ...after.keys()])) delete _tagHits[k];
 }
@@ -29558,17 +29831,7 @@ async function importBios(){
       have.set(id, { src:'th', th:b.th, en:b.en || '' });
       done++;
     }
-    const n = {}, label = {};
-    for(const b of have.values()){
-      const src = b.src || 'th', other = src === 'th' ? 'en' : 'th', there = bioTagsOf(b[other] || '');
-      for(const [k, l] of bioTagsOf(b[src] || '')){
-        n[k] = (n[k] || 0) + 1;
-        const L = label[k] = label[k] || {};
-        if(!L[src]) L[src] = l;
-        if(!L[other] && there.has(k)) L[other] = there.get(k);
-      }
-    }
-    batch.set(col.doc('_tags'), { n, label });
+    batch.set(col.doc('_tags'), bioTally([...have.values()]));
     await batch.commit();
     _bioImport = { done, skipped:ids.length - done };
     ids.forEach(id => { delete _bios[id]; });
@@ -30025,9 +30288,10 @@ async function loadFeedback(){
 }
 function renderFeedbackInbox(){
   if(!state.isOwner) return '';
+  const rateOf = f => Math.min(5, Math.max(1, Math.round(+f.rate) || 3));   // one odd answer must not take the whole box down
   const list = state.feedback || [], n = list.length;
-  const avg = n ? list.reduce((t, f) => t + (f.rate || 0), 0) / n : 0;
-  const by = [1, 2, 3, 4, 5].map(k => list.filter(f => f.rate === k).length);
+  const avg = n ? list.reduce((t, f) => t + rateOf(f), 0) / n : 0;
+  const by = [1, 2, 3, 4, 5].map(k => list.filter(f => rateOf(f) === k).length);
   const top = Math.max(1, ...by);
   const when = f => { const t = f.at && f.at.seconds ? new Date(f.at.seconds * 1000) : null;
     return t ? `${formatDateShort(toYmd(t))} ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}` : ''; };
@@ -30035,7 +30299,7 @@ function renderFeedbackInbox(){
     ${n ? `<div class="fb-inbox">
       <div class="fb-sum"><b>${avg.toFixed(2)}</b><span>${FB_FACES[Math.max(0, Math.round(avg) - 1)][0]} เฉลี่ยจาก ${n} ความเห็น</span></div>
       <div class="fb-dist">${by.map((c, i) => `<div class="fb-drow"><span>${FB_FACES[i][0]}</span><i><b style="width:${(c / top * 100).toFixed(1)}%"></b></i><em>${c}</em></div>`).reverse().join('')}</div>
-      <div class="fb-list">${list.map(f => `<article class="fb-item"><span class="fb-item-face">${(FB_FACES[(f.rate || 3) - 1] || FB_FACES[2])[0]}</span>
+      <div class="fb-list">${list.map(f => `<article class="fb-item"><span class="fb-item-face">${FB_FACES[rateOf(f) - 1][0]}</span>
         <div class="fb-item-body">${f.text ? `<p>${escapeHtml(f.text)}</p>` : '<p class="muted-note">ไม่ได้เขียนอะไร</p>'}
           <small>${when(f)}${f.view ? ` · จากหน้า ${escapeHtml(f.view)}` : ''}</small></div>
         <button class="fb-del" data-action="fb-del" data-id="${f.id}" aria-label="ลบ">✕</button></article>`).join('')}</div></div>`
@@ -30204,8 +30468,8 @@ function visitsPages(D){
    missing today (no birthday, no event) keeps its place for when it returns.
    On a wide screen the two home columns each keep their own zones. */
 const LAYOUT_KEY = '48thdb-layout';
-let _bootLayout = null, _authKnown = false;
-try{ const s = JSON.parse(localStorage.getItem(LAYOUT_KEY) || 'null'); if(s && s.uid) _bootLayout = s.layout || null; }catch(e){}
+let _bootLayout = null, _bootLayoutFor = '', _authKnown = false, _layWait = false;   // _layWait: changed before the account's own could be read
+try{ const s = JSON.parse(localStorage.getItem(LAYOUT_KEY) || 'null'); if(s && s.uid){ _bootLayout = s.layout || null; _bootLayoutFor = s.uid; } }catch(e){}
 const LAYOUT_ZONES = {
   home: [
     { k:'vote', cls:'is-gevote', th:'โหวตสด', en:'Live vote' },
@@ -30436,7 +30700,8 @@ function cleanLayout(L){
 function saveLayout(){
   state.layout = cleanLayout(state.layout);
   try{ localStorage.setItem(LAYOUT_KEY, JSON.stringify({ uid: state.account && state.account.uid, layout: state.layout })); }catch(e){}
-  if(typeof fbAuth !== 'undefined' && fbAuth.currentUser && !fbAuth.currentUser.isAnonymous)
+  if(fbAuth.currentUser && _acctRead !== fbAuth.currentUser.uid){ _layWait = true; return; }   // goes up once the account's own is known (accountIn)
+  if(fbAuth.currentUser && !fbAuth.currentUser.isAnonymous)
     fbDb.collection('users').doc(fbAuth.currentUser.uid).set({ layout: state.layout ? JSON.parse(JSON.stringify(state.layout)) : null }, { mergeFields:['layout'] }).catch(() => {});
 }
 function setLayout(patch){
@@ -30995,6 +31260,7 @@ function adminMarkSeen(k, ids){ const o = adminSeen(); o[k] = ids; try{ localSto
 /* The owner's tools on the profile, as one menu: a button for each, and only the one picked opens below. */
 function renderAdminHub(){
   if(!state.isOwner) return '';
+  loadBioTags();   // puts the biographies' tag counts right if they were lost
   const items = [
     { k:'visits',   ic:'📊', th:'ผู้เข้าชมเว็บ',       sub:'ตัวเลขคนเข้า',           html:renderVisitsCard },
     { k:'signups',  ic:'👥', th:'สมาชิกเว็บ',          sub:'บัญชีที่สมัคร',          html:renderSignupsCard },
@@ -31769,7 +32035,7 @@ function lvMonths(who){ const hit = lvWhoIn(who), n = {}; for(const [id, L] of O
   return Object.entries(n).filter(x => x[1]).sort((a, b) => a[0] < b[0] ? 1 : -1); }
 function lvFetchMonth(k){
   if(_lvArch[k]) return; _lvArch[k] = { wait:true };
-  fetch(`/data/lives/${k}.json`, { cache:'no-cache' }).then(r => { if(!r.ok) throw r.status; return r.json(); }).then(a => { _lvArch[k] = { rows:a }; })
+  fetch(`/data/lives/${k}.json`, { cache:'no-cache' }).then(r => { if(!r.ok) throw r.status; return r.json(); }).then(a => { if(!Array.isArray(a)) throw 0; _lvArch[k] = { rows:a.filter(Array.isArray) }; })
     .catch(e => { _lvArch[k] = { bad:e !== 404, rows:[] }; })
     .finally(() => { if(state.view === 'stats' && state.statsTab === 'lives' && state.lvMonth === k) renderMain(); if(_lvArch[k].bad) delete _lvArch[k]; });
 }
@@ -31857,6 +32123,7 @@ function lvScope(){ const all = state.livesScope === 'all' && !!LIVES.statsAll, 
 
 function renderStatsLives(){
   if(!LIVES){ loadLives(); return `<p class="muted-note">${isEN() ? 'Loading…' : 'กำลังโหลด...'}</p>`; }
+  if(LIVES.bad) return loadAgainNote('lives');
   if(state.lvMonth) return renderLvPast();
   // the current members, or everyone who ever had a catch-up list, graduates included; one group alone when the nightly job has worked it out (byGroup)
   const { all, grp, S } = lvScope();
@@ -33576,7 +33843,7 @@ const FAV_MIN = 5, FAV_TOP = 20;
 const favKeyT = (w, i) => 't:' + w.id + '#' + i;
 const favKeyW = w => 'w:' + w.id;
 const favKeyM = w => 'm:' + w.kind + ':' + String(w.title).toLowerCase().replace(/[^a-z0-9฀-๿]+/g, '-').replace(/^-|-$/g, '').slice(0, 120);
-let _favC = null, _favAt = 0, _favBusy = false;
+let _favC = null, _favAt = 0, _favBusy = false, _favBad = false;
 const favMine = () => { const u = socUid(); if(!u) return {}; try{ return JSON.parse(localStorage.getItem('48thdb-fav:' + u) || '{}'); }catch(e){ return {}; } };
 const favKeep = m => { const u = socUid(); if(u) try{ localStorage.setItem('48thdb-fav:' + u, JSON.stringify(m)); }catch(e){} };
 function favLoad(){
@@ -33584,10 +33851,18 @@ function favLoad(){
   _favBusy = true; _favAt = Date.now();
   fetch(`${LIVE_API}/social/fav`).then(r => r.ok ? r.json() : null).then(j => {
     _favBusy = false;
-    if(!j || !j.c) return;
+    if(!j || !j.c) throw 0;
+    _favBad = false;
     const was = JSON.stringify(_favC); _favC = j.c;
     if(was !== JSON.stringify(_favC) && (state.view === 'discography' || state.view === 'single')) renderMain();
-  }).catch(() => { _favBusy = false; });
+  }).catch(() => { _favBusy = false; _favBad = true; if(!_favC && state.view === 'discography' && state.worksCat === 'top') renderMain(); });
+}
+// something that could not be read, with a way to ask again (action load-again)
+const loadAgainNote = what => `<p class="muted-note" style="margin-top:14px;">${isEN() ? 'Could not load this just now.' : 'โหลดข้อมูลไม่ได้ตอนนี้'} <button class="chip" data-action="load-again" data-id="${what}">${isEN() ? 'Try again' : 'ลองอีกครั้ง'}</button></p>`;
+function loadAgain(what){
+  if(what === 'lives' && LIVES && LIVES.bad) LIVES = null;
+  if(what === 'fav'){ _favBad = false; _favAt = 0; }
+  renderMain();
 }
 // after sign-in: the account's hearts, kept in the Worker
 async function favFromAccount(){
@@ -33597,9 +33872,26 @@ async function favFromAccount(){
     const r = await fetch(`${LIVE_API}/social/fav/me`, { method:'POST', headers:{ authorization:'Bearer ' + tok, 'content-type':'application/json' }, body:'{}' });
     const j = r.ok ? await r.json() : null;
     if(!j || !Array.isArray(j.l)) return;
-    const m = {}; j.l.forEach(k => m[k] = 1);
+    const m = {}, w = favWait(); j.l.forEach(k => m[k] = 1);
+    for(const k in w){ if(w[k]) m[k] = 1; else delete m[k]; favSend(k); }   // pressed here and not with the server yet
     if(JSON.stringify(m) !== JSON.stringify(favMine())){ favKeep(m); if(_favC && (state.view === 'discography' || state.view === 'single')) renderMain(); }
   }catch(e){}
+}
+/* Hearts go to the server one at a time: it reads the reader's list, adds to it and writes it back, so five pressed quickly left two
+   (25 Dec 2026). One that has not arrived yet (the line down, the page closed) waits in `48thdb-fav-w:<uid>` and is sent the next time. */
+const favWait = () => { const u = socUid(); if(!u) return {}; try{ return JSON.parse(localStorage.getItem('48thdb-fav-w:' + u) || '{}') || {}; }catch(e){ return {}; } };
+const favWaitSet = (k, v) => { const u = socUid(), w = favWait(); if(!u) return; if(v == null) delete w[k]; else w[k] = v; try{ localStorage.setItem('48thdb-fav-w:' + u, JSON.stringify(w)); }catch(e){} };
+let _favQ = Promise.resolve();
+function favSend(k){
+  return _favQ = _favQ.then(async () => {
+    const v = favWait()[k]; if(v == null) return;      // an earlier turn has sent it
+    const tok = await fbAuth.currentUser.getIdToken();
+    const r = await fetch(`${LIVE_API}/social/fav`, { method:'POST', headers:{ authorization:'Bearer ' + tok, 'content-type':'application/json' }, body:JSON.stringify({ k, on:!!v }) });
+    if((r.ok || r.status === 400) && favWait()[k] === v) favWaitSet(k, null);
+    if(r.status === 429) toast(isEN() ? 'Too many at once — try again in a while' : 'กดถี่ไปนิด ลองใหม่อีกสักพักนะ');
+    const j = r.ok ? await r.json() : null;
+    if(j && typeof j.n === 'number' && _favC && _favC[k] !== j.n){ _favC[k] = j.n; renderMain(); }
+  }).catch(() => {});
 }
 async function favToggle(k){
   const en = isEN();
@@ -33608,14 +33900,9 @@ async function favToggle(k){
   if(on) mine[k] = 1; else delete mine[k];
   favKeep(mine);
   if(_favC) _favC[k] = Math.max(0, (_favC[k] || 0) + (on ? 1 : -1));
+  favWaitSet(k, on ? 1 : 0);
   renderMain();
-  try{
-    const tok = await fbAuth.currentUser.getIdToken();
-    const r = await fetch(`${LIVE_API}/social/fav`, { method:'POST', headers:{ authorization:'Bearer ' + tok, 'content-type':'application/json' }, body:JSON.stringify({ k, on }) });
-    const j = r.ok ? await r.json() : null;
-    if(j && typeof j.n === 'number' && _favC && _favC[k] !== j.n){ _favC[k] = j.n; renderMain(); }
-    if(!r.ok && r.status === 429) toast(en ? 'Too many at once — try again in a while' : 'กดถี่ไปนิด ลองใหม่อีกสักพักนะ');
-  }catch(e){}
+  favSend(k);
 }
 function favStats(key){ return { n:(_favC && _favC[key]) || 0, mine:!!favMine()[key] }; }
 const favBtn = (key, en, label) => { favLoad(); if(!_favC) return ''; const f = favStats(key);
@@ -33630,7 +33917,7 @@ const FAV_KINDS = [
 function renderFavTop(){
   const en = isEN(), kind = FAV_KINDS.find(x => x.k === state.favKind) || FAV_KINDS[0];
   favLoad();
-  if(!_favC) return `<p class="muted-note" style="margin-top:14px;">${en ? 'Loading…' : 'กำลังโหลด…'}</p>`;
+  if(!_favC) return _favBad ? loadAgainNote('fav') : `<p class="muted-note" style="margin-top:14px;">${en ? 'Loading…' : 'กำลังโหลด…'}</p>`;
   const rows = kind.list().map(x => ({ ...x, f:favStats(x.key) })).filter(x => x.f.n >= FAV_MIN).sort((a, b) => b.f.n - a.f.n).slice(0, FAV_TOP);
   return `<div class="lv-top">
     <div class="subtab-bar lv-kinds">${FAV_KINDS.map(x => `<button class="subtab ${x === kind ? 'active' : ''}" data-action="fav-kind" data-value="${x.k}">${en ? x.en : x.th}</button>`).join('')}</div>
@@ -33732,9 +34019,9 @@ function renderForm(){
           ${teamsForGroup.map(t=>`<option value="${t.id}" ${m.teamId===t.id?'selected':''}>${t.name}</option>`).join('')}
         </select>
       </div>
-      <div class="form-field"><label>รุ่นที่</label><input name="gen" type="number" min="1" value="${m.gen||''}"></div>
-      <div class="form-field"><label>วันเกิด</label><input name="birthday" type="date" value="${m.birthday||''}"></div>
-      <div class="form-field"><label>ส่วนสูง (ซม.)</label><input name="height" type="number" value="${m.height||''}"></div>
+      <div class="form-field"><label>รุ่นที่</label><input name="gen" type="number" min="1" value="${escapeAttr(m.gen||'')}"></div>
+      <div class="form-field"><label>วันเกิด</label><input name="birthday" type="date" value="${escapeAttr(m.birthday||'')}"></div>
+      <div class="form-field"><label>ส่วนสูง (ซม.)</label><input name="height" type="number" value="${escapeAttr(m.height||'')}"></div>
       <div class="form-field"><label>กรุ๊ปเลือด</label>
         <select name="blood">
           <option value="">-</option>
@@ -33747,7 +34034,7 @@ function renderForm(){
       <div class="form-field"><label>ทีมฟุตบอลที่เชียร์</label><input name="club" value="${escapeAttr(m.club||'')}" placeholder="เว้นว่างได้"></div>
       <div class="form-field"><label>ศิลปินที่ชอบ</label><input name="artist" value="${escapeAttr(m.artist||'')}" placeholder="เว้นว่างได้"></div>
       <div class="form-field full"><label>ลิงก์รูปภาพ (วางลิงก์รูปที่คุณเลือกเอง — เว้นว่างได้)</label><input name="photo" type="url" placeholder="https://..." value="${escapeAttr(m.photo||'')}"></div>
-      <div class="form-field full"><label>ข้อเท็จจริง (บรรทัดละ 1 ข้อ)</label><textarea name="facts" rows="4">${(m.facts||[]).join('\n')}</textarea></div>
+      <div class="form-field full"><label>ข้อเท็จจริง (บรรทัดละ 1 ข้อ)</label><textarea name="facts" rows="4">${escapeHtml((m.facts||[]).join('\n'))}</textarea></div>
     </div>
     <div class="action-row">
       <button type="submit" class="btn-add">${state.isOwner ? 'บันทึก' : 'ส่งให้ตรวจ'}</button>
@@ -33805,6 +34092,7 @@ function tickerItems(){
 
   // 0b. YouTube says it is carrying a stream right now
   for(const l of (LIVE_NOW.live || [])){
+    if(!l) continue;
     const e = SEED_SCHEDULE.find(x => x.id === l.eventId);
     if(mine && e && !hasMyOshi(e)) continue;
     items.push({ kind:'live', to: e ? ev(e) : null, parts:[
@@ -35200,6 +35488,7 @@ function updateOshiButtonsFor(id){
 
   document.querySelectorAll(`.fav-btn-sm[data-id="${id}"]`).forEach(btn=>{
     btn.innerHTML = favInner;
+    btn.setAttribute('aria-pressed', isOshi);
     btn.classList.toggle('is-oshi', isOshi);
     btn.classList.remove('star-pop'); void btn.offsetWidth; btn.classList.add('star-pop');
   });
@@ -35292,6 +35581,7 @@ function attachMainEvents(){
         if(mode==='signup' && fbAuth.currentUser && fbAuth.currentUser.isAnonymous){
           try{
             await fbAuth.currentUser.linkWithCredential(cred);
+            onAuth(fbAuth.currentUser);
           }catch(linkErr){
             if(linkErr.code === 'auth/credential-already-in-use' || linkErr.code === 'auth/email-already-in-use'){
               await fbAuth.signInWithEmailAndPassword(email, password);
@@ -35323,6 +35613,7 @@ function attachMainEvents(){
         if(fbAuth.currentUser && fbAuth.currentUser.isAnonymous){
           try{
             await fbAuth.currentUser.linkWithPopup(provider);
+            onAuth(fbAuth.currentUser);
           }catch(linkErr){
             if(linkErr.code === 'auth/credential-already-in-use' && linkErr.credential){
               // This Google account already has its own real account from an
@@ -35409,15 +35700,18 @@ function attachMainEvents(){
       const teams = getTeamsForGroup(groupSelect.value);
       const teamSelect = document.getElementById('form-team-select');
       teamSelect.innerHTML = teams.map(t=>`<option value="${t.id}">${t.name}</option>`).join('');
+      localize(teamSelect);
     });
   }
+  const say = th => alert(isEN() ? toEn(th) || th : th), sendBtn = form.querySelector('[type=submit]');
   form.addEventListener('submit', async (e)=>{
     e.preventDefault();
+    if(sendBtn.disabled) return;
     const fd = new FormData(form);
     const name = (fd.get('name')||'').trim();
     const nameTh = (fd.get('nameTh')||'').trim();
     if(!name || !nameTh){
-      alert('กรุณากรอกชื่อเล่น (อังกฤษ และ ไทย) ก่อนบันทึก');
+      say('กรุณากรอกชื่อเล่น (อังกฤษ และ ไทย) ก่อนบันทึก');
       return;
     }
     const data = {
@@ -35443,13 +35737,14 @@ function attachMainEvents(){
     const before = state.editingId ? getMember(state.editingId) : null;
     if(!state.isOwner){
       if(!(state.account && state.account.loggedIn)){ toast('เข้าสู่ระบบก่อนส่งข้อมูล'); return; }
+      sendBtn.disabled = true;   // two quick presses are one entry in the queue
       try{
         await fbDb.collection('pending').add({
           kind: before ? 'edit' : 'add', memberId: data.id, data: plain(data), before: plain(before),
           by: { uid: state.account.uid, name: state.account.name || '', email: state.account.email || '' },
           at: firebase.firestore.FieldValue.serverTimestamp(), status: 'pending',
         });
-      }catch(err){ alert('ส่งข้อมูลไม่สำเร็จ ลองใหม่อีกครั้ง'); return; }
+      }catch(err){ sendBtn.disabled = false; say('ส่งข้อมูลไม่สำเร็จ ลองใหม่อีกครั้ง'); return; }
       state.view = 'browse';
       state.selectedId = before ? before.id : null;
       state.editingId = null;
@@ -35465,7 +35760,9 @@ function attachMainEvents(){
     } else {
       state.members.push(saved);
     }
-    await fbDb.collection('members').doc(saved.id).set(plain(saved));
+    sendBtn.disabled = true;
+    try{ await fbDb.collection('members').doc(saved.id).set(plain(saved)); }
+    catch(err){ sendBtn.disabled = false; say('บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง'); return; }
     learnNames();
     state.view = 'browse';
     state.selectedId = data.id;
@@ -35539,14 +35836,19 @@ function urlForSnapshot(snap){
 
 // Runs once at boot, after members are loaded so an id can be checked. An id
 // that matches nothing is ignored rather than left to render a blank screen.
+// events folded into another, or written twice for a while: a link to the old id opens the one that stands
+// (scripts/make-event-pages.mjs reads this too, and leaves a page that sends on where the old one was)
+const MOVED_EVENTS = { 'ev-kimi-roadshow-mbk-dec':'ev-kimi-roadshow-mbk-1212', 'ev-cnx-members-visit':'ev-cnx-exhibition', 'ev-cnx-station-mv':'ev-cnx-lanna-smile' };
 function applyUrlToState(){
   const p = new URLSearchParams(BOOT_QUERY);
-  const seg = BOOT_PATH.split('/').filter(Boolean).map(x => decodeURIComponent(x).toLowerCase());
+  const plain = x => { try{ return decodeURIComponent(x); }catch(e){ return x; } };   // a link cut short in the middle of a Thai letter must not stop the page
+  const seg = BOOT_PATH.split('/').filter(Boolean).map(x => plain(x).toLowerCase());
   const view = p.get('v') || (seg[0] ? SLUG_VIEW[seg[0]] || seg[0] : null);
   // a sheet's address is /event/<id>, /member/<id>, /song/<id>, /tag/<name>, /ge2026/<candidate>; the old ?e= ?m= ?s= ?t= ?p= still open
-  const raw = BOOT_PATH.split('/').filter(Boolean).map(x => { try{ return decodeURIComponent(x); }catch(e){ return x; } });
+  // (/e/, /m/ and /s/ are plain pages of their own; one not written yet, for an event added a minute ago, comes here and opens the sheet)
+  const raw = BOOT_PATH.split('/').filter(Boolean).map(plain);
   const sub = k => raw[0] && raw[0].toLowerCase() === k && raw[1] ? raw[1] : null;
-  const ev = p.get('e') || sub('event'), mem = p.get('m') || sub('member'), sng = p.get('s') || sub('song'), pst = p.get('p') || sub('ge2026'), tg = p.get('t') || sub('tag');
+  const evId = p.get('e') || sub('event') || sub('e'), ev = MOVED_EVENTS[evId] || evId, mem = p.get('m') || sub('member') || sub('m'), sng = p.get('s') || sub('song') || sub('s'), pst = p.get('p') || sub('ge2026'), tg = p.get('t') || sub('tag');
 
   if(pst && isGECandidate(pst)){
     state.view = 'timeline'; state.timelineId = 'ge2026'; state.geTab = 'candidates';
@@ -35569,6 +35871,8 @@ function applyUrlToState(){
       state.hsPick = hs[3] || null; state.hsOshi = false; state.hsHold = true; state.hsFollow = false; }
     return;
   }
+  // an event since taken off the schedule (cancelled, or written again under another id): the calendar, and a word about it
+  if(ev){ state.view = 'calendar'; setTimeout(() => toast('งานนี้ไม่อยู่ในตารางแล้ว'), 900); return; }
   if(mem && (state.members||[]).some(x => x.id === mem)){
     const m = getMember(mem);
     state.view = 'browse';
@@ -35648,7 +35952,7 @@ function importOshi(){
     state.oshi = merged;
     if(data.kamiOshi && known.has(data.kamiOshi)) state.kamiOshi = data.kamiOshi;
 
-    await saveOshiData();
+    saveOshiData();
     renderMain();
     toast(added
       ? `เพิ่ม ${added} คน${skipped ? ` · ข้าม ${skipped} ที่ไม่รู้จัก` : ''}`
@@ -37285,7 +37589,7 @@ async function drawBoxCard(g, sub){
 }
 
 function shareSubject(){
-  const url = location.origin + urlForSnapshot(navSnapshot());
+  const url = location.origin + urlForSnapshot(navSnapshot()), en = isEN();
   if(String(state.posterOf || '').startsWith('ge:')){
     const id = state.posterOf.slice(3), m = getMember(id);
     const st = document.querySelector('.poster-viewer.is-ge .gp3');
@@ -37308,24 +37612,28 @@ function shareSubject(){
   }
   // the handshake sheet with its lane plan shares the plan, as it is on screen
   if(ev && ev.lanePlan && document.querySelector('.modal-scroll .hs')) return hsShareSubject();
-  if(ev) return { kind:'event', ev, url, title:`${ev.title} — 48thDb`, file:`48thdb-${ev.id}` };
+  // an event and a release have plain pages too, /e/<id> and /s/<id>, so a chat shows the poster or the cover and not the site's own picture
+  if(ev) return { kind:'event', ev, url, ...(ev.partOf ? {} : { link:`${location.origin}/e/${encodeURIComponent(ev.id)}?go` }), title:`${ev.title} — 48thDb`, file:`48thdb-${ev.id}` };
   if(state.view === 'single' && state.selectedSingle){ const s = findWork(state.selectedSingle);
-    if(s) return { kind:'single', s, url, title:`${s.title} — 48thDb`, file:`48thdb-${s.id}` }; }
+    if(s) return { kind:'single', s, url, ...(WORK_KIND(s) === 'stage' ? {} : { link:`${location.origin}/s/${encodeURIComponent(s.id)}?go` }), title:`${s.title} — 48thDb`, file:`48thdb-${s.id}` }; }
   if(state.view === 'timeline' && state.geTab === 'results'){
     const r = GE_ROUNDS.find(x => x.id === state.geRound) || GE_ROUNDS.find(x => x.id === geDefaultRound());
     if(r && geHasData(r.id)) return geResShare(r.id);
   }
   if(state.view === 'timeline') return { kind:'ge', url, title:'Senbatsu General Election 2026 — 48thDb', file:'48thdb-ge2026' };
-  if(state.view === 'stats') return { kind:'stats', cat: state.statsTab || 'overview', url, title:'สถิติ BNK48 & CGM48 — 48thDb', file:'48thdb-stats' };
-  if(state.view === 'feed') return { kind:'today', url, title:'วันนี้ที่ 48 — 48thDb', file:`48thdb-today-${toYmd(todayStart())}` };
+  if(state.view === 'stats') return { kind:'stats', cat: state.statsTab || 'overview', url, title:en ? 'BNK48 & CGM48 stats — 48thDb' : 'สถิติ BNK48 & CGM48 — 48thDb', file:'48thdb-stats' };
+  if(state.view === 'feed') return { kind:'today', url, title:en ? 'Today at 48 — 48thDb' : 'วันนี้ที่ 48 — 48thDb', file:`48thdb-today-${toYmd(todayStart())}` };
   if(state.view === 'gallery'){
     const room = galRoom(state.galleryId);
     // the print open in the viewing room, else the one you stand at on the wall
     const n = parseInt((document.querySelector('.gal-room-count') || document.querySelector('.gal-count b') || {}).textContent, 10) || 1;
-    return { kind:'gallery', room, at: Math.min(room.items.length, n) - 1, url, title:`แกลเลอรี ${room.title} — 48thDb`, file:`48thdb-gallery-${room.id}` };
+    return { kind:'gallery', room, at: Math.min(room.items.length, n) - 1, url, title:`${en ? 'Gallery' : 'แกลเลอรี'} ${room.title} — 48thDb`, file:`48thdb-gallery-${room.id}` };
   }
-  const names = { feed:'วันนี้ที่ 48', browse:'สมาชิกทั้งหมด', groups:'ประวัติวง', org:'ตำแหน่ง', discography:'ผลงาน', stats:'สถิติ', shop:'ร้านค้า', calendar:'ปฏิทิน', gallery:`แกลเลอรี ${galRoom(state.galleryId).title}` };
-  return { kind:'page', url, title:`${names[state.view] || '48thDb'} — 48thDb`, file:`48thdb-${state.view}` };
+  const wc = WORKS_CATS.find(c => c.id === state.worksCat), el = state.view === 'elections' && state.geYear && elYearOf(state.geYear);
+  const ge = (el && (el.title || el.name)) || 'General Election', tag = '#' + tagLabel(state.tagOf || '');
+  const names = { browse:['สมาชิกทั้งหมด', 'All members'], groups:['ประวัติวง', 'Group history'], org:['ตำแหน่ง', 'Org chart'], shop:['ร้านค้า', 'Shop'], calendar:['ปฏิทิน', 'Calendar'],
+    discography:wc && wc.id !== 'music' ? [wc.th, wc.en] : ['ผลงาน', 'Works'], quiz:['หาโอชิจากดวง', 'Find your oshi'], elections:[ge, ge], tag:[tag, tag] };
+  return { kind:'page', url, title:`${(names[state.view] || ['48thDb', '48thDb'])[+en]} — 48thDb`, file:`48thdb-${state.view}` };
 }
 
 function milestoneShare(vid){
@@ -38146,9 +38454,10 @@ async function nsSingleCard(g, s, url){
     tracks.slice(0, fit).forEach((tr, i) => { const ry = y + 8 + i * rowH;
       if(i){ g.fillStyle = t.dark ? 'rgba(255,255,255,.1)' : 'rgba(0,0,0,.08)'; g.fillRect(P + 96, ry, W - 128, 2); }
       nsText(g, String(i + 1), P + 52, ry + 54, 700, 32, i ? t.faint : t.accent, 'center');
-      g.font = nsF(700, 28); nsText(g, shareWrap(g, tr.track, W - 140, 1)[0], P + 96, ry + 40, 700, 28, t.ink);
+      const who = tr.members.length;   // a stage names no one
+      g.font = nsF(700, 28); nsText(g, shareWrap(g, tr.track, W - 140, 1)[0], P + 96, ry + (who ? 40 : 52), 700, 28, t.ink);
       const centres = tr.centers.map(id => { const m = getMember(id); return m ? nickName(m) : ''; }).filter(Boolean).join(', ');
-      g.font = nsF(500, 22); nsText(g, shareWrap(g, `${tr.members.length} ${en ? 'members' : 'คน'}${centres ? ` · ${en ? 'centre' : 'เซ็นเตอร์'} ${centres}` : ''}`, W - 140, 1)[0], P + 96, ry + 70, 500, 22, t.soft);
+      g.font = nsF(500, 22); if(who) nsText(g, shareWrap(g, `${who} ${en ? 'members' : 'คน'}${centres ? ` · ${en ? 'centre' : 'เซ็นเตอร์'} ${centres}` : ''}`, W - 140, 1)[0], P + 96, ry + 70, 500, 22, t.soft);
     });
     y += fit * rowH + 16;
     if(tracks.length > fit){ nsText(g, en ? `+ ${tracks.length - fit} more` : `+ อีก ${tracks.length - fit} เพลง`, SHARE_W - P, y + 40, 600, 24, t.soft, 'right'); y += 20; }
@@ -38206,9 +38515,11 @@ async function nsPageCard(g, title, url){
   nsBg(g, t);
   const logo = await shareLogo(t.ink);
   if(logo) shareContain(g, logo, 290, 400, SHARE_W - 580, 300);
-  g.font = nsF(700, 72); shareWrap(g, title, SHARE_W - 200, 2).forEach((l, i) => nsText(g, l, SHARE_W / 2, 860 + i * 88, 700, 72, t.ink, 'center'));
-  nsText(g, isEN() ? 'The BNK48 & CGM48 fan database' : 'ฐานข้อมูลแฟน BNK48 และ CGM48', SHARE_W / 2, 860 + 88 * (title.length > 18 ? 2 : 1) + 10, 400, 32, t.soft, 'center');
-  nsText(g, url.replace(/^https?:\/\//, '').replace(/\?.*$/, ''), SHARE_W / 2, SHARE_H - 80, 500, 28, t.faint, 'center');
+  g.font = nsF(700, 72); const tl = shareWrap(g, title, SHARE_W - 200, 2);
+  tl.forEach((l, i) => nsText(g, l, SHARE_W / 2, 860 + i * 88, 700, 72, t.ink, 'center'));
+  nsText(g, isEN() ? 'The BNK48 & CGM48 fan database' : 'ฐานข้อมูลแฟน BNK48 และ CGM48', SHARE_W / 2, 860 + 88 * tl.length + 10, 400, 32, t.soft, 'center');
+  let at = url.replace(/^https?:\/\//, '').replace(/\?.*$/, ''); try{ at = decodeURI(at); }catch(e){}   // a tag's address in letters, not %E0%B8…
+  nsText(g, at, SHARE_W / 2, SHARE_H - 80, 500, 28, t.faint, 'center');
 }
 
 /* A rota's lanes as a picture (the owner's word, 22 Dec 2026): whose — the reader's oshi, the member tapped, or everyone — and
@@ -39071,7 +39382,7 @@ function meowPushNow(){
   // this older one over it
   return ref.get().then(d => {
     const m = d.exists ? d.data().meow : null, c = m && m.pet, mine = _meow && _meow.pet;
-    if(c && mine && c.born === mine.born && c.name === mine.name && (m.saved || 0) > (_meowBase || 0)){ meowFromAccount(m); return 'took'; }
+    if(c && mine && (c.born !== mine.born || (c.name === mine.name && (m.saved || 0) > (_meowBase || 0)))){ meowFromAccount(m); return 'took'; }
     if(!_meow || !_meow.pet) return false;
     _meow.base = _meow.saved;
     let data; try{ data = JSON.parse(JSON.stringify(_meow)); }catch(e){ return false; }   // no undefined values, which Firestore refuses
@@ -41578,7 +41889,11 @@ function bindDelegatedEvents(){
       render(); pushHistory();
     }
     else if(action==='go-back'){
-      goBack(()=>{ state.view='browse'; state.selectedId=null; state.editingId=null; });
+      // opened from a link, there is nothing of ours to go back to: up to the page it belongs to (it was the members page for all of them)
+      goBack(()=>{ const was = state.view, w = was === 'single' && findWork(state.selectedSingle);
+        state.view = was === 'single' ? 'discography' : was === 'gallery' ? 'feed' : was === 'auth' || was === 'editprofile' ? 'profile' : 'browse';
+        if(w){ state.worksCat = 'music'; state.discTab = isSpecialWork(w) ? 'specials' : WORK_KIND(w) + 's'; }
+        state.selectedSingle = null; state.selectedId = null; state.editingId = null; });
     }
     else if(action==='open-member'){
       // Two sheets stacked on top of each other is not a place to be, so a
@@ -41595,6 +41910,8 @@ function bindDelegatedEvents(){
     }
     else if(action==='edit-bio'){ openBioEditor(id); }
     else if(action==='bio-import'){ importBios(); }
+    else if(action==='load-again'){ loadAgain(id); }
+    else if(action==='tag-again'){ delete _tagHits[state.tagOf]; renderMain(); }
     else if(action==='open-tag'){
       leaveOverlays(); state.view = 'tag'; state.tagOf = id;
       render(); pushHistory(); window.scrollTo(0, 0);
@@ -42032,9 +42349,9 @@ function bindDelegatedEvents(){
       } else {
         state.oshi.push(id);
       }
-      await saveOshiData();
+      updateOshiButtonsFor(id);   // at once: it used to wait for the database's answer, seconds on a crowded network and for ever offline
+      saveOshiData();
       socialOshiSync(true);
-      updateOshiButtonsFor(id);
       // the count under the hearts on her open sheet, in place
       if(_socOn) document.querySelectorAll(`.oshi-actions:has([data-id="${CSS.escape(id)}"])`).forEach(box => {
         const old = box.nextElementSibling && box.nextElementSibling.classList.contains('oshi-count') ? box.nextElementSibling : null;
@@ -42049,9 +42366,9 @@ function bindDelegatedEvents(){
         state.kamiOshi=id;
         if(!state.oshi.includes(id)){ state.oshi.push(id); if(_socOshi && state.account) _socOshi[id] = (_socOshi[id] || 0) + 1; }
       }
-      await saveOshiData();
-      socialOshiSync(true);
       updateOshiButtonsFor(id);
+      saveOshiData();
+      socialOshiSync(true);
     }
     else if(action==='song-group'){ state.songGroup = GROUPS.some(g => g.id === id) ? id : 'all'; renderMain(); replaceHistory(); }
     else if(action==='song-scope'){ state.songScope = ['current','former','all'].includes(id) ? id : 'current'; renderMain(); replaceHistory(); }
@@ -42554,6 +42871,7 @@ async function init(){
      still runs — it just catches up behind a page that is already there. */
   state.members = SEED_ALL_MEMBERS.slice();
   learnNames();
+  { const c = oshiCopy(); if(c){ _oshiFor = c.uid || ''; oshiSet(_oshiFor, c.l, c.k); } }   // the reader's oshi as this device last knew them
   _urlApplied = true;
   applyUrlToState();
   replaceHistory();
@@ -42567,84 +42885,134 @@ async function init(){
   warmMemberSheet();
 
   let checkedInitialAuth = false;
-
-  fbAuth.onAuthStateChanged(async (user) => {
+  fbAuth.onAuthStateChanged(async user => {
     if(!checkedInitialAuth){
       checkedInitialAuth = true;
       if(!user){
         // Truly no session at all (first-ever visit) — start one.
         // This triggers another onAuthStateChanged call with the new user,
         // so just return here and let that call handle loading/rendering.
-        try{ await fbAuth.signInAnonymously(); }catch(e){ render(); }
+        try{ await fbAuth.signInAnonymously(); }catch(e){ render(); accountLater(); }
         return;
       }
     }
-    const wasAccount = state.account && state.account.uid, wasOwner = state.isOwner;
-    if(user && !user.isAnonymous){
-      state.account = { name: user.displayName || user.email || 'ผู้ใช้', email: user.email || '', loggedIn:true, uid:user.uid,
-        photo: user.photoURL || null };
-      noteSignup(user); _meowCloudRead = false; _qzCloudRead = false;
-    } else {
-      state.account = null;
-    }
-    listenGE();   // the results need nothing below; started first, the dashboard has them sooner
-    state.isOwner = await checkOwner();
-    state.geHelper = !FRAMED_OUT && !state.isOwner && await checkGEHelper();
-    // the owner sees the dressed-up events wherever they are signed in, the Home Screen app included
-    // (it keeps its own storage, so a ?fx=new opened in Safari never reaches it); ?fx=off still turns it off
-    if(state.isOwner && !/[?&]fx=off\b/.test(location.search)){
-      let off = false; try{ off = localStorage.getItem('48thdb-fx') === 'off'; }catch(e){}
-      if(!off && document.documentElement.dataset.fx !== 'new'){ document.documentElement.dataset.fx = 'new'; try{ localStorage.setItem('48thdb-fx', 'new'); }catch(e){} }
-    }
-    // the shared list and the reader's own data do not wait on the owner-only reads below
-    const sharedP = loadMembers().catch(() => null), oshiP = loadOshiData();
-    await loadPending();
-    await loadFeedback();
-    listenFlash();
-    listenGE();
-    listenEventLinks();
-    loadLiveNow(true);
-
-    // The shared copy is the one the owner edits, so it wins over the page's —
-    // but only redraw when it genuinely differs, or when the reader's own Oshi
-    // arrive. A redraw for nothing is a flicker nobody asked for.
-    // Signing in changes whole pages, not just the header: the profile page
-    // carries the account card, and the owner's review queue with it.
-    let changed = (state.account && state.account.uid) !== wasAccount || state.isOwner !== wasOwner || !!state.geHelper;
-    try{
-      const shared = await sharedP;
-      if(shared && shared.length && JSON.stringify(shared) !== JSON.stringify(state.members)){
-        state.members = shared;
-        learnNames();
-        changed = true;
-      }
-    }catch(e){}
-
-    const oshiData = await oshiP;
-    if(JSON.stringify(oshiData.oshi) !== JSON.stringify(state.oshi)
-      || oshiData.kamiOshi !== state.kamiOshi) changed = true;
-    state.oshi = oshiData.oshi;
-    state.kamiOshi = oshiData.kamiOshi;
-    if(state.account && oshiData.avatar) state.account.avatar = oshiData.avatar;
-    if(state.account && state.account.loggedIn){ meowFromAccount(oshiData.meow || null); if(quizFromAccount(oshiData.quiz || null)) changed = true; if(ckFromAccount(oshiData.stamps || null)) changed = true; if(goFromAccount(oshiData.going || null, oshiData.goingAt)) changed = true; socialOshiSync(); favFromAccount(); }
-    // the reader's own arrangement; a guest or someone signed out gets the site as it comes
-    const lay = state.account ? (oshiData.layout || null) : null;
-    if(JSON.stringify(lay) !== JSON.stringify(_authKnown ? state.layout : _bootLayout)) changed = true;
-    // a guest's invitation waits for sign-in to settle, then needs drawing
-    if(!_authKnown && !state.account && !tipSeen('guest') && state.view === 'feed') changed = true;
-    state.layout = lay; _authKnown = true;
-    try{ if(state.account) localStorage.setItem(LAYOUT_KEY, JSON.stringify({ uid:state.account.uid, layout:lay })); else localStorage.removeItem(LAYOUT_KEY); }catch(e){}
-
-    // Who is signed in shows in the header, which is cheap to redraw on its own.
-    renderProfileSlot();
-    if(!changed) return;
-    // Never pull the page out from under someone reading or typing — and not under a finger either: the redraw waits for a quiet moment
-    calmRender(() => {
-      if(state.posterOf || state.editingId) return;
-      if(document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return;
-      render();
-    });
+    onAuth(user);
   });
+}
+/* Who is signed in, and everything that comes with them. Firebase calls it when the reader changes. A guest who makes an account stays the
+   same user to Firebase, which then says nothing, so sign-up calls it too: until 25 Dec 2026 the page went on saying "not signed in" to
+   everyone who had just made an account, until they reloaded.
+   When the account cannot be read, the page shows the device's copies and asks again after a while, when the line comes back and when the
+   reader does; nothing of theirs is sent up before it has been read. */
+let _authTurn = 0, _authBusy = false, _acctRead = '', _acctTry = 0, _acctT = 0, _membersAs = '';   // _acctRead: the uid whose own copy has been read
+function accountLater(){ clearTimeout(_acctT); _acctT = setTimeout(accountAgain, [5e3, 20e3, 60e3, 300e3][Math.min(_acctTry++, 3)]); }
+function accountAgain(){
+  const u = fbAuth.currentUser; if(document.hidden || _authBusy || !_acctTry) return;
+  if(!u) fbAuth.signInAnonymously().catch(accountLater);
+  else if(_acctRead !== u.uid) onAuth(u);
+}
+window.addEventListener('online', () => { accountAgain(); oshiSend(); });
+document.addEventListener('visibilitychange', () => { if(!document.hidden) accountAgain(); });
+async function onAuth(user){
+  const turn = ++_authTurn; _authBusy = true;
+  try{ await authIn(user, () => turn !== _authTurn); }
+  finally{ if(turn === _authTurn) _authBusy = false; }
+}
+async function authIn(user, late){   // late(): someone else has signed in meanwhile, and what was read is not theirs
+  const uid = user ? user.uid : '', wasAccount = state.account && state.account.uid, wasOwner = state.isOwner;
+  if(_acctRead !== uid) _acctRead = '';
+  _oshiFor = uid;
+  if(user && !user.isAnonymous){
+    // a guest who became an account by Google has a name and a face with Google only, not yet of their own
+    const p = (user.providerData || []).find(x => x && (x.displayName || x.photoURL)) || {};
+    state.account = { name: user.displayName || p.displayName || user.email || 'ผู้ใช้', email: user.email || '', loggedIn:true, uid,
+      photo: user.photoURL || p.photoURL || null, ...(wasAccount === uid && state.account.avatar ? { avatar:state.account.avatar } : {}) };
+    noteSignup(user); _meowCloudRead = _qzCloudRead = _ckCloudRead = _socCloudRead = false;
+  } else {
+    state.account = null;
+  }
+  // stars tapped before it was known who this is
+  if(uid && _oshiOps['']){ const o = _oshiOps[''], was = oshiOps(uid) || { m:{} }; oshiOpsKeep(uid, { ...was, ...o, m:{ ...was.m, ...o.m } }); delete _oshiOps['']; }
+  listenGE();   // the results need nothing below; started first, the dashboard has them sooner
+  const oshiP = loadOshiData();   // nor does the reader's own copy wait on anything
+  const owner = await checkOwner(); if(late()) return;
+  state.isOwner = owner;
+  const helper = !FRAMED_OUT && !owner && await checkGEHelper(); if(late()) return;
+  state.geHelper = helper;
+  // the owner sees the dressed-up events wherever they are signed in, the Home Screen app included
+  // (it keeps its own storage, so a ?fx=new opened in Safari never reaches it); ?fx=off still turns it off
+  if(state.isOwner && !/[?&]fx=off\b/.test(location.search)){
+    let off = false; try{ off = localStorage.getItem('48thdb-fx') === 'off'; }catch(e){}
+    if(!off && document.documentElement.dataset.fx !== 'new'){ document.documentElement.dataset.fx = 'new'; try{ localStorage.setItem('48thdb-fx', 'new'); }catch(e){} }
+  }
+  // the shared list does not wait on the owner-only reads below. It is read once a visit, and once more when the owner signs in on it
+  // (their device carries the page's corrections to the stored copy)
+  const as = state.isOwner ? 'owner' : 'reader';
+  const sharedP = _membersAs === 'owner' || _membersAs === as ? null : loadMembers().then(l => { _membersAs = as; return l; }).catch(() => null);
+  await loadPending(); if(late()) return;
+  await loadFeedback(); if(late()) return;
+  listenFlash();
+  listenGE();
+  listenEventLinks();
+  loadLiveNow(true);
+
+  // The shared copy is the one the owner edits, so it wins over the page's —
+  // but only redraw when it genuinely differs, or when the reader's own Oshi
+  // arrive. A redraw for nothing is a flicker nobody asked for.
+  // Signing in changes whole pages, not just the header: the profile page
+  // carries the account card, and the owner's review queue with it.
+  let changed = (state.account && state.account.uid) !== wasAccount || state.isOwner !== wasOwner || !!state.geHelper;
+  const shared = await sharedP; if(late()) return;
+  if(shared && shared.length && !sameMembers(shared, state.members)){
+    state.members = shared;
+    learnNames();
+    changed = true;
+  }
+
+  const mine = await oshiP; if(late()) return;
+  if(accountIn(uid, mine)) changed = true;
+  if(mine.failed) accountLater(); else { _acctTry = 0; clearTimeout(_acctT); }
+
+  // Who is signed in shows in the header, which is cheap to redraw on its own.
+  renderProfileSlot();
+  // Never pull the page out from under someone reading or typing — and not under a finger either: the redraw waits for a quiet moment
+  if(changed) calmRender(() => {
+    if(state.posterOf || state.editingId) return;
+    if(document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return;
+    render();
+  });
+  // signed out: back to being a guest, so the stars tapped from here on are kept as any guest's are
+  if(!user) fbAuth.signInAnonymously().catch(() => {});
+}
+/* The reader's own copy, put to use: the oshi, the arrangement of the site, the cat, the quiz, the stamps, the events they are going to.
+   Not read, it is the device's copy of the same (if it is this reader's) and nothing more. True when the page should be drawn again. */
+function accountIn(uid, d){
+  const signed = !!state.account, was = JSON.stringify([state.oshi, state.kamiOshi]);
+  let changed = false;
+  if(d.failed){ const c = uid && oshiCopy(uid); oshiSet(uid, c ? c.l : [], c ? c.k : null); }
+  else{ _acctRead = uid; oshiSet(uid, d.oshi, d.kamiOshi); oshiCopyKeep(uid); }
+  if(JSON.stringify([state.oshi, state.kamiOshi]) !== was) changed = true;
+  // the reader's own arrangement; a guest or someone signed out gets the site as it comes
+  let lay = null;
+  if(signed) lay = _layWait ? { ...(d.layout || {}), ...(state.layout || {}) } : d.failed ? (_authKnown ? state.layout : _bootLayoutFor === uid ? _bootLayout : null) : d.layout || null;
+  if(JSON.stringify(lay) !== JSON.stringify(_authKnown ? state.layout : _bootLayout)) changed = true;
+  // a guest's invitation waits for sign-in to settle, then needs drawing
+  if(!_authKnown && !signed && !tipSeen('guest') && state.view === 'feed') changed = true;
+  state.layout = lay; _authKnown = true;
+  if(!signed) try{ localStorage.removeItem(LAYOUT_KEY); }catch(e){}
+  if(d.failed) return changed;
+  if(oshiOps(uid)) oshiSend();
+  if(signed){
+    if(_layWait){ _layWait = false; saveLayout(); } else try{ localStorage.setItem(LAYOUT_KEY, JSON.stringify({ uid, layout:lay })); }catch(e){}
+    if(d.avatar && state.account.avatar !== d.avatar){ state.account.avatar = d.avatar; changed = true; }
+    meowFromAccount(d.meow || null);
+    if(quizFromAccount(d.quiz || null)) changed = true;
+    if(ckFromAccount(d.stamps || null)) changed = true;
+    if(goFromAccount(d.going || null, d.goingAt)) changed = true;
+    socialOshiSync(); favFromAccount();
+  }
+  pushSync();
+  return changed;
 }
 init();
 </script>

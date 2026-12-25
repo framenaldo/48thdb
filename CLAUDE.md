@@ -21,6 +21,14 @@ sign-in, the review queue, flash announcements, election results and event-link
 corrections. The Firestore rules are **not in this repo** and are deployed with
 the Firebase CLI from the owner's machine.
 
+**What the reader keeps with their account is never risked on a bad line** (found and fixed 25 Dec 2026). A read that failed, or Firestore's
+empty answer from its own cache, is never taken for "nothing there" (`loadOshiData` → `{ failed:true }`, `loadMembers`, `listenGE`): the page shows
+the device's copy, says so or asks again (`accountLater`), and sends nothing of theirs up before their own copy has been read (`_acctRead`,
+`accountIn`). A change goes up as the change itself, not as the whole list (oshi: `saveOshiData`, `arrayUnion`/`arrayRemove`; going: `goSave`; hearts
+one at a time: `favSend`), and waits on the device until it has arrived. Never put an empty map in a merged write: it replaces the stored one (it had
+wiped the tag counts). What others write or a server sends is printed through `escapeHtml`/`escapeAttr`, a zone fed by a server is drawn inside
+`zoneSafe`, and a list that could not be loaded says so (`loadAgainNote`), never "none yet".
+
 ## 48thForum (forum/)
 
 A web board for fans, its own site (the owner's choice, 26 Nov 2026: build it, keep it apart from
@@ -45,7 +53,9 @@ Everything else is in forum/README.md.
   Each view sets its own title, description and canonical (`PAGE_META`,
   `applyPageMeta`); index.html carries no static canonical. A new view needs
   a `PAGE_META` row and a place in `VIEWS` in scripts/make-member-pages.mjs,
-  which writes sitemap.xml.
+  which writes sitemap.xml. An event and a release are shared by their plain pages, /e/<id>?go and /s/<id>?go, so a chat shows the poster or
+  the cover. A link to an event no longer on the schedule opens the calendar with a word about it; one folded into another goes in `MOVED_EVENTS`,
+  and its link opens the one that stands (25 Dec 2026).
 
 - A page's tab is in its address so a reload lands on it: `/works/film`, `/works/concert`, `/works/event`, `/works/series`, `/works/special`,
   `/works/mv`, `/works/ad` for the Works categories (`WORKS_SLUGS`; the songs are `/works/songs`; `/works` still opens), `/works/songs/albums` (its list), `/stats/songs` (the stats tab; the old
@@ -491,7 +501,8 @@ translated. Everything else in Thai.
 
 **After the GE2026 (16 Nov 2026)** the owner took the candidate card (poster and clip) off the member sheet; past results stay ("ผลเลือกตั้งที่ผ่านมา" on the sheet, the GE page's results tab). Other GE2026 spots (header menu, home tile, the page itself) are not yet taken off: ask which.
 
-**Election results.** The rounds are called **ผลด่วน 1 / ผลด่วน 2 / ผลสุดท้าย** —
+**Election results.** The three rounds of 2026 are written in the page (`GE_DONE`), so they show on a first visit and with no line; the database's own
+document wins over them. The rounds are called **ผลด่วน 1 / ผลด่วน 2 / ผลสุดท้าย** —
 never "เบื้องต้น". A rank whose score is known but whose name is not says
 "กำลังประกาศ". Bands: Senbatsu 1–12, Under Girls 13–24, Next Girls 25–36, with
 Senbatsu always on top.
