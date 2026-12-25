@@ -21,7 +21,7 @@
  * YouTube ever refuses these too the page still has the committed file.) */
 const YT_CHANNELS = {
   cgm48: { handle: 'CGM48OFFICIAL', name: 'CGM48 OFFICIAL' },
-  bnk48: { handle: 'bnk48official', name: 'BNK48 Official' },
+  bnk48: { handle: 'BNK48OfficialYoutube', name: 'BNK48 Official' },   // @bnk48official is an empty channel: watched until 25 Dec 2026, it never saw a BNK48 live
 };
 const YT_KEY = 'https://live.state/youtube-v1';
 const YT_TTL_MS = 30000;              // one look per channel per half minute, shared by everyone
