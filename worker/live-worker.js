@@ -94,12 +94,13 @@ async function check(force) {
   for (const key of Object.keys(YT_CHANNELS)) {
     try {
       const l = await youtubeLive(key);
-      if (l) found.push(l);
+      if (l) found.push({ ...l, seen: now });
     } catch (e) {
-      // A refusal is not an answer: leave the last one standing for a while.
+      // A refusal is not an answer: leave the last one standing for a while — counted from when it was seen,
+      // not from the last look, or it stood for as long as YouTube went on refusing.
       failed++;
       const before = cached.live.find((x) => x.group === key);
-      if (before && now - cached.at < KEEP_MS) found.push(before);
+      if (before && now - (before.seen || cached.at) < KEEP_MS) found.push(before);
     }
   }
   await writeCache(YT_KEY, { at: now, live: found }, 300);
@@ -1075,7 +1076,7 @@ export default {
       const yt = await check(url.searchParams.get('force') === 'yt');
       const body = {
         checked: new Date(yt.at).toISOString(),
-        youtube: yt.live,
+        youtube: yt.live.map(({ seen, ...l }) => l),   // `seen` changes with every look, and the page redraws when the answer does
         source: 'worker',
       };
       if (url.searchParams.get('debug')) body.debug = { fresh: yt.fresh, failed: yt.failed || 0 };

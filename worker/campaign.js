@@ -11,7 +11,7 @@
 
 const PAGE = (n) => `https://app.bnk48.com/campaign/${n}`;
 const FIRST = 509;                             // the first run reads on from here
-const QUIET = 20000, BUSY = 10000, BUSY_FOR = 600000, FIND_EVERY = 600000, SEEN = 120000, OLD = 180000;
+const QUIET = 20000, BUSY = 10000, BUSY_FOR = 600000, FIND_EVERY = 600000, SEEN = 120000, OLD = 180000, LOST = 6 * 3600000;
 
 /* what each tier adds to the one before: the three things in the app, then the billboards by place */
 export function readTiers(text) {
@@ -54,8 +54,9 @@ export class Campaigns {
   }
   body() {
     const s = this.s, now = Date.now();
-    return { at: new Date(s.at).toISOString(), ok: now - s.at < OLD,
-      list: s.list.filter((c) => c.end > now).map((c) => ({ n: c.n, m: c.m, sum: c.sum, sup: c.sup, end: new Date(c.end).toISOString(), tiers: c.tiers })) };
+    // one whose page has not read for six hours is not shown, but still asked for: it comes back by itself
+    return { at: new Date(s.at).toISOString(), ok: now - s.at < OLD, top: s.top,
+      list: s.list.filter((c) => c.end > now && !(c.badAt && now - c.badAt > LOST)).map((c) => ({ n: c.n, m: c.m, sum: c.sum, sup: c.sup, end: new Date(c.end).toISOString(), tiers: c.tiers })) };
   }
   sig() { const b = this.body(); return JSON.stringify([b.ok, b.list]); }
   async page(n) {
@@ -74,16 +75,17 @@ export class Campaigns {
       try {
         const html = await this.page(c.n), r = html && readCampaign(html, Date.now());
         if (!r) throw new Error('unread');
-        good++; c.bad = 0;
+        good++; delete c.bad; delete c.badAt;
         c.tiers = r.tiers;
         if (r.sum !== c.sum || r.sup !== c.sup) { c.sum = r.sum; c.sup = r.sup; s.moved = now; }
         if (!r.open) c.end = Math.min(c.end, now); else if (Math.abs(r.end - c.end) > 6e5) c.end = r.end;
-      } catch (e) { c.bad = (c.bad || 0) + 1; }
+      } catch (e) { c.badAt = c.badAt || now; }
     }));
-    s.list = s.list.filter((c) => c.end > now && (c.bad || 0) < 40);
+    // kept until it closes, however long the app is down: dropped after 40 bad looks, ten minutes of maintenance took a card off for good
+    s.list = s.list.filter((c) => c.end > now);
     let found = false;
     if (find || now - s.found > FIND_EVERY) found = await this.find(now);
-    if (good || found) s.at = Date.now();
+    if (good || (found && !s.list.length)) s.at = Date.now();
     await this.state.storage.put('s', s);
     if (this.sig() !== was) this.tell();
   }
@@ -98,7 +100,8 @@ export class Campaigns {
     await Promise.all(ask.map(async (n) => {
       try {
         const html = await this.page(n);
-        if (!html) return;
+        // a maintenance page answers for every number: taken for campaigns, it moved the walk past the real ones for good
+        if (!html || !/\bFunded\b/.test(html)) return;
         s.top = Math.max(s.top, n);
         const r = readCampaign(html, Date.now());
         if (r && r.open && !who[r.iam]) return;      // someone the member list does not have yet: asked again next time
