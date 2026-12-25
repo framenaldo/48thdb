@@ -186,6 +186,10 @@ npm_config_cache="$HOME/.npm-wrangler" npx wrangler deploy
 npm จึงเขียนแคชปกติไม่ได้ ถ้าแก้ด้วย `sudo chown -R 501:20 "$HOME/.npm"` แล้ว
 จะตัดส่วนนี้ออกก็ได้)
 
+**ก่อน deploy ดูก่อนว่าตัวที่ออนไลน์อยู่มาจาก commit ไหน** (Actions → Deploy Worker → รันล่าสุดที่ผ่าน) เพราะอาจขึ้นจากกิ่งที่ยังไม่รวมเข้า main
+`git diff <commit นั้น> origin/main -- worker` ต้องเหลือแค่ที่เราแก้ (25 ธ.ค. 2026: ตัวที่ออนไลน์มีหลังบ้านของการ์ดเมมเบอร์ `cards.js` แต่ main ไม่มี
+Cloudflare จึงไม่รับ: "Cannot apply new-sqlite-class migration")
+
 ชื่อโดเมน `api.48thdb.com` ผูกไว้ใน `wrangler.toml` แล้ว deploy ใหม่ก็ยังอยู่ที่เดิม
 
 > **ระวังเรื่อง subdomain ของ workers.dev** wrangler อาจพิมพ์ชื่อที่คุณ**พิมพ์** ไม่ใช่ชื่อที่

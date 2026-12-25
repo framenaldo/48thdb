@@ -33,9 +33,11 @@ import { roomRoute } from './room.js';
 import { socialRoute } from './social.js';
 import { onlineRoute } from './online.js';
 import { campaignRoute, campaignTick } from './campaign.js';
+import { cardsRoute } from './cards.js';
 export { CatRoom } from './room.js';
 export { Online } from './online.js';
 export { Campaigns } from './campaign.js';
+export { CardBank } from './cards.js';
 
 const JSON_HEADERS = {
   'content-type': 'application/json; charset=utf-8',
@@ -925,6 +927,8 @@ export default {
     if (pushed) return pushed;
     const checked = await checkinRoute(request, env, new URL(request.url), { claims: firebaseClaims, owner: isOwner, headers: JSON_HEADERS });
     if (checked) return checked;
+    const carded = await cardsRoute(request, env, new URL(request.url), { claims: firebaseClaims, headers: JSON_HEADERS });   // การ์ดเมมเบอร์ (cards.js)
+    if (carded) return carded;
     const social = await socialRoute(request, env, new URL(request.url), { claims: firebaseClaims, headers: JSON_HEADERS });   // going / check-in / oshi counts (social.js)
     if (social) return social;
     if (new URL(request.url).pathname === '/translate') {
