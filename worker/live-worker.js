@@ -61,8 +61,16 @@ function writeCache(key, value, ttl) {
   }));
 }
 
-/* The live page only names a video and says "isLiveNow" while one is on air. */
-async function youtubeLive(key) {
+/* A channel's /live page is about the stream it carries, or the next one waiting. Its video is read from what the page says
+ * of itself: the first "videoId" in it may be any video beside it (BNK48's page gave another one at every look, 25 Dec 2026).
+ * None found: the channel's own /live address is the link. */
+const PAGE_VIDEO = [
+  /<link rel="canonical" href="https:\/\/www\.youtube\.com\/watch\?v=([\w-]{11})"/,
+  /<meta property="og:url" content="https:\/\/www\.youtube\.com\/watch\?v=([\w-]{11})"/,
+  /"currentVideoEndpoint":\{[\s\S]{0,700}?"watchEndpoint":\{"videoId":"([\w-]{11})"/,
+  /"videoDetails":\{"videoId":"([\w-]{11})"/,
+];
+async function youtubeLive(key, env, saw) {
   const ch = YT_CHANNELS[key];
   const res = await fetch(`https://www.youtube.com/@${ch.handle}/live`, {
     headers: {
@@ -74,10 +82,16 @@ async function youtubeLive(key) {
   });
   if (!res.ok) throw new Error(`YouTube said ${res.status}`);
   const html = await res.text();
-  if (!/"isLiveNow":true/.test(html) && !/"isLive":true/.test(html)) return null;
-  const id = (html.match(/"videoId":"([\w-]{11})"/) || [])[1] || null;
-  let title = (html.match(/<meta name="title" content="([^"]+)"/) || [])[1] || null;
-  if (title) title = title.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+  const on = /"isLiveNow":true/.test(html) || /"isLive":true/.test(html);
+  const id = PAGE_VIDEO.reduce((got, re) => got || (html.match(re) || [])[1], null) || null;
+  // the page of a stream still waiting for its hour says "isLive" too: YouTube's record of the video settles it, and has its
+  // title (no answer, and the page's word stands)
+  const rec = id ? (await streamStates([id], env)).streams[id] : null;
+  if (saw) saw.push({ group: key, kb: Math.round(html.length / 1024), on, id, rec: rec || null,
+    canonical: (html.match(/<link rel="canonical" href="([^"]+)"/) || [])[1] || null });
+  if (rec ? !rec.live : !on) return null;
+  let title = (rec && rec.title) || (html.match(/<meta name="title" content="([^"]+)"/) || [])[1] || null;
+  if (title && !(rec && rec.title)) title = title.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
   return {
     group: key, channel: ch.name, title: title || ch.name,
     videoId: id,
@@ -86,7 +100,7 @@ async function youtubeLive(key) {
 }
 
 /* Both channels, at most once a bucket between them however many people ask. */
-async function check(force) {
+async function check(force, env, saw) {
   const now = Date.now();
   const cached = (await readCache(YT_KEY)) || { at: 0, live: [] };
   if (!force && now - cached.at < YT_TTL_MS) return { live: cached.live, at: cached.at, fresh: false };
@@ -95,7 +109,7 @@ async function check(force) {
   let failed = 0;
   for (const key of Object.keys(YT_CHANNELS)) {
     try {
-      const l = await youtubeLive(key);
+      const l = await youtubeLive(key, env, saw);
       if (l) found.push({ ...l, seen: now });
     } catch (e) {
       // A refusal is not an answer: leave the last one standing for a while — counted from when it was seen,
@@ -120,33 +134,36 @@ async function check(force) {
  * upcoming one a minute. */
 const STREAM_KEY = 'https://live.state/stream-v2/';
 const STREAM_TTL_S = 60;
+// how long an answer holds: a day once the stream is over, ten minutes while it is more than an hour off (one has gone on air
+// half an hour before its time), else a minute
+const streamHolds = ({ end, live, planned }) => (end ? 86400000 : !live && Date.parse(planned) - Date.now() > 3600000 ? 600000 : STREAM_TTL_S * 1000);
 const STREAM_MAX = 6;
 
 async function streamStates(ids, env) {
   const out = {}, ask = [], old = {};
   for (const id of ids) {
     const hit = await readCache(STREAM_KEY + id);
-    if (hit && Date.now() - hit.at < (hit.state.end ? 86400000 : STREAM_TTL_S * 1000)) out[id] = hit.state;
+    if (hit && Date.now() - hit.at < streamHolds(hit.state)) out[id] = hit.state;
     else { ask.push(id); if (hit) old[id] = hit; }
   }
   if (!ask.length) return { streams: out };
   try {
     if (!env.YOUTUBE_API_KEY) throw new Error('no-key');
-    const res = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=liveStreamingDetails&id=${ask.join(',')}&key=${env.YOUTUBE_API_KEY}`,
+    const res = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=liveStreamingDetails,snippet&id=${ask.join(',')}&key=${env.YOUTUBE_API_KEY}`,
       { cf: { cacheTtl: 0 } });
     if (!res.ok) throw new Error(`YouTube said ${res.status}`);
     const d = await res.json();
     const got = {};
     for (const it of d.items || []) {
-      const l = it.liveStreamingDetails;
-      got[it.id] = !l ? { live: false, vod: true }
+      const l = it.liveStreamingDetails, { title = null, channelTitle: channel = null } = it.snippet || {};
+      got[it.id] = !l ? { live: false, vod: true, title, channel }
         : { live: !!l.actualStartTime && !l.actualEndTime, start: l.actualStartTime || null,
-            end: l.actualEndTime || null, planned: l.scheduledStartTime || null };
+            end: l.actualEndTime || null, planned: l.scheduledStartTime || null, title, channel };
     }
     for (const id of ask) {
       if (!got[id]) continue;   // private or removed: no answer
       out[id] = got[id];
-      await writeCache(STREAM_KEY + id, { at: Date.now(), state: got[id] }, got[id].end ? 86400 : 600);
+      await writeCache(STREAM_KEY + id, { at: Date.now(), state: got[id] }, got[id].end ? 86400 : 660);
     }
     return { streams: out };
   } catch (e) {
@@ -1077,13 +1094,14 @@ export default {
       }
     }
     try {
-      const yt = await check(url.searchParams.get('force') === 'yt');
+      const saw = url.searchParams.get('debug') ? [] : null;
+      const yt = await check(url.searchParams.get('force') === 'yt', env, saw);
       const body = {
         checked: new Date(yt.at).toISOString(),
         youtube: yt.live.map(({ seen, ...l }) => l),   // `seen` changes with every look, and the page redraws when the answer does
         source: 'worker',
       };
-      if (url.searchParams.get('debug')) body.debug = { fresh: yt.fresh, failed: yt.failed || 0 };
+      if (saw) body.debug = { fresh: yt.fresh, failed: yt.failed || 0, saw };
       return new Response(JSON.stringify(body), { headers: JSON_HEADERS });
     } catch (err) {
       // The page falls back to the committed file, so say so plainly and stop.
@@ -1103,7 +1121,7 @@ export default {
     if (event.cron !== MAIN_CRON) { ctx.waitUntil(tlScan(env).catch(() => {})); return; }
     const at = new Date(event.scheduledTime);
     const h = at.getUTCHours();
-    if (h >= 10 && h <= 16) ctx.waitUntil(check(true).catch(() => {}));
+    if (h >= 10 && h <= 16) ctx.waitUntil(check(true, env).catch(() => {}));
     ctx.waitUntil(iamLook(env, Math.floor(event.scheduledTime / 300000) % IAM_SLICES).catch(() => {}));
     ctx.waitUntil(ytCheck(env).catch(() => {}));
     ctx.waitUntil(campaignTick(env).catch(() => {}));

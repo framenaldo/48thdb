@@ -34093,7 +34093,8 @@ function tickerItems(){
   // 0b. YouTube says it is carrying a stream right now
   for(const l of (LIVE_NOW.live || [])){
     if(!l) continue;
-    const e = SEED_SCHEDULE.find(x => x.id === l.eventId);
+    // the Worker names the channel and the video, not the event: the one whose own video it is, else the one on that channel at this hour
+    const e = SEED_SCHEDULE.find(x => l.eventId ? x.id === l.eventId : x.stream && !x.cancelled && (streamVid(x.stream.url) ? streamVid(x.stream.url) === l.videoId : liveOnAir(x) === l));
     if(mine && e && !hasMyOshi(e)) continue;
     items.push({ kind:'live', to: e ? ev(e) : null, parts:[
       en ? 'On air now' : 'กำลังไลฟ์อยู่', l.title || (e && e.title) || l.channel ] });
