@@ -9995,6 +9995,7 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
 
   /* the page's four figures, large enough to stop a scroll: all lives first and largest, the other three beside it (a computer) or under it */
   html #main .lv-stats-page > .stat-grid.lvs{ gap:0 20px; margin:6px 0 40px; } html #main .lvs .stat-cell .label{ font-size:15px; font-weight:600; color:var(--lk); } html #main .lvs .stat-cell .sub{ font-size:14px; margin-top:2px; color:var(--ls); }
+  html #main .lv-stats-page > .lvs-note{ margin:-22px 0 40px; font-size:14px; line-height:1.6; color:var(--ls); text-wrap:pretty; } @media (min-width:960px){ html #main .lv-stats-page > .lvs-note{ margin:-32px 0 56px; font-size:16px; } }   /* what the figures are counted from (the owner, 25 Dec 2026) */
   html #main .lvs .stat-cell .value{ margin-top:4px; font-size:clamp(40px, 12.4vw, 56px); line-height:1.08; font-weight:600; letter-spacing:-.035em; font-variant-numeric:tabular-nums; white-space:nowrap; }
   html #main .lvs .lvs-all{ grid-column:1 / -1; container-type:inline-size; } html #main .lvs .lvs-all .value{ font-size:min(150px, 100cqw / var(--n, 3)); line-height:1; letter-spacing:-.055em; color:var(--lp); } html #main .lvs .lvs-all .sub{ margin-top:clamp(10px, 1.4vw, 20px); } html #main .lvs .lvs-peak{ grid-column:1 / -1; } html #main .lvs .lvs-peak .value{ font-size:clamp(32px, 10.4vw, 48px); line-height:1.2; letter-spacing:-.03em; }
   @media (min-width:960px){
@@ -31913,6 +31914,7 @@ function renderStatsLives(){
     <div class="stat-cell"><div class="label">${en ? 'Last 30 days' : '30 วันล่าสุด'}</div><div class="value">${S.last30.toLocaleString()}</div><div class="sub">${S.last30 >= 30 ? (en ? `about ${Math.round(S.last30 / 30)} a day` : `วันละราว ${Math.round(S.last30 / 30)} ไลฟ์`) : (en ? 'lives' : 'ไลฟ์')}</div></div>
     <div class="stat-cell lvs-peak"><div class="label">${en ? 'Busiest hour' : 'ช่วงที่ไลฟ์มากที่สุด'}</div><div class="value lv-peak">${DAYS_LONG[peak.d]} ${hh(peak.hr)}</div><div class="sub">${unit(peak.n, 'ไลฟ์', 'live', 'lives')}${en ? ' started in it' : ' เริ่มในชั่วโมงนี้'}</div></div>
   </div>
+  <p class="stats-note lvs-note">${en ? 'Counted from the lives still kept in the iAM48 archive. Lives that have been deleted are not included, so the real number may be higher.' : 'นับจากไลฟ์ย้อนหลังที่ยังอยู่ในคลังของ iAM48 ไม่รวมไลฟ์ที่ลบไปแล้ว จำนวนจริงจึงอาจมากกว่านี้'}</p>
 
   ${card(en ? 'Most lives' : 'ใครไลฟ์มากที่สุด', `${seg('lv-rank', _lvRank, [['topAll', en ? 'All time' : 'ตลอดกาล'], ['top30', en ? 'Last 30 days' : '30 วันล่าสุด']], en ? 'Over which time' : 'ช่วงเวลา')}
     <div class="lvp-in">${slot('podium', `${key}|${_lvRank}|${top.map(r => r.join(':')).join(',')}`)}<div class="lvp-list">${memberBars(top, 'ไลฟ์', 'live', 'lives')}</div></div>
