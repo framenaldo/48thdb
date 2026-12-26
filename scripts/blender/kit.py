@@ -152,6 +152,16 @@ def bake(objs, far=1.1, samples=int(os.environ.get('SHADE', 96))):
         o.data.materials.clear(); o.data.materials.append(M); a = o.data.color_attributes.new('AO', 'FLOAT_COLOR', 'CORNER'); o.data.color_attributes.active_color = a; o.select_set(True)
     bpy.context.view_layer.objects.active = objs[0]; bpy.ops.object.bake(type='AO')
 
+def lit(objs, copies=(), samples=int(os.environ.get('SHADE', 400)), bounce=4):
+    """the light that falls on each point, by Cycles, from the lamps in the scene: kept in the shade's layer, in colour"""
+    S = bpy.context.scene; S.render.engine = 'CYCLES'; S.cycles.samples = samples; S.cycles.device = 'CPU'; S.render.bake.target = 'VERTEX_COLORS'; S.cycles.max_bounces = bounce; S.cycles.diffuse_bounces = bounce
+    M = bpy.data.materials.new('l'); M.use_nodes = True; n = M.node_tree.nodes; a = n.new('ShaderNodeVertexColor'); a.layer_name = 'Col'; M.node_tree.links.new(a.outputs[0], n['Principled BSDF'].inputs['Base Color']); n['Principled BSDF'].inputs['Roughness'].default_value = 1
+    for s in bpy.context.selected_objects: s.select_set(False)
+    for o in list(objs) + list(copies):
+        if not o.data.materials: o.data.materials.append(M)
+    for o in objs: a = o.data.color_attributes.new('AO', 'FLOAT_COLOR', 'CORNER'); o.data.color_attributes.active_color = a; o.select_set(True); o['lit'] = 1
+    bpy.context.view_layer.objects.active = objs[0]; bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'})
+
 def write(path, parts, tint, S=2700):
     """parts: {name: [objects]}, a mesh for each part and group: places, triangles, normals, colours (sRGB, the shade in them). Each is kept as
     the step from the one before, a channel at a time, low bytes then high: written so, it presses to half the size"""
@@ -166,7 +176,7 @@ def write(path, parts, tint, S=2700):
                 m = o.data; m.calc_loop_triangles(); L = len(m.loops); vi = np.empty(L, int); m.loops.foreach_get('vertex_index', vi)
                 nr = np.empty(L * 3); m.corner_normals.foreach_get('vector', nr); c = np.empty(L * 4, 'f4'); m.color_attributes['Col'].data.foreach_get('color', c); ao = np.empty(L * 4, 'f4'); m.color_attributes['AO'].data.foreach_get('color', ao)
                 A = ao.reshape(-1, 4)[:, :1]; n = np.zeros(len(m.vertices)); q = np.zeros(len(m.vertices)); np.add.at(n, vi, 1); np.add.at(q, vi, A[:, 0]); A = (q / np.maximum(n, 1))[vi][:, None]   # one shade a point
-                t = lin(tint.get(g, tint['*'])); C = c.reshape(-1, 4)[:, :3] * (t + (1 - t) * np.clip(A * 1.08, 0, 1)); C = np.where(C <= .0031308, C * 12.92, 1.055 * np.clip(C, 0, 1) ** (1 / 2.4) - .055)
+                t = lin(tint.get(g, tint['*'])); C = c.reshape(-1, 4)[:, :3] * (ao.reshape(-1, 4)[:, :3] * (g not in ('glow', 'glass')) + (g in ('glow', 'glass')) if o.get('lit') else t + (1 - t) * np.clip(A * 1.08, 0, 1)); C = C if not o.get('haze') or g == 'glow' else np.clip(C, 0, 1) * (1 - o['haze']) + lin(o['air']) * o['haze']; C = np.where(C <= .0031308, C * 12.92, 1.055 * np.clip(C, 0, 1) ** (1 / 2.4) - .055)
                 rows.append(np.c_[np.round(pts(o)[vi] * S), np.round(back(nr.reshape(-1, 3)) * 24), np.round(np.clip(C, 0, 1) * 127)].astype(int))
                 t = np.empty(len(m.loop_triangles) * 3, int); m.loop_triangles.foreach_get('loops', t); tris.append(t + n0); n0 += L
             R = np.concatenate(rows); U, inv = np.unique(R, axis=0, return_inverse=True); T = inv.ravel()[np.concatenate(tris)].reshape(-1, 3); T = T[(T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2])]
