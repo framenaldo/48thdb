@@ -17819,6 +17819,7 @@ function authErrorText(err){
     'auth/too-many-requests':'ลองผิดหลายครั้งเกินไป รอสักครู่แล้วลองใหม่',
     'auth/network-request-failed':'เชื่อมต่ออินเทอร์เน็ตไม่ได้',
     'auth/missing-email':'กรุณาใส่อีเมล',
+    'auth/credential-already-in-use':'บัญชี Google นี้ใช้กับบัญชีอื่นของเว็บอยู่แล้ว',
   };
   const th = (err && T[err.code]) || (err && err.message) || 'เกิดข้อผิดพลาด ลองใหม่อีกครั้ง';
   return isEN() ? (toEn(th) ?? th) : th;
@@ -41911,6 +41912,11 @@ function cardsCtx(){
     catDays:cardCatDays, hasCat:!!(typeof _meow !== 'undefined' && _meow && _meow.pet),
     trade:state.cardTrade, gift:state.cardGift, clearTrade:() => { if(state.cardTrade || state.cardGift){ state.cardTrade = state.cardGift = null; replaceHistory(); } },
     guest:() => !!(fbAuth.currentUser && fbAuth.currentUser.isAnonymous),
+    // a pack opens only for a verified e-mail or a Google account (the owner, 27 Dec 2026): the Worker reads it off the token, so a new one is asked for
+    mail:() => (fbAuth.currentUser && fbAuth.currentUser.email) || '', authError:e => authErrorText(e),
+    sendVerify:() => { fbAuth.languageCode = isEN() ? 'en' : 'th'; return fbAuth.currentUser.sendEmailVerification({ url:`${location.origin}/cards${state.cardGift ? '/gift/' + state.cardGift : ''}` }); },
+    verified:async () => { const u = fbAuth.currentUser; await u.reload(); if(!fbAuth.currentUser.emailVerified && !(u.providerData || []).some(p => p && p.providerId === 'google.com')) return false; await fbAuth.currentUser.getIdToken(true); return true; },
+    linkGoogle:() => fbAuth.currentUser.linkWithPopup(new firebase.auth.GoogleAuthProvider()),
     signIn:() => { _authTo = 'cards'; state.view = 'auth'; render(); pushHistory(); },
     openCards:() => { state.view = 'cards'; state.selectedId = null; state.selectedEvent = null; render(); pushHistory(); window.scrollTo(0, 0); },
     openMember:id => { state.selectedId = id; state.editingId = null; renderMain(); pushHistory(); },
@@ -41918,8 +41924,8 @@ function cardsCtx(){
 }
 function cardsLoad(){
   return _cardsLoad || (_cardsLoad = new Promise((ok, no) => {
-    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/cardpack.css?v=14'; document.head.appendChild(css);
-    const js = document.createElement('script'); js.src = '/cardpack.js?v=16'; js.onload = ok; js.onerror = no; document.head.appendChild(js);
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/cardpack.css?v=15'; document.head.appendChild(css);
+    const js = document.createElement('script'); js.src = '/cardpack.js?v=17'; js.onload = ok; js.onerror = no; document.head.appendChild(js);
   }));
 }
 /* one of her cards held up, from her page */
