@@ -14984,7 +14984,7 @@ let state = {
   favoritesOnly:false, oshiOnly:false, selectedId:null, editingId:null,
   account:null, profileMenuOpen:false, langMenuOpen:false, setMenuOpen:false, _justToggledOshi:null, genFilter:'all', captainFilter:'all',
   showGraduated:false,
-  statsTab:'overview', lvMonth:'', lvWho:'', geYear:null, cardTrade:null, advOpen:false, selectedSingle:null, discTab:'singles', worksCat:'music', stagesOpen:{},
+  statsTab:'overview', lvMonth:'', lvWho:'', geYear:null, cardTrade:null, cardGift:null, advOpen:false, selectedSingle:null, discTab:'singles', worksCat:'music', stagesOpen:{},
   ageMin:'', ageMax:'', heightMin:'', heightMax:'', birthMonth:'all',
   theme: document.documentElement.dataset.theme || 'light'
 };
@@ -35743,8 +35743,7 @@ function attachMainEvents(){
         } else {
           await fbAuth.signInWithEmailAndPassword(email, password);
         }
-        state.view='profile';
-        render();
+        authDone();
       }catch(err){
         authBtn.disabled = false; authBtn.textContent = mode==='signup' ? 'สร้างบัญชี' : 'เข้าสู่ระบบ';
         if(statusEl){
@@ -35775,8 +35774,7 @@ function attachMainEvents(){
         } else {
           await fbAuth.signInWithPopup(provider);
         }
-        state.view='profile';
-        render();
+        authDone();
       }catch(err){
         const statusEl = document.getElementById('auth-status');
         if(statusEl){ statusEl.textContent = 'เกิดข้อผิดพลาด: ' + (err && err.message ? err.message : String(err)); statusEl.style.display='block'; }
@@ -35928,7 +35926,7 @@ function attachMainEvents(){
 // the browser/phone back button alike.
 const NAV_KEYS = ['view','selectedId','selectedEvent','editingId','favoritesOnly','oshiOnly','query','groupFilter','compareWith','comparePicking','calMonth','calDay',
   'teamFilter','genFilter','captainFilter','showGraduated','sortBy','sortDir',
-  'statsTab','advOpen','ageMin','ageMax','heightMin','heightMax','birthMonth','selectedSingle','discTab','worksCat','posterOf','geClip','timelineId','dayOf','geTab','geYear','bdayScope','livesScope','livesGroup','lvMonth','lvWho','songScope','songGroup','bdayGroup','galleryId','bioOf','tagOf','quizMode','cardTrade'];
+  'statsTab','advOpen','ageMin','ageMax','heightMin','heightMax','birthMonth','selectedSingle','discTab','worksCat','posterOf','geClip','timelineId','dayOf','geTab','geYear','bdayScope','livesScope','livesGroup','lvMonth','lvWho','songScope','songGroup','bdayGroup','galleryId','bioOf','tagOf','quizMode','cardTrade','cardGift'];
 
 // A screen worth linking to gets a query string, so a shared link reopens
 // exactly what the sender was looking at. Only the query changes — the path
@@ -35969,6 +35967,7 @@ function urlForSnapshot(snap){
   else if(snap.view === 'gallery'){ at('gallery'); if(snap.galleryId && snap.galleryId !== GALLERY[0].id) path += '/' + snap.galleryId; }
   // not one to share, but a reload should land back on it rather than on Home
   else if(snap.view === 'profile') at('profile');
+  else if(snap.view === 'cards' && snap.cardGift) path = '/cards/gift/' + encodeURIComponent(snap.cardGift);
   else if(snap.view === 'cards' && snap.cardTrade) path = '/cards/trade/' + encodeURIComponent(snap.cardTrade);
   else if(snap.view && snap.view !== 'feed' && SHAREABLE_VIEWS.includes(snap.view)) at(snap.view);
   // the tab a page is on, so a reload (or a shared link) lands on it and not on the first: the Works page's category and
@@ -36045,7 +36044,7 @@ function applyUrlToState(){
     state.view = 'elections'; state.geYear = y && elYearOf(y) ? y : null; return; }
   if(view === 'gechain'){ state.view = 'timeline'; state.geTab = 'chain'; return; }   // the owner's old copy, now the public tab
   if(view === 'profile'){ state.view = 'profile'; return; }
-  if(view === 'cards'){ state.view = 'cards'; if(seg[1] === 'trade' && /^[A-Z0-9]{8}$/.test(raw[2] || '')) state.cardTrade = raw[2]; return; }
+  if(view === 'cards'){ state.view = 'cards'; if(seg[1] === 'trade' && /^[A-Z0-9]{8}$/.test(raw[2] || '')) state.cardTrade = raw[2]; if(seg[1] === 'gift' && /^[A-Z0-9]{8}$/.test(raw[2] || '')) state.cardGift = raw[2]; return; }
   if(view === 'gallery'){ state.view = 'gallery'; state.galleryId = galRoom(p.get('g') || seg[1]).id; return; }
   if(view && SHAREABLE_VIEWS.includes(view)){ state.view = view; if(view === 'timeline') state.timelineId = 'ge2026'; }
   if(state.view === 'discography'){
@@ -41842,7 +41841,7 @@ function cardStreak(days){
 function cardsCount(p){
   if(p.out) return 0;   // no lot open, or this one sold out: nothing opens till the next
   return (p.wk ? 1 : 0) + (p.ch === 'passed' ? 1 : 0) + (cardStreak(cardCatDays()) >= 5 && p.cat <= cardThDay() ? 1 : 0)
-    + (p.ckOk || []).filter(x => !(p.ck || []).includes(x.d)).length;
+    + (p.ckOk || []).filter(x => !(p.ck || []).includes(x.d)).length + (p.gift || []).length;
 }
 /* what the bank last said of the reader's own cards, kept on the device (48thdb-cards:<uid>) so the tile and the row on a
    member's page are drawn at once and nothing pushes the page down when the answer comes */
@@ -41901,29 +41900,33 @@ function cardsCheck(){
     if(!was) render();
   }).catch(() => {});
 }
+/* signed in from the cards page (a link to a pack or a swap in hand): back to it, not to the profile */
+let _authTo = '';
+function authDone(){ const to = _authTo; _authTo = ''; state.view = to || 'profile'; render(); if(to) replaceHistory(); }
 function cardsCtx(){
   return { en:isEN(), font:cardFam(), api:LIVE_API, uid:ckUid(),
     token:() => fbAuth.currentUser.getIdToken(),
     member:id => getMember(id), nick:m => m ? nickName(m) : '', photo:m => (m && m.photo) || '', photoSm:m => photoSm((m && m.photo) || ''),
     oshi:() => state.oshi || [], stamps:() => ckStamps(), evTitle:id => { const e = SEED_SCHEDULE.find(x => x.id === id); return e ? eventShortName(e) : ''; },
     catDays:cardCatDays, hasCat:!!(typeof _meow !== 'undefined' && _meow && _meow.pet),
-    trade:state.cardTrade, clearTrade:() => { if(state.cardTrade){ state.cardTrade = null; replaceHistory(); } },
-    signIn:() => { state.view = 'auth'; render(); pushHistory(); },
+    trade:state.cardTrade, gift:state.cardGift, clearTrade:() => { if(state.cardTrade || state.cardGift){ state.cardTrade = state.cardGift = null; replaceHistory(); } },
+    guest:() => !!(fbAuth.currentUser && fbAuth.currentUser.isAnonymous),
+    signIn:() => { _authTo = 'cards'; state.view = 'auth'; render(); pushHistory(); },
     openCards:() => { state.view = 'cards'; state.selectedId = null; state.selectedEvent = null; render(); pushHistory(); window.scrollTo(0, 0); },
     openMember:id => { state.selectedId = id; state.editingId = null; renderMain(); pushHistory(); },
     toast, badge:(p, album) => cardsPaint(p, album) };
 }
 function cardsLoad(){
   return _cardsLoad || (_cardsLoad = new Promise((ok, no) => {
-    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/cardpack.css?v=13'; document.head.appendChild(css);
-    const js = document.createElement('script'); js.src = '/cardpack.js?v=15'; js.onload = ok; js.onerror = no; document.head.appendChild(js);
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/cardpack.css?v=14'; document.head.appendChild(css);
+    const js = document.createElement('script'); js.src = '/cardpack.js?v=16'; js.onload = ok; js.onerror = no; document.head.appendChild(js);
   }));
 }
 /* one of her cards held up, from her page */
 function openCardHere(k){ cardsLoad().then(() => window.CardPack.show(cardsCtx(), k)).catch(() => { _cardsLoad = null; toast(isEN() ? 'Could not open it, try again' : 'เปิดการ์ดไม่ได้ ลองใหม่อีกครั้ง'); }); }
 function cardsMount(){
   const el = document.getElementById('cards-page'); if(!el) return;
-  const key = (ckUid() || 'guest') + ':' + state.lang + ':' + (state.cardTrade || '');
+  const key = (ckUid() || 'guest') + ':' + state.lang + ':' + (state.cardTrade || state.cardGift || '');
   if(el.dataset.at === key) return;
   el.dataset.at = key;
   cardsLoad();
@@ -42279,7 +42282,7 @@ function bindDelegatedEvents(){
     }
     else if(action==='open-card'){ openCardHere(el.dataset.k); }
     else if(action==='nav-cards'){
-      state.view = 'cards'; state.cardTrade = null; state.setMenuOpen = false;
+      state.view = 'cards'; state.cardTrade = state.cardGift = null; state.setMenuOpen = false;
       state.selectedEvent = null; state.selectedId = null; state.editingId = null; state.query = '';
       render(); pushHistory(); window.scrollTo(0, 0);
     }
@@ -42712,11 +42715,11 @@ function bindDelegatedEvents(){
     }
     else if(action==='add-new' && !(state.account && state.account.loggedIn)){
       toast('เข้าสู่ระบบก่อนเพิ่มหรือแก้ไขข้อมูล');
-      leaveOverlays(); state.view='auth'; render(); pushHistory();
+      leaveOverlays(); _authTo = ''; state.view='auth'; render(); pushHistory();
     }
     else if(action==='edit-member' && !(state.account && state.account.loggedIn)){
       toast('เข้าสู่ระบบก่อนเพิ่มหรือแก้ไขข้อมูล');
-      leaveOverlays(); state.view='auth'; render(); pushHistory();
+      leaveOverlays(); _authTo = ''; state.view='auth'; render(); pushHistory();
     }
     else if(action==='add-new'){
       leaveOverlays(); state.view='form'; render(); pushHistory();
