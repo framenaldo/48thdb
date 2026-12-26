@@ -28,10 +28,16 @@
  *   ch   one card for the daily challenge passed: the quiz (10 of 10), on Mondays the photo game (5 in a row), on Thursdays
  *        the ordering game (2 of 2). Same questions for everyone on a day, one try, answers checked and timed here.
  *
- *   GET  /cards/me                         -> { album, packs, offers, today, lot? }   (lot: to the owner only)
+ *   gift one card or five, from a link the owner made (the owner, 27 Dec 2026): drawn as a weekly pack's are, from the same lots
+ *
+ *   GET  /cards/me                         -> { album, packs, offers, today, lot?, gifts? }   (lot, gifts: to the owner only)
  *   POST /cards/open     { kind, d?, e?, days? } -> { cards:[{ k }], album, packs, lot? }
  *   POST /cards/lot      { id, g, h, c }   -> { lot }     (the owner: how many of each member, once and for good; id '*' is every set not released yet)
  *   POST /cards/return   { k, n? }         -> { album, lot, packs, n }     (the owner only: cards of their own put back in the lot they came from)
+ *   POST /cards/gift/new { n, each, days, name? } -> { code, gifts }     (the owner: a link that hands out n packs of 1 or 5 cards, one an account)
+ *   GET  /cards/gift?c=<code>              -> { name, each, st }     (st: ok, out, ended, or had: this account has taken its pack)
+ *   POST /cards/gift/take { c }            -> { packs }     (the pack waits in the reader's own list; opened with kind 'gift')
+ *   POST /cards/gift/end  { c }            -> { gifts }     (the owner: nobody more can take one; packs taken stay)
  *   POST /cards/ch/start                   -> { type, n, i, q, limit }
  *   POST /cards/ch/answer { a }            -> { ok, i, next?, passed?, right? }
  *   GET  /cards/ch/sum                     -> { type, day, n, pass, list }     (today's, once it is done)
@@ -48,7 +54,7 @@ const SITE = 'https://48thdb.com';
 // or before the cards reach 48thdb.com). The site's copy wins whenever it is there, so new sets need no Worker deploy.
 import BUILT from '../data/cards.json';
 import { picture, words } from './cardog.js';
-const DAY = 86400e3, TRADE_TTL = 7 * DAY, OPEN_MAX = 5, NEW_PER_DAY = 10, TAKE_PER_DAY = 10, CAT_EVERY = 5;
+const DAY = 86400e3, TRADE_TTL = 7 * DAY, OPEN_MAX = 5, NEW_PER_DAY = 10, TAKE_PER_DAY = 10, CAT_EVERY = 5, GIFT_MAX = 1000, GIFT_KEEP = 30;
 const weekOf = (d) => addDays(d, -((new Date(d + 'T00:00:00Z').getUTCDay() + 6) % 7));   // its Monday
 const thDay = (ms = Date.now()) => new Date(ms + 7 * 3600e3).toISOString().slice(0, 10);
 const thWeekday = (ms = Date.now()) => new Date(ms + 7 * 3600e3).getUTCDay();
@@ -177,6 +183,8 @@ function summary(c, D) {
 }
 
 /* ---------- the bank ---------- */
+/* a link that hands out packs: taken to the last one, closed or past its day, or still open */
+const giftSt = (g, h) => (h && g.got.includes(h) ? 'had' : g.got.length >= g.n ? 'out' : g.end || g.exp < Date.now() ? 'ended' : 'ok');
 /* a check-in's card: any level, a Gold hard to come by (the owner, 26 Dec 2026; only Holo or Gold before) */
 const CK_ODDS = { c: 60, h: 38, g: 2 };
 export class CardBank {
@@ -199,7 +207,7 @@ export class CardBank {
 
   packs(u, day, L) {
     const ch = u.ch && u.ch.day === day ? u.ch.st : 'ready';
-    return { wk: u.wk !== weekOf(day), ch, chType: chType(), chSum: !!(ch !== 'ready' && ch !== 'playing' && u.ch.log), cat: u.cat ? addDays(u.cat, CAT_EVERY) : day, ck: u.ck, out: L.none ? 'soon' : L.left ? '' : 'gone', sets: L.sets };
+    return { wk: u.wk !== weekOf(day), ch, chType: chType(), chSum: !!(ch !== 'ready' && ch !== 'playing' && u.ch.log), cat: u.cat ? addDays(u.cat, CAT_EVERY) : day, ck: u.ck, gift: (u.gf || []).map((g) => ({ c: g.c, each: g.each, name: g.name })), out: L.none ? 'soon' : L.left ? '' : 'gone', sets: L.sets };
   }
 
   /* what packs draw from: everything left in every lot the owner has opened, as one heap; `none`: no lot is open yet */
@@ -211,6 +219,11 @@ export class CardBank {
     const out = (await this.state.storage.get('lot:' + set.id)) || {}, back = (await this.state.storage.get('back:' + set.id)) || {}, rest = [];
     for (const id of set.members) for (const f of 'ghc') { const k = `${set.id}:${id}:${f}`, n = of[f] - (out[k] || 0); if (n > 0) rest.push({ k, id, f, n, out, back }); }
     return { set, of, out, back, rest, left: rest.reduce((a, x) => a + x.n, 0) };
+  }
+  /* the links the owner has made, the newest first, with how many packs each has handed out: never who took them */
+  async gifts() {
+    const all = await Promise.all(((await this.state.storage.get('gifts')) || []).map(async (c) => { const g = await this.state.storage.get('g:' + c); return g && { c, name: g.name, n: g.n, each: g.each, got: g.got.length, at: g.at, exp: g.exp, st: giftSt(g) }; }));
+    return all.filter(Boolean);
   }
   /* for the owner's eyes only: every set, how many are made of each member, how many are left */
   async lotSum(D) {
@@ -261,6 +274,10 @@ export class CardBank {
       const o = { give: t.give, want: t.want, any: t.any || '' };
       return say({ ...o, ...words(o, await this.site()), data: url.searchParams.has('d') ? await this.site() : undefined });
     }
+    if (path === '/gift') {   // read signed out too, so nobody signs in for a link that has run out. How many are left is the owner's to know
+      const g = await this.state.storage.get('g:' + String(url.searchParams.get('c') || ''));
+      return g ? say({ name: g.name, each: g.each, st: giftSt(g, h) }) : say({ error: 'none' }, 404);
+    }
     if (!h) return say({ error: 'who' }, 401);
     const D = await this.site(), day = thDay(), body = request.method === 'POST' ? await request.json().catch(() => ({})) : {};
     const u = await this.user(h), own = request.headers.get('x-own') === '1';   // set by cardsRoute, from the sign-in
@@ -269,7 +286,7 @@ export class CardBank {
       for (const c of u.of || []) { const t = await this.state.storage.get('o:' + c); if (t && t.exp > Date.now()) offers.push({ c, give: t.give, want: t.want, any: t.any || '', exp: t.exp }); }
       u.of = offers.map((o) => o.c);
       const L = await this.lot(D);
-      return { album: u.c, ...(own ? { lot: await this.lotSum(D) } : {}), packs: this.packs(u, day, L), offers, today: day, opened: u.n };
+      return { album: u.c, ...(own ? { lot: await this.lotSum(D), gifts: await this.gifts() } : {}), packs: this.packs(u, day, L), offers, today: day, opened: u.n };
     };
 
     if (path === '/me') { const r = await me(); await this.saveUser(h, u); return say(r); }
@@ -302,8 +319,36 @@ export class CardBank {
       return say({ n, album: u.c, lot: await this.lotSum(D), packs: this.packs(u, day, await this.lot(D)) });
     }
 
+    /* packs handed out by a link (the owner, 27 Dec 2026): as many as the owner says, one an account, the first to come. Taking one and
+       opening it are two steps, so a pack taken is theirs even if they close the page. Requests come one at a time, so none is given twice */
+    if (path === '/gift/new') {
+      if (!own) return say({ error: 'owner' }, 403);
+      const n = Number(body.n), each = Number(body.each), days = Number(body.days), name = String(body.name || '').replace(/\s+/g, ' ').trim().slice(0, 40), L = await this.lot(D);
+      if (!Number.isInteger(n) || n < 1 || n > GIFT_MAX || ![1, 5].includes(each) || ![1, 3, 7, 30].includes(days)) return say({ error: 'number' }, 400);
+      if (n * each > L.left) return say({ error: 'lot' }, 409);
+      const c = code8(), old = await this.gifts(), over = old.length + 1 - GIFT_KEEP;
+      const drop = over > 0 ? old.filter((g) => g.st !== 'ok').slice(-over).map((g) => g.c) : [];   // the oldest finished ones make room, never one still open
+      if (over > drop.length) return say({ error: 'many' }, 409);
+      await this.state.storage.put({ ['g:' + c]: { n, each, name, at: Date.now(), exp: Date.now() + days * DAY, got: [] }, gifts: [c, ...old.map((g) => g.c).filter((x) => !drop.includes(x))] });
+      for (const x of drop) await this.state.storage.delete('g:' + x);
+      return say({ code: c, gifts: await this.gifts() });
+    }
+    if (path === '/gift/end') {
+      if (!own) return say({ error: 'owner' }, 403);
+      const c = String(body.c || ''), g = await this.state.storage.get('g:' + c);
+      if (g) { g.end = 1; await this.state.storage.put('g:' + c, g); }
+      return say({ gifts: await this.gifts() });
+    }
+    if (path === '/gift/take') {
+      const c = String(body.c || ''), g = await this.state.storage.get('g:' + c), st = g ? giftSt(g, h) : 'none';
+      if (st !== 'ok') return say({ error: st }, 409);
+      g.got.push(h); u.gf = [...(u.gf || []), { c, each: g.each, name: g.name }];
+      await this.state.storage.put({ ['g:' + c]: g, ['m:' + h]: u });
+      return say({ packs: this.packs(u, day, await this.lot(D)), ...(own ? { gifts: await this.gifts() } : {}) });
+    }
+
     if (path === '/open') {
-      const kind = String(body.kind || ''), L = await this.lot(D);
+      const kind = String(body.kind || ''), L = await this.lot(D); let many = kind === 'wk' ? 5 : 1;
       if (!L.left) return say({ error: L.none ? 'soon' : 'sold-out' }, 409);   // nothing is used up: the pack waits for the next set
       if (kind === 'wk') { if (u.wk === weekOf(day)) return say({ error: 'used' }, 409); u.wk = weekOf(day); }
       else if (kind === 'ch') { if (!u.ch || u.ch.day !== day || u.ch.st !== 'passed') return say({ error: 'not-yet' }, 409); u.ch.st = 'opened'; }
@@ -317,8 +362,11 @@ export class CardBank {
           && days[CAT_EVERY - 1] >= addDays(day, -1) && days[CAT_EVERY - 1] <= day;
         if (!ok || (u.cat && addDays(u.cat, CAT_EVERY) > day) || (u.catTo && days[0] <= u.catTo)) return say({ error: 'no' }, 409);
         u.cat = day; u.catTo = days[CAT_EVERY - 1];
+      } else if (kind === 'gift') {
+        const g = (u.gf || []).find((x) => x.c === body.c); if (!g) return say({ error: 'used' }, 409);
+        u.gf = u.gf.filter((x) => x !== g); many = g.each;
       } else return say({ error: 'kind' }, 400);
-      const cards = this.draw(L, kind, kind === 'wk' ? 5 : 1);
+      const cards = this.draw(L, kind, many);
       for (const c of cards) { u.c[c.k] = (u.c[c.k] || 0) + 1; u.s[c.k] = [...(u.s[c.k] || []), c.no].sort((a, b) => a - b); }
       u.n = (u.n || 0) + 1;
       await this.state.storage.put({ ['m:' + h]: u, ...Object.fromEntries(L.all.filter((x) => cards.some((c) => c.k.startsWith(x.set.id + ':'))).flatMap((x) => [['lot:' + x.set.id, x.out], ['back:' + x.set.id, x.back]])) });   // the reader's cards and the heap, together
@@ -468,7 +516,10 @@ export async function cardsRoute(request, env, url, o) {
     if (seen) return await offerPicture(request, env, url, bank, seen[1]);
     if (sub === '/' ) return say({ error: 'POST or GET a part' }, 405);   // the page asks this to know the bank is there
     const claims = await o.claims(request);
-    if (!claims || (claims.firebase && claims.firebase.sign_in_provider === 'anonymous')) return say({ error: 'sign-in' }, 401);
+    if (!claims || (claims.firebase && claims.firebase.sign_in_provider === 'anonymous')) {
+      if (sub !== '/gift') return say({ error: 'sign-in' }, 401);
+      const r = await bank.fetch(`https://bank/gift?c=${encodeURIComponent(url.searchParams.get('c') || '')}`); return say(await r.json(), r.status);
+    }
     const h = await uidHash(claims.sub), headers = { 'x-u': h, 'content-type': 'application/json' };
     if (o.owner && await o.owner(request, env)) headers['x-own'] = '1';
     let text = request.method === 'POST' ? await request.text() : '';
