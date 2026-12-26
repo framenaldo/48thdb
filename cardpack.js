@@ -138,7 +138,7 @@ function paintCard(g, k, m, im, cw) {
 /* the picture to share: every card of a pack, or the one held up (`own`); any level (the owner, 26 Dec 2026; only Gold before),
    or the reader's album (`alb`: its heading and the line under it; the owner, 26 Dec 2026): up to nine, the picture taller past six */
 const ALB_MAX = 9;
-async function cardShot(keys, own, alb) {
+async function cardShot(keys, own, alb, bare) {
   const W = 1080, H = alb && keys.length > 6 ? 1660 : 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
   try { if (document.fonts) await Promise.all([`800 64px ${font3()}`, `600 30px ${font3()}`].map((f) => document.fonts.load(f))); } catch (e) { /* the fallback font will do */ }
   const n = keys.length, golds = keys.filter((k) => parse(k).f === 'g').length, top = golds ? 'g' : keys.some((k) => parse(k).f === 'h') ? 'h' : 'c';
@@ -163,8 +163,8 @@ async function cardShot(keys, own, alb) {
   /* up to three side by side; a whole pack in two rows, the best of it last; an album in rows of two or three */
   const cut = alb && { 4: [2, 2], 5: [2, 3], 7: [2, 3, 2], 8: [3, 2, 3], 9: [3, 3, 3] }[n], rows = cut ? cut.map((w, y) => { const a = cut.slice(0, y).reduce((q, v) => q + v, 0); return keys.slice(a, a + w); }) : n > 3 ? [keys.slice(0, 3), keys.slice(3)] : [keys],
     most = Math.max(...rows.map((l) => l.length)), gap = n > 3 ? 26 : 34, cw = Math.min(560, n > 6 ? 276 : n > 4 ? 300 : n > 3 ? 318 : 999, (W - 120 - gap * (most - 1)) / most), ch = cw * 1.42, all = ch * rows.length + gap * (rows.length - 1);
-  let i = 0; rows.forEach((l, y) => l.forEach((k, x) => { const wd = cw * l.length + gap * (l.length - 1), tilt = rows.length < 2 && n > 1 ? (x - (n - 1) / 2) * .035 : 0;
-    g.save(); g.translate((W - wd) / 2 + x * (cw + gap) + cw / 2, cy - all / 2 + y * (ch + gap) + ch / 2); g.rotate(tilt); g.translate(-cw / 2, -ch / 2); paintCard(g, k, ms[i], ims[i], cw); g.restore(); i++; }));
+  if (!bare) { let i = 0; rows.forEach((l, y) => l.forEach((k, x) => { const wd = cw * l.length + gap * (l.length - 1), tilt = rows.length < 2 && n > 1 ? (x - (n - 1) / 2) * .035 : 0;
+    g.save(); g.translate((W - wd) / 2 + x * (cw + gap) + cw / 2, cy - all / 2 + y * (ch + gap) + ch / 2); g.rotate(tilt); g.translate(-cw / 2, -ch / 2); paintCard(g, k, ms[i], ims[i], cw); g.restore(); i++; })); }
   /* sparkles round them, for a Holo or a Gold */
   const bw = cw * most + gap * (most - 1); let seed = 48; const rnd = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
   for (let j = 0; top !== 'c' && j < 26; j++) { const x = rnd() * W, y = 240 + rnd() * 900, r = 4 + rnd() * 12; if (Math.abs(x - W / 2) < bw / 2 + 10 && Math.abs(y - cy) < all / 2 + 10) continue;
@@ -174,6 +174,7 @@ async function cardShot(keys, own, alb) {
   if (logo) g.drawImage(logo, 64, H - 150, 160, 94);
   g.textAlign = 'right'; g.textBaseline = 'middle'; g.font = `600 32px ${font3()}`; g.fillStyle = 'rgba(255,255,255,.8)';
   g.fillText('48thdb.com/cards', W - 64, H - 103);
+  if (bare) return { bg: c, cy, h: ch };   // the ground of the clip: everything but the card
   /* toBlob waits for the page to be idle, up to 7 seconds on a computer busy drawing: past .7 s it is made on the spot */
   const blob = await new Promise((ok) => { const t = setTimeout(() => { try { const b = atob(c.toDataURL('image/png').split(',')[1]), u = new Uint8Array(b.length); for (let j = 0; j < b.length; j++) u[j] = b.charCodeAt(j); ok(new Blob([u], { type: 'image/png' })); } catch (e) { /* toBlob's own answer, then */ } }, 700);
     c.toBlob((b) => { clearTimeout(t); ok(b); }, 'image/png'); });
@@ -186,7 +187,7 @@ const canCopy = () => !!(window.ClipboardItem && navigator.clipboard && navigato
 const shareBtns = (cls, label, off = '') => (canCopy() ? `<button class="cp-btn${cls}" data-cp="share-cards"${off}>${T('คัดลอกรูป', 'Copy picture')}</button><button class="cp-btn is-quiet" data-cp="save-cards"${off}>${T('บันทึกรูป', 'Save')}</button>` : `<button class="cp-btn${cls}" data-cp="share-cards"${off}>${label}</button>`);
 function saveShot(file) {
   const a = document.createElement('a'), url = URL.createObjectURL(file); a.href = url; a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 4000); X.toast(T('บันทึกรูปแล้ว', 'Picture saved'));
+  setTimeout(() => URL.revokeObjectURL(url), 4000); X.toast(/^video/.test(file.type) ? T('บันทึกคลิปแล้ว', 'Clip saved') : T('บันทึกรูปแล้ว', 'Picture saved'));
 }
 async function copyShot(el, b) {   // the picture is promised, not waited for: Safari copies only while the press still counts
   b.disabled = true; const pic = (el._file ? Promise.resolve(el._file) : shotReady(el, el._keys, el._own)).then((f) => f || Promise.reject(new Error('none')));
@@ -524,7 +525,7 @@ function drawTrades() {
 /* ---------- the card as a real thing (lib/three/card3d.js, the owner's word, 23 Dec 2026) ----------
  * Fetched only when a card is held up or a pack opened. A phone without WebGL, or one that loses it, keeps the CSS card. */
 let _3d = null, _can = null;
-const lib3d = () => _3d || (_3d = import('/lib/three/card3d.js?v=3').then((m) => { if (_can === null) _can = m.can3d(); return _can ? m : null; }).catch(() => { _3d = null; return null; }));   // raise v with every change to that file
+const lib3d = () => _3d || (_3d = import('/lib/three/card3d.js?v=4').then((m) => { if (_can === null) _can = m.can3d(); return _can ? m : null; }).catch(() => { _3d = null; return null; }));   // raise v with every change to that file
 const font3 = () => X.font || '"Noto Sans Thai", sans-serif';
 function spec3(k) {
   const { id, f, s } = parse(k), m = X.member(id) || { nick: id, nameTh: '' }, d = (data && data.members[id]) || {}, set = data && data.series.find((x) => x.id === s);
@@ -540,7 +541,7 @@ function sheet(html, cls = '') {
   document.documentElement.classList.add('cp-locked');
   return el;
 }
-function closeSheet() { document.querySelectorAll('.cp-ov').forEach((o) => { if (o._gl) o._gl.stop(); if (o._url) URL.revokeObjectURL(o._url); o.remove(); }); document.documentElement.classList.remove('cp-locked'); }
+function closeSheet() { document.querySelectorAll('.cp-ov').forEach((o) => { if (o._gl) o._gl.stop(); [o._url, o._curl].forEach((u) => { if (u) URL.revokeObjectURL(u); }); o.remove(); }); document.documentElement.classList.remove('cp-locked'); }
 
 /* a phone's keyboard lies over the foot of a sheet: while it is up, the sheet stands in what is left of the screen, the field at its top */
 function kbFit(el, q) {
@@ -558,7 +559,7 @@ function openCard(k) {
     <p class="cp-hint">${T('ลากเพื่อหมุน แตะเพื่อพลิก · มีอยู่', 'Drag to turn it, tap to flip · You have')} ${n}${T(' ใบ', '')}</p>
     <div class="cp-acts"><button class="cp-btn" data-cp="trade" data-k="${k}">${T('แลกกับการ์ดอื่น', 'Trade it')}</button>
     ${parse(k).f === 'c' ? `<button class="cp-btn is-quiet" data-cp="gift" data-k="${k}">${T('ให้เพื่อน', 'Gift it')}</button>` : ''}
-    ${shareBtns(' is-quiet', T('แชร์', 'Share'))}
+    <button class="cp-btn is-quiet" data-cp="send" data-k="${k}">${T('แชร์', 'Share')}</button>
     ${root ? `<button class="cp-btn is-quiet" data-cp="member" data-id="${id}">${T('ดูหน้าเมมเบอร์', 'Her page')}</button>` : `<button class="cp-btn is-quiet" data-cp="album">${T('ดูอัลบั้ม', 'The album')}</button>`}</div>
     ${Array.isArray(me.lot) ? `<div class="cp-acts is-own"><button class="cp-link" data-cp="back" data-k="${k}">🔒 ${T('คืนเข้าล็อต', 'Put it back in the lot')}</button></div>` : ''}`, `is-hold is-f-${parse(k).f}`);
   el._keys = [k]; el._own = true; setTimeout(() => { if (el.isConnected) shotReady(el, el._keys, true); }, 1200);
@@ -569,6 +570,45 @@ function openCard(k) {
   const back = () => { el._gl = null; el.classList.remove('is-3d'); css.hidden = false; };
   lib3d().then((m) => (m && el.isConnected ? m.mountCard(hold, { ...spec3(k), onLost: back }) : null)).then((g) => { if (!g) return; if (!el.isConnected) { g.stop(); return; } el._gl = g; css.hidden = true; el.classList.add('is-3d'); })
     .catch(() => { back(); });
+}
+/* the card held up, to share as a picture or as a clip of it turning (the owner, 27 Dec 2026). Both are made here, before the press: a phone
+   opens its share menu only straight after a tap. The clip is made on the reader's own device and sent nowhere. */
+const canSend = (f) => { try { return !!(navigator.canShare && navigator.canShare({ files: [f] })); } catch (e) { return false; } };
+function openSend(k, pre) {
+  const el = sheet(`<button class="cp-ret" data-cp="card" data-k="${k}" aria-label="${T('กลับไปที่การ์ด', 'Back to the card')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <h2 class="cp-sh">${T('แชร์การ์ดใบนี้', 'Share this card')}</h2>
+    <div class="cp-alb-pv is-wait"><img alt="${T('ตัวอย่างรูปที่จะแชร์', 'The picture to share')}" hidden><video muted loop playsinline ${RM ? 'controls' : 'autoplay'} hidden aria-label="${T('ตัวอย่างคลิปที่จะแชร์', 'The clip to share')}"></video><span class="cp-pv-t" aria-live="polite"></span></div>
+    <div class="cp-sub">${[['pic', T('รูป', 'Picture')], ['clip', T('คลิป', 'Clip')]].map(([v, l]) => `<button class="${v === 'pic' ? 'is-on' : ''}" data-cp="send-as" data-v="${v}" aria-pressed="${v === 'pic'}">${l}</button>`).join('')}</div>
+    <div class="cp-acts cp-alb-go"></div>`, 'is-alb is-send');
+  el.querySelector('video').muted = true; el._k = k; el._as = 'pic'; el._keys = [k]; el._own = true; if (pre) el._shot = pre; sendPaint(el);
+  shotReady(el, el._keys, true).then((f) => { if (!el.isConnected) return; if (f) { el._file = f; el._url = el.querySelector('img').src = URL.createObjectURL(f); } else el._noPic = true; sendPaint(el); return sendClip(el); });
+}
+async function sendClip(el) {
+  try {
+    const m = await lib3d(); if (!el.isConnected) return; if (!m || !m.canClip()) throw new Error('none');
+    const at = await cardShot(el._keys, true, null, true); let was = -1;
+    const c = await m.clipCard(spec3(el._k), { ...at, live: () => el.isConnected, step: (x) => { const p = Math.floor(x * 100); if (p !== was) { was = p; el._pc = p; if (el._as === 'clip') sendSay(el); } } });
+    if (!el.isConnected) return; el._clip = new File([c.blob], `48thdb-card.${c.ext}`, { type: c.blob.type }); el._curl = el.querySelector('video').src = URL.createObjectURL(c.blob);
+  } catch (e) { if (!el.isConnected) return; el._noClip = true; }
+  sendPaint(el);
+}
+function sendSay(el) {
+  const clip = el._as === 'clip', got = clip ? el._clip : el._file, no = clip ? el._noClip : el._noPic;
+  el.querySelector('.cp-pv-t').textContent = got ? '' : no ? (clip ? T('เครื่องนี้ทำคลิปไม่ได้ แชร์เป็นรูปแทนได้', "This device can't make the clip. The picture works.") : T('ทำรูปไม่สำเร็จ', "Couldn't make the picture")) : clip ? `${T('กำลังทำคลิป', 'Making the clip')} ${el._pc || 0}%` : T('กำลังทำรูป', 'Making the picture');
+}
+function sendPaint(el) {
+  const clip = el._as === 'clip', got = clip ? el._clip : el._file, v = el.querySelector('video'), copy = canCopy(), off = got ? '' : ' disabled';
+  v.hidden = !(clip && got); el.querySelector('img').hidden = !el._file || !v.hidden; el.querySelector('.cp-alb-pv').classList.toggle('is-wait', !got); if (v.hidden) v.pause(); else if (!RM) v.play().catch(() => {});
+  el.querySelectorAll('[data-cp="send-as"]').forEach((b) => { const on = b.dataset.v === el._as; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on); });
+  const btn = (a, l, q) => `<button class="cp-btn${q ? ' is-quiet' : ''}" data-cp="${a}"${off}>${l}</button>`, send = got && canSend(got);
+  el.querySelector('.cp-acts').innerHTML = copy ? `${clip ? btn('send-save', T('บันทึกคลิป', 'Save clip')) : btn('share-cards', T('คัดลอกรูป', 'Copy picture')) + btn('send-save', T('บันทึกรูป', 'Save'), 1)}${send ? btn('send-go', T('แชร์', 'Share'), 1) : ''}`
+    : btn('send-go', clip ? T('แชร์คลิป', 'Share the clip') : T('แชร์รูป', 'Share the picture'));
+  sendSay(el);
+}
+async function sendGo(el) {
+  const f = el._as === 'clip' ? el._clip : el._file; if (!f) return;
+  try { if (canSend(f)) { await navigator.share({ files: [f] }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  saveShot(f);
 }
 /* the owner's own cards may go back where they came from, to be drawn by someone else (their word, 26 Dec 2026) */
 function askBack(k) {
@@ -1214,6 +1254,10 @@ function onClick(e) {
   if (a === 'alb-again') { const ov = b.closest('.cp-ov'); ov._keys = albDraw(ov._all); albPaint(ov); return; }
   if (a === 'alb-own') { albTap(b.closest('.cp-ov'), b.dataset.k); return; }
   if (a === 'alb-none') { const ov = b.closest('.cp-ov'); ov._keys = []; albMarks(ov); albPaint(ov); return; }
+  if (a === 'send') { const ov = b.closest('.cp-ov'); openSend(b.dataset.k, ov && ov._shot); return; }
+  if (a === 'send-as') { const ov = b.closest('.cp-ov'); if (ov._as !== b.dataset.v) { ov._as = b.dataset.v; sendPaint(ov); } return; }
+  if (a === 'send-save') { const ov = b.closest('.cp-ov'), f = ov._as === 'clip' ? ov._clip : ov._file; if (f) saveShot(f); return; }
+  if (a === 'send-go') { sendGo(b.closest('.cp-ov')); return; }
   if (a === 'save-cards') { const ov = b.closest('.cp-ov'); if (ov) shareCards(ov, b, true); return; }
   if (a === 'share-cards') { const ov = b.closest('.cp-ov'); if (ov) shareCards(ov, b); return; }
   if (a === 'sound') { SND.set(!SND.on); b.innerHTML = sndIcon(); b.setAttribute('aria-pressed', SND.on); return; }
