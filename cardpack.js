@@ -284,7 +284,8 @@ function draw() {
 /* the owner's own card: how many each lot has and has left. Nobody else is sent the figures (the owner, 24 Dec 2026), so
  * none may be written in this file. A lot is typed in once and released for good: nothing changes it after (the owner, 26 Dec 2026). */
 const num = (n) => n.toLocaleString('en-US'), sum3 = (o) => o.g + o.h + o.c;
-let lotsOpen = false, lotAsk = null;
+const folds = {};   // which of the owner's folded lists are open: each by its own name
+let lotAsk = null;
 function lotForm(id, go) {
   return `<form class="cp-lot-f" data-id="${esc(id)}">${['g', 'h', 'c'].map((f) => `<label class="is-${f}"><em>${FIN[f][1]} ${FIN[f][0]}</em><input name="${f}" type="number" inputmode="numeric" min="0" max="9999" step="1" required></label>`).join('')}
       <button class="cp-btn" type="submit">${go}</button></form>`;
@@ -300,7 +301,7 @@ function lotCard() {
     ${on.length ? `<div class="cp-lot-sum"><strong>${num(sum3(all.left))}</strong><span>${T(`ใบที่เหลือ จาก ${num(sum3(all.of))} ใบ`, `cards left of ${num(sum3(all.of))}`)}</span><em>${T(`อยู่ในอัลบั้มแล้ว ${num(sum3(all.of) - sum3(all.left))} ใบ`, `${num(sum3(all.of) - sum3(all.left))} in albums`)}</em></div>${lotBars(all)}` : ''}
     ${free.length ? `${lotForm('*', on.length ? T(`ปล่อยอีก ${free.length} ชุดที่เหลือ`, `Release the other ${free.length}`) : T(`ปล่อยทุกชุด (${free.length} ชุด)`, `Release every set (${free.length})`))}
     <p>${T('จำนวนต่อเมมเบอร์ 1 คนในแต่ละชุด ปล่อยแล้วแก้ไม่ได้', 'How many of each member in a set. Once released it cannot be changed.')}</p>` : ''}
-    <details class="cp-lot-each"${lotsOpen ? ' open' : ''}><summary>${T(`ดูทีละชุด (${me.lot.length})`, `One set at a time (${me.lot.length})`)}</summary>${me.lot.map(lotOne).join('')}</details></section>`;
+    <details class="cp-lot-each" data-fold="lots"${folds.lots ? ' open' : ''}><summary>${T(`ดูทีละชุด (${me.lot.length})`, `One set at a time (${me.lot.length})`)}</summary>${me.lot.map(lotOne).join('')}</details></section>`;
 }
 function lotOne(L) {
   const set = data.series.find((x) => x.id === L.id), name = esc(set ? setName(set) : L.id);
@@ -325,7 +326,7 @@ async function saveLot(b) {
   catch (e) { b.disabled = false; X.toast(e.message === 'fixed' ? T('ปล่อยไปแล้ว แก้จำนวนไม่ได้', 'Already released: it is fixed') : T('บันทึกไม่ได้ ลองใหม่อีกครั้ง', 'Could not save, try again')); }
 }
 document.addEventListener('submit', (e) => { const f = e.target.closest && e.target.closest('.cp-lot-f'); if (!f) return; e.preventDefault(); askLots(f); });
-document.addEventListener('toggle', (e) => { if (e.target.classList && e.target.classList.contains('cp-lot-each')) lotsOpen = e.target.open; }, true);
+document.addEventListener('toggle', (e) => { const k = e.target.dataset && e.target.dataset.fold; if (k) folds[k] = e.target.open; }, true);
 function drawPacks() {
   if (packList().some((p) => p.on)) SND.load();
   if (!RM && packList().some((p) => p.on)) setTimeout(lib3d, 600);   // on its way before a pack is picked up
@@ -635,7 +636,7 @@ function giftCard() {
       ${g.st === 'ok' ? `<small class="cp-gv-u">${T('รับได้ถึง', 'Until')} ${giftDay(g.exp)}</small><div class="cp-gv-a"><button class="cp-btn" data-cp="gift-send" data-c="${g.c}">${T('ส่งลิงก์', 'Send link')}</button><button class="cp-btn is-quiet" data-cp="gift-copy" data-c="${g.c}">${T('คัดลอก', 'Copy')}</button><button class="cp-btn is-quiet" data-cp="gift-end" data-c="${g.c}">${T('ปิด', 'Close')}</button></div>` : ''}</div>`;
   return `<section class="cp-lot is-gv"><div class="cp-lot-h"><b>${T('แจกซองด้วยลิงก์', 'Give packs by a link')}</b><span>🔒 ${T('เห็นเฉพาะคุณ', 'Only you see this')}</span></div>
     ${on.map(row).join('')}<button class="cp-btn cp-gv-new${on.length ? ' is-quiet' : ''}" data-cp="gift-new">${T('สร้างลิงก์แจก', 'Make a link')}</button>
-    ${off.length ? `<details class="cp-lot-each"><summary>${T(`ที่จบแล้ว (${off.length})`, `Finished (${off.length})`)}</summary>${off.map(row).join('')}</details>` : ''}</section>`;
+    ${off.length ? `<details class="cp-lot-each" data-fold="gifts"${folds.gifts ? ' open' : ''}><summary>${T(`ที่จบแล้ว (${off.length})`, `Finished (${off.length})`)}</summary>${off.map(row).join('')}</details>` : ''}</section>`;
 }
 function giftForm() {
   const left = me.lot.reduce((a, L) => a + (L.left ? sum3(L.left) : 0), 0), pills = (name, l, at) => `<div class="cp-gf-p" role="radiogroup">${l.map(([v, t]) => `<label><input type="radio" name="${name}" value="${v}"${v === at ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div>`;
