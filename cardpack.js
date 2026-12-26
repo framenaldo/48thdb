@@ -181,13 +181,27 @@ async function cardShot(keys, own, alb) {
 }
 /* made ready beforehand, so the share menu opens at once on a tap */
 const shotReady = (el, keys, own) => { if (!el._shot) el._shot = cardShot(keys, own).then((f) => (el._file = f)).catch(() => { el._shot = null; return null; }); return el._shot; };
-async function shareCards(el, b) {
+/* on a computer the picture is copied by the page itself: the Copy of the Mac's own share menu pasted it twice (the owner, 27 Dec 2026) */
+const canCopy = () => !!(window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) && matchMedia('(hover:hover) and (pointer:fine)').matches;
+const shareBtns = (cls, label, off = '') => (canCopy() ? `<button class="cp-btn${cls}" data-cp="share-cards"${off}>${T('คัดลอกรูป', 'Copy picture')}</button><button class="cp-btn is-quiet" data-cp="save-cards"${off}>${T('บันทึกรูป', 'Save')}</button>` : `<button class="cp-btn${cls}" data-cp="share-cards"${off}>${label}</button>`);
+function saveShot(file) {
+  const a = document.createElement('a'), url = URL.createObjectURL(file); a.href = url; a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000); X.toast(T('บันทึกรูปแล้ว', 'Picture saved'));
+}
+async function copyShot(el, b) {   // the picture is promised, not waited for: Safari copies only while the press still counts
+  b.disabled = true; const pic = (el._file ? Promise.resolve(el._file) : shotReady(el, el._keys, el._own)).then((f) => f || Promise.reject(new Error('none')));
+  try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': pic })]); X.toast(T('คัดลอกรูปแล้ว วางในโพสต์ได้เลย', 'Copied: paste it in your post')); }
+  catch (e) { const f = await pic.catch(() => null); if (f) saveShot(f); else X.toast(T('ทำรูปไม่สำเร็จ', "Couldn't make the picture")); }
+  b.disabled = false;
+}
+async function shareCards(el, b, save) {
+  if (!save && canCopy()) { copyShot(el, b); return; }
   b.disabled = true; const file = el._file || await shotReady(el, el._keys, el._own); b.disabled = false; if (!file) { X.toast(T('ทำรูปไม่สำเร็จ', "Couldn't make the picture")); return; }
+  if (save) { saveShot(file); return; }
   try {
     if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: T('การ์ดเมมเบอร์จาก 48thDb', 'Member cards from 48thDb') }); return; }
   } catch (err) { if (err && err.name === 'AbortError') return; }
-  const a = document.createElement('a'), url = URL.createObjectURL(file); a.href = url; a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 4000); X.toast(T('บันทึกรูปแล้ว', 'Picture saved'));
+  saveShot(file);
 }
 
 /* ---------- a card ---------- */
@@ -448,7 +462,7 @@ function openAlb() {
     ${all.length > 1 ? `<div class="cp-sub">${[['rnd', all.length > ALB_MAX ? T('สุ่มให้', 'Pick for me') : T('ทั้งหมด', 'All of them')], ['own', T('เลือกเอง', 'I choose')]].map(([k, l]) => `<button class="${k === 'rnd' ? 'is-on' : ''}" data-cp="alb-how" data-v="${k}">${l}</button>`).join('')}</div>` : ''}
     <div class="cp-alb-own" hidden><div class="cp-alb-h"><span aria-live="polite"></span><button class="cp-link" data-cp="alb-none">${T('ล้างที่เลือก', 'Clear')}</button></div>
       ${all.length > 24 ? `<input class="cp-find" type="search" placeholder="${T('ค้นชื่อเมมเบอร์', 'Find a member')}">` : ''}<div class="cp-own is-grid"></div></div>
-    <div class="cp-acts cp-alb-go">${all.length > ALB_MAX ? `<button class="cp-btn is-quiet" data-cp="alb-again">${T('สุ่มใหม่', 'Draw again')}</button>` : ''}<button class="cp-btn" data-cp="share-cards" disabled>${T('แชร์รูป', 'Share')}</button></div>`, 'is-alb');
+    <div class="cp-acts cp-alb-go">${all.length > ALB_MAX ? `<button class="cp-btn is-quiet" data-cp="alb-again">${T('สุ่มใหม่', 'Draw again')}</button>` : ''}${shareBtns('', T('แชร์รูป', 'Share'), ' disabled')}</div>`, 'is-alb');
   el._all = rare; el._how = 'rnd';
   el._alb = (n) => ({ head: oshi ? T('การ์ดโอชิของฉัน', 'My oshi cards') : T('อัลบั้มการ์ดของฉัน', 'My card album'),
     sub: `${set ? setName(set) + '  ·  ' : ''}${n < all.length ? T(`โชว์ ${n} จาก ${all.length} ใบ`, `${n} of ${all.length} cards`) : T(`${n} ใบ`, `${n} card${n > 1 ? 's' : ''}`)}` });
@@ -462,7 +476,7 @@ function findOwn(el, q) {
 }
 /* draws the picture for the cards now chosen; one asked for since makes an older one count for nothing */
 function albPaint(el, wait = 60) {
-  const my = el._seq = (el._seq || 0) + 1, pv = el.querySelector('.cp-alb-pv'), im = pv.querySelector('img'), go = el.querySelector('[data-cp="share-cards"]'), keys = [...el._keys];
+  const my = el._seq = (el._seq || 0) + 1, pv = el.querySelector('.cp-alb-pv'), im = pv.querySelector('img'), go = { set disabled(v) { el.querySelectorAll('[data-cp="share-cards"], [data-cp="save-cards"]').forEach((x) => { x.disabled = v; }); } }, keys = [...el._keys];
   el._file = null; go.disabled = true; pv.querySelector('p').hidden = keys.length > 0; pv.classList.toggle('is-wait', keys.length > 0); if (!keys.length) { im.hidden = true; return; }
   setTimeout(async () => {
     if (el._seq !== my || !el.isConnected) return;
@@ -543,7 +557,7 @@ function openCard(k) {
     <p class="cp-hint">${T('ลากเพื่อหมุน แตะเพื่อพลิก · มีอยู่', 'Drag to turn it, tap to flip · You have')} ${n}${T(' ใบ', '')}</p>
     <div class="cp-acts"><button class="cp-btn" data-cp="trade" data-k="${k}">${T('แลกกับการ์ดอื่น', 'Trade it')}</button>
     ${parse(k).f === 'c' ? `<button class="cp-btn is-quiet" data-cp="gift" data-k="${k}">${T('ให้เพื่อน', 'Gift it')}</button>` : ''}
-    <button class="cp-btn is-quiet" data-cp="share-cards">${T('แชร์', 'Share')}</button>
+    ${shareBtns(' is-quiet', T('แชร์', 'Share'))}
     ${root ? `<button class="cp-btn is-quiet" data-cp="member" data-id="${id}">${T('ดูหน้าเมมเบอร์', 'Her page')}</button>` : `<button class="cp-btn is-quiet" data-cp="album">${T('ดูอัลบั้ม', 'The album')}</button>`}</div>
     ${Array.isArray(me.lot) ? `<div class="cp-acts is-own"><button class="cp-link" data-cp="back" data-k="${k}">🔒 ${T('คืนเข้าล็อต', 'Put it back in the lot')}</button></div>` : ''}`, `is-hold is-f-${parse(k).f}`);
   el._keys = [k]; el._own = true; setTimeout(() => { if (el.isConnected) shotReady(el, el._keys, true); }, 1200);
@@ -864,7 +878,7 @@ function packHtml(kind) {
     <p class="cp-hint cp-tear-hint">${T('ลากนิ้วไปตามขอบบนเพื่อฉีกซอง', 'Drag along the top edge to tear it open')}</p>
     <p class="cp-hint cp-turn-hint" hidden><b class="cp-count"></b><span>${T('ปัดหรือแตะเพื่อดูใบถัดไป', 'Swipe or tap for the next one')}</span></p>
     <div class="cp-acts cp-all" hidden><button class="cp-btn is-quiet" data-cp="turn-all">${T('ดูทั้งหมดเลย', 'Show them all')}</button></div>
-    <div class="cp-acts cp-after" hidden><button class="cp-btn is-quiet" data-cp="share-cards">${T('แชร์การ์ด', 'Share')}</button><button class="cp-btn" data-cp="close-pack">${T('เก็บเข้าอัลบั้ม', 'Into the album')}</button></div>
+    <div class="cp-acts cp-after" hidden>${shareBtns(' is-quiet', T('แชร์การ์ด', 'Share'))}<button class="cp-btn" data-cp="close-pack">${T('เก็บเข้าอัลบั้ม', 'Into the album')}</button></div>
     <button class="cp-snd" data-cp="sound" aria-label="${T('เปิดหรือปิดเสียง', 'Sound on or off')}" aria-pressed="${SND.on}">${sndIcon()}</button>`;
 }
 
@@ -1199,6 +1213,7 @@ function onClick(e) {
   if (a === 'alb-again') { const ov = b.closest('.cp-ov'); ov._keys = albDraw(ov._all); albPaint(ov); return; }
   if (a === 'alb-own') { albTap(b.closest('.cp-ov'), b.dataset.k); return; }
   if (a === 'alb-none') { const ov = b.closest('.cp-ov'); ov._keys = []; albMarks(ov); albPaint(ov); return; }
+  if (a === 'save-cards') { const ov = b.closest('.cp-ov'); if (ov) shareCards(ov, b, true); return; }
   if (a === 'share-cards') { const ov = b.closest('.cp-ov'); if (ov) shareCards(ov, b); return; }
   if (a === 'sound') { SND.set(!SND.on); b.innerHTML = sndIcon(); b.setAttribute('aria-pressed', SND.on); return; }
   if (a === 'close') { closeSheet(); X.clearTrade(); return; }
