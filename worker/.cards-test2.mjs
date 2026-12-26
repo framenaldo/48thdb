@@ -26,7 +26,7 @@ console.log('problems over 120 days:', bad);
 const mem = new Map([['lots', { kimi: { g: 3, h: 9, c: 40 } }]]);   // made-up figures globalThis.fetch = async () => ({ ok: true, json: async () => D });
 const storage = { get: async (k) => structuredClone(mem.get(k)), put: async (k, v) => { if (typeof k === 'object') for (const [a, b] of Object.entries(k)) mem.set(a, structuredClone(b)); else mem.set(k, structuredClone(v)); }, delete: async (k) => mem.delete(k) };
 const bank = new CardBank({ storage });
-const call = async (who, path, body) => { const r = await bank.fetch(new Request('https://bank' + path, { method: body ? 'POST' : 'GET', headers: { 'x-u': who }, body: body ? JSON.stringify(body) : undefined })); return [r.status, await r.json()]; };
+const call = async (who, path, body) => { const r = await bank.fetch(new Request('https://bank' + path, { method: body ? 'POST' : 'GET', headers: { 'x-ev': '1', 'x-u': who }, body: body ? JSON.stringify(body) : undefined })); return [r.status, await r.json()]; };
 const realNow = Date.now;
 for (const [type, date] of [['quiz', '2026-12-19T03:00:00Z'], ['photo', '2026-12-21T03:00:00Z'], ['order', '2026-12-24T03:00:00Z']]) {
   Date.now = () => Date.parse(date); const day = date.slice(0, 10), who = 'P' + type;

@@ -7,7 +7,8 @@
  * full e-mail or uid is kept, and nothing here can tell anyone who owns which card. Nothing costs money.
  *
  * Against spare accounts made to farm cards (the owner, 27 Dec 2026): a pack is opened, and a gift pack taken, only by an account with a
- * verified e-mail or a Google sign-in (`x-ev`; else error `verify`). A new account may swap and give at once (the owner, the same day).
+ * settled account (`x-ev`, `settled`: a verified e-mail, Google, or made before the sign-up verified them; else error `verify`, which the page never
+ * gets to, for such an account is not signed in there). A new account may swap and give at once (the owner, the same day).
  * One mailbox is one reader: a.b@gmail.com, ab+1@gmail.com and ab@gmail.com are the same box (`mailOf`), and only the first account that opens
  * a pack with it goes on opening them (`box:<hash>`; else error `same-box`). Accounts whose addresses only look alike (fan01, fan02) may be
  * different people, so they are never stopped, only listed for the owner (GET /cards/alike). Kept under `em:`: two hashes and the address
@@ -297,7 +298,7 @@ export class CardBank {
       for (const c of u.of || []) { const t = await this.state.storage.get('o:' + c); if (t && t.exp > Date.now()) offers.push({ c, give: t.give, want: t.want, any: t.any || '', exp: t.exp }); }
       u.of = offers.map((o) => o.c);
       const L = await this.lot(D);
-      return { album: u.c, ...(own ? { lot: await this.lotSum(D), gifts: await this.gifts() } : {}), packs: this.packs(u, day, L), offers, today: day, opened: u.n, ev, same: await sameBox(true) };
+      return { album: u.c, ...(own ? { lot: await this.lotSum(D), gifts: await this.gifts() } : {}), packs: this.packs(u, day, L), offers, today: day, opened: u.n, same: await sameBox(true) };
     };
 
     if (path === '/me' && em && !own) {
@@ -506,6 +507,15 @@ export class CardBank {
 }
 
 /* ---------- the route ---------- */
+/* An account verifies its e-mail as it is made (the owner, 27 Dec 2026), so the cards never ask. Accounts from before the step count as they
+   are. The day is `VERIFY_FROM` in index.html too; the key is the site's own public one. Throws when Firebase cannot be asked */
+const VERIFY_FROM = Date.parse('2026-12-27T01:54:00+07:00'), FB_KEY = 'AIzaSyDnh4nwoEyJor6GHFyZL8CqWhq5xVcejOg';
+async function settled(claims, request) {
+  if (claims.email_verified === true || (((claims.firebase || {}).identities || {})['google.com'] || []).length || claims.auth_time * 1000 < VERIFY_FROM) return true;
+  const r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${FB_KEY}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken: (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '') }) });
+  const u = r.ok && ((await r.json()).users || [])[0]; if (!u) throw new Error('lookup ' + r.status);
+  return Number(u.createdAt) < VERIFY_FROM || u.emailVerified === true;
+}
 async function uidHash(uid) {
   const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('48thdb-cards:' + uid));
   return [...new Uint8Array(d)].slice(0, 12).map((x) => x.toString(16).padStart(2, '0')).join('');
@@ -558,7 +568,7 @@ export async function cardsRoute(request, env, url, o) {
     }
     const h = await uidHash(claims.sub), headers = { 'x-u': h, 'content-type': 'application/json' };
     if (o.owner && await o.owner(request, env)) headers['x-own'] = '1';
-    if (claims.email_verified === true || (((claims.firebase || {}).identities || {})['google.com'] || []).length) headers['x-ev'] = '1';
+    if ((sub === '/open' || sub === '/gift/take') && await settled(claims, request)) headers['x-ev'] = '1';
     const mail = await mailOf(claims); if (mail) { if (mail.box) headers['x-box'] = mail.box; if (mail.stem) headers['x-stem'] = mail.stem; headers['x-mask'] = encodeURIComponent(mail.mask); }
     let text = request.method === 'POST' ? await request.text() : '';
     if (sub === '/open') {

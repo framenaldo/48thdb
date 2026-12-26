@@ -329,7 +329,7 @@ document.addEventListener('toggle', (e) => { if (e.target.classList && e.target.
 function drawPacks() {
   if (packList().some((p) => p.on)) SND.load();
   if (!RM && packList().some((p) => p.on)) setTimeout(lib3d, 600);   // on its way before a pack is picked up
-  return `${lotCard()}${giftCard()}${alikeCard()}${verifyCard()}<div class="cp-packs">${packList().map((p) => `<button class="cp-pk${p.on ? ' is-on' : ''}${p.play ? ' is-play' : ''}${p.sum ? ' is-sum' : ''}" data-cp="${p.play ? 'play' : p.on ? 'open' : p.sum ? 'sum' : 'nop'}" data-kind="${p.kind}"${p.d ? ` data-d="${esc(p.d)}" data-e="${esc(p.e)}"` : ''}${p.c ? ` data-c="${esc(p.c)}" data-n="${p.each}"` : ''}
+  return `${lotCard()}${giftCard()}${alikeCard()}<div class="cp-packs">${packList().map((p) => `<button class="cp-pk${p.on ? ' is-on' : ''}${p.play ? ' is-play' : ''}${p.sum ? ' is-sum' : ''}" data-cp="${p.play ? 'play' : p.on ? 'open' : p.sum ? 'sum' : 'nop'}" data-kind="${p.kind}"${p.d ? ` data-d="${esc(p.d)}" data-e="${esc(p.e)}"` : ''}${p.c ? ` data-c="${esc(p.c)}" data-n="${p.each}"` : ''}
       style="--p1:${PACK_COLORS[p.kind][0]};--p2:${PACK_COLORS[p.kind][1]}">
       <span class="cp-pk-ic">${p.on ? '<i class="cp-dot"></i>' : ''}${{ wk: '✦', ch: '✎', cat: '🐾', ck: '📍', gift: '🎁' }[p.kind]}</span>
       <span class="cp-pk-t"><b>${p.title}${p.n > 1 ? ` ×${p.n}` : ''}</b><small>${esc(p.sub)}</small>
@@ -690,8 +690,7 @@ async function guestGift(turn) {
   giftSheet(X.gift, r.ok ? await r.json() : null);
 }
 async function takeGift(b) {
-  const c = b.dataset.c; if (me.ev === false) { verifySheet(() => openGift(c)); return; }
-  if (me.same) { boxSheet(); return; }
+  const c = b.dataset.c; if (me.same) { boxSheet(); return; }
   b.disabled = true; SND.wake();
   try { const r = await api('/gift/take', { c }); me.packs = { ...r.packs, ckOk: me.packs.ckOk }; if (r.gifts) me.gifts = r.gifts; X.badge(me.packs, me.album); draw(); X.clearTrade();
     if (me.packs.out) { closeSheet(); X.toast(T('รับซองแล้ว เก็บไว้ในแท็บซอง', 'Yours: it waits in the Packs tab')); return; }
@@ -700,8 +699,8 @@ async function takeGift(b) {
 }
 
 /* ---------- against spare accounts (the owner, 27 Dec 2026) ----------
-   A pack opens only for an account whose e-mail is verified (a Google account's already is). The Worker holds to it; this only says so and shows the way. */
-const verifyCard = () => (me.ev === false ? `<section class="cp-tell"><b>${T('ยืนยันอีเมลก่อนแกะซอง', 'Verify your e-mail to open packs')}</b><p>${T('ทำครั้งเดียว ซองที่มีอยู่ไม่หายไปไหน', 'Only once. The packs you have stay yours')}</p><button class="cp-btn" data-cp="verify">${T('ยืนยันอีเมล', 'Verify')}</button></section>` : '');
+   One mailbox opens packs for one account; the Worker holds to it, this only says so. The e-mail itself is verified when the account is made
+   (`renderVerify` in index.html), never here (the owner, the same day). */
 /* a mailbox opens packs for one account only: a.b@gmail.com and ab+1@gmail.com are the same box */
 function boxSheet() {
   sheet(`<h2 class="cp-sh">${T('อีเมลนี้ใช้แกะซองกับบัญชีอื่นแล้ว', 'This mailbox already opens packs')}</h2><p class="cp-vf-m" data-noloc>${esc(X.mail())}</p><p class="cp-hint">${T('อีเมลที่เข้ากล่องเดียวกันแกะซองได้บัญชีเดียว<br>เข้าสู่ระบบด้วยบัญชีแรกที่เคยแกะซองนะ', 'Addresses that reach one mailbox open packs with one account<br>Sign in with the account that opened them first')}</p>
@@ -721,41 +720,6 @@ document.addEventListener('toggle', (e) => {
   alikeOpen = e.target.open; if (!alikeOpen || (alike && !alike.err)) return;
   api('/alike').then((r) => { alike = r; }, () => { alike = { err: 1 }; }).then(() => { if (view === 'packs') draw(); });
 }, true);
-let sentAt = 0;   // when the mail last went, so the next waits half a minute
-function verifySheet(then) {
-  const el = sheet(`<h2 class="cp-sh">${T('ยืนยันอีเมลก่อนแกะซอง', 'Verify your e-mail to open packs')}</h2><div class="cp-vf"></div>`, 'is-gift is-verify'), box = el.querySelector('.cp-vf');
-  const say = (t) => { const p = box.querySelector('.cp-vf-say'); if (p) p.textContent = t; };
-  const paint = (sent) => {
-    box.innerHTML = `<p class="cp-vf-m" data-noloc>${esc(X.mail())}</p><p class="cp-hint">${sent ? T('ส่งลิงก์ไปที่อีเมลนี้แล้ว กดลิงก์ในอีเมล แล้วกลับมาหน้านี้<br>ไม่เจอ ลองดูในจดหมายขยะ', 'We sent a link to this address. Press it, then come back here<br>Not there? Look in your spam folder') : T('เราจะส่งลิงก์ไปให้กดยืนยัน ทำครั้งเดียว ใช้ได้ตลอด<br>กันคนเปิดหลายบัญชีมาปั๊มการ์ด', 'We send a link to press, once and for all<br>It keeps spare accounts from farming cards')}</p>
-      <button class="cp-btn is-big" data-v="${sent ? 'look' : 'send'}">${sent ? T('ยืนยันแล้ว ไปต่อ', 'Done, carry on') : T('ส่งอีเมลยืนยัน', 'Send the e-mail')}</button>
-      ${sent ? `<button class="cp-link" data-v="send">${T('ส่งอีกครั้ง', 'Send again')}</button>` : ''}<p class="cp-vf-say" role="status"></p>
-      <div class="cp-vf-g"><small>${T('อีเมลไม่ถูก หรือเข้าอีเมลนี้ไม่ได้?', 'Wrong address, or cannot open it?')}</small><button class="cp-btn is-quiet" data-v="google">${T('เชื่อมบัญชี Google แทน', 'Link a Google account instead')}</button></div>`;
-  };
-  const done = () => { if (!el.isConnected) return; closeSheet(); draw(); X.toast(T('ยืนยันแล้ว แกะซองได้เลย', 'Verified: open away')); if (then) then(); };
-  el.addEventListener('click', async (e) => {
-    const b = e.target.closest('[data-v]'); if (!b || b.disabled) return; const v = b.dataset.v; say('');
-    if (v === 'send') { const left = Math.ceil((sentAt + 30e3 - Date.now()) / 1000); if (left > 0) { say(T(`ส่งไปแล้ว อีก ${left} วินาทีส่งใหม่ได้`, `Just sent: again in ${left} seconds`)); return; } }
-    b.disabled = true;
-    try {
-      if (v === 'send') { await X.sendVerify(); sentAt = Date.now(); paint(true); say(T('ส่งแล้ว', 'Sent')); }
-      else if (v === 'look') { if (await verifyLook()) done(); else say(T('ยังไม่เห็นว่ายืนยัน กดลิงก์ในอีเมลก่อนนะ', 'Not verified yet: press the link in the e-mail first')); }
-      else { await X.linkGoogle(); if (await verifyLook()) done(); }
-    } catch (err) { if (!/popup-closed|cancelled-popup/.test(err.code || '')) say(X.authError(err)); }
-    b.disabled = false;
-  });
-  /* back from the mail app: looked at by itself */
-  const back = async () => { if (!el.isConnected) { document.removeEventListener('visibilitychange', back); return; } if (!document.hidden && sentAt && await verifyLook().catch(() => false)) done(); };
-  document.addEventListener('visibilitychange', back);
-  paint(Date.now() - sentAt < 600e3);
-}
-/* asks Firebase afresh, and the Worker with a new token. True once packs can be opened */
-async function verifyLook(quiet) {
-  if (me.ev !== false) return true;
-  try { if (!await X.verified()) return false; me = await api('/me'); X.badge(me.packs, me.album); } catch (e) { if (quiet) return false; throw e; }
-  if (quiet) draw();
-  return me.ev !== false;
-}
-
 /* someone's link: what is offered, and accept */
 async function openOffer(c) {
   let o;
@@ -917,7 +881,6 @@ function pour(el, at) {
 }
 
 async function openPack(kind, ck, flat) {
-  if (me.ev === false) { verifySheet(() => openPack(kind, ck, flat)); return; }
   if (me.same) { boxSheet(); return; }
   SND.wake();   // an iPhone lets sound begin only from a tap, and a finger put down to tear is not one
   if (busy) return; busy = true;
@@ -1159,7 +1122,6 @@ function onClick(e) {
     return; }
   if (a === 'atab') { albumTab = b.dataset.v; draw(); return; }
   if (a === 'open') { closeSheet(); openPack(b.dataset.kind, b.dataset); return; }
-  if (a === 'verify') { verifySheet(null); return; }
   if (a === 'gift-new') { giftForm(); return; }
   if (a === 'gift-copy') { copyText(giftLink(b.dataset.c), T('คัดลอกลิงก์แล้ว', 'Link copied')); return; }
   if (a === 'gift-send') { sendGift(b.dataset.c); return; }
@@ -1233,7 +1195,6 @@ async function mount(el, ctx) {
   if (!X.uid) { draw(); if (X.gift) guestGift(turn); return; }
   try { me = await api('/me'); X.badge(me.packs, me.album); } catch (e) { root.innerHTML = `<div class="cp-wrap"><h1 class="cp-h">${T('การ์ดเมมเบอร์', 'Member cards')}</h1><p class="cp-lead">${T('ตอนนี้โหลดการ์ดไม่ได้ ลองใหม่อีกครั้ง', "Couldn't load the cards just now")}</p></div>`; return; }
   draw();
-  if (me.ev === false) verifyLook(true);   // verified on another device, or in the mail a moment ago
   if (X.trade) openOffer(X.trade); else if (X.gift) openGift(X.gift);
 }
 /* one card held up on another page (a member's): the same sheet, with nothing drawn under it */

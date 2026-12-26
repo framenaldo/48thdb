@@ -2,7 +2,7 @@
 import { CardBank, cardsRoute } from './cards.js';
 import { readFileSync } from 'node:fs';
 const data = JSON.parse(readFileSync(new URL('../data/cards.json', import.meta.url))), real = globalThis.fetch;
-globalThis.fetch = async (u) => ({ ok: true, json: async () => data, body: 'img' });
+globalThis.fetch = async (u) => ({ ok: true, json: async () => (/accounts:lookup/.test(u) ? { users: [{ createdAt: String(Date.parse('2027-06-01')), emailVerified: false }] } : data), body: 'img' });
 const mem = new Map();
 const storage = { get: async (k) => structuredClone(mem.get(k)), put: async (k, v) => { if (typeof k === 'object') for (const [a, b] of Object.entries(k)) mem.set(a, structuredClone(b)); else mem.set(k, structuredClone(v)); }, delete: async (k) => mem.delete(k), list: async ({ prefix }) => new Map([...mem].filter(([k]) => k.startsWith(prefix))) };
 const bank = new CardBank({ storage }), env = { CARDS: { idFromName: () => 1, get: () => ({ fetch: (u, o) => bank.fetch(new Request(u, o)) }) }, IAM: { get: async () => null, list: async () => ({ keys: [] }) } };
@@ -41,7 +41,7 @@ for (let i = 0; i < 27; i++) [s, r] = await call('OWNER', '/gift/new', { ...mk, 
 for (let i = 0; i < 3; i++) [s, r] = await call('OWNER', '/gift/new', { ...mk, n: 1 }); ok(s === 409 && r.error === 'many' && (await call('OWNER', '/me'))[1].gifts.every((g) => g.st === 'ok'), 'one still open is never dropped');
 /* spare accounts: no pack for an address not verified */
 const cg = (await call('OWNER', '/gift/end', { c: (await call('OWNER', '/me'))[1].gifts[0].c }), await call('OWNER', '/gift/new', { ...mk, n: 9 }))[1].code;
-[s, r] = await call('NV1', '/me'); ok(s === 200 && r.ev === false && r.packs.wk, 'not verified: told so, the pack is there');
+[s, r] = await call('NV1', '/me'); ok(s === 200 && r.packs.wk && !('ev' in r), 'not settled: the pack is there');
 [s, r] = await call('NV1', '/open', { kind: 'wk' }); ok(s === 403 && r.error === 'verify' && (await call('NV1', '/me'))[1].packs.wk, 'and it does not open, nor is it used up');
 [s, r] = await call('NV1', '/gift/take', { c: cg }); ok(s === 403 && r.error === 'verify' && (await call('OWNER', '/me'))[1].gifts[0].got === 0, 'nor can a gift pack be taken');
 [s, r] = await call('GG1', '/open', { kind: 'wk' }); ok(s === 200, 'a linked Google account will do');
