@@ -6,7 +6,7 @@ globalThis.fetch = async (u) => ({ ok: true, json: async () => data, body: 'img'
 const mem = new Map();
 const storage = { get: async (k) => structuredClone(mem.get(k)), put: async (k, v) => { if (typeof k === 'object') for (const [a, b] of Object.entries(k)) mem.set(a, structuredClone(b)); else mem.set(k, structuredClone(v)); }, delete: async (k) => mem.delete(k) };
 const bank = new CardBank({ storage });
-const call = async (who, path, body, extra = {}) => { const r = await bank.fetch(new Request('https://bank' + path, { method: body ? 'POST' : 'GET', headers: { 'x-u': who, ...extra }, body: body ? JSON.stringify(body) : undefined })); return [r.status, await r.json()]; };
+const call = async (who, path, body, extra = {}) => { const r = await bank.fetch(new Request('https://bank' + path, { method: body ? 'POST' : 'GET', headers: { 'x-u': who, 'x-ev': '1', ...extra }, body: body ? JSON.stringify(body) : undefined })); return [r.status, await r.json()]; };
 const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; } else console.log('ok  ', m); };
 
 // the figures here are made up for the test: the real ones are the owner's and are never written in this public repo

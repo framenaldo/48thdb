@@ -4,7 +4,14 @@
  * give themselves every Gold card, and with trades the fakes would reach other people. One Durable Object (CardBank,
  * binding CARDS) keeps every album and does every swap, one request at a time, so a trade never leaves one side with
  * both cards. Readers are known by a hash of their Firebase uid (the sign-in token is checked in cardsRoute); no name,
- * e-mail or uid is kept, and nothing here can tell anyone who owns which card. Nothing costs money.
+ * full e-mail or uid is kept, and nothing here can tell anyone who owns which card. Nothing costs money.
+ *
+ * Against spare accounts made to farm cards (the owner, 27 Dec 2026): a pack is opened, and a gift pack taken, only by an account with a
+ * verified e-mail or a Google sign-in (`x-ev`; else error `verify`). A new account may swap and give at once (the owner, the same day).
+ * One mailbox is one reader: a.b@gmail.com, ab+1@gmail.com and ab@gmail.com are the same box (`mailOf`), and only the first account that opens
+ * a pack with it goes on opening them (`box:<hash>`; else error `same-box`). Accounts whose addresses only look alike (fan01, fan02) may be
+ * different people, so they are never stopped, only listed for the owner (GET /cards/alike). Kept under `em:`: two hashes and the address
+ * with its middle hidden, never the address.
  *
  * The sets and the members' facts come from the site's own data/cards.json (scripts/make-cards-data.mjs).
  * A card is "<set>:<member id>:<finish>", the finish c (Common), h (Holo) or g (Gold); only the finish is rare.
@@ -34,6 +41,7 @@
  *   POST /cards/open     { kind, d?, e?, days? } -> { cards:[{ k }], album, packs, lot? }
  *   POST /cards/lot      { id, g, h, c }   -> { lot }     (the owner: how many of each member, once and for good; id '*' is every set not released yet)
  *   POST /cards/return   { k, n? }         -> { album, lot, packs, n }     (the owner only: cards of their own put back in the lot they came from)
+ *   GET  /cards/alike                      -> { groups:[[{ m, t, n }]], seen }     (the owner: addresses that look alike; n: packs opened)
  *   POST /cards/gift/new { n, each, days, name? } -> { code, gifts }     (the owner: a link that hands out n packs of 1 or 5 cards, one an account)
  *   GET  /cards/gift?c=<code>              -> { name, each, st }     (st: ok, out, ended, or had: this account has taken its pack)
  *   POST /cards/gift/take { c }            -> { packs }     (the pack waits in the reader's own list; opened with kind 'gift')
@@ -280,15 +288,29 @@ export class CardBank {
     }
     if (!h) return say({ error: 'who' }, 401);
     const D = await this.site(), day = thDay(), body = request.method === 'POST' ? await request.json().catch(() => ({})) : {};
-    const u = await this.user(h), own = request.headers.get('x-own') === '1';   // set by cardsRoute, from the sign-in
+    const u = await this.user(h), own = request.headers.get('x-own') === '1', ev = request.headers.get('x-ev') === '1';   // set by cardsRoute, from the sign-in
+    const box = request.headers.get('x-box') || '', em = request.headers.get('x-mask') || '';
+    /* the mailbox belongs to the first account that opened a pack with it */
+    const sameBox = async (ask) => { if (!box || own) return false; const had = await this.state.storage.get('box:' + box); if (!had && !ask) await this.state.storage.put('box:' + box, h); return !!had && had !== h; };
     const me = async () => {
       const offers = [];
       for (const c of u.of || []) { const t = await this.state.storage.get('o:' + c); if (t && t.exp > Date.now()) offers.push({ c, give: t.give, want: t.want, any: t.any || '', exp: t.exp }); }
       u.of = offers.map((o) => o.c);
       const L = await this.lot(D);
-      return { album: u.c, ...(own ? { lot: await this.lotSum(D), gifts: await this.gifts() } : {}), packs: this.packs(u, day, L), offers, today: day, opened: u.n };
+      return { album: u.c, ...(own ? { lot: await this.lotSum(D), gifts: await this.gifts() } : {}), packs: this.packs(u, day, L), offers, today: day, opened: u.n, ev, same: await sameBox(true) };
     };
 
+    if (path === '/me' && em && !own) {
+      const s = request.headers.get('x-stem') || '', was = await this.state.storage.get('em:' + h), m = decodeURIComponent(em);
+      if (!was || was.m !== m || was.s !== s) await this.state.storage.put('em:' + h, { m, s, t: was ? was.t : Date.now() });
+    }
+    if (path === '/alike') {
+      if (!own) return say({ error: 'owner' }, 403);
+      const all = await this.state.storage.list({ prefix: 'em:' }), by = {};
+      for (const [k, x] of all) if (x.s) (by[x.s] = by[x.s] || []).push({ h: k.slice(3), m: x.m, t: x.t });
+      const groups = Object.values(by).filter((l) => l.length > 1).sort((a, b) => b.length - a.length).slice(0, 100);
+      return say({ seen: all.size, groups: await Promise.all(groups.map((l) => Promise.all(l.sort((a, b) => a.t - b.t).map(async (x) => ({ m: x.m, t: x.t, n: ((await this.state.storage.get('m:' + x.h)) || {}).n || 0 })))) ) });
+    }
     if (path === '/me') { const r = await me(); await this.saveUser(h, u); return say(r); }
 
     if (path === '/lot') {
@@ -340,6 +362,8 @@ export class CardBank {
       return say({ gifts: await this.gifts() });
     }
     if (path === '/gift/take') {
+      if (!ev) return say({ error: 'verify' }, 403);
+      if (await sameBox()) return say({ error: 'same-box' }, 403);
       const c = String(body.c || ''), g = await this.state.storage.get('g:' + c), st = g ? giftSt(g, h) : 'none';
       if (st !== 'ok') return say({ error: st }, 409);
       g.got.push(h); u.gf = [...(u.gf || []), { c, each: g.each, name: g.name }];
@@ -348,6 +372,8 @@ export class CardBank {
     }
 
     if (path === '/open') {
+      if (!ev) return say({ error: 'verify' }, 403);   // nothing is used up: the pack waits
+      if (await sameBox()) return say({ error: 'same-box' }, 403);
       const kind = String(body.kind || ''), L = await this.lot(D); let many = kind === 'wk' ? 5 : 1;
       if (!L.left) return say({ error: L.none ? 'soon' : 'sold-out' }, 409);   // nothing is used up: the pack waits for the next set
       if (kind === 'wk') { if (u.wk === weekOf(day)) return say({ error: 'used' }, 409); u.wk = weekOf(day); }
@@ -485,6 +511,16 @@ async function uidHash(uid) {
   return [...new Uint8Array(d)].slice(0, 12).map((x) => x.toString(16).padStart(2, '0')).join('');
 }
 
+/* an address boiled down: `box`, the mailbox it lands in (a +tag never changes that, nor do dots at Gmail); `stem`, its letters alone, so
+   fan01 and fan.02 meet; `mask`, what the owner is shown. Only the hashes and the mask leave this function */
+async function mailOf(claims) {
+  const mail = String(claims.email || '').trim().toLowerCase(), at = mail.lastIndexOf('@'); if (at < 1) return null;
+  let dom = mail.slice(at + 1), loc = mail.slice(0, at).split('+')[0]; if (dom === 'googlemail.com') dom = 'gmail.com';
+  const flat = dom === 'gmail.com' ? loc.replace(/\./g, '') : loc, stem = loc.replace(/[^\p{L}]/gu, ''), end = (/\d+$/.exec(loc) || [''])[0].slice(-4), gg = (((claims.firebase || {}).identities || {})['google.com'] || [])[0];
+  return { box: claims.email_verified === true ? await uidHash('box:' + flat + '@' + dom) : gg ? await uidHash('google:' + gg) : '',   // an address not verified could be anyone's
+    stem: stem.length >= 4 ? await uidHash('stem:' + stem) : '', mask: `${loc.slice(0, Math.min(4, Math.ceil(loc.length / 2)))}•••${end}@${dom}` };
+}
+
 const EV = /^ev-[\w-]{1,100}$/;
 const stampDay = async (env, e, uid) => { const t = Number(await env.IAM.get(`ck:${e}:${uid}`)) || 0; return t ? thDay(t) : ''; };
 
@@ -522,6 +558,8 @@ export async function cardsRoute(request, env, url, o) {
     }
     const h = await uidHash(claims.sub), headers = { 'x-u': h, 'content-type': 'application/json' };
     if (o.owner && await o.owner(request, env)) headers['x-own'] = '1';
+    if (claims.email_verified === true || (((claims.firebase || {}).identities || {})['google.com'] || []).length) headers['x-ev'] = '1';
+    const mail = await mailOf(claims); if (mail) { if (mail.box) headers['x-box'] = mail.box; if (mail.stem) headers['x-stem'] = mail.stem; headers['x-mask'] = encodeURIComponent(mail.mask); }
     let text = request.method === 'POST' ? await request.text() : '';
     if (sub === '/open') {
       const b = JSON.parse(text || '{}');

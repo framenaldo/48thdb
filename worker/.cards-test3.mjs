@@ -4,9 +4,9 @@ import { readFileSync } from 'node:fs';
 const data = JSON.parse(readFileSync(new URL('../data/cards.json', import.meta.url))), real = globalThis.fetch;
 globalThis.fetch = async (u) => ({ ok: true, json: async () => data, body: 'img' });
 const mem = new Map();
-const storage = { get: async (k) => structuredClone(mem.get(k)), put: async (k, v) => { if (typeof k === 'object') for (const [a, b] of Object.entries(k)) mem.set(a, structuredClone(b)); else mem.set(k, structuredClone(v)); }, delete: async (k) => mem.delete(k) };
+const storage = { get: async (k) => structuredClone(mem.get(k)), put: async (k, v) => { if (typeof k === 'object') for (const [a, b] of Object.entries(k)) mem.set(a, structuredClone(b)); else mem.set(k, structuredClone(v)); }, delete: async (k) => mem.delete(k), list: async ({ prefix }) => new Map([...mem].filter(([k]) => k.startsWith(prefix))) };
 const bank = new CardBank({ storage }), env = { CARDS: { idFromName: () => 1, get: () => ({ fetch: (u, o) => bank.fetch(new Request(u, o)) }) }, IAM: { get: async () => null, list: async () => ({ keys: [] }) } };
-const o = { headers: {}, claims: async (r) => { const t = (r.headers.get('authorization') || '').slice(7); return !t ? null : t === 'anon' ? { sub: 'x', firebase: { sign_in_provider: 'anonymous' } } : { sub: t }; }, owner: async (r) => r.headers.get('authorization') === 'Bearer OWNER' };
+const o = { headers: {}, claims: async (r) => { const t = (r.headers.get('authorization') || '').slice(7); return !t ? null : t.startsWith('NV') ? { sub: t, email_verified: false, firebase: { sign_in_provider: 'password', identities: { email: ['x'] } } } : t.startsWith('GG') ? { sub: t, firebase: { sign_in_provider: 'password', identities: { 'google.com': ['1'] } } } : t === 'anon' ? { sub: 'x', firebase: { sign_in_provider: 'anonymous' } } : { sub: t, email_verified: true, ...(t.includes('@') ? { email: t } : {}) }; }, owner: async (r) => r.headers.get('authorization') === 'Bearer OWNER' };
 const call = async (who, path, body) => { const url = new URL('https://api.test/cards' + path), r = await cardsRoute(new Request(url, { method: body ? 'POST' : 'GET', headers: who ? { authorization: 'Bearer ' + who } : {}, body: body ? JSON.stringify(body) : undefined }), env, url, o); return [r.status, await r.json()]; };
 const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; } else console.log('ok  ', m); };
 let s, r; const mk = { n: 3, each: 1, days: 7, name: 'ของขวัญ' };
@@ -39,6 +39,22 @@ const all = await Promise.all(['B', 'C', 'D', 'E'].map((w) => call(w, '/gift/tak
 for (let i = 0; i < 27; i++) [s, r] = await call('OWNER', '/gift/new', { ...mk, n: 1 }); ok(s === 200 && r.gifts.length === 30, 'thirty links kept');
 [s, r] = await call('OWNER', '/gift/new', { ...mk, n: 1 }); ok(s === 200 && r.gifts.length === 30 && !mem.has('g:' + c), 'the oldest finished one makes room');
 for (let i = 0; i < 3; i++) [s, r] = await call('OWNER', '/gift/new', { ...mk, n: 1 }); ok(s === 409 && r.error === 'many' && (await call('OWNER', '/me'))[1].gifts.every((g) => g.st === 'ok'), 'one still open is never dropped');
+/* spare accounts: no pack for an address not verified */
+const cg = (await call('OWNER', '/gift/end', { c: (await call('OWNER', '/me'))[1].gifts[0].c }), await call('OWNER', '/gift/new', { ...mk, n: 9 }))[1].code;
+[s, r] = await call('NV1', '/me'); ok(s === 200 && r.ev === false && r.packs.wk, 'not verified: told so, the pack is there');
+[s, r] = await call('NV1', '/open', { kind: 'wk' }); ok(s === 403 && r.error === 'verify' && (await call('NV1', '/me'))[1].packs.wk, 'and it does not open, nor is it used up');
+[s, r] = await call('NV1', '/gift/take', { c: cg }); ok(s === 403 && r.error === 'verify' && (await call('OWNER', '/me'))[1].gifts[0].got === 0, 'nor can a gift pack be taken');
+[s, r] = await call('GG1', '/open', { kind: 'wk' }); ok(s === 200, 'a linked Google account will do');
+const hash = async (t) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('48thdb-cards:' + t)))].slice(0, 12).map((x) => x.toString(16).padStart(2, '0')).join('');
+const k1 = 'kimi:bnk-hoop:c'; for (const w of ['N1', 'N2']) { await call(w, '/open', { kind: 'wk' }); const x = mem.get('m:' + await hash(w)), at = w === 'N1' ? 91 : 92; x.c[k1] = (x.c[k1] || 0) + 1; x.s[k1] = [...(x.s[k1] || []), at]; }   // a Common each, whatever the pack held
+[s, r] = await call('N1', '/trade/new', { give: [k1], want: [], any: 'c' }); const co = r.code; ok(s === 200, 'a new account can offer a swap at once'); [s, r] = await call('N2', '/trade/accept', { c: co, pay: [k1] }); ok(s === 200, 'and take one');
+
+/* one mailbox, one reader; addresses that only look alike are listed, never stopped */
+[s, r] = await call('fan.smg+a@gmail.com', '/open', { kind: 'wk' }); ok(s === 200, 'the first account of a mailbox opens'); for (const m of ['fansmg@gmail.com', 'FanSMG+2@googlemail.com']) { [s, r] = await call(m, '/open', { kind: 'wk' }); ok(s === 403 && r.error === 'same-box', 'the same mailbox again: ' + m); [s, r] = await call(m, '/gift/take', { c: cg }); ok(s === 403 && r.error === 'same-box', 'no gift pack either'); }
+[s, r] = await call('fan.smg+a@gmail.com', '/ch/sum'); for (const m of ['oshi.fan01@gmail.com', 'oshifan02@gmail.com', 'oshi_fan3@hotmail.com', 'somebody@gmail.com', 'ab@x.com', 'ab1@x.com']) { await call(m, '/me'); [s, r] = await call(m, '/open', { kind: 'wk' }); ok(s === 200, 'opens: ' + m); }
+[s, r] = await call('A', '/alike'); ok(s === 403, 'nobody but the owner sees the list'); [s, r] = await call('OWNER', '/alike'); console.log('    ', JSON.stringify(r)); ok(r.groups.length === 1 && r.groups[0].length === 3 && r.groups[0].every((x) => x.n === 1), 'three that look alike, in one group');
+ok(![...mem].some(([k, v]) => /oshifan|oshi\.fan01|somebody/.test(k + JSON.stringify(v))), 'no address is kept whole');
+
 /* the lot runs out under a pack already taken: it waits */
 const c4 = (await call('OWNER', '/me'))[1].gifts[0].c; await call('Z', '/gift/take', { c: c4 }); const lots = mem.get('lots'), out = {}; for (const id of data.series.find((x) => x.id === 'kimi').members) for (const f of 'ghc') out[`kimi:${id}:${f}`] = lots.kimi[f]; mem.set('lot:kimi', out); mem.delete('back:kimi');
 [s, r] = await call('Z', '/open', { kind: 'gift', c: c4 }); ok(s === 409 && r.error === 'sold-out' && (await call('Z', '/me'))[1].packs.gift.length === 1, 'an empty lot uses no gift up');
