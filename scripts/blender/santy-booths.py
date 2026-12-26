@@ -1,6 +1,6 @@
 """The other seven booths of the Santy Factory, modelled in Blender (the owner's word, 24 Dec 2026: to match Santy Sprinkle Party!).
   /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python scripts/blender/santy-booths.py -- <key> lib/three/booth-<key>-1.bin [out.blend]
-key: snap stamp tap snowball roll hachi merch. Everything with a picture or lettering on it, the members' cards and their names are put
+key: snap snapx stamp tap snowball roll hachi merch. Everything with a picture or lettering on it, the members' cards and their names are put
 in by the page (lib/three/booths.js, PROPS), so a thing made here has to stay where the page expects it."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import santy_parts; from santy_parts import *
@@ -172,46 +172,54 @@ def merch():
     for n in range(6): a, b = r(), r(); o = tube(np.array([(.0225 * math.cos(t), -.03 + .045 * math.sin(t), 0) for t in np.linspace(0, TAU, 13)]), .005, 4, cap=False); move(o, rz=(b - .5) * .08); H(move(o, x + (n - 2.5) * .172, Y + .4, Z + .018, ry=(a - .5) * .3), 'matte', '#F4F1EA', 180)
     ground()
 
+KW, KH, KF, KB, PW, DX = 2.24, 3.2, .74, -.68, .66, .28; D, Zc = KF - KB, (KF + KB) / 2
+def drape(x, w, n, z, top, folds, c, hem, k=1):
+    """cloth hung in folds, fuller towards the hem, with the two bands sewn round its foot"""
+    nx, ny = folds * 8 + 1, 15; u = np.linspace(0, 1, nx); y = np.r_[np.linspace(top, .95, ny - 6), .885, .875, .755, .745, .72, .66]; V = []
+    for q in y: t = min(1, max(0, (2.98 - q) / 2.2)); a = u * folds * TAU; V.append(np.stack([x + (u - .5) * w + np.sin(a * .5) * .012 * t, np.full(nx, q + .012 * math.sin(q * 3) * 0) + (np.sin(a * .5 + 1) * .008 * t), z + np.sin(a) * (.03 + .042 * t) * k + np.sin(a * .37 + 1) * .03 * t], -1))
+    f = grid(len(y), nx); V = np.concatenate(V); fold = np.tile(np.sin(u * folds * TAU), len(y)); hy = np.repeat(y, nx)
+    def col(P): return np.array([(shade(hem, .8 + .2 * s) if (.745 < h < .885 or h < .735) else lin('#FFFDF8') * (.86 + .14 * s)) for s, h in zip(fold, hy)])
+    for t in (1, -1): H(add_(V + [0, 0, t * .004], [g[::-1] for g in f] if t > 0 else f), 'cloth', col, 180)
+def cabinet(x, W, T, G1, G2=None):
+    """one photo booth: W its walls, T its trim, G1 and G2 the parcels at its foot"""
+    n0 = len(out); L, Rr = -KW / 2, KW / 2
+    H(move(rbox(PW, KH, D, .05, .28), L + PW / 2, KH / 2, Zc), 'white', W); H(move(rbox(.1, KH, D, .035, .35), Rr - .05, KH / 2, Zc), 'white', W); H(move(rbox(KW, .2, D, .05, .28), 0, KH - .1, Zc), 'white', W); H(move(rbox(KW - PW, .1, D, .02, .28), PW / 2, .05, Zc), 'matte', '#FFF1D8')
+    H(move(rbox(KW - PW - .08, .16, .05, .02, .4), DX - .01, 2.93, KF - .02), 'gloss', T)   # the pelmet over the doorway
+    H(move(rbox(PW - .02, .07, .02, .008, .4), L + PW / 2, .3, KF + .008), 'gloss', T); H(move(rbox(PW - .02, .03, .02, .008, .4), L + PW / 2, .39, KF + .008), 'gloss', T)
+    H(move(disc(.23, .1, 28, .035), DX + .3, .52, .05), 'gloss', T, 60); stick((DX + .3, .1, .05), (DX + .3, .53, .05), .036, '#C9CCD3', 'gloss', 12); H(move(lathe([(0, 0), (.2, 0), (.2, .02), (.1, .05), (.04, .07), (0, .07)], 24), DX + .3, .1, .05), 'gloss', '#C9CCD3', 60)
+    stick((DX - .7, 2.955, .6), (DX + .7, 2.955, .6), .025, '#C9CCD3', 'gloss'); drape(DX, KW - PW - .14, 9, .36, 2.98, 9, W, T); drape(KW / 2 - .23, .3, 4, .68, 2.98, 4, W, T, .8)
+    H(move(rbox(.57, .81, .035, .015, .5), L + PW / 2 + .02, 2.2, KF + .008), 'gloss', '#3A2C22'); H(move(rbox(.42, .22, .17, .045, .4), L + PW / 2, 1.36, KF + .055), 'white', '#F2EEE6'); H(move(rbox(.32, .06, .02, .01, .6), L + PW / 2, 1.41, KF + .137), 'matte', INK)
+    d = len(out); H(rbox(1.9, .52, .34, .05, .3), 'gloss', T)
+    for a in range(11): [H(egg((-.9 + a * .18, y, .17), .026, 7, 5), 'b4', BULB[4], 180) for y in (-.225, .225)]
+    snowy([egg((-.82 + a * .235, .27, -.02 + U(-.03, .03)), (.19, .085 * U(.8, 1.3), .16), 10, 6) for a in range(8)], .04, .3); since(d, x=.12, y=KH + .24, z=.36)
+    for s in (-.6, .6): stick((.12 + s, KH - .05, .36), (.12 + s, KH + .05, .36), .035, '#C9CCD3', 'gloss')
+    garland(np.concatenate([swag((L + .05 + j * (KW - .1) / 3, KH - .05, KF + .04), (L + .05 + (j + 1) * (KW - .1) / 3, KH - .05, KF + .04), .12, 9)[(1 if j else 0):] for j in range(3)]), .07, 78, .2, .11, ball=.046)
+    q = [egg((L + .1 + a * (KW - .2) / 13, KH + .04, z + U(-.03, .03)), (.15, .08 * U(.8, 1.3), .15), 10, 6) for a in range(14) for z in np.linspace(KB + .12, KF - .06, 7)]
+    for a in range(9): xx = L + .15 + a * (KW - .3) / 8 + U(-.05, .05); ln = U(.04, .13); q += [egg((xx, KH + .02 - ln * t, KF + .02), (.05 - .02 * t, .055, .045 - .015 * t), 8, 6) for t in np.linspace(0, 1, 4)]
+    snowy(q, .045, .2)
+    gift(L + .3, KF + .4, .42, *G1[:2], .25, dots=G1[2])
+    if G2: gift(L + .66, KF + .5, .26, *G2, -.3)
+    since(n0, x=x, y=.14)
+def sticks(xs):
+    for x in xs:
+        y = np.linspace(.1, .16 + KH, 42); out.append(candy(np.stack([np.full(42, x), y, np.full(42, KF + .05)], -1), .06, turns=11, k=12)); snowy([egg((x + .1 * math.cos(a), .16, KF + .1 + .1 * math.sin(a)), (.11, .08, .11), 8, 6) for a in np.linspace(0, TAU, 7)[:-1]], .035, .4, sm=3)
 def snap():
     """three photo booths side by side, their shape as in the owner's photo (22 Dec 2026): a solid panel at the left, a lit doorway with a white
     pleated curtain to the knee, a long lightbox on the roof. Posters, prints, lettering and the glow inside are the page's"""
-    KX, KW, KH, KF, KB, PW, DX = [-2.28, 0, 2.28], 2.24, 3.2, .74, -.68, .66, .28; W, T = '#FBF8F2', ['#C01A2B', '#2F7A4C', '#D09A2A']; D, Zc = KF - KB, (KF + KB) / 2
     H(move(rbox(7.16, .16, 2.36, .05, .4), 0, .065, .02), 'matte', grain('#8F5A34', '#B07A4C', 21, 0, 2))
-    def drape(x, w, n, z, top, folds, c, hem, k=1):
-        """cloth hung in folds, fuller towards the hem, with the two bands sewn round its foot"""
-        nx, ny = folds * 8 + 1, 15; u = np.linspace(0, 1, nx); y = np.r_[np.linspace(top, .95, ny - 6), .885, .875, .755, .745, .72, .66]; V = []
-        for q in y: t = min(1, max(0, (2.98 - q) / 2.2)); a = u * folds * TAU; V.append(np.stack([x + (u - .5) * w + np.sin(a * .5) * .012 * t, np.full(nx, q + .012 * math.sin(q * 3) * 0) + (np.sin(a * .5 + 1) * .008 * t), z + np.sin(a) * (.03 + .042 * t) * k + np.sin(a * .37 + 1) * .03 * t], -1))
-        f = grid(len(y), nx); V = np.concatenate(V); fold = np.tile(np.sin(u * folds * TAU), len(y)); hy = np.repeat(y, nx)
-        def col(P): return np.array([(shade(hem, .8 + .2 * s) if (.745 < h < .885 or h < .735) else lin('#FFFDF8') * (.86 + .14 * s)) for s, h in zip(fold, hy)])
-        for t in (1, -1): H(add_(V + [0, 0, t * .004], [g[::-1] for g in f] if t > 0 else f), 'cloth', col, 180)
-    for i, x in enumerate(KX):
-        n0 = len(out); L, Rr = -KW / 2, KW / 2
-        H(move(rbox(PW, KH, D, .05, .28), L + PW / 2, KH / 2, Zc), 'white', W); H(move(rbox(.1, KH, D, .035, .35), Rr - .05, KH / 2, Zc), 'white', W); H(move(rbox(KW, .2, D, .05, .28), 0, KH - .1, Zc), 'white', W); H(move(rbox(KW - PW, .1, D, .02, .28), PW / 2, .05, Zc), 'matte', '#FFF1D8')
-        H(move(rbox(KW - PW - .08, .16, .05, .02, .4), DX - .01, 2.93, KF - .02), 'gloss', T[i])   # the pelmet over the doorway
-        H(move(rbox(PW - .02, .07, .02, .008, .4), L + PW / 2, .3, KF + .008), 'gloss', T[i]); H(move(rbox(PW - .02, .03, .02, .008, .4), L + PW / 2, .39, KF + .008), 'gloss', T[i])
-        H(move(disc(.23, .1, 28, .035), DX + .3, .52, .05), 'gloss', T[i], 60); stick((DX + .3, .1, .05), (DX + .3, .53, .05), .036, '#C9CCD3', 'gloss', 12); H(move(lathe([(0, 0), (.2, 0), (.2, .02), (.1, .05), (.04, .07), (0, .07)], 24), DX + .3, .1, .05), 'gloss', '#C9CCD3', 60)
-        stick((DX - .7, 2.955, .6), (DX + .7, 2.955, .6), .025, '#C9CCD3', 'gloss'); drape(DX, KW - PW - .14, 9, .36, 2.98, 9, W, T[i]); drape(KW / 2 - .23, .3, 4, .68, 2.98, 4, W, T[i], .8)
-        H(move(rbox(.57, .81, .035, .015, .5), L + PW / 2 + .02, 2.2, KF + .008), 'gloss', '#3A2C22'); H(move(rbox(.42, .22, .17, .045, .4), L + PW / 2, 1.36, KF + .055), 'white', '#F2EEE6'); H(move(rbox(.32, .06, .02, .01, .6), L + PW / 2, 1.41, KF + .137), 'matte', INK)
-        d = len(out); H(rbox(1.9, .52, .34, .05, .3), 'gloss', T[i])
-        for a in range(11): [H(egg((-.9 + a * .18, y, .17), .026, 7, 5), 'b4', BULB[4], 180) for y in (-.225, .225)]
-        snowy([egg((-.82 + a * .235, .27, -.02 + U(-.03, .03)), (.19, .085 * U(.8, 1.3), .16), 10, 6) for a in range(8)], .04, .3); since(d, x=.12, y=KH + .24, z=.36)
-        for s in (-.6, .6): stick((.12 + s, KH - .05, .36), (.12 + s, KH + .05, .36), .035, '#C9CCD3', 'gloss')
-        garland(np.concatenate([swag((L + .05 + j * (KW - .1) / 3, KH - .05, KF + .04), (L + .05 + (j + 1) * (KW - .1) / 3, KH - .05, KF + .04), .12, 9)[(1 if j else 0):] for j in range(3)]), .07, 78, .2, .11, ball=.046)
-        q = [egg((L + .1 + a * (KW - .2) / 13, KH + .04, z + U(-.03, .03)), (.15, .08 * U(.8, 1.3), .15), 10, 6) for a in range(14) for z in np.linspace(KB + .12, KF - .06, 7)]
-        for a in range(9): xx = L + .15 + a * (KW - .3) / 8 + U(-.05, .05); ln = U(.04, .13); q += [egg((xx, KH + .02 - ln * t, KF + .02), (.05 - .02 * t, .055, .045 - .015 * t), 8, 6) for t in np.linspace(0, 1, 4)]
-        snowy(q, .045, .2)
-        gift(L + .3, KF + .4, .42, ['#4B7A38', '#C81F30', '#7FB2DC'][i], ['#F4C04A', '#FFF3DC', '#C81F30'][i], .25, dots=['#DDEBCB', '#F2B9B4', '#FFFFFF'][i])
-        if i != 1: gift(L + .66, KF + .5, .26, ['#C81F30', '', '#F4C04A'][i], ['#F4C04A', '', '#C81F30'][i], -.3)
-        since(n0, x=x, y=.14)
-    for x in (-3.42, -1.14, 1.14, 3.42):
-        y = np.linspace(.1, .16 + KH, 42); out.append(candy(np.stack([np.full(42, x), y, np.full(42, KF + .05)], -1), .06, turns=11, k=12)); snowy([egg((x + .1 * math.cos(a), .16, KF + .1 + .1 * math.sin(a)), (.11, .08, .11), 8, 6) for a in np.linspace(0, TAU, 7)[:-1]], .035, .4, sm=3)
-    ground(3.6, -1.2, 1.2, 5.3, 2.9, .3, (3.4, 1), 44, 26, .16)
+    for x, T, G1, G2 in ((-2.28, '#C01A2B', ('#4B7A38', '#F4C04A', '#DDEBCB'), ('#C81F30', '#F4C04A')), (0, '#2F7A4C', ('#C81F30', '#FFF3DC', '#F2B9B4'), None), (2.28, '#D09A2A', ('#7FB2DC', '#C81F30', '#FFFFFF'), ('#F4C04A', '#C81F30'))): cabinet(x, '#FBF8F2', T, G1, G2)
+    sticks((-3.42, -1.14, 1.14, 3.42)); ground(3.6, -1.2, 1.2, 5.3, 2.9, .3, (3.4, 1), 44, 26, .16)
+def snapx():
+    """the special lane of 27 Dec: a fourth cabinet of its own (the owner, 26 Dec 2026), the same make in the red and gold of its poster, a star on its roof"""
+    H(move(rbox(2.5, .16, 2.36, .05, .4), 0, .065, .02), 'matte', grain('#8F5A34', '#B07A4C', 21, 0, 2))
+    cabinet(0, '#C4202F', '#E9AE34', ('#FFF3DC', '#C81F30', '#F2B9B4'), ('#4B7A38', '#F4C04A')); star(.98, KH + .14 + .62, .4, .3); sticks((-1.14, 1.14)); ground(1.3, -1.2, 1.2, 2.35, 2.6, .3, (1.2, 1), 26, 26, .16)
 def add_(V, F):
     """as add(), the points left in their order: cloth is coloured by row"""
     m = bpy.data.meshes.new('c'); m.from_pydata(at(V).tolist(), [], [list(map(int, f)) for f in F]); m.update(); o = bpy.data.objects.new('c', m); bpy.context.collection.objects.link(o); return o
 
-globals()[KEY](); fir()
-move(tree, 40, 0, 0); add(np.array([[37, 0, -3], [43, 0, -3], [43, 0, 3], [37, 0, 3]]), [(0, 3, 2, 1)]); heavy(out); house, trees = merge(out), merge(tree)
-bake(house + trees); move(trees, -40, 0, 0)
+globals()[KEY]()
+if KEY != 'snapx': fir()   # the fourth cabinet stands beside the three and has their trees
+move(tree, 40, 0, 0); add(np.array([[37, 0, -3], [43, 0, -3], [43, 0, 3], [37, 0, 3]]), [(0, 3, 2, 1)]); heavy(out); house, trees = merge(out), merge(tree) if tree else []
+bake(house + trees); trees and move(trees, -40, 0, 0)
 if len(OUT) > 1: bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(OUT[1]))
-write(OUT[0], {'house':house, 'tree':trees}, {'*':'#6E4650', 'snow':'#8FA3D6', 'glass':'#FFFFFF', 'white':'#AFA2AE', 'pale':'#A493A4', 'flat':'#FFFFFF', 'cloth':'#D9C2B0'}, 2300 if KEY == 'roll' else 2700)   # the lanes run further out than the other booths
+write(OUT[0], {'house':house, **({'tree':trees} if trees else {})}, {'*':'#6E4650', 'snow':'#8FA3D6', 'glass':'#FFFFFF', 'white':'#AFA2AE', 'pale':'#A493A4', 'flat':'#FFFFFF', 'cloth':'#D9C2B0'}, 2300 if KEY == 'roll' else 2700)   # the lanes run further out than the other booths
