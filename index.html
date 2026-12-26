@@ -39094,7 +39094,7 @@ async function openShareSheet(given){
       <div class="share-actions">
         ${!sub.clip && cardClipOk() ? `<button class="share-act is-clip" data-share="mclip" disabled><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg><span>${en ? 'Making a clip…' : 'กำลังทำคลิป…'}</span></button>` : ''}
         ${sub.clip ? `<button class="share-act is-clip" data-share="clip" disabled><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg><span>${en ? 'Getting the clip…' : 'กำลังเตรียมคลิป…'}</span></button>` : ''}
-        <button class="share-act is-main" data-share="image" disabled>${ICONS.share}<span>${en ? 'Share image' : 'แชร์รูป'}</span></button>
+        <button class="share-act is-main" data-share="image" disabled>${canCopyPic() ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5.5 15H5a1.5 1.5 0 0 1-1.5-1.5V5A1.5 1.5 0 0 1 5 3.5h8.5A1.5 1.5 0 0 1 15 5v.5"/></svg>' : ICONS.share}<span>${canCopyPic() ? (en ? 'Copy image' : 'คัดลอกรูป') : en ? 'Share image' : 'แชร์รูป'}</span></button>
         <button class="share-act" data-share="save" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M5 20h14"/></svg><span>${sub.orig ? (en ? 'Save the poster' : 'บันทึกโปสเตอร์') : (en ? 'Save image' : 'บันทึกรูป')}</span></button>
         <button class="share-act" data-share="link">${ICONS.link}<span>${en ? 'Share link' : 'แชร์ลิงก์'}</span></button>
       </div>
@@ -39153,6 +39153,13 @@ async function openShareSheet(given){
     if(!blob) return;
     if(act === 'image'){
       const f = file();
+      if(canCopyPic()){
+        try{
+          await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob.type === 'image/png' ? blob : asPng(blob) })]);
+          toast(en ? 'Copied: paste it in your post' : 'คัดลอกรูปแล้ว วางในโพสต์ได้เลย');
+        }catch(err){ saveShareBlob(blob, f.name); }
+        return;
+      }
       try{
         if(navigator.canShare && navigator.canShare({ files:[f] })){ await navigator.share({ files:[f], title:sub.title, text:sub.url }); return; }
       }catch(err){ if(err && err.name === 'AbortError') return; }
@@ -39197,6 +39204,13 @@ async function openShareSheet(given){
     }
   };
   paint();
+}
+/* On a computer the page copies the picture itself: the Copy of the Mac's own share menu pasted it twice (the owner, 27 Dec 2026) */
+const canCopyPic = () => !!(window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) && matchMedia('(hover:hover) and (pointer:fine)').matches;
+async function asPng(blob){
+  const im = await createImageBitmap(blob), c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
+  c.getContext('2d').drawImage(im, 0, 0);
+  return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('png')), 'image/png'));
 }
 function saveShareBlob(blob, name, said){
   const a = document.createElement('a');
@@ -41976,8 +41990,8 @@ function cardsCtx(){
 }
 function cardsLoad(){
   return _cardsLoad || (_cardsLoad = new Promise((ok, no) => {
-    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/cardpack.css?v=19'; document.head.appendChild(css);
-    const js = document.createElement('script'); js.src = '/cardpack.js?v=21'; js.onload = ok; js.onerror = no; document.head.appendChild(js);
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/cardpack.css?v=20'; document.head.appendChild(css);
+    const js = document.createElement('script'); js.src = '/cardpack.js?v=22'; js.onload = ok; js.onerror = no; document.head.appendChild(js);
   }));
 }
 /* one of her cards held up, from her page */
