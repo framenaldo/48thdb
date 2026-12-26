@@ -28,8 +28,6 @@ const setName = (s) => (s ? (X.en && s.en) || s.name : '');
 const mySets = () => (data ? data.series.filter((s) => ((me && me.packs.sets) || []).includes(s.id) || Object.keys((me && me.album) || {}).some((k) => k.startsWith(s.id + ':'))).reverse() : []);   // the newest first
 const curSet = () => { const l = mySets(); return l.find((s) => s.id === albumSet) || l[0] || null; };
 const cutOf = (k, end = '') => { const s = setOf(k); return s && s.cut ? '/' + s.cut + k.split(':')[1] + end + '.webp' : ''; };
-/* the singles to choose from, when there is more than one */
-const setPick = (act, on) => { const l = mySets(); return l.length < 2 ? '' : `<div class="cp-sets">${l.map((s) => `<button class="${s.id === on ? 'is-on' : ''}" data-cp="${act}" data-v="${s.id}" data-noloc>${esc(setName(s))}</button>`).join('')}</div>`; };
 const parse = (k) => { const [s, id, f] = k.split(':'); return { s, id, f }; };
 const thDay = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
 
@@ -280,6 +278,7 @@ function draw() {
       `<button role="tab" aria-selected="${view === k}" class="${view === k ? 'is-on' : ''}" data-cp="tab" data-v="${k}">${l}</button>`).join('')}</div>
     ${view === 'packs' ? drawPacks() : view === 'album' ? drawAlbum() : drawTrades()}
   </div>`;
+  const code = root.querySelector('.cp-code'); if (code) code.onsubmit = (e) => { e.preventDefault(); useCode(code); };
 }
 /* the owner's own card: how many each lot has and has left. Nobody else is sent the figures (the owner, 24 Dec 2026), so
  * none may be written in this file. A lot is typed in once and released for good: nothing changes it after (the owner, 26 Dec 2026). */
@@ -396,8 +395,12 @@ function openAlb() {
   el._alb = (n) => ({ head: oshi ? T('การ์ดโอชิของฉัน', 'My oshi cards') : T('อัลบั้มการ์ดของฉัน', 'My card album'),
     sub: `${set ? setName(set) + '  ·  ' : ''}${n < all.length ? T(`โชว์ ${n} จาก ${all.length} ใบ`, `${n} of ${all.length} cards`) : T(`${n} ใบ`, `${n} card${n > 1 ? 's' : ''}`)}` });
   el._keys = albDraw(rare); albPaint(el, 380);
-  const q = el.querySelector('.cp-find');
-  if (q) q.addEventListener('input', () => { const v = q.value.trim().toLowerCase(); el.querySelectorAll('.cp-own button').forEach((b) => { const m = X.member(parse(b.dataset.k).id) || {}; b.hidden = !!v && !`${X.nick(m)} ${m.nameTh || ''}`.toLowerCase().includes(v); }); });
+  const q = el.querySelector('.cp-find'); if (q) kbFit(el, q);
+  if (q) findOwn(el, q);
+}
+/* a name typed leaves only her cards in a grid of the reader's own */
+function findOwn(el, q) {
+  q.addEventListener('input', () => { const v = q.value.trim().toLowerCase(); el.querySelectorAll('.cp-own button').forEach((b) => { const m = X.member(parse(b.dataset.k).id) || {}; b.hidden = !!v && !`${X.nick(m)} ${m.nameTh || ''}`.toLowerCase().includes(v); }); });
 }
 /* draws the picture for the cards now chosen; one asked for since makes an older one count for nothing */
 function albPaint(el, wait = 60) {
@@ -429,17 +432,19 @@ function albTap(el, k) {
 const DEALS = { g: ['g', 'h'], h: ['h', 'g', 'c'], c: ['c', 'h'] }, STEP = { c: 0, h: 1, g: 2 };
 const three = (f, w) => STEP[w] > STEP[f] ? 'give' : STEP[w] < STEP[f] ? 'any' : '';
 const lv = (f, n) => `<span class="cp-lv is-${f}"><b data-noloc>${FIN[f][1]} ${FIN[f][0]}</b> ${n}${T(' ใบ', '')}</span>`;
-const anyHtml = (f) => `<div class="cp-stack">${[0, 1, 2].map((i) => `<div class="cp-mini"><div class="cp-ghost">${i < 2 ? '' : `${FIN[f][1]}<small>${FIN[f][0]} 3${T(' ใบ', '')}</small>`}</div></div>`).join('')}</div>`;
-const sideHtml = (ks, any, cls = '') => any ? anyHtml(any) : ks.length > 1 ? `<div class="cp-stack">${ks.map((k) => `<div class="cp-mini">${cardHtml(k)}</div>`).join('')}</div>` : ks.map((k) => `<div class="cp-mini ${cls}">${cardHtml(k)}</div>`).join('');
+/* how many the other puts up when no card is named (`payOf` in worker/cards.js) */
+const needOf = (give, any) => STEP[any] < STEP[parse(give[0]).f] ? 3 : 1;
+const anyHtml = (f, n = 3, cls = '') => n < 2 ? `<div class="cp-mini ${cls}"><div class="cp-ghost">${FIN[f][1]}<small>${FIN[f][0]}<br>${T('ใบไหนก็ได้', 'any one')}</small></div></div>` : `<div class="cp-stack">${[0, 1, 2].map((i) => `<div class="cp-mini"><div class="cp-ghost">${i < 2 ? '' : `${FIN[f][1]}<small>${FIN[f][0]} 3${T(' ใบ', '')}</small>`}</div></div>`).join('')}</div>`;
+const sideHtml = (ks, any, cls = '', n = 3) => any ? anyHtml(any, n, cls) : ks.length > 1 ? `<div class="cp-stack">${ks.map((k) => `<div class="cp-mini">${cardHtml(k)}</div>`).join('')}</div>` : ks.map((k) => `<div class="cp-mini ${cls}">${cardHtml(k)}</div>`).join('');
 const RULES = () => `<dl class="cp-rules"><div><dt>${lv('g', 1)}</dt><dd>${T('แลกกับ', 'for')} ${lv('g', 1)} ${T('หรือ', 'or')} ${lv('h', 3)}</dd></div>
   <div><dt>${lv('h', 1)}</dt><dd>${T('แลกกับ', 'for')} ${lv('h', 1)} ${T('หรือ', 'or')} ${lv('c', 3)}</dd></div>
   <div><dt>${lv('c', 1)}</dt><dd>${T('แลกกับ', 'for')} ${lv('c', 1)} <span class="cp-lv">${T('หรือให้เพื่อนฟรี', 'or as a gift')}</span></dd></div></dl>`;
 function drawTrades() {
   const offers = me.offers || [];
-  return `${RULES()}<p class="cp-note is-top">${T('แตะการ์ดในอัลบั้มแล้วเลือก "แลก" จะได้ลิงก์ไปส่งให้เพื่อน ลิงก์ใช้ได้ครั้งเดียว ภายใน 7 วัน', 'Tap a card in your album and pick Trade: you get a link to send. One use, within 7 days.')}</p>
+  return `<form class="cp-code"><label for="cp-code">${T('มีโค้ดจากเพื่อน?', 'Got a code from a friend?')}</label><div><input id="cp-code" type="text" placeholder="${T('ใส่โค้ด 8 ตัว', '8 characters')}" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go"><button class="cp-btn">${T('ดูการ์ด', 'See it')}</button></div></form>${RULES()}<p class="cp-note is-top">${T('แตะการ์ดในอัลบั้มแล้วเลือก "แลก" ระบุใบที่อยากได้ หรือให้เพื่อนเลือกก็ได้ แล้วส่งโค้ดหรือลิงก์ให้เพื่อน ใช้ได้ครั้งเดียว ภายใน 7 วัน', 'Tap a card in your album and pick Trade: name the card you want or let your friend choose, then send the code or the link. One use, within 7 days.')}</p>
     ${offers.length ? offers.map((o) => `<div class="cp-offer"><div class="cp-offer-row"><span>${T('ให้', 'Give')}</span>${sideHtml(o.give)}
-      ${o.want.length || o.any ? `<span>${T('แลกกับ', 'For')}</span>${sideHtml(o.want, o.any)}` : `<span class="cp-gift">🎁 ${T('ให้ฟรี', 'A gift')}</span>`}</div>
-      <div class="cp-offer-go"><button class="cp-btn" data-cp="share" data-c="${o.c}" data-g="${o.want.length || o.any ? '' : 1}">${T('ส่งลิงก์', 'Send link')}</button><button class="cp-btn is-quiet" data-cp="cancel" data-c="${o.c}">${T('ยกเลิก', 'Cancel')}</button></div></div>`).join('')
+      ${o.want.length || o.any ? `<span>${T('แลกกับ', 'For')}</span>${sideHtml(o.want, o.any, '', o.any ? needOf(o.give, o.any) : 0)}` : `<span class="cp-gift">🎁 ${T('ให้ฟรี', 'A gift')}</span>`}</div>
+      ${codeHtml(o.c)}<div class="cp-offer-go"><button class="cp-btn" data-cp="share" data-c="${o.c}" data-g="${o.want.length || o.any ? '' : 1}">${T('ส่งลิงก์', 'Send link')}</button><button class="cp-btn is-quiet" data-cp="cancel" data-c="${o.c}">${T('ยกเลิก', 'Cancel')}</button></div></div>`).join('')
       : `<p class="cp-empty">${T('ยังไม่มีข้อเสนอที่เปิดอยู่', 'No open offers')}</p>`}`;
 }
 
@@ -464,6 +469,15 @@ function sheet(html, cls = '') {
 }
 function closeSheet() { document.querySelectorAll('.cp-ov').forEach((o) => { if (o._gl) o._gl.stop(); if (o._url) URL.revokeObjectURL(o._url); o.remove(); }); document.documentElement.classList.remove('cp-locked'); }
 
+/* a phone's keyboard lies over the foot of a sheet: while it is up, the sheet stands in what is left of the screen, the field at its top */
+function kbFit(el, q) {
+  const vv = window.visualViewport, sh = el.querySelector('.cp-sheet'); if (!vv || !matchMedia('(pointer: coarse)').matches) return;
+  const full = el.offsetHeight, up = () => sh.scrollTo(0, sh.scrollTop + q.getBoundingClientRect().top - sh.getBoundingClientRect().top - 16);
+  const fit = () => { if (!el.isConnected) { vv.removeEventListener('resize', fit); vv.removeEventListener('scroll', fit); return; } const on = document.activeElement === q && vv.height < full - 120, was = el.classList.contains('is-kb');
+    el.classList.toggle('is-kb', on); el.style.padding = on ? `${vv.offsetTop}px 0 ${Math.max(0, full - vv.offsetTop - vv.height)}px` : ''; if (on && !was) { up(); setTimeout(() => { if (el.classList.contains('is-kb')) up(); }, 320); } };
+  if (el._kb) el._kb(); el._kb = () => { vv.removeEventListener('resize', fit); vv.removeEventListener('scroll', fit); };
+  vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); q.addEventListener('blur', () => setTimeout(fit, 60));
+}
 function openCard(k) {
   const { id } = parse(k), n = me.album[k] || 0, nm = X.nick(X.member(id) || {});
   const el = sheet(`<button class="cp-x" data-cp="close" aria-label="${T('ปิด', 'Close')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
@@ -506,7 +520,24 @@ function tiltOn(box) {
   box.addEventListener('pointerleave', () => { box.style.setProperty('--rx', '0deg'); box.style.setProperty('--ry', '0deg'); });
 }
 
-const pickHtml = (set) => set.members.map((id) => { const m = X.member(id); return `<button data-cp="wmem" data-id="${id}"><img src="${esc(X.photoSm(m))}" alt="" loading="lazy"><span data-noloc>${esc(X.nick(m))}</span></button>`; }).join('');
+/* whose card, and from which single, in one go (the owner, 26 Dec 2026: no choosing a set first): a name typed, or a face tapped, brings up
+   every card of hers from every set, in the level wanted. A single's name works too, alone or beside hers ("janry pony") */
+const folk = () => { const os = X.oshi(), ids = [...new Set(mySets().flatMap((x) => x.members))]; return [...ids.filter((id) => os.includes(id)), ...ids.filter((id) => !os.includes(id))]; };
+function findCards(v, who, f, not) {
+  const ws = v.toLowerCase().split(/\s+/).filter(Boolean), out = []; if (!ws.length && !who) return out;
+  mySets().forEach((x, n) => { const sn = `${x.name} ${x.en || ''}`.toLowerCase(); x.members.forEach((id) => {
+    if (`${x.id}:${id}:${f}` === not) return; if (!ws.length) { if (id === who) out.push([0, n, x.id, id]); return; }
+    const m = X.member(id) || {}, a = X.nick(m).toLowerCase(), b = (m.nameTh || '').toLowerCase(); let r = 0;
+    for (const w of ws) { const q = a === w || b === w ? 0 : a.startsWith(w) || b.startsWith(w) ? 1 : a.includes(w) || b.includes(w) ? 2 : sn.includes(w) ? 3 : 9; if (q === 9) return; r += q; }
+    out.push([r, n, x.id, id]); }); });
+  return out.sort((a, b) => a[0] - b[0] || (a[3] === b[3] ? a[1] - b[1] : 0)).map((x) => `${x[2]}:${x[3]}`);
+}
+function wantList(el) {
+  const f = el.dataset.f, q = el.querySelector('.cp-find'), v = q.value.trim(), box = el.querySelector('.cp-found'), l = findCards(v, el._who, f, el._k), who = el.querySelector('.cp-who');
+  who.hidden = !!v; who.querySelectorAll('button').forEach((b) => b.classList.toggle('is-on', b.dataset.id === el._who));
+  box.innerHTML = l.slice(0, 60).map((c) => `<button data-cp="want" data-v="${esc(c)}" aria-pressed="${c === el._w}" class="${c === el._w ? 'is-on' : ''}">${cardHtml(`${c}:${f}`)}<small data-noloc>${esc(setName(setOf(c)))}</small></button>`).join('')
+    || `<p class="cp-hint">${v ? T('ไม่พบการ์ดชื่อนี้', 'No card by that name') : T('พิมพ์ชื่อ หรือแตะเมมเบอร์ แล้วการ์ดทุกชุดของคนนั้นจะขึ้นให้เลือก', 'Type a name or tap a member to see her cards from every set')}</p>`;
+}
 /* the reader's own cards of one finish, to put up three of them: the ones held more than once first. `less` is a card already in */
 const ownCount = (f) => Object.entries(me.album).reduce((a, [k, n]) => a + (parse(k).f === f ? n : 0), 0);
 function ownHtml(f, less) {
@@ -517,43 +548,61 @@ function ownHtml(f, less) {
 /* a tap puts one more of that card in, and past the last of them (or a full hand) takes it out again */
 function ownTap(ov, b) {
   const k = b.dataset.k, l = ov._pick, n = l.filter((x) => x === k).length;
-  if (n && (n >= +b.dataset.n || l.length >= ov._room)) ov._pick = l.filter((x) => x !== k); else if (l.length < ov._room) l.push(k); else return;
+  if (ov._room === 1) ov._pick = n ? [] : [k]; else if (n && (n >= +b.dataset.n || l.length >= ov._room)) ov._pick = l.filter((x) => x !== k); else if (l.length < ov._room) l.push(k); else return;
+  ownMarks(ov);
+}
+function ownMarks(ov) {
   ov.querySelectorAll('[data-cp="own"]').forEach((x) => { const c = ov._pick.filter((y) => y === x.dataset.k).length; x.classList.toggle('is-on', c > 0); x.setAttribute('aria-pressed', c > 0); x.querySelector('em').textContent = c > 1 ? c : c ? '✓' : ''; });
 }
 /* trade: the card to give, then what is wanted for it: one like it, one a step up for three, or any three a step down */
 function openTrade(k) {
-  const f = parse(k).f, set = setOf(k);
+  const f = parse(k).f;
   const el = sheet(`<h2 class="cp-sh">${T('แลกการ์ดใบนี้', 'Trade this card')}</h2><div class="cp-offer-row is-center cp-swap"></div>
     <div class="cp-fins">${DEALS[f].map((w) => `<button data-cp="wfin" data-f="${w}">${FIN[w][1]} ${FIN[w][0]} ${three(f, w) === 'any' ? 3 : 1}${T(' ใบ', '')}</button>`).join('')}</div><div class="cp-swap-b"></div>
-    <div class="cp-acts"><button class="cp-btn" data-cp="mktrade" disabled>${T('สร้างลิงก์แลก', 'Make the link')}</button></div>`, 'is-trade');
-  el._k = k; el.dataset.s = set.id; tradeFor(el, f);
+    <div class="cp-acts cp-alb-go"><button class="cp-btn" data-cp="mktrade" disabled>${T('สร้างโค้ดแลก', 'Make the code')}</button></div>`, 'is-trade');
+  el._k = k; el._w = ''; el._who = X.oshi().find((id) => folk().includes(id)) || ''; tradeFor(el, f);
 }
 function tradeFor(el, w) {
-  const k = el._k, f = parse(k).f, how = three(f, w), set = data.series.find((s) => s.id === el.dataset.s), have = ownCount(f);
-  el.dataset.f = w; el._how = how; el._pick = []; el._room = how === 'give' ? 2 : 0; el._short = how === 'give' && have < 3; delete el.dataset.m;
+  const k = el._k, f = parse(k).f, how = three(f, w), have = ownCount(f), typed = (el.querySelector('.cp-find') || {}).value || '';
+  el.dataset.f = w; el._how = how; el._pick = []; el._room = how === 'give' ? 2 : 0; el._short = how === 'give' && have < 3; if (`${el._w}:${w}` === k) el._w = '';
   el.querySelectorAll('[data-cp="wfin"]').forEach((x) => x.classList.toggle('is-on', x.dataset.f === w));
   el.querySelector('.cp-swap-b').innerHTML = how === 'any' ? `<p class="cp-hint">${T(`เพื่อนเลือก ${FIN[w][0]} ใบไหนก็ได้ของเขา 3 ใบมาแลก`, `Your friend picks any three of their ${FIN[w][0]} cards`)}</p>`
     : el._short ? `<p class="cp-hint">${T(`ต้องใช้ ${FIN[f][0]} 3 ใบ ตอนนี้คุณมี ${have} ใบ`, `It takes three ${FIN[f][0]} cards: you have ${have}`)}</p>`
-    : `${how === 'give' ? `<p class="cp-step">${T(`เลือก ${FIN[f][0]} ของคุณเพิ่มอีก 2 ใบ`, `Pick two more of your ${FIN[f][0]} cards`)}</p>${ownHtml(f, k)}` : ''}<p class="cp-step">${T(`อยากได้ ${FIN[w][0]} ของใคร`, `Whose ${FIN[w][0]} do you want?`)}</p>
-    <input class="cp-find" type="search" placeholder="${T('ค้นชื่อเมมเบอร์', 'Find a member')}" data-cp-find>${setPick('wset', set.id)}<div class="cp-pick">${pickHtml(set)}</div>`;
-  const q = el.querySelector('[data-cp-find]');
-  if (q) q.addEventListener('input', () => { const v = q.value.trim().toLowerCase(); el.querySelectorAll('[data-cp="wmem"]').forEach((b) => { const m = X.member(b.dataset.id); b.hidden = !!v && !(`${X.nick(m)} ${m.nameTh || ''}`.toLowerCase().includes(v)); }); });
+    : `${how === 'give' ? `<p class="cp-step">${T(`เลือก ${FIN[f][0]} ของคุณเพิ่มอีก 2 ใบ`, `Pick two more of your ${FIN[f][0]} cards`)}</p>${ownHtml(f, k)}` : ''}<div class="cp-sub cp-open">${[['', T('ระบุการ์ด', 'Name a card')], ['1', T('ให้เพื่อนเลือก', 'Friend chooses')]].map(([v, l]) => `<button class="${!!v === !!el._open ? 'is-on' : ''}" data-cp="wopen" data-v="${v}">${l}</button>`).join('')}</div>
+    ${el._open ? `<p class="cp-hint">${T(`เพื่อนเลือก ${FIN[w][0]} ใบไหนก็ได้ของเขามาแลก 1 ใบ<br>พอเพื่อนกดตกลง การ์ดจะสลับกันทันที`, `Your friend picks any one of their ${FIN[w][0]} cards.<br>The cards change hands as soon as they agree.`)}</p>` : `<p class="cp-step">${T(`อยากได้ ${FIN[w][0]} ของใคร`, `Whose ${FIN[w][0]} do you want?`)}</p>
+    <input class="cp-find" type="search" placeholder="${T('พิมพ์ชื่อเมมเบอร์', 'Type a name')}" value="${esc(typed)}" autocomplete="off" autocorrect="off" enterkeyhint="search">
+    <div class="cp-who">${folk().map((id) => { const m = X.member(id) || {}; return `<button data-cp="who" data-id="${id}"><img src="${esc(X.photoSm(m))}" alt="" loading="lazy"><span data-noloc>${esc(X.nick(m))}</span></button>`; }).join('')}</div><div class="cp-found"></div>`}`;
+  const q = el.querySelector('.cp-find'); if (q) { q.addEventListener('input', () => wantList(el)); kbFit(el, q); wantList(el); }
   tradeRow(el);
 }
 /* the two sides as they stand, and the button once both are whole */
 function tradeRow(el) {
-  const w = el.dataset.f, how = el._how, q = (ch) => `<div class="cp-mini"><div class="cp-ghost">${ch}</div></div>`, want = el.dataset.m ? `${el.dataset.s}:${el.dataset.m}:${w}` : '';
+  const w = el.dataset.f, how = el._how, q = (ch) => `<div class="cp-mini"><div class="cp-ghost">${ch}</div></div>`, want = el._w ? `${el._w}:${w}` : '';
   const give = [el._k, ...el._pick], f = parse(el._k).f;
-  el.querySelector('.cp-swap').innerHTML = `${how === 'give' ? `<div class="cp-stack">${[0, 1, 2].map((i) => give[i] ? `<div class="cp-mini">${cardHtml(give[i])}</div>` : q(i < 2 ? '' : FIN[f][1])).join('')}</div>` : sideHtml(give)}<span>→</span>${how === 'any' ? anyHtml(w) : want ? sideHtml([want]) : q('?')}`;
-  el._offer = how === 'any' ? { give, want: [], any: w } : { give, want: [want] };
-  el.querySelector('[data-cp="mktrade"]').disabled = !(how === 'any' || (want && give.length === (how === 'give' ? 3 : 1)));
+  el.querySelector('.cp-swap').innerHTML = `${how === 'give' ? `<div class="cp-stack">${[0, 1, 2].map((i) => give[i] ? `<div class="cp-mini">${cardHtml(give[i])}</div>` : q(i < 2 ? '' : FIN[f][1])).join('')}</div>` : sideHtml(give)}<span>→</span>${how === 'any' || el._open ? anyHtml(w, how === 'any' ? 3 : 1) : want ? sideHtml([want]) : q('?')}`;
+  el._offer = how === 'any' || el._open ? { give, want: [], any: w } : { give, want: [want] };
+  el.querySelector('[data-cp="mktrade"]').disabled = !(how === 'any' || ((want || el._open) && give.length === (how === 'give' ? 3 : 1)));
 }
 async function makeOffer(o) {
   const gift = !o.want.length && !o.any;
   try {
     const r = await api('/trade/new', o);
-    me = await api('/me'); closeSheet(); view = 'trade'; draw(); shareLink(r.code, gift);
+    me = await api('/me'); view = 'trade'; draw(); codeSheet(r.code, gift);
   } catch (e) { X.toast(e.message === 'busy' ? T('เปิดข้อเสนอได้สูงสุด 5 อัน และวันละ 10 ครั้ง', 'At most 5 open offers, 10 a day') : T('สร้างไม่ได้ ลองใหม่อีกครั้ง', 'Could not make it, try again')); }
+}
+/* an offer goes by its code or by its link, whichever is easier to send (the owner, 26 Dec 2026): the code is typed in on the trades tab */
+const codeHtml = (c) => `<button class="cp-codeb" data-cp="copy" data-c="${esc(c)}" aria-label="${T('คัดลอกโค้ด', 'Copy the code')} ${esc([...c].join(' '))}"><b data-noloc>${esc(c.slice(0, 4))}<i></i>${esc(c.slice(4))}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h10v11H9zM15 9V4H5v11h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>`;
+function codeSheet(c, gift) {
+  sheet(`<h2 class="cp-sh">${gift ? T('โค้ดรับการ์ดพร้อมแล้ว', 'Your gift code is ready') : T('โค้ดแลกพร้อมแล้ว', 'Your trade code is ready')}</h2>${codeHtml(c)}
+    <p class="cp-hint">${T('เพื่อนใส่โค้ดนี้ในแท็บแลกการ์ด หรือกดลิงก์ที่คุณส่งให้<br>ใช้ได้ครั้งเดียว ภายใน 7 วัน', 'Your friend types this code in the Trades tab, or opens the link you send.<br>One use, within 7 days.')}</p>
+    <div class="cp-acts"><button class="cp-btn" data-cp="copy" data-c="${esc(c)}">${T('คัดลอกโค้ด', 'Copy the code')}</button><button class="cp-btn is-quiet" data-cp="share" data-c="${esc(c)}" data-g="${gift ? 1 : ''}">${T('ส่งลิงก์', 'Send link')}</button></div>`, 'is-code');
+}
+async function copyCode(c) { try { await navigator.clipboard.writeText(c); X.toast(T('คัดลอกโค้ดแล้ว', 'Code copied')); } catch (e) { prompt(T('คัดลอกโค้ดนี้', 'Copy this code'), c); } }
+/* a code as people type or paste it: small letters, a space or a dash in the middle, or the whole link */
+function readCode(v) { const m = /trade\/([a-z0-9]{8})/i.exec(v); return (m ? m[1] : v).toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+function useCode(f) {
+  const q = f.querySelector('input'), c = readCode(q.value); if (c.length !== 8) { X.toast(T('โค้ดมี 8 ตัว ลองดูอีกครั้ง', 'A code has 8 characters')); q.focus(); return; }
+  q.blur(); openOffer(c);
 }
 function linkOf(c) { return `${location.origin}/cards/trade/${c}`; }
 async function shareLink(c, gift) {
@@ -566,18 +615,19 @@ async function shareLink(c, gift) {
 async function openOffer(c) {
   let o;
   try { o = await api('/trade?c=' + encodeURIComponent(c)); }
-  catch (e) { sheet(`<h2 class="cp-sh">${T('ลิงก์นี้ใช้ไม่ได้แล้ว', 'This link has gone')}</h2><p class="cp-hint">${T('อาจมีคนรับไปแล้ว ถูกยกเลิก หรือเกิน 7 วัน', 'Taken, cancelled, or older than 7 days')}</p><div class="cp-acts"><button class="cp-btn" data-cp="close">${T('ปิด', 'Close')}</button></div>`); X.clearTrade(); return; }
-  const gift = !o.want.length && !o.any, pay = o.any && !o.mine && o.still && o.can;
+  catch (e) { sheet(`<h2 class="cp-sh">${T('โค้ดหรือลิงก์นี้ใช้ไม่ได้', 'This code or link does not work')}</h2><p class="cp-hint">${T('ลองเช็กตัวโค้ดอีกครั้ง ถ้าถูกแล้ว อาจมีคนรับไปแล้ว ถูกยกเลิก หรือเกิน 7 วัน', 'Check the code once more. If it is right, it was taken, cancelled, or is older than 7 days')}</p><div class="cp-acts"><button class="cp-btn" data-cp="close">${T('ปิด', 'Close')}</button></div>`); X.clearTrade(); return; }
+  const gift = !o.want.length && !o.any, pay = o.any && !o.mine && o.still && o.can, need = o.any ? needOf(o.give, o.any) : 0, many = pay && Object.keys(me.album).filter((k) => me.album[k] > 0 && parse(k).f === o.any).length > 6;
   const el = sheet(`<h2 class="cp-sh">${gift ? T('มีคนให้การ์ดคุณ 🎁', 'A card for you 🎁') : T('มีคนขอแลกการ์ด', 'A trade for you')}</h2>
     <div class="cp-offer-row is-center"><div><small>${T('คุณจะได้', 'You get')}</small>${sideHtml(o.give, '', 'is-l')}</div>
-    ${gift ? '' : `<span>⇄</span><div class="cp-pay"><small>${T('คุณให้', 'You give')}</small>${sideHtml(o.want, o.any, 'is-l')}</div>`}</div>
-    ${pay ? `<p class="cp-step">${T(`เลือก ${FIN[o.any][0]} ของคุณ 3 ใบ`, `Pick three of your ${FIN[o.any][0]} cards`)}</p>${ownHtml(o.any)}` : ''}
-    ${o.mine ? `<p class="cp-hint">${T('นี่คือลิงก์ของคุณเอง ส่งให้เพื่อนเพื่อให้เขากดรับ', 'This is your own link: send it to a friend')}</p>`
+    ${gift ? '' : `<span>⇄</span><div class="cp-pay"><small>${T('คุณให้', 'You give')}</small>${sideHtml(o.want, o.any, 'is-l', need)}</div>`}</div>
+    ${pay ? `<p class="cp-step">${need < 2 ? T(`เลือก ${FIN[o.any][0]} ของคุณใบไหนก็ได้ 1 ใบ`, `Pick any one of your ${FIN[o.any][0]} cards`) : T(`เลือก ${FIN[o.any][0]} ของคุณ 3 ใบ`, `Pick three of your ${FIN[o.any][0]} cards`)}</p>${many ? `<input class="cp-find" type="search" placeholder="${T('พิมพ์ชื่อเมมเบอร์', 'Type a name')}" autocomplete="off" autocorrect="off">` : ''}${many ? ownHtml(o.any).replace('cp-own', 'cp-own is-grid') : ownHtml(o.any)}` : ''}
+    ${o.mine ? `<p class="cp-hint">${T('นี่คือโค้ดของคุณเอง ส่งให้เพื่อนเพื่อให้เขากดรับ', 'This is your own offer: send it to a friend')}</p>`
       : !o.still ? `<p class="cp-hint">${T('เจ้าของลิงก์ไม่มีการ์ดใบนี้แล้ว', 'They no longer have this card')}</p>`
-      : !o.can ? `<p class="cp-hint">${o.any ? T(`ต้องใช้ ${FIN[o.any][0]} 3 ใบ ตอนนี้คุณมี ${ownCount(o.any)} ใบ`, `It takes three ${FIN[o.any][0]} cards: you have ${ownCount(o.any)}`) : T('คุณยังไม่มีการ์ดที่เขาขอ', "You don't have the card they asked for")}</p>` : ''}
-    <div class="cp-acts">${!o.mine && o.still && o.can ? `<button class="cp-btn" data-cp="accept" data-c="${esc(c)}"${pay ? ' disabled' : ''}>${gift ? T('รับการ์ด', 'Take it') : T('ตกลงแลก', 'Trade')}</button>` : ''}
+      : !o.can ? `<p class="cp-hint">${o.any ? T(`ต้องใช้ ${FIN[o.any][0]} ${need} ใบ ตอนนี้คุณมี ${ownCount(o.any)} ใบ`, `It takes ${need} ${FIN[o.any][0]}: you have ${ownCount(o.any)}`) : T('คุณยังไม่มีการ์ดที่เขาขอ', "You don't have the card they asked for")}</p>` : ''}
+    <div class="cp-acts cp-alb-go">${!o.mine && o.still && o.can ? `<button class="cp-btn" data-cp="accept" data-c="${esc(c)}"${pay ? ' disabled' : ''}>${gift ? T('รับการ์ด', 'Take it') : T('ตกลงแลก', 'Trade')}</button>` : ''}
     <button class="cp-btn is-quiet" data-cp="close">${T('ปิด', 'Close')}</button></div>`, 'is-trade');
-  if (pay) { el._pick = []; el._room = 3; el._any = o.any; }
+  if (pay) { el._pick = []; el._room = need; el._any = o.any; }
+  const q = el.querySelector('.cp-find'); if (q) { kbFit(el, q); findOwn(el, q); }
 }
 
 /* ---------- opening a pack ----------
@@ -929,8 +979,6 @@ function onClick(e) {
   if (a === 'aset') { albumSet = b.dataset.v; const x = (root.querySelector('.cp-sets') || {}).scrollLeft || 0; draw();
     const row = root.querySelector('.cp-sets'), on = row && row.querySelector('.is-on'); if (on) { row.scrollLeft = x; const p = on.offsetLeft - row.offsetLeft; if (p < x + 20 || p + on.offsetWidth > x + row.clientWidth - 20) row.scrollLeft = p - 20; }
     return; }
-  if (a === 'wset') { const ov = b.closest('.cp-ov'), set = data.series.find((s) => s.id === b.dataset.v); ov.dataset.s = set.id; delete ov.dataset.m; ov.querySelectorAll('[data-cp="wset"]').forEach((x) => x.classList.toggle('is-on', x === b));
-    ov.querySelector('.cp-pick').innerHTML = pickHtml(set); ov.querySelector('.cp-want-slot').innerHTML = '<div class="cp-ghost">?</div>'; ov.querySelector('[data-cp="mktrade"]').disabled = true; ov.querySelector('[data-cp-find]').value = ''; return; }
   if (a === 'atab') { albumTab = b.dataset.v; draw(); return; }
   if (a === 'open') { closeSheet(); openPack(b.dataset.kind, b.dataset); return; }
   if (a === 'play') { play(); return; }
@@ -948,17 +996,21 @@ function onClick(e) {
   if (a === 'close-pack') { closeSheet(); toMine(); draw(); return; }
   if (a === 'album') { closeSheet(); view = 'album'; X.openCards(); return; }
   if (a === 'member') { closeSheet(); X.openMember(b.dataset.id); return; }
-  if (a === 'gift') { if (confirm(T('ให้การ์ดใบนี้กับเพื่อน? ได้ลิงก์ไปส่ง เพื่อนกดรับแล้วการ์ดจะย้ายไป', 'Gift this card? You get a link; it moves when your friend takes it.'))) makeOffer({ give: [b.dataset.k], want: [] }); return; }
+  if (a === 'gift') { if (confirm(T('ให้การ์ดใบนี้กับเพื่อน? ได้โค้ดกับลิงก์ไปส่ง เพื่อนกดรับแล้วการ์ดจะย้ายไป', 'Gift this card? You get a code and a link; it moves when your friend takes it.'))) makeOffer({ give: [b.dataset.k], want: [] }); return; }
   if (a === 'trade') { openTrade(b.dataset.k); return; }
   if (a === 'wfin') { tradeFor(b.closest('.cp-ov'), b.dataset.f); return; }
-  if (a === 'wmem') { const ov = b.closest('.cp-ov'); ov.dataset.m = b.dataset.id; ov.querySelectorAll('[data-cp="wmem"]').forEach((x) => x.classList.toggle('is-on', x === b)); tradeRow(ov); return; }
+  if (a === 'wopen') { const ov = b.closest('.cp-ov'); if (!!ov._open === !!b.dataset.v) return; const l = ov._pick, y = ov.querySelector('.cp-sheet').scrollTop; ov._open = !!b.dataset.v; tradeFor(ov, ov.dataset.f); if (l.length) { ov._pick = l; ownMarks(ov); tradeRow(ov); } ov.querySelector('.cp-sheet').scrollTop = y; return; }
+  if (a === 'who') { const ov = b.closest('.cp-ov'); ov._who = b.dataset.id; wantList(ov); return; }
+  if (a === 'want') { const ov = b.closest('.cp-ov'); ov._w = ov._w === b.dataset.v ? '' : b.dataset.v; ov.querySelectorAll('[data-cp="want"]').forEach((x) => { const on = x.dataset.v === ov._w; x.classList.toggle('is-on', on); x.setAttribute('aria-pressed', on); });
+    const q = ov.querySelector('.cp-find'); if (document.activeElement === q) q.blur(); tradeRow(ov); if (ov._w) ov.querySelector('.cp-sheet').scrollTo({ top: 0, behavior: RM ? 'auto' : 'smooth' }); return; }
   if (a === 'own') {
     const ov = b.closest('.cp-ov'); ownTap(ov, b);
     if (ov._k) tradeRow(ov);
-    else { const l = ov._pick; ov.querySelector('.cp-pay .cp-stack').innerHTML = [0, 1, 2].map((i) => `<div class="cp-mini">${l[i] ? cardHtml(l[i]) : `<div class="cp-ghost">${i < 2 ? '' : FIN[ov._any][1]}</div>`}</div>`).join(''); ov.querySelector('[data-cp="accept"]').disabled = l.length !== 3; }
+    else { const l = ov._pick; (ov.querySelector('.cp-pay .cp-stack') || ov.querySelector('.cp-pay > div')).outerHTML = ov._room < 2 ? (l[0] ? `<div class="cp-mini is-l">${cardHtml(l[0])}</div>` : anyHtml(ov._any, 1, 'is-l')) : `<div class="cp-stack">${[0, 1, 2].map((i) => `<div class="cp-mini">${l[i] ? cardHtml(l[i]) : `<div class="cp-ghost">${i < 2 ? '' : FIN[ov._any][1]}</div>`}</div>`).join('')}</div>`; ov.querySelector('[data-cp="accept"]').disabled = l.length !== ov._room; }
     return;
   }
   if (a === 'mktrade') { b.disabled = true; makeOffer(b.closest('.cp-ov')._offer).then(() => { b.disabled = false; }); return; }
+  if (a === 'copy') { copyCode(b.dataset.c); return; }
   if (a === 'share') { shareLink(b.dataset.c, !!b.dataset.g); return; }
   if (a === 'back') { askBack(b.dataset.k); return; }
   if (a === 'back-go') { putBack(b); return; }
@@ -1003,5 +1055,5 @@ async function show(ctx, k) {
   if (!data) data = await fetch('/data/cards.json', { cache: 'no-cache' }).then((r) => r.json());
   me = await api('/me'); X.badge(me.packs, me.album); openCard(k);
 }
-window.CardPack = { mount, show, catStreak };
+window.CardPack = { mount, show, catStreak, card: cardHtml };
 })();
