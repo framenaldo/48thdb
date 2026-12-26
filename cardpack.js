@@ -632,12 +632,12 @@ function openTrade(k) {
   const f = parse(k).f;
   const el = sheet(`<h2 class="cp-sh">${T('แลกการ์ดใบนี้', 'Trade this card')}</h2><div class="cp-offer-row is-center cp-swap"></div>
     <div class="cp-fins">${DEALS[f].map((w) => `<button data-cp="wfin" data-f="${w}">${FIN[w][1]} ${FIN[w][0]} ${three(f, w) === 'any' ? 3 : 1}${T(' ใบ', '')}</button>`).join('')}</div><div class="cp-swap-b"></div>
-    <div class="cp-acts cp-alb-go"><button class="cp-btn" data-cp="mktrade" disabled>${T('สร้างโค้ดแลก', 'Make the code')}</button></div>`, 'is-trade');
+    <div class="cp-acts cp-alb-go"><button class="cp-btn" data-cp="mktrade" disabled>${T('สร้างโค้ดแลก', 'Make the code')}</button></div>`, 'is-trade is-make');
   el._k = k; el._w = ''; el._who = X.oshi().find((id) => folk().includes(id)) || ''; tradeFor(el, f);
 }
 function tradeFor(el, w) {
   const k = el._k, f = parse(k).f, how = three(f, w), have = ownCount(f), typed = (el.querySelector('.cp-find') || {}).value || '';
-  el.dataset.f = w; el._how = how; el._pick = []; el._room = how === 'give' ? 2 : 0; el._short = how === 'give' && have < 3; if (`${el._w}:${w}` === k) el._w = '';
+  el.dataset.f = w; el._how = how; el._pick = []; el._room = how === 'give' ? 2 : 0; el._short = how === 'give' && have < 3; el.classList.toggle('is-give', how === 'give' && !el._short); el.classList.toggle('is-bare', how === 'any' || el._short || !!el._open); if (`${el._w}:${w}` === k) el._w = '';
   el.querySelectorAll('[data-cp="wfin"]').forEach((x) => x.classList.toggle('is-on', x.dataset.f === w));
   el.querySelector('.cp-swap-b').innerHTML = how === 'any' ? `<p class="cp-hint">${T(`เพื่อนเลือก ${FIN[w][0]} ใบไหนก็ได้ของเขา 3 ใบมาแลก`, `Your friend picks any three of their ${FIN[w][0]} cards`)}</p>`
     : el._short ? `<p class="cp-hint">${T(`ต้องใช้ ${FIN[f][0]} 3 ใบ ตอนนี้คุณมี ${have} ใบ`, `It takes three ${FIN[f][0]} cards: you have ${have}`)}</p>`
