@@ -13038,7 +13038,7 @@ const SEED_SCHEDULE = [
       { d:'2026-12-27', k:'merch', n:8, a:'17:30', b:'18:30', ids:['bnk-fame','bnk-pancake','cgm-valentine'] },
       // the special lane (SPECIAL! ADDITIONAL LANE, its poster, 26 Dec 2026); a `guest` is somebody outside the groups: his picture is cut from that poster, and there is no page to open
       { d:'2026-12-27', k:'snapx', n:1, a:'10:30', b:'11:30', ids:['bnk-praew'] },
-      { d:'2026-12-27', k:'snapx', n:2, a:'11:30', b:'12:30', ids:[], guest:'JOB DYNAMO', photo:'photos/guests/job-dynamo-1.jpg' },
+      { d:'2026-12-27', k:'snapx', n:2, a:'11:30', b:'12:30', ids:[], guest:'JOB DYNAMO', tickets:1, photo:'photos/guests/job-dynamo-1.jpg' },
       { d:'2026-12-27', k:'snapx', n:3, a:'12:30', b:'13:30', ids:['cgm-lewlew'] },
       { d:'2026-12-27', k:'snapx', n:4, a:'13:30', b:'14:30', ids:['bnk-monet'] },
       { d:'2026-12-27', k:'snapx', n:5, a:'14:30', b:'15:30', ids:['bnk-pancake'] },
@@ -26756,7 +26756,7 @@ function rotaView(to){
   if(on){
     const d = root.dataset.day, m = root.dataset.hl, hm = new Date().toLocaleTimeString('en-GB', { timeZone:'Asia/Bangkok', hour:'2-digit', minute:'2-digit' }), today = toYmd(todayStart()) === d;
     const best = l => (today && l.find(x => x.b > hm)) || l[0], day = ev.rota.rounds.filter(x => x.d === d).sort((x, y) => x.a < y.a ? -1 : x.a > y.a ? 1 : 0);
-    const hers = m && best(day.filter(x => x.ids.includes(m) && !(ev.rota.kinds.find(K => K.k === x.k) || {}).of)), at = hers ? { d, a:hers.a, k:hers.k, m } : { d, a:best(day.filter(x => !(ev.rota.kinds.find(K => K.k === x.k) || {}).of)).a };
+    const hers = m && best(day.filter(x => x.ids.includes(m))), at = hers ? { d, a:hers.a, k:(ev.rota.kinds.find(K => K.k === hers.k) || {}).of || hers.k, m } : { d, a:best(day).a };
     if(m) rotaClearHl(root);
     if(api){ if(hers || api.state.d !== d) api.set(at); api.back(); } else if(!_b3){ if(_b3IO){ _b3IO.disconnect(); _b3IO = null; } b3Load(slot, at); }
   } else if(api && api.state.d !== root.dataset.day){ const p = root.querySelector(`.rt-day[data-id="${api.state.d}"]`); if(p) p.click(); }
@@ -27138,7 +27138,7 @@ function b3Sync(){
 async function b3Load(slot, at){
   const ev = SEED_SCHEDULE.find(e => e.id === slot.dataset.ev), el = document.createElement('div'), me = _b3 = { ev:slot.dataset.ev, lang:state.lang, el, api:null };
   try{
-    const { mountBooths } = await import('/lib/three/booths-ui.js?v=16');   // raise v with every change to that file: phones keep the old one (sw.js)
+    const { mountBooths } = await import('/lib/three/booths-ui.js?v=17');   // raise v with every change to that file: phones keep the old one (sw.js)
     if(_b3 !== me) return;   // the sheet was closed while it loaded
     const members = Object.fromEntries([...new Set(ev.rota.rounds.flatMap(r => r.ids))].map(id => { const m = getMember(id) || {}; return [id, { n:nickName(m) || id, p:m.photo || '' }]; }));
     const now = document.querySelector('#main .b3-slot'); if(now) now.append(el);
