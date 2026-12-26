@@ -367,7 +367,7 @@ changed file; a changed picture, `.bin` or sound needs a new name. Tests: `worke
 - **Packs**: one a week with five cards; one card for the day's challenge, for five days running with every bar of the cat at 85 or more (the owner, 26 Dec 2026), and for a check-in (one a day). Everything is free. Never show who owns
   what, never a ranking.
 - **The album** opens on การ์ดที่มี: every card held, from every set, the newest and the rarest first, with counts on the sets' chips; any card or a whole pack can be shared as a
-  picture (`cardShot`; only Gold before). The owner alone sees how many are left (`lotCard`, tab ซอง) and may put cards of their own back in the lot (`/cards/return`, `back:<set>` keeps
+  picture (`cardShot`; only Gold before). **The whole album** can be shared too (`openAlb`, the owner, 26 Dec 2026): up to nine cards in one picture, drawn by chance from the highest level down (all the Gold, then Holo, then Common) with another draw a tap away, or picked one by one; it follows what the page shows (every set or one, everyone or my oshi). No name on it, and never how many were made. The owner alone sees how many are left (`lotCard`, tab ซอง) and may put cards of their own back in the lot (`/cards/return`, `back:<set>` keeps
   their numbers, so a number is never out twice): what was made never changes, only what is left (the owner, 26 Dec 2026).
 - **Swaps** go by a link (`fair` in the Worker, `DEALS` in the page: change both; the owner, 26 Dec 2026): Gold for Gold or any three Holo, Holo for Holo or any three Common, Common
   for Common. Only a Common can be given away, so a Holo or a Gold cannot simply be sold through a gift link.
