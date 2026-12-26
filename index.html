@@ -7361,6 +7361,10 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
     background:var(--paper-dim); border-radius:var(--r-sm); padding:14px 16px;
   }
   .auth-error{ font-size:13px; color:var(--danger); background:var(--danger-soft); border-radius:var(--r-sm); padding:10px 12px; margin:0 0 12px; line-height:1.5; }
+  .auth-vf{ text-align:center; } .auth-vf > svg{ color:var(--bnk); display:block; margin:4px auto 14px; } .auth-vf h2{ margin:0 0 8px; font-size:22px; }
+  .auth-vf p{ margin:0; font-size:15px; line-height:1.6; color:var(--ink-soft); } .auth-vf .auth-vf-m{ margin:2px 0 20px; font-weight:600; color:var(--ink); overflow-wrap:anywhere; }
+  .auth-vf .btn-add{ width:100%; justify-content:center; } .auth-vf .auth-error{ margin:12px 0 0; font-size:13px; } .auth-vf .auth-error:not(.is-ok){ color:var(--danger); }
+  .auth-vf .auth-switch{ margin-top:16px; font-size:13px; line-height:2.1; }
   .auth-switch{ font-size:13px; color:var(--ink-soft); margin-top:16px; }
   /* the password card under the profile's form */
   .pw-card{ max-width:420px; margin-top:26px; padding:18px; border:1px solid var(--line); border-radius:var(--r-card); background:var(--card); }
@@ -32477,7 +32481,56 @@ function renderStats(){
   ${body}`;
 }
 
+/* An e-mail is verified as the last step of making an account, and nowhere else on the site (the owner, 27 Dec 2026). Until its link is
+   pressed a new account is not signed in: the page treats it as a guest, and the sign-in page shows the step. Accounts made before the step
+   was there, and Google's, never see it. The cards' Worker holds to the same day (`VERIFY_FROM` in worker/cards.js: change both). */
+const VERIFY_FROM = Date.parse('2026-12-27T01:54:00+07:00');
+const halfIn = u => !!u && !u.isAnonymous && !u.emailVerified && (u.providerData || []).every(p => p && p.providerId === 'password')
+  && Date.parse((u.metadata || {}).creationTime || 0) >= VERIFY_FROM;
+let _vfSent = 0;   // when the mail last went: the next waits half a minute
+const vfSend = async () => { fbAuth.languageCode = isEN() ? 'en' : 'th';
+  await fbAuth.currentUser.sendEmailVerification({ url:location.origin + (_authTo !== 'cards' ? '/' : '/cards' + (state.cardGift ? '/gift/' + state.cardGift : state.cardTrade ? '/trade/' + state.cardTrade : '')) }); _vfSent = Date.now(); };
+/* asks Firebase afresh; once verified, the new token says so too */
+const vfLook = async () => { const u = fbAuth.currentUser; if(!u) return false; await u.reload(); if(halfIn(u)) return false; await u.getIdToken(true); return true; };
+function renderVerify(){
+  const en = isEN(), sent = Date.now() - _vfSent < 6e5;
+  return `
+  <button class="back-btn" data-action="go-back">\u2190 ${en ? 'Back' : 'กลับ'}</button>
+  <div class="auth-card auth-vf" data-noloc>
+    <svg width="56" height="56" viewBox="0 0 56 56" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="13" width="42" height="30" rx="7"/><path d="m9 18 16.2 12.4a4.6 4.6 0 0 0 5.6 0L47 18"/></svg>
+    <h2 class="display">${en ? (sent ? 'Check your e-mail' : 'One last step') : (sent ? 'เช็กอีเมลของคุณ' : 'เหลืออีกขั้นเดียว')}</h2>
+    <p>${en ? (sent ? 'Press the link we sent to' : 'Verify your e-mail to finish making your account') : (sent ? 'กดลิงก์ยืนยันที่เราส่งไปที่' : 'ยืนยันอีเมลเพื่อเปิดใช้บัญชี')}</p>
+    <p class="auth-vf-m">${escapeHtml((fbAuth.currentUser || {}).email || '')}</p>
+    <button type="button" id="vf-go" class="btn-add" data-v="${sent ? 'look' : 'send'}">${en ? (sent ? 'I pressed it, carry on' : 'Send the e-mail') : (sent ? 'กดลิงก์แล้ว ไปต่อ' : 'ส่งอีเมลยืนยัน')}</button>
+    <p id="auth-status" class="auth-error" role="status" style="display:none;"></p>
+    <p class="auth-switch">${sent ? `${en ? 'Not there? Look in your spam folder' : 'ไม่เจออีเมล ลองดูในจดหมายขยะ'}<br><button type="button" id="vf-again" data-v="send">${en ? 'Send again' : 'ส่งอีกครั้ง'}</button> · ` : ''}<button type="button" id="vf-other">${en ? 'Use another e-mail' : 'ใช้อีเมลอื่น'}</button></p>
+  </div>`;
+}
+function bindVerify(){
+  const card = document.querySelector('.auth-vf'); if(!card || card._bound) return; card._bound = true;
+  const en = isEN(), say = (t, ok) => { const p = card.querySelector('#auth-status'); p.textContent = t; p.classList.toggle('is-ok', !!ok); p.style.display = t ? 'block' : 'none'; };
+  const done = async () => { _vfSent = 0; await onAuth(fbAuth.currentUser); authDone(); toast(en ? 'Verified. Welcome!' : 'ยืนยันแล้ว ยินดีต้อนรับ!'); };
+  card.addEventListener('click', async e => {
+    const b = e.target.closest('#vf-go, #vf-again, #vf-other'); if(!b || b.disabled) return; say(''); b.disabled = true;
+    try{
+      if(b.id === 'vf-other'){ _vfSent = 0; state.authMode = 'signup'; await fbAuth.signOut(); renderMain(); fbAuth.signInAnonymously().catch(() => {}); return; }
+      if(b.dataset.v === 'send'){
+        const left = Math.ceil((_vfSent + 3e4 - Date.now()) / 1000);
+        if(left > 0) say(en ? `Just sent: again in ${left} seconds` : `ส่งไปแล้ว อีก ${left} วินาทีส่งใหม่ได้`, true);
+        else{ await vfSend(); if(b.id === 'vf-go'){ renderMain(); return; } say(en ? 'Sent again' : 'ส่งให้อีกครั้งแล้ว', true); }
+      }
+      else if(await vfLook()){ await done(); return; }
+      else say(en ? 'Not verified yet: press the link in the e-mail first' : 'ยังไม่เห็นว่ายืนยัน กดลิงก์ในอีเมลก่อนนะ');
+    }catch(err){ say(authErrorText(err)); }
+    b.disabled = false;
+  });
+  // back from the mail app: looked at by itself
+  const back = async () => { if(!card.isConnected){ document.removeEventListener('visibilitychange', back); return; }
+    if(!document.hidden && _vfSent && await vfLook().catch(() => false) && card.isConnected){ document.removeEventListener('visibilitychange', back); done(); } };
+  document.addEventListener('visibilitychange', back);
+}
 function renderAuth(){
+  if(typeof fbAuth !== 'undefined' && fbAuth && halfIn(fbAuth.currentUser)) return renderVerify();
   const mode = state.authMode || 'signin';
   return `
   <button class="back-btn" data-action="go-back">\u2190 กลับ</button>
@@ -35712,6 +35765,7 @@ function attachMainEvents(){
       }
     });
   }
+  bindVerify();
   const authBtn = document.getElementById('auth-submit-btn');
   if(authBtn){
     authBtn.addEventListener('click', async ()=>{
@@ -35744,6 +35798,7 @@ function attachMainEvents(){
         } else {
           await fbAuth.signInWithEmailAndPassword(email, password);
         }
+        if(mode==='signup' && halfIn(fbAuth.currentUser)) await vfSend().catch(() => {});   // not sent: the step has the button for it
         authDone();
       }catch(err){
         authBtn.disabled = false; authBtn.textContent = mode==='signup' ? 'สร้างบัญชี' : 'เข้าสู่ระบบ';
@@ -41903,7 +41958,7 @@ function cardsCheck(){
 }
 /* signed in from the cards page (a link to a pack or a swap in hand): back to it, not to the profile */
 let _authTo = '';
-function authDone(){ const to = _authTo; _authTo = ''; state.view = to || 'profile'; render(); if(to) replaceHistory(); }
+function authDone(){ if(halfIn(fbAuth.currentUser)){ state.view = 'auth'; render(); window.scrollTo(0, 0); return; } const to = _authTo; _authTo = ''; state.view = to || 'profile'; render(); if(to) replaceHistory(); }
 function cardsCtx(){
   return { en:isEN(), font:cardFam(), api:LIVE_API, uid:ckUid(),
     token:() => fbAuth.currentUser.getIdToken(),
@@ -41911,12 +41966,8 @@ function cardsCtx(){
     oshi:() => state.oshi || [], stamps:() => ckStamps(), evTitle:id => { const e = SEED_SCHEDULE.find(x => x.id === id); return e ? eventShortName(e) : ''; },
     catDays:cardCatDays, hasCat:!!(typeof _meow !== 'undefined' && _meow && _meow.pet),
     trade:state.cardTrade, gift:state.cardGift, clearTrade:() => { if(state.cardTrade || state.cardGift){ state.cardTrade = state.cardGift = null; replaceHistory(); } },
-    guest:() => !!(fbAuth.currentUser && fbAuth.currentUser.isAnonymous),
-    // a pack opens only for a verified e-mail or a Google account (the owner, 27 Dec 2026): the Worker reads it off the token, so a new one is asked for
-    mail:() => (fbAuth.currentUser && fbAuth.currentUser.email) || '', authError:e => authErrorText(e),
-    sendVerify:() => { fbAuth.languageCode = isEN() ? 'en' : 'th'; return fbAuth.currentUser.sendEmailVerification({ url:`${location.origin}/cards${state.cardGift ? '/gift/' + state.cardGift : ''}` }); },
-    verified:async () => { const u = fbAuth.currentUser; await u.reload(); if(!fbAuth.currentUser.emailVerified && !(u.providerData || []).some(p => p && p.providerId === 'google.com')) return false; await fbAuth.currentUser.getIdToken(true); return true; },
-    linkGoogle:() => fbAuth.currentUser.linkWithPopup(new firebase.auth.GoogleAuthProvider()),
+    guest:() => !!(fbAuth.currentUser && (fbAuth.currentUser.isAnonymous || halfIn(fbAuth.currentUser))),
+    mail:() => (fbAuth.currentUser && fbAuth.currentUser.email) || '',
     signIn:() => { _authTo = 'cards'; state.view = 'auth'; render(); pushHistory(); },
     openCards:() => { state.view = 'cards'; state.selectedId = null; state.selectedEvent = null; render(); pushHistory(); window.scrollTo(0, 0); },
     openMember:id => { state.selectedId = id; state.editingId = null; renderMain(); pushHistory(); },
@@ -41924,8 +41975,8 @@ function cardsCtx(){
 }
 function cardsLoad(){
   return _cardsLoad || (_cardsLoad = new Promise((ok, no) => {
-    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/cardpack.css?v=15'; document.head.appendChild(css);
-    const js = document.createElement('script'); js.src = '/cardpack.js?v=17'; js.onload = ok; js.onerror = no; document.head.appendChild(js);
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/cardpack.css?v=16'; document.head.appendChild(css);
+    const js = document.createElement('script'); js.src = '/cardpack.js?v=18'; js.onload = ok; js.onerror = no; document.head.appendChild(js);
   }));
 }
 /* one of her cards held up, from her page */
@@ -43212,7 +43263,8 @@ async function authIn(user, late){   // late(): someone else has signed in meanw
   const uid = user ? user.uid : '', wasAccount = state.account && state.account.uid, wasOwner = state.isOwner;
   if(_acctRead !== uid) _acctRead = '';
   _oshiFor = uid;
-  if(user && !user.isAnonymous){
+  if(halfIn(user)){ await vfLook().catch(() => {}); if(late()) return; }   // the link may have been pressed in another tab, or on another device
+  if(user && !user.isAnonymous && !halfIn(user)){
     // a guest who became an account by Google has a name and a face with Google only, not yet of their own
     const p = (user.providerData || []).find(x => x && (x.displayName || x.photoURL)) || {};
     state.account = { name: user.displayName || p.displayName || user.email || 'ผู้ใช้', email: user.email || '', loggedIn:true, uid,
