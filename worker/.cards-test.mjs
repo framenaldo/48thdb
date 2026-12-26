@@ -110,13 +110,13 @@ console.log('challenge today:', chType());
   [s, r] = await call('O', '/return', { k: mine }, OWN); ok(s === 200 && !r.album[mine] && left() === was + 1, 'the owner puts one back: out of the album, one more left');
   ok(mem.get('back:kimi')[mine].join() === String(no), 'and its number is kept for when it goes out again'); }
 // a second single's lot, opened while the first is still going
-[s, r] = await call('O', '/lot', { id: 'cnx', g: 2, h: 3, c: 4 }, OWN); ok(s === 200, 'a second lot is opened');
+[s, r] = await call('O', '/lot', { id: 'cnx', g: 1, h: 3, c: 4 }, OWN); ok(s === 200, 'a second lot is opened');
 [s, r] = await call('A', '/me'); ok(r.packs.sets.join() === 'kimi,cnx', 'readers are told which singles are open, and no more');
 // the whole lot, opened to the last card by many readers
 let give = {}, packs = 0, last; const realNow2 = Date.now;
 for (const [id, u] of mem) if (id.startsWith('m:')) for (const [k, n] of Object.entries(u.c)) give[k] = (give[k] || 0) + n;
 for (let i = 0; i < 1300; i++) { [s, r] = await call('R' + i, '/open', { kind: 'wk' }); if (s !== 200) { last = [s, r]; break; } packs++; for (const c of r.cards) give[c.k] = (give[c.k] || 0) + 1; }
-const all = Object.entries(give), bad = all.filter(([k, n]) => n !== (k.startsWith('cnx') ? { g: 2, h: 3, c: 4 } : LOT)[k.slice(-1)]);
+const all = Object.entries(give), bad = all.filter(([k, n]) => n !== (k.startsWith('cnx') ? { g: 1, h: 3, c: 4 } : LOT)[k.slice(-1)]);
 ok(last && last[1].error === 'sold-out' && last[0] === 409, 'then sold out, after ' + packs + ' more packs');
 ok(all.length === 174 + 63 && !bad.length, 'exactly the two lots came out, 58 and 21 members, none of the single not opened');
 [s, r] = await call('LATE', '/me'); ok(r.packs.out === 'gone' && r.packs.wk === true && !('lot' in r), 'a sold-out lot keeps the weekly pack for the next one');

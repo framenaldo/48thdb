@@ -43,6 +43,7 @@
  *   POST /cards/lot      { id, g, h, c }   -> { lot }     (the owner: how many of each member, once and for good; id '*' is every set not released yet)
  *   POST /cards/return   { k, n? }         -> { album, lot, packs, n }     (the owner only: cards of their own put back in the lot they came from)
  *   GET  /cards/alike                      -> { groups:[[{ m, t, n }]], seen }     (the owner: addresses that look alike; n: packs opened)
+ *   POST /cards/lot/more { lot, ids, g, h, c, made } -> { n, lot }         (the owner: the next lot, for the sets and the levels chosen, up to a lot's ceiling)
  *   POST /cards/gift/new { n, each, days, name? } -> { code, gifts }     (the owner: a link that hands out n packs of 1 or 5 cards, one an account)
  *   GET  /cards/gift?c=<code>              -> { name, each, st }     (st: ok, out, ended, or had: this account has taken its pack)
  *   POST /cards/gift/take { c }            -> { packs }     (the pack waits in the reader's own list; opened with kind 'gift')
@@ -66,6 +67,7 @@ import { picture, words } from './cardog.js';
 const DAY = 86400e3, TRADE_TTL = 7 * DAY, OPEN_MAX = 5, NEW_PER_DAY = 10, TAKE_PER_DAY = 10, CAT_EVERY = 5, GIFT_MAX = 1000, GIFT_KEEP = 30;
 const weekOf = (d) => addDays(d, -((new Date(d + 'T00:00:00Z').getUTCDay() + 1) % 7));   // its Saturday
 const hadWeek = (u, day) => u.wk === weekOf(day) || (u.wk === '2026-12-21' && weekOf(day) === '2026-12-26');   // the first packs, opened on 26 and 27 Dec, were noted under that week's Monday
+const NONE = { g: 0, h: 0, c: 0 }, sum3 = (o) => o.g + o.h + o.c;
 const thDay = (ms = Date.now()) => new Date(ms + 7 * 3600e3).toISOString().slice(0, 10);
 const thWeekday = (ms = Date.now()) => new Date(ms + 7 * 3600e3).getUTCDay();
 const addDays = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * DAY).toISOString().slice(0, 10);
@@ -235,15 +237,24 @@ export class CardBank {
     const all = await Promise.all(((await this.state.storage.get('gifts')) || []).map(async (c) => { const g = await this.state.storage.get('g:' + c); return g && { c, name: g.name, n: g.n, each: g.each, got: g.got.length, at: g.at, exp: g.exp, st: giftSt(g) }; }));
     return all.filter(Boolean);
   }
+  /* what each set's lots hold. A lot's ceiling is the first lot's own numbers, kept here and never written in the code. `lots` is a set's
+     total, all its lots together; `runs` one entry a lot, and a set released before there were several has the one */
+  async runs() {
+    const g = (k) => this.state.storage.get(k), lots = (await g('lots')) || {}, all = (await g('runs')) || {}, l = Object.values(lots);
+    const cap = (await g('cap')) || (l.length ? { g: Math.max(...l.map((x) => x.g)), h: Math.max(...l.map((x) => x.h)), c: Math.max(...l.map((x) => x.c)) } : null);
+    const at = (id) => { const runs = structuredClone(all[id] || (lots[id] ? [lots[id]] : [])), last = runs[runs.length - 1], part = last && [...'ghc'].some((f) => last[f] < cap[f]);
+      return { runs, lot: part ? runs.length : runs.length + 1, room: Object.fromEntries([...'ghc'].map((f) => [f, cap ? cap[f] - (part ? Math.min(last[f], cap[f]) : 0) : 0])) }; };
+    return { lots, all, cap, at };
+  }
   /* for the owner's eyes only: every set, how many are made of each member, how many are left */
   async lotSum(D) {
-    const lots = (await this.state.storage.get('lots')) || {}, all = [];
+    const B = await this.runs(), all = [];
     for (const set of [...D.series].reverse()) {
-      const each = lots[set.id]; if (!each) { all.push({ id: set.id, n: set.members.length }); continue; }
+      const each = B.lots[set.id], more = B.cap ? { cap: B.cap, ...B.at(set.id) } : {}; if (!each) { all.push({ id: set.id, n: set.members.length, ...more }); continue; }
       const L = await this.heap(set, each), of = {}, left = { g: 0, h: 0, c: 0 };
       for (const f of 'ghc') of[f] = each[f] * set.members.length;
       for (const x of L.rest) left[x.f] += each[x.f] - (L.out[x.k] || 0);
-      all.push({ id: set.id, n: set.members.length, each, of, left });
+      all.push({ id: set.id, n: set.members.length, each, of, left, ...more });
     }
     return all;
   }
@@ -321,9 +332,32 @@ export class CardBank {
       for (const f of 'ghc') { of[f] = Number(body[f]); if (!Number.isInteger(of[f]) || of[f] < 0 || of[f] > 9999) return say({ error: 'number' }, 400); }
       if (!sets.length || !(of.g + of.h + of.c)) return say({ error: 'number' }, 400);
       const lots = (await this.state.storage.get('lots')) || {}, free = sets.filter((x) => !lots[x.id]);
-      if (!free.length) return say({ error: 'fixed' }, 409);   // released is released: the run never changes (the owner, 26 Dec 2026)
+      if (!free.length) return say({ error: 'fixed' }, 409);
+      const cap = (await this.runs()).cap; if (cap && [...'ghc'].some((f) => of[f] > cap[f])) return say({ error: 'cap' }, 400);   // a released lot is never typed over; the next one is below
       await this.state.storage.put('lots', { ...lots, ...Object.fromEntries(free.map((x) => [x.id, of])) });
       return say({ sets: free.length, lot: await this.lotSum(D), packs: this.packs(u, day, await this.lot(D)) });
+    }
+
+    /* the next lot (the owner, 27 Dec 2026): every set at once or a few at a time, the levels they choose, the same number of every member
+       in a set. A lot never holds more than its ceiling; one released in part is filled up before the set's next lot begins. `made` is how
+       many cards those sets had when the owner looked: a request sent twice is refused, not added twice */
+    if (path === '/lot/more') {
+      if (!own) return say({ error: 'owner' }, 403);
+      const ids = Array.isArray(body.ids) ? body.ids : [], sets = D.series.filter((x) => ids.includes(x.id)), add = {}, B = await this.runs();
+      for (const f of 'ghc') { add[f] = Number(body[f] || 0); if (!Number.isInteger(add[f]) || add[f] < 0) return say({ error: 'number' }, 400); }
+      if (!B.cap || !sets.length || sets.length !== ids.length) return say({ error: 'number' }, 400);
+      if (sets.some((x) => B.at(x.id).lot !== Number(body.lot)) || sets.reduce((a, x) => a + x.members.length * sum3(B.lots[x.id] || NONE), 0) !== Number(body.made)) return say({ error: 'changed' }, 409);
+      if ([...'ghc'].some((f) => add[f] > Math.max(...sets.map((x) => B.at(x.id).room[f])))) return say({ error: 'cap' }, 400);
+      let n = 0;
+      for (const x of sets) {
+        const at = B.at(x.id), run = { ...(at.runs[at.lot - 1] || NONE) }, all = { ...(B.lots[x.id] || NONE) };
+        for (const f of 'ghc') { const k = Math.min(add[f], at.room[f]); run[f] += k; all[f] += k; n += k * x.members.length; }
+        if (sum3(all) === sum3(B.lots[x.id] || NONE)) continue;
+        at.runs[at.lot - 1] = run; B.all[x.id] = at.runs; B.lots[x.id] = all;
+      }
+      if (!n) return say({ error: 'number' }, 400);
+      await this.state.storage.put({ lots: B.lots, runs: B.all, cap: B.cap });
+      return say({ n, lot: await this.lotSum(D), packs: this.packs(u, day, await this.lot(D)) });
     }
 
     /* the owner puts a card of theirs back (their word, 26 Dec 2026): it leaves their album and may be drawn by anyone again. What was
