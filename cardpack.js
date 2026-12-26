@@ -105,6 +105,8 @@ function paintCard(g, k, m, im, cw) {
   g.fillStyle = q; rr(g, 0, 0, cw, ch, r0); g.fill(); g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetY = 0;
   g.save(); rr(g, 0, 0, cw, ch, r0); g.clip();
   if (f !== 'g') { q = g.createRadialGradient(cw / 2, ch * .34, 0, cw / 2, ch * .34, cw * .62); const [r, gg, b] = hexRgb(L.ac); q.addColorStop(0, `rgba(${r},${gg},${b},.38)`); q.addColorStop(1, `rgba(${r},${gg},${b},0)`); g.fillStyle = q; g.fillRect(0, 0, cw, ch); }
+  if (f === 'c') { const st = cw * .032, a = .819, b = .574; g.beginPath(); for (let d = 0; d < cw * a + ch * b; d += st) { const x = d * a, y = d * b; g.moveTo(x - b * 2 * ch, y + a * 2 * ch); g.lineTo(x + b * 2 * ch, y - a * 2 * ch); } g.strokeStyle = 'rgba(255,255,255,.085)'; g.lineWidth = cw * .007; g.stroke(); }   /* Common's fine slanted lines, as on the page */
+  if (f === 'g') { const x0 = cw / 2, y0 = ch * .34; q = g.createRadialGradient(x0, y0, cw * .08, x0, y0, ch * .8); q.addColorStop(0, 'rgba(255,205,95,.42)'); q.addColorStop(1, 'rgba(255,205,95,.03)'); g.fillStyle = q; g.beginPath(); for (let i = 0; i < 48; i++) { const t = i * Math.PI / 24, w = Math.PI / 48; g.moveTo(x0, y0); g.lineTo(x0 + Math.cos(t) * ch, y0 + Math.sin(t) * ch); g.lineTo(x0 + Math.cos(t + w) * ch, y0 + Math.sin(t + w) * ch); g.closePath(); } g.fill(); }   /* Gold's sunburst */
   if (f === 'h') { let sd = 48; const rnd = () => (sd = (Math.imul(sd, 1664525) + 1013904223) >>> 0) / 4294967296, nx = 7, ny = 10, w = cw / (nx - 1), hh = ch / (ny - 1);   /* the prism, behind her only */
     const pt = Array.from({ length: ny + 1 }, (_, y) => Array.from({ length: nx + 1 }, (_, x) => [(x - .5 + (rnd() - .5) * .8) * w, (y - .5 + (rnd() - .5) * .8) * hh])), cols = cg ? [165, 60] : [270, 90];
     for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) for (const t of [[[0, 0], [1, 0], [0, 1]], [[1, 0], [1, 1], [0, 1]]]) { g.fillStyle = `hsla(${(cols[0] + (rnd() - .5) * 2 * cols[1]).toFixed(0)},75%,${(48 + rnd() * 26).toFixed(0)}%,${(.12 + rnd() * .42).toFixed(2)})`;
@@ -163,7 +165,9 @@ async function cardShot(keys, own, alb, bare) {
   /* up to three side by side; a whole pack in two rows, the best of it last; an album in rows of two or three */
   const cut = alb && { 4: [2, 2], 5: [2, 3], 7: [2, 3, 2], 8: [3, 2, 3], 9: [3, 3, 3] }[n], rows = cut ? cut.map((w, y) => { const a = cut.slice(0, y).reduce((q, v) => q + v, 0); return keys.slice(a, a + w); }) : n > 3 ? [keys.slice(0, 3), keys.slice(3)] : [keys],
     most = Math.max(...rows.map((l) => l.length)), gap = n > 3 ? 26 : 34, cw = Math.min(560, n > 6 ? 276 : n > 4 ? 300 : n > 3 ? 318 : 999, (W - 120 - gap * (most - 1)) / most), ch = cw * 1.42, all = ch * rows.length + gap * (rows.length - 1);
-  if (!bare) { let i = 0; rows.forEach((l, y) => l.forEach((k, x) => { const wd = cw * l.length + gap * (l.length - 1), tilt = rows.length < 2 && n > 1 ? (x - (n - 1) / 2) * .035 : 0;
+  /* one card held up is the very card on the screen, in 3D; a device that cannot, and a pack or an album, has it drawn */
+  let still = null; if (own && !alb && !bare && n === 1) try { const m = await lib3d(); if (m) still = await m.stillCard(spec3(keys[0]), { W, HH: H, cy, h: ch }); } catch (e) { /* the drawn card, then */ }
+  if (still) g.drawImage(still, 0, 0); else if (!bare) { let i = 0; rows.forEach((l, y) => l.forEach((k, x) => { const wd = cw * l.length + gap * (l.length - 1), tilt = rows.length < 2 && n > 1 ? (x - (n - 1) / 2) * .035 : 0;
     g.save(); g.translate((W - wd) / 2 + x * (cw + gap) + cw / 2, cy - all / 2 + y * (ch + gap) + ch / 2); g.rotate(tilt); g.translate(-cw / 2, -ch / 2); paintCard(g, k, ms[i], ims[i], cw); g.restore(); i++; })); }
   /* sparkles round them, for a Holo or a Gold */
   const bw = cw * most + gap * (most - 1); let seed = 48; const rnd = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
@@ -525,7 +529,7 @@ function drawTrades() {
 /* ---------- the card as a real thing (lib/three/card3d.js, the owner's word, 23 Dec 2026) ----------
  * Fetched only when a card is held up or a pack opened. A phone without WebGL, or one that loses it, keeps the CSS card. */
 let _3d = null, _can = null;
-const lib3d = () => _3d || (_3d = import('/lib/three/card3d.js?v=4').then((m) => { if (_can === null) _can = m.can3d(); return _can ? m : null; }).catch(() => { _3d = null; return null; }));   // raise v with every change to that file
+const lib3d = () => _3d || (_3d = import('/lib/three/card3d.js?v=5').then((m) => { if (_can === null) _can = m.can3d(); return _can ? m : null; }).catch(() => { _3d = null; return null; }));   // raise v with every change to that file
 const font3 = () => X.font || '"Noto Sans Thai", sans-serif';
 function spec3(k) {
   const { id, f, s } = parse(k), m = X.member(id) || { nick: id, nameTh: '' }, d = (data && data.members[id]) || {}, set = data && data.series.find((x) => x.id === s);
@@ -562,7 +566,7 @@ function openCard(k) {
     <button class="cp-btn is-quiet" data-cp="send" data-k="${k}">${T('แชร์', 'Share')}</button>
     ${root ? `<button class="cp-btn is-quiet" data-cp="member" data-id="${id}">${T('ดูหน้าเมมเบอร์', 'Her page')}</button>` : `<button class="cp-btn is-quiet" data-cp="album">${T('ดูอัลบั้ม', 'The album')}</button>`}</div>
     ${Array.isArray(me.lot) ? `<div class="cp-acts is-own"><button class="cp-link" data-cp="back" data-k="${k}">🔒 ${T('คืนเข้าล็อต', 'Put it back in the lot')}</button></div>` : ''}`, `is-hold is-f-${parse(k).f}`);
-  el._keys = [k]; el._own = true; setTimeout(() => { if (el.isConnected) shotReady(el, el._keys, true); }, 1200);
+  el._keys = [k]; el._own = true;
   el.appendChild(el.querySelector('.cp-x'));   // out of the sheet, whose translate would hold it in the middle of the screen
   const hold = el.querySelector('.cp-hold'), css = el.querySelector('.cp-big'), box = el.querySelector('.cp-flip');
   tiltOn(box);
