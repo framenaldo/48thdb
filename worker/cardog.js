@@ -6,19 +6,19 @@
 export const DIR = 'og/cards-1/', W = 1200, H = 630, CW = 400, CH = 568, PAD = 30, TOP = 31, PH = { top: 15, h: 454 };
 const FIN = { c: 'Common', h: 'Holo', g: 'Gold' }, RANK = { c: 0, h: 1, g: 2 }, part = (k) => { const [set, id, f] = k.split(':'); return { set, id, f, g: /^cgm/.test(id) ? 'cgm' : 'bnk' }; };
 
-/* one card at x: what is behind her, her picture, the frame and pills over it, her name, the set's name */
-function card(k, x, D, z = 1) {
+/* one card, on a ground of its own with room for its shadow: what is behind her, her picture, the frame and pills over it, her name, the set's name */
+export function card(k, D) {
   const p = part(k), s = D.series.find((q) => q.id === p.set);
-  const at = z === 1 ? (l) => l : (l) => { const w = l.w || (l.pad ? CW + 2 * PAD : CW), h = l.h || (l.pad ? CH + 2 * PAD : CH), r = Math.round; return { src: l.src, left: r(x + (l.left - x) * z), top: r((H - CH * z) / 2 + (l.top - TOP) * z), w: r(w * z), h: r(h * z) }; };
-  return [{ src: `${DIR}under-${p.g}-${p.f}.webp`, left: x - PAD, top: TOP - PAD, pad: 1 }, ...(s && s.cut ? [{ src: `${s.cut}${p.id}-s.webp`, left: x, top: TOP + PH.top, w: CW, h: PH.h }] : []),
-    { src: `${DIR}over-${p.g}-${p.f}.webp`, left: x, top: TOP }, { src: `${DIR}name-${p.id}-${p.f}.webp`, left: x, top: TOP }, { src: `${DIR}set-${p.set}.webp`, left: x, top: TOP }].map(at);
+  return [{ src: `${DIR}under-${p.g}-${p.f}.webp` }, ...(s && s.cut ? [{ src: `${s.cut}${p.id}-s.webp`, left: PAD, top: PAD + PH.top, w: CW, h: PH.h }] : []),
+    ...[`over-${p.g}-${p.f}`, `name-${p.id}-${p.f}`, `set-${p.set}`].map((n) => ({ src: `${DIR}${n}.webp`, left: PAD, top: PAD }))];
 }
-export function layers(o, D) {
-  const give = o.give, any = o.any, one = give.length === 1;
-  if (!o.want.length && !any) return [{ src: `${DIR}base-gift.jpg` }, ...card(give[0], 130, D)];
-  const x2 = one ? 710 : 772, n = any && RANK[any] < RANK[part(give[0]).f] ? 3 : 1;
-  return [{ src: `${DIR}base-${one ? 'swap' : 'three'}.jpg` }, ...(one ? card(give[0], 90, D) : give.slice(0, 3).flatMap((k, i) => card(k, 28 + i * 196, D, .58))),
-    ...(any ? [{ src: `${DIR}any-${any}-${n}.webp`, left: x2, top: TOP }] : card(o.want[0], x2, D))];
+/* the whole picture: the ground, then cards (`k`) and layers (`src`) where they stand */
+export function layers(o) {
+  const give = o.give, any = o.any, one = give.length === 1, at = (k, x) => ({ k, left: x - PAD, top: TOP - PAD });
+  if (!o.want.length && !any) return [{ src: `${DIR}base-gift.jpg` }, at(give[0], 130)];
+  const x2 = one ? 710 : 772, n = any && RANK[any] < RANK[part(give[0]).f] ? 3 : 1, z = .58, w = Math.round((CW + 2 * PAD) * z), h = Math.round((CH + 2 * PAD) * z);
+  return [{ src: `${DIR}base-${one ? 'swap' : 'three'}.jpg` }, ...(one ? [at(give[0], 90)] : give.slice(0, 3).map((k, i) => ({ k, left: Math.round(28 - PAD * z) + i * 196, top: Math.round((H - h) / 2), w, h }))),
+    any ? { src: `${DIR}any-${any}-${n}.webp`, left: x2, top: TOP } : at(o.want[0], x2)];
 }
 /* the words under the picture */
 export function words(o, D) {
@@ -27,11 +27,14 @@ export function words(o, D) {
   const n = o.any && RANK[o.any] < RANK[part(o.give[0]).f] ? 3 : 1, want = o.any ? `${FIN[o.any]} ใบไหนก็ได้${n > 1 ? ` ${n} ใบ` : ''}` : nm(o.want[0]);
   return { title: `แลกการ์ด ${give} ⇄ ${want}`, desc: 'กดดูการ์ดแล้วตกลงแลกได้เลย' };
 }
+/* Cloudflare Images takes ten steps a picture at most, so each card is put together first, then the cards are laid on the ground */
 export async function picture(o, D, env, site) {
-  const L = layers(o, D), body = new Map();
-  await Promise.all([...new Set(L.map((l) => l.src))].map(async (s) => { const r = await fetch(`${site}/${s}`, { cf: { cacheTtl: 86400 } }); if (!r.ok || !/^image\//.test(r.headers.get('content-type') || '')) throw new Error('no ' + s); body.set(s, await r.arrayBuffer()); }));
-  const open = (s) => env.IMAGES.input(new Response(body.get(s)).body);
-  let im = open(L[0].src);
-  for (const l of L.slice(1)) im = im.draw(l.w ? open(l.src).transform({ width: l.w, height: l.h, fit: 'cover' }) : open(l.src), { left: l.left, top: l.top });
-  return (await im.output({ format: 'image/jpeg', quality: 86 })).response();
+  const got = new Map(), file = (s) => { if (!got.has(s)) got.set(s, fetch(`${site}/${s}`, { cf: { cacheTtl: 86400 } }).then((r) => { if (!r.ok || !/^image\//.test(r.headers.get('content-type') || '')) throw new Error('no ' + s); return r.arrayBuffer(); })); return got.get(s); };
+  const draw = async (L, format) => {
+    const bytes = await Promise.all(L.map((l) => l.k ? draw(card(l.k, D), 'image/png').then((r) => r.arrayBuffer()) : file(l.src))), open = (i) => env.IMAGES.input(new Response(bytes[i]).body);
+    let im = open(0);
+    L.forEach((l, i) => { if (i) im = im.draw(l.w ? open(i).transform({ width: l.w, height: l.h, fit: 'cover' }) : open(i), { left: l.left, top: l.top }); });
+    return (await im.output({ format, ...(format === 'image/jpeg' ? { quality: 86 } : {}) })).response();
+  };
+  return draw(layers(o), 'image/jpeg');
 }

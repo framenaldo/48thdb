@@ -4,7 +4,7 @@
  * so a new set or member costs only its own; a layer that has to change needs a new folder name (DIR in worker/cardog.js). */
 import { writeFileSync, mkdirSync, existsSync, readFileSync } from 'node:fs';
 import { openChrome, device, prepare, load, sleep } from '../../.claude/tools/lib/chrome.mjs';
-import { DIR, W, H, CW, CH, PAD, TOP, PH, layers, words } from '../../worker/cardog.js';
+import { DIR, W, H, CW, CH, PAD, TOP, PH, card, layers, words } from '../../worker/cardog.js';
 const [,, site = 'http://localhost:8824/', out = ''] = process.argv, D = JSON.parse(readFileSync('data/cards.json', 'utf8'));
 mkdirSync(DIR, { recursive: true });
 const c = await openChrome();
@@ -45,7 +45,10 @@ try {
   console.log('wrote', n, 'files to', DIR);
   if (out) { mkdirSync(out, { recursive: true });
     for (const [name, o] of Object.entries({ swap: { give: ['kimi:bnk-l:c'], want: ['pony:bnk-janry:c'], any: '' }, holo: { give: ['cnx:cgm-lookked:h'], want: ['rumor:bnk-hoop:h'], any: '' }, gold: { give: ['kimi:bnk-l:g'], want: [], any: 'h' }, any: { give: ['kimi:cgm-ploen:c'], want: [], any: 'c' }, three: { give: ['kimi:bnk-l:h', 'pony:bnk-janry:h', 'kimi:cgm-ploen:h'], want: ['rumor:bnk-hoop:g'], any: '' }, gift: { give: ['pony:bnk-janry:c'], want: [], any: '' } })) {
-      const L = layers(o, D), b = await c.run(`(async () => { const v = document.createElement('canvas'); v.width = ${W}; v.height = ${H}; const g = v.getContext('2d'); for (const l of ${JSON.stringify(L)}) { const i = new Image(); i.src = '/' + l.src; await i.decode(); if (l.w) { const s = Math.max(l.w / i.width, l.h / i.height), w = l.w / s, h = l.h / s; g.drawImage(i, (i.width - w) / 2, (i.height - h) / 2, w, h, l.left, l.top, l.w, l.h); } else g.drawImage(i, l.left || 0, l.top || 0); } return v.toDataURL('image/jpeg', .86).split(',')[1]; })()`);
+      const L = layers(o).map((l) => (l.k ? { ...l, parts: card(l.k, D) } : l)), b = await c.run(`(async () => { const lay = async (L, W, H) => { const v = document.createElement('canvas'); v.width = W; v.height = H; const g = v.getContext('2d');
+        for (const l of L) { let i; if (l.parts) i = await lay(l.parts, ${CW + 2 * PAD}, ${CH + 2 * PAD}); else { i = new Image(); i.src = '/' + l.src; await i.decode(); }
+          if (l.w) { const s = Math.max(l.w / i.width, l.h / i.height), w = l.w / s, h = l.h / s; g.drawImage(i, (i.width - w) / 2, (i.height - h) / 2, w, h, l.left, l.top, l.w, l.h); } else g.drawImage(i, l.left || 0, l.top || 0); } return v; };
+        return (await lay(${JSON.stringify(L)}, ${W}, ${H})).toDataURL('image/jpeg', .86).split(',')[1]; })()`);
       writeFileSync(`${out}/${name}.jpg`, Buffer.from(b, 'base64')); console.log(name, L.length, 'layers', JSON.stringify(words(o, D))); }
     writeFileSync(`${out}/real.png`, Buffer.from(await png(await cardOf('kimi:bnk-l:c', 'x') + `<div style="position:absolute;left:420px">${(await cardOf('kimi:bnk-l:g', 'x'))}</div>`, 830, CH), 'base64')); }
 } finally { await c.close(); }
