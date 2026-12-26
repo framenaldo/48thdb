@@ -354,7 +354,7 @@ function moreForm(id, was) {
     f.innerHTML = `${lots.length > 1 ? `<div><em>${T('ล็อตไหน', 'Which lot')}</em><div class="cp-gf-p" role="radiogroup">${lots.map((n) => pill('lot', n, n === at.lot, `${lotName(n)} · ${T(`${me.lot.filter((L) => L.lot === n).length} ชุด`, `${me.lot.filter((L) => L.lot === n).length} sets`)}`)).join('')}</div></div>` : ''}
     <div><em>${T('ชุดไหน', 'Which sets')}</em><div class="cp-gf-p" role="radiogroup">${pill('all', 1, !at.ids, T(`ทุกชุด (${l.length})`, `Every set (${l.length})`))}${pill('all', '', !!at.ids, T('เลือกชุดเอง', 'Pick the sets'))}</div>
       <div class="cp-more-l">${l.map((L) => `<label><input type="checkbox" name="set" value="${esc(L.id)}"${at.ids && at.ids.includes(L.id) ? ' checked' : ''}><i></i><b data-noloc>${esc(setName(data.series.find((x) => x.id === L.id)) || L.id)}</b><small>${L.runs.length === at.lot ? T('ปล่อยแล้วบางส่วน', 'released in part') : L.left ? T(`เหลือ ${num(sum3(L.left))}`, `${num(sum3(L.left))} left`) : ''}</small></label>`).join('')}</div></div>
-    <div><em>${T('เมมเบอร์คนละกี่ใบ', 'How many of each member')}</em><div class="cp-lot-g cp-more-n">${['g', 'h', 'c'].map((k) => `<div class="is-${k}"><em>${FIN[k][1]} ${FIN[k][0]}</em><span class="cp-step"><button type="button" data-d="-1" aria-label="${T('ลด', 'Less')} ${FIN[k][0]}">−</button><input name="${k}" type="number" inputmode="numeric" min="0" step="1" aria-label="${FIN[k][0]}"><button type="button" data-d="1" aria-label="${T('เพิ่ม', 'More')} ${FIN[k][0]}">+</button></span><small></small></div>`).join('')}</div></div>
+    <div><em>${T('เมมเบอร์คนละกี่ใบ', 'How many of each member')}</em><div class="cp-lot-g cp-more-n">${['g', 'h', 'c'].map((k) => `<div class="is-${k}"><em>${FIN[k][1]} ${FIN[k][0]}</em><span class="cp-qty"><button type="button" data-d="-1" aria-label="${T('ลด', 'Less')} ${FIN[k][0]}">−</button><input name="${k}" type="number" inputmode="numeric" min="0" step="1" aria-label="${FIN[k][0]}"><button type="button" data-d="1" aria-label="${T('เพิ่ม', 'More')} ${FIN[k][0]}">+</button></span><small></small></div>`).join('')}</div></div>
     <p class="cp-hint"></p><button class="cp-btn is-big">${T('ต่อไป', 'Next')}</button>`; sum(); };
   fill();
   f.addEventListener('input', (e) => { const i = e.target;
@@ -364,7 +364,7 @@ function moreForm(id, was) {
     else at.set[i.name] = Math.max(0, Math.floor(Number(i.value) || 0));
     sum(); });
   f.addEventListener('focusout', sum);
-  f.addEventListener('click', (e) => { const b = e.target.closest('.cp-step button'); if (!b) return; const k = b.parentNode.querySelector('input').name, l = picked(); at.set[k] = Math.max(0, Math.min(top(l, k), val(l, k) + Number(b.dataset.d))); sum(); });
+  f.addEventListener('click', (e) => { const b = e.target.closest('.cp-qty button'); if (!b) return; const k = b.parentNode.querySelector('input').name, l = picked(); at.set[k] = Math.max(0, Math.min(top(l, k), val(l, k) + Number(b.dataset.d))); sum(); });
   f.onsubmit = (e) => { e.preventDefault(); const p = count(); if (p.all) askMore({ ...p, at: { ...at } }); };
 }
 function askMore(p) {
