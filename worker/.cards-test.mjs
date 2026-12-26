@@ -90,6 +90,14 @@ mem.clear(); for (const [k, v] of keep) mem.set(k, v);
 [s, r] = await call('C', '/trade/new', { give: ['kimi:bnk-hoop:g'], want: ['kimi:bnk-fame:g'] }); ok(s === 409, 'cannot give a card one does not have');
 console.log('challenge today:', chType());
 
+// the owner puts cards back
+{ [s, r] = await call('O', '/open', { kind: 'wk' }, OWN); const mine = r.cards[0].k, left = () => sum(r.lot.find((x) => x.id === 'kimi').left), was = left(), no = mem.get('m:O').s[mine][0];
+  [s, r] = await call('A', '/me'); const theirs = Object.keys(r.album)[0]; [s, r] = await call('A', '/return', { k: theirs }); ok(s === 403, 'a reader cannot put a card back');
+  [s, r] = await call('O', '/return', { k: mine, n: 5 }, OWN); ok(s === 409, 'nor the owner more than they hold'); [s, r] = await call('O', '/return', { k: 'kimi:x' }, OWN); ok(s === 400, 'nor nonsense');
+  [s, r] = await call('O', '/return', { k: mine, n: 0 }, OWN); ok(s === 400, 'nor none');
+  if (mine.endsWith(':c')) { const o = await call('O', '/trade/new', { give: [mine], want: [] }, OWN); [s, r] = await call('O', '/return', { k: mine }, OWN); ok(s === 409 && r.error === 'offer', 'a card in an open offer stays'); await call('O', '/trade/cancel', { c: o[1].code }, OWN); }
+  [s, r] = await call('O', '/return', { k: mine }, OWN); ok(s === 200 && !r.album[mine] && left() === was + 1, 'the owner puts one back: out of the album, one more left');
+  ok(mem.get('back:kimi')[mine].join() === String(no), 'and its number is kept for when it goes out again'); }
 // a second single's lot, opened while the first is still going
 [s, r] = await call('O', '/lot', { id: 'cnx', g: 2, h: 3, c: 4 }, OWN); ok(s === 200, 'a second lot is opened');
 [s, r] = await call('A', '/me'); ok(r.packs.sets.join() === 'kimi,cnx', 'readers are told which singles are open, and no more');

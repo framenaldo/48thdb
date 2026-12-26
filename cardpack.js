@@ -8,7 +8,7 @@
 const FIN = { c: ['Common', '●'], h: ['Holo', '◆'], g: ['Gold', '★'] };
 const PACK_COLORS = { wk: ['#E4457E', '#B5206A'], ch: ['#3B4BE0', '#5B2BD0'], cat: ['#E8A23B', '#C9702A'], ck: ['#2E8C82', '#1A5F6A'] };
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
-let X = null, root = null, me = null, view = 'packs', albumTab = 'all', busy = false, ch = null, data = null, bound = false, albumSet = '';
+let X = null, root = null, me = null, view = 'packs', albumTab = 'all', busy = false, ch = null, data = null, bound = false, albumSet = 'mine', just = [];   /* albumSet 'mine': every card held, from every set; just: the cards that came last */
 
 const T = (th, en) => (X && X.en ? en : th);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -85,89 +85,103 @@ const sndIcon = () => SND.on
   ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'
   : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 
-/* ---------- a picture of the Gold cards from a pack, for the person to share if they like ---------- */
+/* ---------- a picture of the cards, for the person to share if they like ---------- */
 const LOGO = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="3.43 32.73 153.43 90.06"><defs><path id="d" d="M15.09,105.82c1.3.66,2.29,1.6,2.98,2.83.69,1.23,1.04,2.67,1.04,4.33s-.35,3.1-1.04,4.32c-.69,1.22-1.69,2.15-2.98,2.8-1.3.64-2.83.97-4.6.97h-5.06v-16.24h5.06c1.77,0,3.3.33,4.6.99ZM15.29,117.66c1.1-1.11,1.65-2.67,1.65-4.67s-.56-3.6-1.67-4.73c-1.11-1.13-2.71-1.7-4.79-1.7h-2.94v12.77h2.94c2.1,0,3.7-.56,4.8-1.67ZM27.35,111.2c.53-.99,1.25-1.75,2.18-2.29.92-.54,1.95-.82,3.09-.82s2.09.24,2.91.72c.82.48,1.44,1.09,1.84,1.82v-2.33h2.14v12.77h-2.14v-2.38c-.42.75-1.04,1.36-1.88,1.85s-1.8.73-2.9.73-2.16-.28-3.08-.84c-.92-.56-1.64-1.34-2.17-2.35-.53-1.01-.79-2.16-.79-3.45s.26-2.45.79-3.44ZM36.79,112.15c-.39-.71-.91-1.26-1.57-1.64-.66-.38-1.39-.57-2.18-.57s-1.51.19-2.17.56c-.65.37-1.17.92-1.56,1.63-.39.71-.58,1.55-.58,2.52s.19,1.83.58,2.55c.39.72.91,1.27,1.56,1.65.65.38,1.38.57,2.17.57s1.52-.19,2.18-.57c.66-.38,1.18-.93,1.57-1.65.39-.72.58-1.57.58-2.53s-.19-1.8-.58-2.52ZM51.14,110.05v7.53c0,.62.13,1.06.4,1.32.26.26.72.38,1.37.38h1.56v1.79h-1.91c-1.18,0-2.07-.27-2.66-.82-.59-.54-.89-1.44-.89-2.68v-7.53h-1.65v-1.75h1.65v-3.22h2.12v3.22h3.33v1.75h-3.33ZM62.49,111.2c.53-.99,1.25-1.75,2.18-2.29.92-.54,1.95-.82,3.09-.82s2.09.24,2.91.72c.82.48,1.44,1.09,1.84,1.82v-2.33h2.14v12.77h-2.14v-2.38c-.42.75-1.04,1.36-1.88,1.85s-1.8.73-2.9.73-2.16-.28-3.08-.84c-.92-.56-1.64-1.34-2.17-2.35-.53-1.01-.79-2.16-.79-3.45s.26-2.45.79-3.44ZM71.93,112.15c-.39-.71-.91-1.26-1.57-1.64-.66-.38-1.39-.57-2.18-.57s-1.51.19-2.17.56c-.65.37-1.17.92-1.56,1.63-.39.71-.58,1.55-.58,2.52s.19,1.83.58,2.55c.39.72.91,1.27,1.56,1.65.65.38,1.38.57,2.17.57s1.52-.19,2.18-.57c.66-.38,1.18-.93,1.57-1.65.39-.72.58-1.57.58-2.53s-.19-1.8-.58-2.52ZM87.72,108.81c.84-.48,1.79-.72,2.87-.72,1.15,0,2.18.27,3.1.82.92.54,1.64,1.31,2.17,2.29s.79,2.13.79,3.44-.26,2.44-.79,3.45-1.25,1.79-2.18,2.35c-.92.56-1.95.84-3.09.84s-2.07-.24-2.9-.72-1.46-1.09-1.88-1.84v2.35h-2.12v-17.24h2.12v6.85c.43-.76,1.07-1.38,1.91-1.86ZM93.9,112.12c-.39-.71-.91-1.26-1.57-1.63-.66-.37-1.39-.56-2.18-.56s-1.5.19-2.16.57c-.66.38-1.19.93-1.58,1.65-.4.72-.59,1.56-.59,2.5s.2,1.81.59,2.53c.4.72.92,1.27,1.58,1.65.66.38,1.38.57,2.16.57s1.52-.19,2.18-.57c.66-.38,1.18-.93,1.57-1.65.39-.72.58-1.57.58-2.55s-.19-1.8-.58-2.52ZM104.89,111.2c.53-.99,1.25-1.75,2.18-2.29.92-.54,1.95-.82,3.09-.82s2.09.24,2.91.72c.82.48,1.44,1.09,1.84,1.82v-2.33h2.14v12.77h-2.14v-2.38c-.42.75-1.04,1.36-1.88,1.85-.83.49-1.8.73-2.9.73s-2.16-.28-3.08-.84c-.92-.56-1.64-1.34-2.17-2.35s-.79-2.16-.79-3.45.26-2.45.79-3.44ZM114.33,112.15c-.39-.71-.91-1.26-1.57-1.64-.66-.38-1.39-.57-2.18-.57s-1.51.19-2.17.56c-.65.37-1.17.92-1.56,1.63-.39.71-.58,1.55-.58,2.52s.19,1.83.58,2.55c.39.72.91,1.27,1.56,1.65.65.38,1.37.57,2.17.57s1.52-.19,2.18-.57c.66-.38,1.18-.93,1.57-1.65.39-.72.58-1.57.58-2.53s-.19-1.8-.58-2.52ZM127.98,120.78c-.78-.33-1.39-.8-1.84-1.4-.45-.6-.7-1.29-.75-2.06h2.19c.06.64.36,1.16.9,1.56.54.4,1.24.61,2.11.61.81,0,1.44-.18,1.91-.54s.7-.81.7-1.35-.25-.97-.75-1.25-1.27-.54-2.31-.8c-.95-.25-1.72-.5-2.32-.76-.6-.26-1.11-.64-1.54-1.14-.43-.5-.64-1.17-.64-1.99,0-.65.19-1.25.58-1.79s.94-.97,1.65-1.29,1.53-.48,2.45-.48c1.41,0,2.56.36,3.43,1.07.87.71,1.33,1.69,1.4,2.94h-2.12c-.05-.67-.31-1.2-.8-1.61-.49-.4-1.15-.61-1.97-.61-.76,0-1.37.16-1.82.49-.45.33-.68.75-.68,1.28,0,.42.14.77.41,1.04.27.27.61.49,1.03.65s.98.35,1.71.55c.92.25,1.66.49,2.24.73.57.24,1.07.6,1.48,1.08s.62,1.11.64,1.89c0,.7-.19,1.33-.58,1.89-.39.56-.94,1-1.64,1.32-.71.32-1.52.48-2.43.48-.98,0-1.86-.17-2.63-.5ZM155.29,115.48h-10.21c.08,1.26.51,2.24,1.29,2.95s1.74,1.06,2.85,1.06c.92,0,1.68-.21,2.29-.64.61-.43,1.04-1,1.29-1.71h2.28c-.34,1.23-1.03,2.22-2.05,2.99-1.02.77-2.3,1.15-3.82,1.15-1.21,0-2.29-.27-3.25-.82-.96-.54-1.7-1.32-2.25-2.32s-.82-2.16-.82-3.48.26-2.48.79-3.47,1.27-1.76,2.23-2.29c.96-.54,2.05-.8,3.3-.8s2.28.26,3.21.79,1.65,1.25,2.16,2.18.76,1.97.76,3.13c0,.4-.02.83-.07,1.28ZM152.63,111.67c-.36-.58-.84-1.03-1.46-1.33-.61-.3-1.29-.45-2.04-.45-1.07,0-1.98.34-2.74,1.03-.75.68-1.18,1.63-1.29,2.84h8.06c0-.81-.18-1.5-.54-2.08Z"/><path id="e" d="M39.39,86.48H6.5v-2.21l31.95-48.44h3.48v48.35h6.37v2.29h-6.37v12.24h-2.55v-12.24ZM39.39,84.19v-45.29l-29.91,45.29h29.91ZM51.03,49.43c0-7.82,6.8-14.7,15.13-14.7s15.13,6.54,15.13,14.79c0,5.86-3.82,11.3-9.18,13.6,7.56,2.38,13,9.35,13.17,17.85-.25,10.54-8.58,18.86-19.12,18.86s-18.86-8.33-19.12-18.86c.17-8.41,5.52-15.38,13.17-17.85-5.35-2.29-9.18-7.73-9.18-13.6v-.08ZM49.58,81.04c0,9.18,7.31,16.48,16.57,16.48s16.57-7.31,16.57-16.57-7.31-16.57-16.57-16.57-16.57,7.31-16.57,16.57v.08ZM53.58,49.69c0,6.88,5.52,12.41,12.58,12.41s12.58-5.52,12.58-12.49-5.52-12.58-12.58-12.58-12.58,5.52-12.58,12.58v.08Z"/></defs><use href="#d" xlink:href="#d" fill="#fff"/><use href="#d" xlink:href="#d" fill="none" stroke="#fff" stroke-width=".3"/><use href="#e" xlink:href="#e" fill="#fff"/><use href="#e" xlink:href="#e" fill="none" stroke="#fff" stroke-width="3"/><path fill="#fff" d="M111.61 52.52C103.86 53.42 96.26 55.36 96.53 58.47C96.74 60.68 99.09 62.00 100.20 62.00C98.40 60.96 102.48 57.64 109.05 56.33C106.49 59.71 104.49 62.76 102.62 65.59C94.11 78.73 91.00 85.51 91.00 87.59C91.00 88.35 91.14 88.48 91.21 88.62C91.62 89.66 93.14 91.11 93.70 91.39C94.32 91.73 95.01 92.01 95.91 91.67C100.06 90.14 112.09 77.56 115.48 73.68C115.69 73.48 115.41 72.92 115.00 73.27C110.92 77.00 99.44 88.28 96.46 87.93C98.12 83.50 103.31 74.72 109.33 65.59C112.09 61.51 114.38 58.05 116.94 54.87C128.48 53.14 141.14 53.07 154.83 54.25C155.66 54.32 155.39 54.18 154.83 54.04C144.94 51.97 130.35 51.41 119.22 51.97C122.26 48.03 126.34 42.49 128.55 43.53C129.87 44.29 127.10 40.28 123.23 40.49C122.61 40.49 121.71 41.04 120.67 41.87C118.94 43.25 117.00 45.47 111.61 52.52ZM139.14 47.68C141.76 44.71 143.84 43.25 145.22 43.95C146.54 44.71 143.84 40.63 139.97 40.63C139.41 40.63 138.44 41.04 137.34 41.87C134.36 44.36 130.84 48.58 128.97 51.14C122.47 59.78 113.06 73.34 109.40 81.71C107.32 86.27 107.18 88.48 107.39 89.04C107.88 90.14 109.40 91.60 109.88 91.80C110.57 92.22 111.33 92.50 112.16 92.15C110.57 91.94 110.43 90.97 111.06 89.59C111.75 87.93 113.27 85.86 115.34 83.64C115.34 83.64 118.11 80.74 118.80 80.12C123.78 75.41 129.66 71.19 133.74 69.33C130.14 72.58 122.74 83.64 122.74 87.59C122.74 88.83 124.34 91.25 125.72 91.73C126.20 91.87 126.48 91.80 126.76 91.73C127.52 91.53 128.55 91.04 129.11 90.70C134.29 87.65 142.52 79.01 147.50 73.68C147.71 73.48 147.37 72.92 146.88 73.27C142.52 77.35 132.70 86.96 128.42 88.14C128.62 84.89 139.20 70.30 141.00 68.91C141.83 68.15 139.62 64.42 138.03 64.42C135.68 64.42 123.78 72.72 115.90 81.08C121.50 69.95 132.36 55.36 139.14 47.68Z"/></svg>`;
 const LOGO_URL = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(LOGO.replace('<svg ', '<svg width="920" height="540" '));
 const loadImg = (src) => new Promise((ok) => { if (!src) return ok(null); const im = new Image(); im.decoding = 'async'; im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; });
 function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 function fitText(g, text, max, size, weight) { let fs = size; g.font = `${weight} ${fs}px ${font3()}`;
   while (fs > 12 && g.measureText(text).width > max) { fs -= 2; g.font = `${weight} ${fs}px ${font3()}`; } return fs; }
-async function goldShot(keys) {
+/* how each level is drawn in the picture: the same colours as the page's own cards */
+const LOOK = {
+  g: () => ({ bg: ['#3a2a08', '#0b0803'], ac: '#f5d27a', line: 'rgba(245,210,122,.7)', lv: '#f5d27a', fr: [['#fff6c9', 0], ['#d9a83a', .2], ['#fff0b0', .38], ['#a8741c', .6], ['#ffe39a', .8], ['#c48f2a', 1]] }),
+  h: (cg) => ({ bg: cg ? ['#123a4a', '#04121a'] : ['#2b1446', '#0c0618'], ac: cg ? '#86e6d6' : '#ff9cc2', line: 'rgba(233,215,255,.6)', lv: '#e9d7ff', fr: [['#ff7ab6', 0], ['#ffd66b', .18], ['#7dffb2', .36], ['#6bd8ff', .54], ['#b48cff', .72], ['#ff7ab6', 1]] }),
+  c: (cg) => ({ bg: cg ? ['#0b3b35', '#031412'] : ['#3a0f2a', '#12040d'], ac: cg ? '#86e6d6' : '#ff9cc2', line: 'rgba(255,255,255,.35)', lv: 'rgba(255,255,255,.86)', fr: [['#fbfbfd', 0], ['#a7a9b0', .22], ['#eef0f4', .4], ['#7c7f87', .62], ['#e6e8ec', .8], ['#9a9ca4', 1]] }),
+};
+/* one card at 0,0, cw wide: the photo edge to edge, the level's frame and lettering */
+function paintCard(g, k, m, im, cw) {
+  const { id, f } = parse(k), cg = /^cgm/.test(id), L = LOOK[f](cg), ch = cw * 1.42, s = cw / 560, r0 = 40 * s, [b1, b2] = L.bg, rgb = hexRgb(b2).join(',');
+  const lin = (x1, y1, x2, y2, st) => { const q = g.createLinearGradient(x1, y1, x2, y2); st.forEach(([c, o]) => q.addColorStop(o, c)); return q; };
+  g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 50 * s; g.shadowOffsetY = 24 * s;
+  let q = g.createRadialGradient(cw / 2, ch * .18, 0, cw / 2, ch * .18, ch * .9); q.addColorStop(0, b1); q.addColorStop(.75, b2); q.addColorStop(1, b2);
+  g.fillStyle = q; rr(g, 0, 0, cw, ch, r0); g.fill(); g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetY = 0;
+  g.save(); rr(g, 0, 0, cw, ch, r0); g.clip();
+  if (f !== 'g') { q = g.createRadialGradient(cw / 2, ch * .34, 0, cw / 2, ch * .34, cw * .62); const [r, gg, b] = hexRgb(L.ac); q.addColorStop(0, `rgba(${r},${gg},${b},.38)`); q.addColorStop(1, `rgba(${r},${gg},${b},0)`); g.fillStyle = q; g.fillRect(0, 0, cw, ch); }
+  if (f === 'h') { let sd = 48; const rnd = () => (sd = (Math.imul(sd, 1664525) + 1013904223) >>> 0) / 4294967296, nx = 7, ny = 10, w = cw / (nx - 1), hh = ch / (ny - 1);   /* the prism, behind her only */
+    const pt = Array.from({ length: ny + 1 }, (_, y) => Array.from({ length: nx + 1 }, (_, x) => [(x - .5 + (rnd() - .5) * .8) * w, (y - .5 + (rnd() - .5) * .8) * hh])), cols = cg ? [165, 60] : [270, 90];
+    for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) for (const t of [[[0, 0], [1, 0], [0, 1]], [[1, 0], [1, 1], [0, 1]]]) { g.fillStyle = `hsla(${(cols[0] + (rnd() - .5) * 2 * cols[1]).toFixed(0)},75%,${(48 + rnd() * 26).toFixed(0)}%,${(.12 + rnd() * .42).toFixed(2)})`;
+      g.beginPath(); t.forEach(([a, b]) => g.lineTo(...pt[y + b][x + a])); g.closePath(); g.fill(); } }
+  const phH = ch * .8, off = cutOf(k) ? cw * .037 : 0;   /* a hat or a bow that ran off the photo ends under the frame, as on the page */
+  if (im) { const sc = Math.max(cw / im.width, phH / im.height), iw = im.width * sc, ih = im.height * sc; g.drawImage(im, (cw - iw) / 2, off || (phH - ih) * .12, iw, ih); }
+  g.fillStyle = lin(0, 0, 0, ch, [[`rgba(${rgb},.35)`, 0], [`rgba(${rgb},0)`, .18], [`rgba(${rgb},0)`, .5], [`rgba(${rgb},1)`, .78], [`rgba(${rgb},1)`, 1]]); g.fillRect(0, 0, cw, ch);
+  if (f === 'h') { const e = document.createElement('canvas'), y = ch * .66, eh = ch - y; e.width = Math.ceil(cw); e.height = Math.ceil(eh); const x = e.getContext('2d');   /* the shimmer, below her face */
+    q = x.createLinearGradient(0, eh, cw, eh * .4); L.fr.forEach(([c, o]) => q.addColorStop(o, c)); x.fillStyle = q; x.fillRect(0, 0, cw, eh);
+    x.globalCompositeOperation = 'destination-in'; q = x.createLinearGradient(0, 0, 0, eh); q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(.6, '#000'); x.fillStyle = q; x.fillRect(0, 0, cw, eh);
+    g.globalCompositeOperation = 'screen'; g.globalAlpha = .3; g.drawImage(e, 0, y); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
+  g.restore();
+  const fi = 18 * s, fr = lin(0, 0, cw, ch, L.fr); g.strokeStyle = fr; g.lineWidth = 7 * s; rr(g, fi, fi, cw - fi * 2, ch - fi * 2, 28 * s); g.stroke();
+  /* top: the group and the level */
+  const grp = cg ? 'CGM' : 'BNK', px = 42 * s, py = 40 * s, lvt = `${FIN[f][1]} ${FIN[f][0]}`.toUpperCase();
+  g.font = `800 ${34 * s}px ${font3()}`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.strokeStyle = L.line; g.lineWidth = 2 * s;
+  const pw = g.measureText(grp + '48').width + 40 * s; g.fillStyle = 'rgba(0,0,0,.6)'; rr(g, px, py, pw, 52 * s, 26 * s); g.fill(); g.stroke();
+  g.fillStyle = '#fff'; g.fillText(grp, px + 20 * s, py + 27 * s); g.fillStyle = L.ac; g.fillText('48', px + 20 * s + g.measureText(grp).width, py + 27 * s);
+  g.font = `800 ${23 * s}px ${font3()}`; const lw = g.measureText(lvt).width + 40 * s; g.fillStyle = 'rgba(0,0,0,.6)'; rr(g, cw - px - lw, py, lw, 52 * s, 26 * s); g.fill(); g.stroke();
+  g.fillStyle = L.lv; g.fillText(lvt, cw - px - lw + 20 * s, py + 27 * s);
+  /* the nameplate */
+  g.textBaseline = 'alphabetic'; const nx = 46 * s, set = setOf(k), nm = X.nick(m).toUpperCase();
+  g.fillStyle = fr; g.fillRect(nx, ch - 246 * s, 150 * s, 4 * s);
+  fitText(g, nm, cw - nx * 2, 84 * s, 800); g.font = g.font.replace('800 ', 'italic 800 ');
+  g.fillStyle = f === 'g' ? lin(0, ch - 220 * s, 0, ch - 140 * s, [['#fff7d1', 0], ['#f1c75a', .45], ['#b9821f', .7], ['#ffe7a0', 1]]) : '#fff';
+  g.shadowColor = 'rgba(0,0,0,.7)'; g.shadowBlur = 12 * s; g.shadowOffsetY = 3 * s; g.fillText(nm, nx, ch - 150 * s); g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetY = 0;
+  g.font = `600 ${34 * s}px ${font3()}`; g.fillStyle = 'rgba(255,255,255,.8)'; g.fillText(m.nameTh || '', nx, ch - 104 * s);
+  g.font = `700 ${27 * s}px ${font3()}`; g.fillStyle = L.ac; g.fillText(facts(id, m).join('  ·  '), nx, ch - 66 * s);
+  fitText(g, setName(set), cw - nx - px, 20 * s, 600); g.fillStyle = 'rgba(255,255,255,.7)'; g.fillText(setName(set), nx, ch - 35 * s);
+}
+/* the picture to share: every card of a pack, or the one held up (`own`); any level (the owner, 26 Dec 2026; only Gold before) */
+async function cardShot(keys, own) {
   const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
   try { if (document.fonts) await Promise.all([`800 64px ${font3()}`, `600 30px ${font3()}`].map((f) => document.fonts.load(f))); } catch (e) { /* the fallback font will do */ }
+  const n = keys.length, golds = keys.filter((k) => parse(k).f === 'g').length, top = golds ? 'g' : keys.some((k) => parse(k).f === 'h') ? 'h' : 'c';
   const ms = keys.map((k) => X.member(parse(k).id) || { nick: parse(k).id, nameTh: '' });
-  const [ims, logo] = await Promise.all([Promise.all(keys.map((k, i) => { return loadImg(cutOf(k) || X.photo(ms[i])); })), loadImg(LOGO_URL)]);
+  const [ims, logo] = await Promise.all([Promise.all(keys.map((k, i) => loadImg(cutOf(k) || X.photo(ms[i])))), loadImg(LOGO_URL)]);
   /* the same night sky as the card backs: deep plum, pink from above, teal from below, a fine diamond weave */
   let gr = g.createLinearGradient(0, 0, W * .4, H); gr.addColorStop(0, '#3d2160'); gr.addColorStop(.55, '#1a1236'); gr.addColorStop(1, '#2b1548'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
   const glow = (x, y, r, col) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, col); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(0, 0, W, H); };
   glow(W / 2, -120, 900, 'rgba(228,69,126,.55)'); glow(W / 2, H + 140, 900, 'rgba(46,140,130,.6)');
   g.strokeStyle = 'rgba(255,255,255,.05)'; g.lineWidth = 1.5; g.beginPath();
   for (let i = -H; i < W + H; i += 22) { g.moveTo(i, 0); g.lineTo(i + H, H); g.moveTo(i, H); g.lineTo(i + H, 0); } g.stroke();
-  /* gold light behind the cards */
-  const cy = 700; glow(W / 2, cy, 560, 'rgba(255,200,80,.42)');
-  g.save(); g.translate(W / 2, cy); g.fillStyle = 'rgba(255,222,120,.08)';
-  for (let i = 0; i < 24; i++) { g.rotate(Math.PI / 12); g.beginPath(); g.moveTo(0, 0); g.lineTo(-34, -900); g.lineTo(34, -900); g.closePath(); g.fill(); } g.restore();
+  /* light behind the cards, in the colour of the best one */
+  const cy = 700; glow(W / 2, cy, 560, { g: 'rgba(255,200,80,.42)', h: 'rgba(180,140,255,.42)', c: 'rgba(255,190,220,.22)' }[top]);
+  if (top !== 'c') { g.save(); g.translate(W / 2, cy); g.fillStyle = top === 'g' ? 'rgba(255,222,120,.08)' : 'rgba(215,200,255,.07)';
+    for (let i = 0; i < 24; i++) { g.rotate(Math.PI / 12); g.beginPath(); g.moveTo(0, 0); g.lineTo(-34, -900); g.lineTo(34, -900); g.closePath(); g.fill(); } g.restore(); }
   /* the heading */
-  g.textAlign = 'center'; g.textBaseline = 'alphabetic';
-  const head = keys.length > 1 ? T(`ได้การ์ด Gold ${keys.length} ใบ!`, `${keys.length} Gold cards!`) : T('ได้การ์ด Gold!', 'I pulled a Gold!');
-  fitText(g, head, W - 160, 76, 800); gr = g.createLinearGradient(0, 70, 0, 160); gr.addColorStop(0, '#fff3c4'); gr.addColorStop(.6, '#f2c862'); gr.addColorStop(1, '#d19a32');
+  g.textAlign = 'center'; g.textBaseline = 'alphabetic'; const fn = FIN[top][0];
+  const head = own ? T(`การ์ด ${fn} ของฉัน`, `My ${fn} card`) : golds > 1 ? T(`ได้การ์ด Gold ${golds} ใบ!`, `${golds} Gold cards!`) : top === 'g' ? T('ได้การ์ด Gold!', 'I pulled a Gold!') : top === 'h' ? T('ได้การ์ด Holo!', 'I pulled a Holo!') : n > 1 ? T(`แกะซองได้ ${n} ใบ`, `My pack of ${n}`) : T('ได้การ์ดใหม่!', 'A new card!');
+  fitText(g, head, W - 160, 76, 800); gr = g.createLinearGradient(0, 70, 0, 160); (top === 'g' ? [['#fff3c4', 0], ['#f2c862', .6], ['#d19a32', 1]] : [['#ffffff', 0], [top === 'h' ? '#dccbff' : '#ffd9e8', 1]]).forEach(([x, o]) => gr.addColorStop(o, x));
   g.fillStyle = gr; g.shadowColor = 'rgba(0,0,0,.4)'; g.shadowBlur = 18; g.fillText(head, W / 2, 150); g.shadowBlur = 0;
-  g.font = `600 30px ${font3()}`; g.fillStyle = 'rgba(233,201,122,.85)';
-  g.fillText('★  MEMBER CARDS  ★', W / 2, 205);
-  /* the cards, side by side */
-  const n = keys.length, gap = 34, cw = Math.min(560, (W - 120 - gap * (n - 1)) / n), ch = cw * 1.42, x0 = (W - (cw * n + gap * (n - 1))) / 2, y0 = cy - ch / 2;
-  keys.forEach((k, i) => {
-    const m = ms[i], im = ims[i], x = x0 + i * (cw + gap), s = cw / 560, tilt = n > 1 ? (i - (n - 1) / 2) * .035 : 0;
-    g.save(); g.translate(x + cw / 2, cy); g.rotate(tilt); g.translate(-cw / 2, -ch / 2);
-    g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 50 * s; g.shadowOffsetY = 24 * s;
-    /* drawn like the card itself: black and gold, the photo edge to edge, a gold frame, gold lettering */
-    const r0 = 40 * s, gold = (y1, y2) => { const q = g.createLinearGradient(0, y1, 0, y2); q.addColorStop(0, '#fff7d1'); q.addColorStop(.45, '#f1c75a'); q.addColorStop(.7, '#b9821f'); q.addColorStop(1, '#ffe7a0'); return q; };
-    gr = g.createRadialGradient(cw / 2, ch * .18, 0, cw / 2, ch * .18, ch * .9); gr.addColorStop(0, '#3a2a08'); gr.addColorStop(.75, '#0b0803'); gr.addColorStop(1, '#0b0803');
-    g.fillStyle = gr; rr(g, 0, 0, cw, ch, r0); g.fill(); g.shadowColor = 'transparent';
-    g.save(); rr(g, 0, 0, cw, ch, r0); g.clip();
-    const phH = ch * .8;
-    if (im) { const sc = Math.max(cw / im.width, phH / im.height), iw = im.width * sc, ih = im.height * sc; g.drawImage(im, (cw - iw) / 2, (phH - ih) * .12, iw, ih); }
-    gr = g.createLinearGradient(0, 0, 0, ch); gr.addColorStop(0, 'rgba(11,8,3,.35)'); gr.addColorStop(.18, 'rgba(11,8,3,0)'); gr.addColorStop(.5, 'rgba(11,8,3,0)'); gr.addColorStop(.78, 'rgba(11,8,3,1)'); gr.addColorStop(1, 'rgba(11,8,3,1)');
-    g.fillStyle = gr; g.fillRect(0, 0, cw, ch); g.restore();
-    /* the gold frame, inset from the edge */
-    const fi = 18 * s; gr = g.createLinearGradient(0, 0, cw, ch); [['#fff6c9', 0], ['#d9a83a', .2], ['#fff0b0', .38], ['#a8741c', .6], ['#ffe39a', .8], ['#c48f2a', 1]].forEach(([c2, o]) => gr.addColorStop(o, c2));
-    g.strokeStyle = gr; g.lineWidth = 7 * s; rr(g, fi, fi, cw - fi * 2, ch - fi * 2, 28 * s); g.stroke();
-    /* top: the group pill and the set */
-    const grp = /^cgm/.test(parse(k).id) ? 'CGM' : 'BNK', px = 42 * s, py = 40 * s;
-    g.font = `800 ${34 * s}px ${font3()}`; g.textAlign = 'left'; g.textBaseline = 'middle';
-    const pw = g.measureText(grp + '48').width + 40 * s; g.fillStyle = 'rgba(0,0,0,.6)'; rr(g, px, py, pw, 52 * s, 26 * s); g.fill();
-    g.strokeStyle = 'rgba(245,210,122,.7)'; g.lineWidth = 2 * s; g.stroke();
-    g.fillStyle = '#fff'; g.fillText(grp, px + 20 * s, py + 27 * s); g.fillStyle = '#f5d27a'; g.fillText('48', px + 20 * s + g.measureText(grp).width, py + 27 * s);
-    g.font = `800 ${23 * s}px ${font3()}`; const lw = g.measureText('★ GOLD').width + 40 * s; g.fillStyle = 'rgba(0,0,0,.6)'; rr(g, cw - px - lw, py, lw, 52 * s, 26 * s); g.fill(); g.stroke();
-    g.fillStyle = '#f5d27a'; g.fillText('★ GOLD', cw - px - lw + 20 * s, py + 27 * s);
-    const set = setOf(k);
-    /* the nameplate */
-    g.textAlign = 'left'; g.textBaseline = 'alphabetic'; const nx = 46 * s;
-    g.fillStyle = gr; g.fillRect(nx, ch - 246 * s, 150 * s, 4 * s);
-    const nm = X.nick(m).toUpperCase(); fitText(g, nm, cw - nx * 2, 84 * s, 800);
-    g.font = g.font.replace('800 ', 'italic 800 '); g.fillStyle = gold(ch - 220 * s, ch - 140 * s);
-    g.shadowColor = 'rgba(0,0,0,.7)'; g.shadowBlur = 12 * s; g.shadowOffsetY = 3 * s; g.fillText(nm, nx, ch - 150 * s); g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetY = 0;
-    g.font = `600 ${34 * s}px ${font3()}`; g.fillStyle = 'rgba(255,255,255,.8)'; g.fillText(m.nameTh || '', nx, ch - 104 * s);
-    g.font = `700 ${27 * s}px ${font3()}`; g.fillStyle = '#f5d27a'; g.fillText(facts(parse(k).id, m).join('  ·  '), nx, ch - 66 * s);
-    fitText(g, setName(set), cw - nx - px, 20 * s, 600); g.fillStyle = 'rgba(255,255,255,.7)'; g.fillText(setName(set), nx, ch - 35 * s);
-    g.restore();
-  });
-  /* sparkles round them */
-  let seed = 48; const rnd = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
-  for (let i = 0; i < 26; i++) { const x = rnd() * W, y = 240 + rnd() * 900, r = 4 + rnd() * 12; if (Math.abs(x - W / 2) < cw * n / 2 + 10 && Math.abs(y - cy) < ch / 2 + 10) continue;
-    g.fillStyle = i % 3 ? 'rgba(255,224,138,.9)' : 'rgba(255,255,255,.85)'; g.beginPath();
-    for (let j = 0; j < 8; j++) { const a = j * Math.PI / 4, rad = j % 2 ? r * .28 : r; g.lineTo(x + Math.cos(a) * rad, y + Math.sin(a) * rad); } g.closePath(); g.fill(); }
+  g.font = `600 30px ${font3()}`; g.fillStyle = top === 'g' ? 'rgba(233,201,122,.85)' : 'rgba(255,255,255,.7)'; g.fillText('★  MEMBER CARDS  ★', W / 2, 205);
+  /* up to three side by side; a whole pack in two rows, the best of it last */
+  const rows = n > 3 ? [keys.slice(0, 3), keys.slice(3)] : [keys], most = rows[0].length, gap = n > 3 ? 26 : 34, cw = Math.min(560, n > 3 ? 300 : 999, (W - 120 - gap * (most - 1)) / most), ch = cw * 1.42, all = ch * rows.length + gap * (rows.length - 1);
+  let i = 0; rows.forEach((l, y) => l.forEach((k, x) => { const wd = cw * l.length + gap * (l.length - 1), tilt = rows.length < 2 && n > 1 ? (x - (n - 1) / 2) * .035 : 0;
+    g.save(); g.translate((W - wd) / 2 + x * (cw + gap) + cw / 2, cy - all / 2 + y * (ch + gap) + ch / 2); g.rotate(tilt); g.translate(-cw / 2, -ch / 2); paintCard(g, k, ms[i], ims[i], cw); g.restore(); i++; }));
+  /* sparkles round them, for a Holo or a Gold */
+  const bw = cw * most + gap * (most - 1); let seed = 48; const rnd = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+  for (let j = 0; top !== 'c' && j < 26; j++) { const x = rnd() * W, y = 240 + rnd() * 900, r = 4 + rnd() * 12; if (Math.abs(x - W / 2) < bw / 2 + 10 && Math.abs(y - cy) < all / 2 + 10) continue;
+    g.fillStyle = j % 3 ? (top === 'g' ? 'rgba(255,224,138,.9)' : 'rgba(214,196,255,.9)') : 'rgba(255,255,255,.85)'; g.beginPath();
+    for (let q = 0; q < 8; q++) { const a = q * Math.PI / 4, rad = q % 2 ? r * .28 : r; g.lineTo(x + Math.cos(a) * rad, y + Math.sin(a) * rad); } g.closePath(); g.fill(); }
   /* the site's mark and address */
   if (logo) g.drawImage(logo, 64, H - 150, 160, 94);
   g.textAlign = 'right'; g.textBaseline = 'middle'; g.font = `600 32px ${font3()}`; g.fillStyle = 'rgba(255,255,255,.8)';
   g.fillText('48thdb.com/cards', W - 64, H - 103);
   const blob = await new Promise((ok) => c.toBlob(ok, 'image/png'));
-  return blob ? new File([blob], '48thdb-gold.png', { type: 'image/png' }) : null;
+  return blob ? new File([blob], '48thdb-card.png', { type: 'image/png' }) : null;
 }
-async function shareGold(el, b) {
-  const file = el._goldFile || await el._gold; if (!file) { X.toast(T('ทำรูปไม่สำเร็จ', "Couldn't make the picture")); return; }
+/* made ready beforehand, so the share menu opens at once on a tap */
+const shotReady = (el, keys, own) => { if (!el._shot) el._shot = cardShot(keys, own).then((f) => (el._file = f)).catch(() => { el._shot = null; return null; }); return el._shot; };
+async function shareCards(el, b) {
+  b.disabled = true; const file = el._file || await shotReady(el, el._keys, el._own); b.disabled = false; if (!file) { X.toast(T('ทำรูปไม่สำเร็จ', "Couldn't make the picture")); return; }
   try {
-    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: T('การ์ด Gold จาก 48thDB', 'A Gold card from 48thDB') }); return; }
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: T('การ์ดเมมเบอร์จาก 48thDb', 'Member cards from 48thDb') }); return; }
   } catch (err) { if (err && err.name === 'AbortError') return; }
   const a = document.createElement('a'), url = URL.createObjectURL(file); a.href = url; a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000); X.toast(T('บันทึกรูปแล้ว', 'Picture saved'));
@@ -278,7 +292,7 @@ function lotCard() {
   const on = me.lot.filter((L) => L.each), free = me.lot.filter((L) => !L.each), all = { of: { g: 0, h: 0, c: 0 }, left: { g: 0, h: 0, c: 0 } };
   for (const L of on) for (const f of 'ghc') { all.of[f] += L.of[f]; all.left[f] += L.left[f]; }
   return `<section class="cp-lot is-all"><div class="cp-lot-h"><b>${T('ล็อตการ์ด', 'Card lots')} · ${on.length ? T(`ปล่อยแล้ว ${on.length}/${me.lot.length} ชุด`, `${on.length} of ${me.lot.length} released`) : T('ยังไม่ปล่อย', 'not released yet')}</b>${lotLock()}</div>
-    ${on.length ? lotBars(all) : ''}
+    ${on.length ? `<div class="cp-lot-sum"><strong>${num(sum3(all.left))}</strong><span>${T(`ใบที่เหลือ จาก ${num(sum3(all.of))} ใบ`, `cards left of ${num(sum3(all.of))}`)}</span><em>${T(`อยู่ในอัลบั้มแล้ว ${num(sum3(all.of) - sum3(all.left))} ใบ`, `${num(sum3(all.of) - sum3(all.left))} in albums`)}</em></div>${lotBars(all)}` : ''}
     ${free.length ? `${lotForm('*', on.length ? T(`ปล่อยอีก ${free.length} ชุดที่เหลือ`, `Release the other ${free.length}`) : T(`ปล่อยทุกชุด (${free.length} ชุด)`, `Release every set (${free.length})`))}
     <p>${T('จำนวนต่อเมมเบอร์ 1 คนในแต่ละชุด ปล่อยแล้วแก้ไม่ได้', 'How many of each member in a set. Once released it cannot be changed.')}</p>` : ''}
     <details class="cp-lot-each"${lotsOpen ? ' open' : ''}><summary>${T(`ดูทีละชุด (${me.lot.length})`, `One set at a time (${me.lot.length})`)}</summary>${me.lot.map(lotOne).join('')}</details></section>`;
@@ -324,11 +338,26 @@ function bestOf(id, set) {
   for (const f of ['g', 'h', 'c']) { const c = al[`${set.id}:${id}:${f}`] || 0; n += c; if (c && !best) best = f; }
   return { best, n };
 }
+/* every card the reader holds, in one place: the ones that just came first, then the rarest (the owner, 26 Dec 2026: going through the sets
+   one by one, nobody knew what they had) */
+const mineKeys = () => { const l = mySets().map((s) => s.id), at = (k) => { const i = just.indexOf(k); return i < 0 ? 99 : i; };
+  return Object.keys(me.album).filter((k) => me.album[k] > 0 && l.includes(parse(k).s)).sort((a, b) => at(a) - at(b) || 'ghc'.indexOf(parse(a).f) - 'ghc'.indexOf(parse(b).f) || l.indexOf(parse(a).s) - l.indexOf(parse(b).s)); };
+const heldIn = (id) => new Set(Object.keys(me.album).filter((k) => me.album[k] > 0 && parse(k).s === id).map((k) => parse(k).id)).size;
+const albumPick = (on) => { const l = mySets(), n = mineKeys().length; return `<div class="cp-sets"><button class="${on === 'mine' ? 'is-on' : ''}" data-cp="aset" data-v="mine">${T('การ์ดที่มี', 'My cards')}<i>${n}</i></button>${l.map((s) => { const h = heldIn(s.id);
+  return `<button class="${s.id === on ? 'is-on' : ''}" data-cp="aset" data-v="${s.id}" data-noloc>${esc(setName(s))}${h ? `<i>${h}</i>` : ''}</button>`; }).join('')}</div>`; };
+function drawMine() {
+  const os = X.oshi(), all = mineKeys(), l = albumTab === 'oshi' ? all.filter((k) => os.includes(parse(k).id)) : all;
+  if (!all.length) return `<p class="cp-empty">${T('ยังไม่มีการ์ด แกะซองแรกได้ที่แท็บซอง', 'No cards yet: open your first pack in the Packs tab')}</p>`;
+  if (!l.length) return `<p class="cp-empty">${os.length ? T('ยังไม่มีการ์ดของโอชิ', 'No cards of your oshi yet') : T('ยังไม่มีโอชิ กดดาว ☆ ที่หน้าเมมเบอร์เพื่อเพิ่ม', 'No oshi yet: star ☆ a member on her page')}</p>`;
+  return `<div class="cp-grid is-mine">${l.map((k) => { const n = me.album[k], set = setOf(k);
+    return `<div><div class="cp-slot" data-cp="card" data-k="${k}">${cardHtml(k)}${n > 1 ? `<span class="cp-n">×${n}</span>` : ''}${just.includes(k) ? '<span class="cp-new">NEW</span>' : ''}</div><button class="cp-of" data-cp="aset" data-v="${set.id}" data-noloc>${esc(setName(set))}</button></div>`; }).join('')}</div>`;
+}
 function drawAlbum() {
   const set = curSet(); if (!set) return `<p class="cp-empty">${T('ยังไม่มีการ์ดให้สะสม เร็ว ๆ นี้', 'No cards yet: coming soon')}</p>`;
-  const oshi = X.oshi().filter((id) => set.members.includes(id));
-  const tabs = `${setPick('aset', set.id)}<div class="cp-sub">${[['all', T('ทุกคน', 'Everyone')], ['oshi', T('โอชิฉัน', 'My oshi')]].map(([k, l]) =>
+  const mine = albumSet === 'mine', oshi = X.oshi().filter((id) => set.members.includes(id));
+  const tabs = `${albumPick(mine ? 'mine' : set.id)}<div class="cp-sub">${[['all', T('ทุกคน', 'Everyone')], ['oshi', T('โอชิฉัน', 'My oshi')]].map(([k, l]) =>
     `<button class="${albumTab === k ? 'is-on' : ''}" data-cp="atab" data-v="${k}">${l}</button>`).join('')}</div>`;
+  if (mine) return tabs + drawMine();
   if (albumTab === 'oshi') {
     if (!oshi.length) return tabs + `<p class="cp-empty">${X.oshi().length ? T('โอชิของคุณไม่มีการ์ดในชุดนี้', 'Your oshi has no card in this set') : T('ยังไม่มีโอชิ กดดาว ☆ ที่หน้าเมมเบอร์เพื่อเพิ่ม', 'No oshi yet: star ☆ a member on her page')}</p>`;
     return tabs + oshi.map((id) => { const m = X.member(id);
@@ -387,7 +416,10 @@ function openCard(k) {
     <p class="cp-hint">${T('ลากเพื่อหมุน แตะเพื่อพลิก · มีอยู่', 'Drag to turn it, tap to flip · You have')} ${n}${T(' ใบ', '')}</p>
     <div class="cp-acts"><button class="cp-btn" data-cp="trade" data-k="${k}">${T('แลกกับการ์ดอื่น', 'Trade it')}</button>
     ${parse(k).f === 'c' ? `<button class="cp-btn is-quiet" data-cp="gift" data-k="${k}">${T('ให้เพื่อน', 'Gift it')}</button>` : ''}
-    ${root ? `<button class="cp-btn is-quiet" data-cp="member" data-id="${id}">${T('ดูหน้าเมมเบอร์', 'Her page')}</button>` : `<button class="cp-btn is-quiet" data-cp="album">${T('ดูอัลบั้ม', 'The album')}</button>`}</div>`, `is-hold is-f-${parse(k).f}`);
+    <button class="cp-btn is-quiet" data-cp="share-cards">${T('แชร์', 'Share')}</button>
+    ${root ? `<button class="cp-btn is-quiet" data-cp="member" data-id="${id}">${T('ดูหน้าเมมเบอร์', 'Her page')}</button>` : `<button class="cp-btn is-quiet" data-cp="album">${T('ดูอัลบั้ม', 'The album')}</button>`}</div>
+    ${Array.isArray(me.lot) ? `<div class="cp-acts is-own"><button class="cp-link" data-cp="back" data-k="${k}">🔒 ${T('คืนเข้าล็อต', 'Put it back in the lot')}</button></div>` : ''}`, `is-hold is-f-${parse(k).f}`);
+  el._keys = [k]; el._own = true; setTimeout(() => { if (el.isConnected) shotReady(el, el._keys, true); }, 1200);
   el.appendChild(el.querySelector('.cp-x'));   // out of the sheet, whose translate would hold it in the middle of the screen
   const hold = el.querySelector('.cp-hold'), css = el.querySelector('.cp-big'), box = el.querySelector('.cp-flip');
   tiltOn(box);
@@ -395,6 +427,19 @@ function openCard(k) {
   const back = () => { el._gl = null; el.classList.remove('is-3d'); css.hidden = false; };
   lib3d().then((m) => (m && el.isConnected ? m.mountCard(hold, { ...spec3(k), onLost: back }) : null)).then((g) => { if (!g) return; if (!el.isConnected) { g.stop(); return; } el._gl = g; css.hidden = true; el.classList.add('is-3d'); })
     .catch(() => { back(); });
+}
+/* the owner's own cards may go back where they came from, to be drawn by someone else (their word, 26 Dec 2026) */
+function askBack(k) {
+  const { id } = parse(k), n = me.album[k] || 0, f = parse(k).f;
+  sheet(`<h2 class="cp-sh">${T('คืนการ์ดเข้าล็อตไหม?', 'Put it back in the lot?')}</h2><div class="cp-offer-row is-center"><div class="cp-mini is-l">${cardHtml(k)}</div></div>
+    <p class="cp-hint"><span data-noloc>${esc(X.nick(X.member(id) || {}))} · ${FIN[f][0]} · ${esc(setName(setOf(k)))}</span><br>${T('การ์ดจะออกจากอัลบั้มของคุณ และคนอื่นสุ่มเจอได้อีก', 'It leaves your album, and anyone may draw it again.')}</p>
+    <div class="cp-acts"><button class="cp-btn" data-cp="back-go" data-k="${k}" data-n="1">${n > 1 ? T('คืน 1 ใบ', 'Put 1 back') : T('คืนเลย', 'Put it back')}</button>${n > 1 ? `<button class="cp-btn is-quiet" data-cp="back-go" data-k="${k}" data-n="${n}">${T(`คืนทั้ง ${n} ใบ`, `All ${n}`)}</button>` : ''}
+      <button class="cp-btn is-quiet" data-cp="close">${T('ยังก่อน', 'Not yet')}</button></div>`);
+}
+async function putBack(b) {
+  document.querySelectorAll('[data-cp="back-go"]').forEach((x) => { x.disabled = true; });
+  try { const r = await api('/return', { k: b.dataset.k, n: +b.dataset.n }); me.album = r.album; me.lot = r.lot; me.packs = { ...r.packs, ckOk: me.packs.ckOk }; X.badge(me.packs, me.album); closeSheet(); draw(); X.toast(T(`คืนเข้าล็อตแล้ว ${r.n} ใบ`, `${r.n} put back`)); }
+  catch (e) { document.querySelectorAll('[data-cp="back-go"]').forEach((x) => { x.disabled = false; }); X.toast(e.message === 'offer' ? T('การ์ดนี้อยู่ในข้อเสนอแลก ยกเลิกข้อเสนอก่อน', 'It is in an open offer: cancel that first') : T('คืนไม่ได้ ลองใหม่อีกครั้ง', "Couldn't put it back, try again")); }
 }
 function tiltOn(box) {
   if (!box || RM) return;
@@ -547,7 +592,7 @@ function packHtml(kind) {
     <p class="cp-hint cp-tear-hint">${T('ลากนิ้วไปตามขอบบนเพื่อฉีกซอง', 'Drag along the top edge to tear it open')}</p>
     <p class="cp-hint cp-turn-hint" hidden><b class="cp-count"></b><span>${T('ปัดหรือแตะเพื่อดูใบถัดไป', 'Swipe or tap for the next one')}</span></p>
     <div class="cp-acts cp-all" hidden><button class="cp-btn is-quiet" data-cp="turn-all">${T('ดูทั้งหมดเลย', 'Show them all')}</button></div>
-    <div class="cp-acts cp-after" hidden><button class="cp-btn is-gold" data-cp="share-gold" hidden>${T('แชร์การ์ด Gold', 'Share the Gold')}</button><button class="cp-btn" data-cp="close-pack">${T('เก็บเข้าอัลบั้ม', 'Into the album')}</button></div>
+    <div class="cp-acts cp-after" hidden><button class="cp-btn is-quiet" data-cp="share-cards">${T('แชร์การ์ด', 'Share')}</button><button class="cp-btn" data-cp="close-pack">${T('เก็บเข้าอัลบั้ม', 'Into the album')}</button></div>
     <button class="cp-snd" data-cp="sound" aria-label="${T('เปิดหรือปิดเสียง', 'Sound on or off')}" aria-pressed="${SND.on}">${sndIcon()}</button>`;
 }
 
@@ -694,9 +739,11 @@ async function openPack(kind, ck, flat) {
 }
 
 /* what the bank answered, kept: the album with the new cards in it */
-function got(res) { me.album = res.album; me.lot = res.lot; me.packs = { ...res.packs, ckOk: me.packs.ckOk }; X.badge(me.packs, me.album); busy = false; }
+const toMine = () => { view = 'album'; albumSet = 'mine'; albumTab = 'all'; };
+function got(res) { just = [...new Set(pileOrder(res.cards).map((c) => c.k))].reverse(); me.album = res.album; me.lot = res.lot; me.packs = { ...res.packs, ckOk: me.packs.ckOk }; X.badge(me.packs, me.album); busy = false; }
 /* the pile goes from the plainest to the rarest, so the best of a pack is the last one seen (the owner, 23 Dec 2026: face up,
    the first on top, one after another till they are gone; no blank backs, a card's back is her facts) */
+const pileOrder = (cards) => cards.map((c) => ({ ...c, f: parse(c.k).f })).sort((a, b) => 'chg'.indexOf(a.f) - 'chg'.indexOf(b.f));
 const pile = (cards) => cards.map((c) => ({ ...c, f: parse(c.k).f, fresh: (me.album[c.k] || 0) <= 1 })).sort((a, b) => 'chg'.indexOf(a.f) - 'chg'.indexOf(b.f));
 function counted(el, i, n) { if (n < 2) return; const h = el.querySelector('.cp-turn-hint'), all = el.querySelector('.cp-all'); if (h) { h.hidden = false; h.querySelector('.cp-count').textContent = `${i + 1} / ${n}`; } if (all) all.hidden = i >= n - 1; }
 function sparkle(el, f, r) {
@@ -722,7 +769,7 @@ async function pack3(el, kind, body) {
       const [res] = await Promise.all([api('/open', body).catch((error) => ({ error })), new Promise((ok) => setTimeout(ok, 620))]);
       if (!el.isConnected) { busy = false; if (!res.error) got(res); return; }
       if (res.error) { fail(); return; }
-      got(res); list = pile(res.cards); el._golds = list.filter((c) => c.f === 'g').map((c) => c.k);
+      got(res); list = pile(res.cards); el._keys = list.map((c) => c.k);
       if (el._gl) el._gl.deal(list.map((c) => ({ ...spec3(c.k), fresh: c.fresh }))).then(() => SND.swish()); else reveal(el, res.cards);
     },
     pile: () => {}, toss: () => { SND.swish(); if (navigator.vibrate) navigator.vibrate(5); },
@@ -743,7 +790,7 @@ async function pack3(el, kind, body) {
 /* the same pile drawn with the page's own cards, for a phone without WebGL; all of them at once with reduced motion */
 function reveal(el, cards, all) {
   const box = el.querySelector('.cp-cards'), pack = el.querySelector('.cp-pack'), list = pile(cards), n = list.length;
-  el._golds = list.filter((c) => c.f === 'g').map((c) => c.k); const th = el.querySelector('.cp-tear-hint'); if (th) th.hidden = true;
+  el._keys = list.map((c) => c.k); const th = el.querySelector('.cp-tear-hint'); if (th) th.hidden = true;
   box.innerHTML = list.map((c) => `<div class="cp-deal is-${c.f}">${cardHtml(c.k)}${c.fresh ? `<span class="cp-new">NEW</span>` : ''}</div>`).join('');
   const ds = [...box.children], W = innerWidth, big = Math.min(W * .72, 300), cw = W < 640 ? Math.min(118, (W - 66) / 3) : 150, chh = cw * 1.42;
   const place = (i) => { if (n === 1) return [0, 0]; if (W < 640) { const row = i < 3 ? 0 : 1, col = row ? i - 3 : i, m = row ? 2 : 3; return [(col - (m - 1) / 2) * (cw + 10), (row ? .5 : -.5) * (chh + 12) - 16]; } return [(i - 2) * (cw + 18), (i - 2) * (i - 2) * 6 - 20]; };
@@ -763,13 +810,13 @@ function reveal(el, cards, all) {
   box.addEventListener('pointercancel', () => { drag = null; if (!done) lay(); });
 }
 
-/* every card is face up: the hints go, the picture of any Gold is made ready (so the share menu opens at once on a tap),
+/* every card is face up: the hints go, the picture to share is made ready (so the share menu opens at once on a tap),
    and the buttons come up */
 function allUp(el, wait) {
   const h = el.querySelector('.cp-turn-hint'), all = el.querySelector('.cp-all'); if (h) h.hidden = true; if (all) all.hidden = true;
-  if (el._golds && el._golds.length && !el._gold) el._gold = goldShot(el._golds).then((f) => (el._goldFile = f)).catch(() => null);
+  if (el._keys) setTimeout(() => { if (el.isConnected) shotReady(el, el._keys); }, wait + 300);
   setTimeout(() => { if (!el.isConnected) return; const a = el.querySelector('.cp-after'); if (!a) return; a.hidden = false;
-    const sb = a.querySelector('[data-cp="share-gold"]'); if (sb && el._gold) el._gold.then((f) => { if (f && el.isConnected) sb.hidden = false; }); }, wait);
+    if ((el._keys || []).some((k) => parse(k).f === 'g')) a.querySelector('[data-cp="share-cards"]').classList.replace('is-quiet', 'is-gold'); }, wait);
 }
 /* ---------- the daily challenge ---------- */
 async function play() {
@@ -824,7 +871,9 @@ function onClick(e) {
   const a = b.dataset.cp;
   if (a === 'signin') return X.signIn();
   if (a === 'tab') { view = b.dataset.v; draw(); return; }
-  if (a === 'aset') { albumSet = b.dataset.v; draw(); return; }
+  if (a === 'aset') { albumSet = b.dataset.v; const x = (root.querySelector('.cp-sets') || {}).scrollLeft || 0; draw();
+    const row = root.querySelector('.cp-sets'), on = row && row.querySelector('.is-on'); if (on) { row.scrollLeft = x; const p = on.offsetLeft - row.offsetLeft; if (p < x + 20 || p + on.offsetWidth > x + row.clientWidth - 20) row.scrollLeft = p - 20; }
+    return; }
   if (a === 'wset') { const ov = b.closest('.cp-ov'), set = data.series.find((s) => s.id === b.dataset.v); ov.dataset.s = set.id; delete ov.dataset.m; ov.querySelectorAll('[data-cp="wset"]').forEach((x) => x.classList.toggle('is-on', x === b));
     ov.querySelector('.cp-pick').innerHTML = pickHtml(set); ov.querySelector('.cp-want-slot').innerHTML = '<div class="cp-ghost">?</div>'; ov.querySelector('[data-cp="mktrade"]').disabled = true; ov.querySelector('[data-cp-find]').value = ''; return; }
   if (a === 'atab') { albumTab = b.dataset.v; draw(); return; }
@@ -833,10 +882,10 @@ function onClick(e) {
   if (a === 'card') { openCard(b.dataset.k); return; }
   if (a === 'flip') { b.classList.toggle('is-back'); return; }
   if (a === 'turn-all') { const ov = b.closest('.cp-ov'); SND.wake(); if (ov && ov._gl) ov._gl.all(); else if (ov && ov._all) ov._all(); return; }
-  if (a === 'share-gold') { const ov = b.closest('.cp-ov'); if (ov) shareGold(ov, b); return; }
+  if (a === 'share-cards') { const ov = b.closest('.cp-ov'); if (ov) shareCards(ov, b); return; }
   if (a === 'sound') { SND.set(!SND.on); b.innerHTML = sndIcon(); b.setAttribute('aria-pressed', SND.on); return; }
   if (a === 'close') { closeSheet(); X.clearTrade(); return; }
-  if (a === 'close-pack') { closeSheet(); view = 'album'; draw(); return; }
+  if (a === 'close-pack') { closeSheet(); toMine(); draw(); return; }
   if (a === 'album') { closeSheet(); view = 'album'; X.openCards(); return; }
   if (a === 'member') { closeSheet(); X.openMember(b.dataset.id); return; }
   if (a === 'gift') { if (confirm(T('ให้การ์ดใบนี้กับเพื่อน? ได้ลิงก์ไปส่ง เพื่อนกดรับแล้วการ์ดจะย้ายไป', 'Gift this card? You get a link; it moves when your friend takes it.'))) makeOffer({ give: [b.dataset.k], want: [] }); return; }
@@ -851,11 +900,13 @@ function onClick(e) {
   }
   if (a === 'mktrade') { b.disabled = true; makeOffer(b.closest('.cp-ov')._offer).then(() => { b.disabled = false; }); return; }
   if (a === 'share') { shareLink(b.dataset.c, !!b.dataset.g); return; }
+  if (a === 'back') { askBack(b.dataset.k); return; }
+  if (a === 'back-go') { putBack(b); return; }
   if (a === 'lots-go') { if (lotAsk) saveLot(b); return; }
   if (a === 'cancel') { api('/trade/cancel', { c: b.dataset.c }).then(() => api('/me')).then((m) => { me = m; draw(); }).catch(() => {}); return; }
   if (a === 'accept') {
     b.disabled = true;
-    api('/trade/accept', { c: b.dataset.c, ...(b.closest('.cp-ov')._any ? { pay: b.closest('.cp-ov')._pick } : {}) }).then(async (r) => { X.clearTrade(); me = await api('/me'); X.badge(me.packs, me.album); view = 'album'; draw();
+    api('/trade/accept', { c: b.dataset.c, ...(b.closest('.cp-ov')._any ? { pay: b.closest('.cp-ov')._pick } : {}) }).then(async (r) => { X.clearTrade(); me = await api('/me'); X.badge(me.packs, me.album); just = [...new Set(r.got)]; toMine(); draw();
       sheet(`<h2 class="cp-sh">${T('ได้การ์ดแล้ว!', 'Done!')}</h2><div class="cp-offer-row is-center">${r.got.map((k) => `<div class="cp-mini is-l">${cardHtml(k)}</div>`).join('')}</div>
         <div class="cp-acts"><button class="cp-btn" data-cp="close">${T('ดูอัลบั้ม', 'See the album')}</button></div>`); })
       .catch((err) => { b.disabled = false; X.toast(err.message === 'busy' ? T('วันนี้รับแลกครบ 10 ครั้งแล้ว', '10 trades today already') : T('แลกไม่ได้ การ์ดอาจไม่อยู่แล้ว', "Couldn't trade: the cards may have moved")); });
