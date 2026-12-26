@@ -3045,7 +3045,7 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
   .rt-grid.is-x .rt-t .rt-cg{ display:flex; flex-direction:column; align-items:flex-start; gap:4px; }
   .rt-grid.is-x .rt-t .rt-cg .rt-c{ max-width:100%; }
   .rt-grid.is-x .rt-t .rt-cg .rt-c span.is-long{ font-size:11px; letter-spacing:-.4px; }
-  .rt-guest{ display:block; padding:3px 4px; line-height:1.25; color:var(--ink); } .rt-guest b{ display:block; font-size:12.5px; font-weight:700; } .rt-guest small{ font-size:11px; color:var(--ink-soft); }   /* a guest from outside the groups: a name, no face to tap */
+  .rt-t .rt-c.is-guest{ pointer-events:none; }   /* a guest from outside the groups: a face like the others', with no page and no rounds to light */
   .rt-grid.is-x .rt-t .is-done{ opacity:.4; }
   .rt-grid.is-x .rt-t thead th.is-now{ background:var(--b); color:#fff; }
   .rt-grid.is-x .rt-t thead th.is-now small{ background:none; color:#fff; }
@@ -13036,9 +13036,9 @@ const SEED_SCHEDULE = [
       { d:'2026-12-27', k:'roll', n:8, a:'17:30', b:'18:30', ids:['bnk-hoop','bnk-patt','cgm-punpon'] },
       { d:'2026-12-27', k:'hachi', n:8, a:'17:30', b:'18:30', ids:['bnk-nammonn','bnk-grape','cgm-chifa'] },
       { d:'2026-12-27', k:'merch', n:8, a:'17:30', b:'18:30', ids:['bnk-fame','bnk-pancake','cgm-valentine'] },
-      // the special lane (SPECIAL! ADDITIONAL LANE, its poster, 26 Dec 2026); a `guest` is somebody outside the groups, a name only
+      // the special lane (SPECIAL! ADDITIONAL LANE, its poster, 26 Dec 2026); a `guest` is somebody outside the groups: his picture is cut from that poster, and there is no page to open
       { d:'2026-12-27', k:'snapx', n:1, a:'10:30', b:'11:30', ids:['bnk-praew'] },
-      { d:'2026-12-27', k:'snapx', n:2, a:'11:30', b:'12:30', ids:[], guest:'JOB DYNAMO' },
+      { d:'2026-12-27', k:'snapx', n:2, a:'11:30', b:'12:30', ids:[], guest:'JOB DYNAMO', photo:'photos/guests/job-dynamo-1.jpg' },
       { d:'2026-12-27', k:'snapx', n:3, a:'12:30', b:'13:30', ids:['cgm-lewlew'] },
       { d:'2026-12-27', k:'snapx', n:4, a:'13:30', b:'14:30', ids:['bnk-monet'] },
       { d:'2026-12-27', k:'snapx', n:5, a:'14:30', b:'15:30', ids:['bnk-pancake'] },
@@ -26715,7 +26715,7 @@ function renderRotaRaw(ev){
       return `<th${st(a, b)} data-from="${at(a, D)}" data-to="${at(b, D)}"${on ? ` style="--p:${((now - at(a, D)) / (at(b, D) - at(a, D))).toFixed(3)}"` : ''}><b>${a}</b><small>–${b}</small></th>`; }).join('');
     const body = cols.map((k, ri) => { const K = kind(k);
       return `<tr style="--r:${ri}; --b:${K.c}"><th class="rt-ln rt-booth" scope="row"><span>${escapeHtml(K.row ? K.row[en ? 1 : 0] : en ? K.en : K.th)}</span></th>${slots.map((sl, c) => { const [a, b] = sl.split('|'), r = rs.find(x => x.k === k && x.a === a && x.b === b);
-        return `<td${st(a, b)} style="--i:${c}">${r ? `<div class="rt-cg">${r.ids.map(rotaCell).join('')}${r.guest ? `<span class="rt-guest"><b data-noloc>${escapeHtml(r.guest)}</b><small>${en ? 'Special guest' : 'แขกรับเชิญ'}</small></span>` : ''}</div>` : '<span class="rt-empty">–</span>'}</td>`; }).join('')}</tr>`; }).join('');
+        return `<td${st(a, b)} style="--i:${c}">${r ? `<div class="rt-cg">${r.ids.map(rotaCell).join('')}${r.guest ? `<span class="rt-c is-guest" style="--c:${K.c}" title="${en ? 'Special guest' : 'แขกรับเชิญพิเศษ'}"><i><img src="${escapeAttr(r.photo)}" alt="" loading="lazy" decoding="async"></i><span data-noloc class="is-long">${escapeHtml(r.guest)}</span></span>` : ''}</div>` : '<span class="rt-empty">–</span>'}</td>`; }).join('')}</tr>`; }).join('');
     return `<div class="rt-row rt-tbl rt-grid is-x" data-d="${D}" data-k="${g0.k}" data-oshi="${hasOshi(rs.flatMap(r => r.ids))}" style="--b:${g0.c}">
       <div class="rt-h"><span class="rt-kind">${escapeHtml(en ? g0.en : g0.th)}</span><em></em></div>
       <div class="rt-xs"><table class="rt-t"><thead><tr><th class="rt-ln rt-booth">${en ? 'Time' : 'เวลา'}</th>${head}</tr></thead><tbody>${body}</tbody></table></div></div>`; };
@@ -38679,6 +38679,7 @@ function laneSlots(ev){
   const R = ev.rota, out = [];
   R.rounds.forEach(r => { const K = R.kinds.find(x => x.k === r.k) || {}, d = r.d || R.day, key = `${d}|${r.k}|${r.a}`, lanes = !!R.lanes && !K.nolane;
     (r.ge ? rotaGeIds() : r.ids || []).forEach((id, i) => { if(id && getMember(id)) out.push({ id, d, K, key, lanes, n:r.n, a:r.a, b:r.b, ge:!!r.ge, lane:lanes ? i + 1 : null }); });
+    if(r.guest) out.push({ id:'guest:' + r.guest, guest:{ id:'', name:r.guest, photo:r.photo }, d, K, key, lanes, n:r.n, a:r.a, b:r.b, lane:null });   // somebody outside the groups, in everyone's picture only
     (r.wait || []).forEach(id => { if(getMember(id)) out.push({ id, d, K, key, lanes, n:r.n, a:r.a, b:r.b, lane:null, wait:true }); }); });
   return out.sort((x, y) => (x.d + x.a).localeCompare(y.d + y.a) || (x.lane || 99) - (y.lane || 99));
 }
@@ -38743,11 +38744,12 @@ async function nsLivesCard(g, sub){
 }
 async function nsLaneCard(g, sub){
   const en = isEN(), t = nsTheme(), P = 72, W = SHARE_W - P * 2, { ev, list, m, pick } = sub, R = ev.rota; if(!list.length) throw new Error('no lanes');
+  const who1 = id => getMember(id) || (list.find(s => s.id === id && s.guest) || {}).guest || {};
   const time = s => `${s.a}–${s.b}${en ? '' : ' น.'}`, laneW = en ? 'Lane' : 'เลน', rd = s => laneRound(s, sub.multi ? 2 : 1);
-  const pics = new Map(await Promise.all([...new Set(list.map(s => s.id))].map(async id => { const f = getMember(id).photo; return [id, (pick.who === 'all' && !R.lanes && await shareLoad(photoSm(f))) || await shareLoad(f)]; })));
+  const pics = new Map(await Promise.all([...new Set(list.map(s => s.id))].map(async id => { const f = who1(id).photo; return [id, (pick.who === 'all' && !R.lanes && await shareLoad(photoSm(f))) || await shareLoad(f)]; })));
   const poster = ev.poster && ev.poster.img ? await shareLoad(evThumb(ev.poster.img)) || await shareLoad(ev.poster.img) : null;
   // a face as on the event's page: a square with small corners
-  const face = (id, x, y, z) => { const im = pics.get(id), mm = getMember(id); g.save(); shareRound(g, x, y, z, z, Math.max(8, z * .07)); g.clip();
+  const face = (id, x, y, z) => { const im = pics.get(id), mm = who1(id); g.save(); shareRound(g, x, y, z, z, Math.max(8, z * .07)); g.clip();
     if(im) shareCover(g, im, x, y, z, z); else { g.fillStyle = (getGroup(mm.groupId) || {}).color || t.accent; g.fillRect(x, y, z, z);
       const f = nsFit(g, nickName(mm), z * .84, z * .3, 12, 700); nsText(g, nickName(mm), x + z / 2, y + z / 2 + f * .35, 700, f, '#fff', 'center'); } g.restore();
     g.strokeStyle = t.dark ? 'rgba(255,255,255,.14)' : 'rgba(0,0,0,.10)'; g.lineWidth = 2; shareRound(g, x + 1, y + 1, z - 2, z - 2, Math.max(8, z * .07)); g.stroke(); };   // a white backdrop needs its edge
@@ -38793,7 +38795,7 @@ async function nsLaneCard(g, sub){
     const ids = [...new Set(list.map(s => s.id))], w = (W - 20) / 2, hers = id => list.filter(s => s.id === id), bh = id => 136 + hers(id).length * 46 + 14;
     body.push([110, y => { nsText(g, laneDay(list[0].d, true), P, y + 70, 700, 72, t.ink); nsText(g, en ? `${ids.length} members` : `${ids.length} คน`, P + W, y + 66, 500, 34, t.soft, 'right'); }]);
     for(let i = 0; i < ids.length; i += 2){ const two = ids.slice(i, i + 2), h = Math.max(...two.map(bh));
-      body.push([h + 20, y => two.forEach((id, j) => { const x = P + j * (w + 20), nm = nickName(getMember(id)); nsPanel(g, t, x, y, w, h, 32); face(id, x + 24, y + 24, 92);
+      body.push([h + 20, y => two.forEach((id, j) => { const x = P + j * (w + 20), nm = nickName(who1(id)); nsPanel(g, t, x, y, w, h, 32); face(id, x + 24, y + 24, 92);
         const f = nsFit(g, nm, w - 164, 42, 24, 700); nsText(g, nm, x + 136, y + 70 + f * .34, 700, f, t.ink);
         hers(id).forEach((s, q) => { const ry = y + 136 + q * 46 + 30, end = s.wait ? (en ? 'TBA' : 'รอเลน') : s.lane != null ? `${laneW} ${s.lane}` : ''; nsText(g, s.a, x + 24, ry, 700, 27, t.accent);
           g.font = nsF(700, 27); const ew = end ? g.measureText(end).width + 14 : 0; if(end) nsText(g, end, x + w - 24, ry, 700, 27, t.ink, 'right');
@@ -38805,7 +38807,7 @@ async function nsLaneCard(g, sub){
       body.push([56, y => { nsText(g, `${laneDay(s0.d, true)} · ${rd(s0)}`, P, y + 32, 700, 36, t.ink); nsText(g, time(s0), P + W, y + 32, 500, 32, t.soft, 'right'); }],
         [rows.length * h + 12, y => { nsPanel(g, t, P, y, W, rows.length * h + 12, 36);
           rows.forEach((s, i) => { const ry = y + 6 + i * h; if(i) line(P + 146, ry, W - 178); face(s.id, P + 24, ry + 14, 100);
-            const f = nsFit(g, nickName(getMember(s.id)), W - 420, 44, 26, 700); nsText(g, nickName(getMember(s.id)), P + 150, ry + 79, 700, f, t.ink); lane(s, P + W - 36, ry + h / 2); }); }]); });
+            const f = nsFit(g, nickName(who1(s.id)), W - 420, 44, 26, 700); nsText(g, nickName(who1(s.id)), P + 150, ry + 79, 700, f, t.ink); lane(s, P + W - 36, ry + h / 2); }); }]); });
   } else if(pick.who === 'all' && !R.lanes){
     // everyone at the booths: a day as the page's table, booths down the left and hours across; one booth, one hour, or a day with too many hours, a row a round
     const as = [...new Set(list.map(s => s.a))].sort(), ks = R.kinds.filter(K => list.some(s => s.K === K)), at = (K, a) => list.filter(s => s.K === K && s.a === a), kn = K => en ? K.en : K.th;
@@ -38813,12 +38815,12 @@ async function nsLaneCard(g, sub){
     const words = (tx, w, n) => { const ws = tx.split(/\s+/); if(ws.some(x => g.measureText(x).width > w)) return shareWrap(g, tx, w, n); const o = []; ws.forEach(x => { const l = o.length ? o[o.length - 1] + ' ' + x : x; if(o.length && g.measureText(l).width <= w) o[o.length - 1] = l; else o.push(x); }); return o.slice(0, n); };
     const name = (K, x, y, w, h, n) => { g.fillStyle = K.c || t.accent; shareRound(g, x, y, w, h, 16); g.fill(); const f = nsFit(g, kn(K).split(/\s+/).reduce((a, b) => b.length > a.length ? b : a, ''), w - 14, 25, 15, 700); g.font = nsF(700, f); const ls = words(kn(K), w - 12, n);
       ls.forEach((l, i) => nsText(g, l, x + w / 2, y + h / 2 + (i - (ls.length - 1) / 2) * (f + 7) + f * .35, 700, f, '#fff', 'center')); };
-    const cell = (s, cx, y, z, w) => { face(s.id, cx - z / 2, y, z); const nm = nickName(getMember(s.id)), nf = nsFit(g, nm, w, 21, 13, 600); nsText(g, nm, cx, y + z + 21, 600, nf, t.ink, 'center'); };
+    const cell = (s, cx, y, z, w) => { face(s.id, cx - z / 2, y, z); const nm = nickName(who1(s.id)), nf = nsFit(g, nm, w, 21, 13, 600); nsText(g, nm, cx, y + z + 21, 600, nf, t.ink, 'center'); };
     const X = 40, TW = SHARE_W - X * 2, whole = pick.key.startsWith('d:'), one = pick.key.startsWith('b:'), hour = pick.key.startsWith('t:');
     const title = one ? kn(ks[0]) : hour ? time(list[0]) : '';
     body.push([title ? 168 : 110, y => { nsText(g, laneDay(list[0].d, true), P, y + (title ? 32 : 70), title ? 600 : 700, title ? 36 : 72, title ? t.accent : t.ink);
       if(title){ const f = nsFit(g, title, W, 72, 36, 700); nsText(g, title, P, y + 112, 700, f, t.ink); }
-      const n = new Set(list.map(s => s.id)).size; nsText(g, en ? `${n} members` : `${n} คน`, P + W, y + (title ? 32 : 66), 500, 34, t.soft, 'right'); }]);
+      const n = new Set(list.filter(s => !s.guest).map(s => s.id)).size; nsText(g, en ? `${n} members` : `${n} คน`, P + W, y + (title ? 32 : 66), 500, 34, t.soft, 'right'); }]);
     const most = Math.max(...ks.flatMap(K => as.map(a => at(K, a).length)));
     if(whole && ks.length > 1 && as.length > 1 && as.length <= 9 && most <= 4){
       const lw = 146, cw = (TW - lw - 12) / as.length, z = Math.min(128, cw - 10), fh = z + 30, x0 = X + lw + 6;
@@ -38844,23 +38846,20 @@ async function nsLaneCard(g, sub){
         let ty = ry + 58; if(!hour){ nsText(g, s.a, P + 54, ty, 700, 38, t.ink); nsText(g, `–${s.b}`, P + 54, ty + 36, 500, 28, t.soft); ty += 76; }
         if(!one && ks.length > 1){ g.font = nsF(600, hour ? 32 : 26); words(kn(K), LW - 62, 3).forEach((l, i) => nsText(g, l, P + 54, ty + i * (hour ? 40 : 32), 600, hour ? 32 : 26, t.ink)); }
         r.forEach((s, i) => { const x = P + LW + (i % L.c) * (L.z + 14), fy = ry + 20 + Math.floor(i / L.c) * (L.z + 38); face(s.id, x, fy, L.z);
-          const nm = nickName(getMember(s.id)), nf = nsFit(g, nm, L.z + 8, 25, 14, 600); nsText(g, nm, x + L.z / 2, fy + L.z + 26, 600, nf, t.ink, 'center'); });
+          const nm = nickName(who1(s.id)), nf = nsFit(g, nm, L.z + 8, 25, 14, 600); nsText(g, nm, x + L.z / 2, fy + L.z + 26, 600, nf, t.ink, 'center'); });
         ry += L.hs[q]; }); }]);
     }
-    // a guest from outside the groups has no face here: the hour and the name under the table
-    R.rounds.filter(r => r.guest && r.d === list[0].d && (whole || (one ? r.k : r.a) === pick.key.slice(2))).forEach(r => body.push([70, y =>
-      nsText(g, `${r.a}–${r.b} · ${en ? 'Special guest' : 'แขกรับเชิญพิเศษ'} ${r.guest}${one ? '' : ` (${kn(R.kinds.find(K => K.k === r.k))})`}`, P, y + 52, 600, 30, t.ink)]));
   } else if(keys.length === 1){
     // one round, everyone: a row a lane while there are few, else a grid
     const s0 = list[0];
     body.push([150, y => { nsText(g, `${laneDay(s0.d, true)} · ${time(s0)}`, P, y + 32, 600, 36, t.accent); const f = nsFit(g, rd(s0), W, 84, 44, 700); nsText(g, rd(s0), P, y + 118, 700, f, t.ink); }]);
     if(list.length <= 6){ const h = 172; body.push([list.length * h + 16, y => { nsPanel(g, t, P, y, W, list.length * h + 16, 40);
       list.forEach((s, i) => { const ry = y + 8 + i * h; if(i) line(P + 32, ry, W - 64); face(s.id, P + 32, ry + 16, 140);
-        const f = nsFit(g, nickName(getMember(s.id)), W - 480, 60, 30, 700); nsText(g, nickName(getMember(s.id)), P + 208, ry + h / 2 + f * .34, 700, f, t.ink); lane(s, P + W - 44, ry + h / 2); }); }]); }
+        const f = nsFit(g, nickName(who1(s.id)), W - 480, 60, 30, 700); nsText(g, nickName(who1(s.id)), P + 208, ry + h / 2 + f * .34, 700, f, t.ink); lane(s, P + W - 44, ry + h / 2); }); }]); }
     else { const c = list.length <= 9 ? 3 : 4, gap = 20, z = (W - gap * (c - 1)) / c, h = z + 104, n = Math.ceil(list.length / c);
       body.push([n * h, y => list.forEach((s, i) => { const x = P + (i % c) * (z + gap), ry = y + Math.floor(i / c) * h; face(s.id, x, ry, z);
         nsText(g, s.wait ? (en ? 'TBA' : 'รอเลน') : `${laneW} ${s.lane}`, x, ry + z + 36, 700, 28, t.accent);
-        const nm = nickName(getMember(s.id)), f = nsFit(g, nm, z, 36, 20, 700); nsText(g, nm, x, ry + z + 76, 700, f, t.ink); })]); }
+        const nm = nickName(who1(s.id)), f = nsFit(g, nm, z, 36, 20, 700); nsText(g, nm, x, ry + z + 76, 700, f, t.ink); })]); }
   } else {
     // a day's table, everyone: lanes down, rounds across
     const L = Math.max(...list.map(s => s.lane || 0)), waits = Math.max(0, ...keys.map(k => list.filter(s => s.key === k && s.wait).length)), n = L + waits;
@@ -38871,7 +38870,7 @@ async function nsLaneCard(g, sub){
         keys.forEach((k, i) => { const s = list.find(q => q.key === k), cx = x0 + cw * (i + .5); nsText(g, `${en ? 'Round' : 'รอบ'} ${s.n}`, cx, y + 46, 500, 24, t.soft, 'center');
           const tx = cw > 200 ? `${s.a}–${s.b}` : s.a, f = nsFit(g, tx, cw - 36, 32, 18, 700); nsText(g, tx, cx, y + 86, 700, f, t.ink, 'center');
           let w = 0; list.filter(q => q.key === k).forEach(q => { const r = q.wait ? L + w++ : q.lane - 1, ry = y + 112 + r * h; face(q.id, cx - z / 2, ry + 6, z);
-            const nm = nickName(getMember(q.id)), nf = nsFit(g, nm, cw - 10, 26, 14, 600); nsText(g, nm, cx, ry + z + 36, 600, nf, t.ink, 'center'); }); });
+            const nm = nickName(who1(q.id)), nf = nsFit(g, nm, cw - 10, 26, 14, 600); nsText(g, nm, cx, ry + z + 36, 600, nf, t.ink, 'center'); }); });
         for(let i = 0; i < n; i++) i < L ? nsText(g, String(i + 1), P + 16 + lw / 2, y + 112 + i * h + 6 + z / 2 + 13, 700, 38, t.accent, 'center')
           : nsText(g, en ? 'TBA' : 'รอเลน', P + 16 + lw / 2, y + 112 + i * h + 6 + z / 2 + 8, 600, 22, t.soft, 'center'); }]);
   }
