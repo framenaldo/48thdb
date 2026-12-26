@@ -161,6 +161,8 @@ function showQ(type, q, order, imgToken) {
 }
 
 /* ---------- the bank ---------- */
+/* a check-in's card: any level, a Gold hard to come by (the owner, 26 Dec 2026; only Holo or Gold before) */
+const CK_ODDS = { c: 60, h: 38, g: 2 };
 export class CardBank {
   constructor(state) { this.state = state; this.data = null; this.dataAt = 0; }
 
@@ -207,13 +209,14 @@ export class CardBank {
     return all;
   }
   /* cards off the heap: any card left is as likely as any other (three times as likely a Holo or Gold for the cat's; a
-     check-in's always one of them while they last), no member twice in a pack while there is another to give */
+     check-in's level is drawn first, by odds of its own, `CK_ODDS`, among the levels still left), no member twice in a pack while there is another to give */
   draw(L, kind, n, r = Math.random) {
     const got = [], had = new Set();
     while (got.length < n) {
       let from = L.rest.filter((x) => x.n > 0 && !had.has(x.id));
       if (!from.length) from = L.rest.filter((x) => x.n > 0);
-      if (kind === 'ck' && from.some((x) => x.f !== 'c')) from = from.filter((x) => x.f !== 'c');
+      if (kind === 'ck') { const lv = Object.entries(CK_ODDS).filter(([f]) => from.some((x) => x.f === f)); let a = r() * lv.reduce((q, [, o]) => q + o, 0);
+        const f = (lv.find(([, o]) => (a -= o) < 0) || lv[0] || [])[0]; from = from.filter((x) => x.f === f); }
       if (!from.length) break;
       const w = (x) => x.n * (kind === 'cat' && x.f !== 'c' ? 3 : 1);
       let at = r() * from.reduce((a, x) => a + w(x), 0);

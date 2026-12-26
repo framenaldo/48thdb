@@ -24,7 +24,11 @@ ok(!('lot' in r) && r.cards.every((c) => Object.keys(c).join() === 'k'), 'the an
 [s, r] = await call('O', '/me', null, OWN); ok(sum(r.lot.find((x) => x.id === 'kimi').left) === all58 - 5, 'the owner sees five fewer left');
 [s, r] = await call('O', '/lot', { id: 'kimi', ...LOT }, OWN); ok(s === 409, 'the lot is fixed once a card is out');
 [s, r] = await call('A', '/open', { kind: 'ck', d: '2026-12-25' }); ok(s === 409, 'check-in pack refused without a stamp');
-[s, r] = await call('A', '/open', { kind: 'ck', d: '2026-12-25' }, { 'x-ck': '2026-12-25' }); ok(s === 200 && r.cards.length === 1 && !r.cards[0].k.endsWith(':c'), 'check-in pack: one card, Holo or Gold');
+[s, r] = await call('A', '/open', { kind: 'ck', d: '2026-12-25' }, { 'x-ck': '2026-12-25' }); ok(s === 200 && r.cards.length === 1 && /:[chg]$/.test(r.cards[0].k), 'check-in pack: one card, any level');
+{ const N = 20000, mk = (skip = '') => ({ left: 1e9, rest: ['c', 'h', 'g'].filter((f) => f !== skip).flatMap((f) => [1, 2, 3].map((i) => ({ k: `t:${i}:${f}`, id: 'm' + i, f, n: 1e6, out: {}, back: {} }))) });
+  const run = (L) => { const q = { c: 0, h: 0, g: 0 }; for (let i = 0; i < N; i++) q[bank.draw(L, 'ck', 1)[0].k.slice(-1)]++; return q; };
+  let q = run(mk()); console.log('     check-in odds', q); ok(q.g / N > .014 && q.g / N < .026 && q.h / N > .35 && q.h / N < .41 && q.c / N > .57, 'check-in: mostly Common, then Holo, a Gold about one in fifty');
+  q = run(mk('c')); ok(!q.c && q.h > q.g * 10, 'check-in with no Common left: still a card'); q = run(mk('g')); ok(!q.g && q.c > q.h, 'and with no Gold left'); ok(bank.draw({ left: 0, rest: [] }, 'ck', 1).length === 0, 'and nothing from an empty lot'); }
 [s, r] = await call('A', '/open', { kind: 'ck', d: '2026-12-25' }, { 'x-ck': '2026-12-25' }); ok(s === 409, 'same day twice refused');
 [s, r] = await call('A', '/open', { kind: 'ck', d: '2026-12-26' }, { 'x-ck': '2026-12-26' }); ok(s === 200 && r.packs.ck.length === 2, 'the next day gives another');
 const today = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10), back = (n) => new Date(Date.parse(today) - n * 864e5).toISOString().slice(0, 10);

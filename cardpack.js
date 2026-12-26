@@ -244,7 +244,7 @@ function packList() {
       : T(`ทุกหลอด 85 ขึ้นไป ติดกัน ${Math.min(5, streak.length)}/5 วัน`, `Every bar at 85 or more: ${Math.min(5, streak.length)}/5 days`) });
   const cks = ckLeft(p);
   out.push({ kind: 'ck', on: cks.length > 0, d: cks[0] && cks[0].d, e: cks[0] && cks[0].e, n: cks.length, title: T('ซองเช็กอินงาน', 'Check-in pack'),
-    sub: cks.length ? T(`เช็กอิน ${X.evTitle(cks[0].e) || ''}`, `Checked in at ${X.evTitle(cks[0].e) || ''}`) : T('เช็กอินด้วยรูปที่งานจริง ได้วันละ 1 ใบ เป็น Holo หรือ Gold ถ้ายังเหลือในล็อต', 'Check in with a photo at an event: a card a day, Holo or Gold while the lot has any') });
+    sub: cks.length ? T(`เช็กอิน ${X.evTitle(cks[0].e) || ''}`, `Checked in at ${X.evTitle(cks[0].e) || ''}`) : T('เช็กอินด้วยรูปที่งานจริง ได้วันละ 1 ใบ สุ่มทุกระดับ', 'Check in with a photo at an event: a card a day, of any level') });
   if (p.out) out.forEach((x) => { x.on = false; x.play = false; x.n = 0; x.sub = gone; });
   return out;
 }
