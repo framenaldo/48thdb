@@ -31,6 +31,8 @@ const PROMPT = 'Look at this photo. Is there a sign, banner, backdrop, standee o
 
 const HEADERS = (h) => ({ ...h, 'cache-control': 'no-store', 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, OPTIONS' });
 
+const thDay = (ms = Date.now()) => new Date(ms + 7 * 3600e3).toISOString().slice(0, 10);
+
 let schedule = null, scheduleAt = 0;
 async function starts(eventId) {
   if (!schedule || Date.now() - scheduleAt > 600000) {
@@ -86,24 +88,33 @@ export async function checkinRoute(request, env, url, o) {
     if (bytes[0] !== 0xff || bytes[1] !== 0xd8) return say({ ok: false, why: 'bad' });
 
     let hash = '';
+    const day = thDay();
     if (!owner) {
       const t = await starts(e), now = Date.now();
       if (!t.some((s) => now >= s - BEFORE && now <= s + AFTER)) return say({ ok: false, why: 'closed' });
-      if (await env.IAM.get(`ck:${e}:${uid}`)) return say({ ok: true, again: true });
+      // one a day for each event: an event of several days can be checked in at on each of them (the owner, 24 Dec 2026)
+      const prev = Number(await env.IAM.get(`ck:${e}:${uid}`)) || 0;
+      if (prev && thDay(prev) === day) return say({ ok: true, again: true });
       const rk = `ckr:${uid}`, n = Number(await env.IAM.get(rk)) || 0;
       if (n >= PER_HOUR) return say({ ok: false, why: 'busy' });
       await env.IAM.put(rk, String(n + 1), { expirationTtl: 3600 });
       const h = await sha(bytes), seen = await env.IAM.get(`ckh:${e}:${h}`);
-      if (seen && seen !== uid) return say({ ok: false, why: 'dup' });
+      if (seen && (seen !== uid || prev)) return say({ ok: false, why: 'dup' });
       hash = h;
     }
 
     const read = await readLogo(env, img);
     if (owner) return say({ ok: !!read.word && read.word !== 'none', say: read });   // the owner's try: the raw answer
     if (!read.word || read.word === 'none') return say({ ok: false, why: 'nologo' });
+    // the day's card pack: one a day however many events (cards.js reads ckd:<uid>:<day>). Day one of an event is written
+    // down first, as day two takes the place of its stamp.
+    const was = Number(await env.IAM.get(`ck:${e}:${uid}`)) || 0;
+    if (was && !await env.IAM.get(`ckd:${uid}:${thDay(was)}`)) await env.IAM.put(`ckd:${uid}:${thDay(was)}`, e, { expirationTtl: KEEP });
+    const pack = !await env.IAM.get(`ckd:${uid}:${day}`);
+    if (pack) await env.IAM.put(`ckd:${uid}:${day}`, e, { expirationTtl: KEEP });
     await env.IAM.put(`ck:${e}:${uid}`, String(Date.now()), { expirationTtl: KEEP });
     await env.IAM.put(`ckh:${e}:${hash}`, uid, { expirationTtl: KEEP });
-    return say({ ok: true });
+    return say({ ok: true, pack });
   } catch (err) {
     return say({ error: String((err && err.message) || err) }, 502);
   }

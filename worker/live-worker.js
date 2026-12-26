@@ -944,7 +944,7 @@ export default {
     if (pushed) return pushed;
     const checked = await checkinRoute(request, env, new URL(request.url), { claims: firebaseClaims, owner: isOwner, headers: JSON_HEADERS });
     if (checked) return checked;
-    const carded = await cardsRoute(request, env, new URL(request.url), { claims: firebaseClaims, headers: JSON_HEADERS });   // การ์ดเมมเบอร์ (cards.js)
+    const carded = await cardsRoute(request, env, new URL(request.url), { claims: firebaseClaims, owner: isOwner, headers: JSON_HEADERS });   // การ์ดเมมเบอร์ (cards.js)
     if (carded) return carded;
     const social = await socialRoute(request, env, new URL(request.url), { claims: firebaseClaims, headers: JSON_HEADERS });   // going / check-in / oshi counts (social.js)
     if (social) return social;

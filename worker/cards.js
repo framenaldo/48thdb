@@ -7,25 +7,37 @@
  * e-mail or uid is kept, and nothing here can tell anyone who owns which card. Nothing costs money.
  *
  * The sets and the members' facts come from the site's own data/cards.json (scripts/make-cards-data.mjs).
- * A card is "<set>:<member id>:<finish>", the finish c (Common), h (Holo) or g (Gold). Every member in a set comes out at
- * the same odds; only the finish is rare.
+ * A card is "<set>:<member id>:<finish>", the finish c (Common), h (Holo) or g (Gold); only the finish is rare.
  *
- * Packs, five cards each, from the newest open set:
- *   day  one a day (Thai date)
- *   ck   one for each event the reader checked in at by photo (checkin.js keeps ck:<event>:<uid> in KV IAM)
- *   cat  every five days, for five days in a row with all the cat's bars over 90 (told by the page: the cat lives on the
- *        reader's device, so this one can be fibbed; at most one pack in five days, which is why it is allowed)
- *   ch   the daily challenge passed: the quiz (10 of 10), on Mondays the photo game (5 in a row), on Thursdays the
- *        ordering game (2 of 2). Same questions for everyone on a day, one try, answers checked and timed here.
+ * Every set is a lot with a fixed print run, the same number of each member (the owner, 24 Dec 2026). How many is the
+ * owner's own knowledge: it is never written in this public repo, a commit message or data/cards.json, and never sent to
+ * anyone else. The owner types it on the cards page (POST /cards/lot); it is kept in storage under `lots`, and a set with
+ * none there is not open yet. Once typed in it is released and never changes (the owner, 26 Dec 2026). Packs draw from
+ * what is left in all the open lots together, and when a lot is gone it is sold out for good. `lot:<set>` in storage counts how many of
+ * each have been given out. Each card also has its number (`u.s`), sent to no page: the owner wants none on the cards,
+ * and a number not kept could never be worked out later.
  *
- *   GET  /cards/me                         -> { album, packs, offers, today }
- *   POST /cards/open     { kind, e?, days? } -> { cards:[{ k, no }], album, packs }
+ * Packs:
+ *   wk   five cards, one pack a week (from Monday, Thai time)
+ *   ck   one card, Holo or Gold while there are any, one a day for a check-in by photo, however many events that day; an
+ *        event of several days gives one each day (checkin.js keeps ckd:<uid>:<day> in KV IAM, and ck:<event>:<uid> with
+ *        the time of the latest)
+ *   cat  one card, Holo and Gold likelier, every five days, for five days in a row with all the cat's bars over 90 (told by
+ *        the page: the cat lives on the reader's device, so this one can be fibbed; at most one in five days, which is why
+ *        it is allowed)
+ *   ch   one card for the daily challenge passed: the quiz (10 of 10), on Mondays the photo game (5 in a row), on Thursdays
+ *        the ordering game (2 of 2). Same questions for everyone on a day, one try, answers checked and timed here.
+ *
+ *   GET  /cards/me                         -> { album, packs, offers, today, lot? }   (lot: to the owner only)
+ *   POST /cards/open     { kind, d?, e?, days? } -> { cards:[{ k }], album, packs, lot? }
+ *   POST /cards/lot      { id, g, h, c }   -> { lot }     (the owner: how many of each member, once and for good; id '*' is every set not released yet)
  *   POST /cards/ch/start                   -> { type, n, i, q, limit }
  *   POST /cards/ch/answer { a }            -> { ok, i, next?, passed?, right? }
  *   GET  /cards/img?t=<token>              -> a photo for the photo game, by a token that does not name her
- *   POST /cards/trade/new  { give:[k], want:[k] } -> { code }     (want empty: a gift)
- *   GET  /cards/trade?c=<code>             -> { give, want, mine, can, exp }
- *   POST /cards/trade/accept { c }         -> { ok, album }
+ *   POST /cards/trade/new  { give:[k], want:[k], any? } -> { code }     (any: 'h' or 'c', three of that finish, whichever the
+ *        other reader picks; neither want nor any: a gift). What may be swapped for what is `fair` below; else error `rule`
+ *   GET  /cards/trade?c=<code>             -> { give, want, any, mine, can, exp }
+ *   POST /cards/trade/accept { c, pay? }   -> { ok, album }     (pay: the three cards, when the offer asks for any)
  *   POST /cards/trade/cancel { c }         -> { ok }
  */
 
@@ -34,11 +46,22 @@ const SITE = 'https://48thdb.com';
 // or before the cards reach 48thdb.com). The site's copy wins whenever it is there, so new sets need no Worker deploy.
 import BUILT from '../data/cards.json';
 const DAY = 86400e3, TRADE_TTL = 7 * DAY, OPEN_MAX = 5, NEW_PER_DAY = 10, TAKE_PER_DAY = 10, CAT_EVERY = 5;
-const ODDS = { normal: { g: .05, h: .2 }, cat: { g: .15, h: .45 } };
+const weekOf = (d) => addDays(d, -((new Date(d + 'T00:00:00Z').getUTCDay() + 6) % 7));   // its Monday
 const thDay = (ms = Date.now()) => new Date(ms + 7 * 3600e3).toISOString().slice(0, 10);
 const thWeekday = (ms = Date.now()) => new Date(ms + 7 * 3600e3).getUTCDay();
 const addDays = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * DAY).toISOString().slice(0, 10);
-const KEY = /^s\d{1,3}:[a-z]+-[\w-]{1,40}:[chg]$/;
+/* The rule for swaps (the owner's word, 26 Dec 2026): like for like, one for one; three of a finish for one of the finish above it.
+   Only a Common can be given away, so a Holo or a Gold never leaves for nothing: that is what keeps it from being sold by a gift link. */
+const FOR = 3, ABOVE = { c: 'h', h: 'g' }, BELOW = { g: 'h', h: 'c' }, fin = (k) => k.slice(-1);
+function fair(give, want, any) {
+  const f = fin(give[0]);
+  if (give.some((k) => fin(k) !== f)) return false;
+  if (any) return !want.length && give.length === 1 && BELOW[f] === any;
+  if (!want.length) return f === 'c' && give.length === 1;
+  if (want.length !== 1) return false;
+  return fin(want[0]) === f ? give.length === 1 : ABOVE[f] === fin(want[0]) && give.length === FOR;
+}
+const KEY = /^[a-z][a-z0-9]{0,15}:[a-z]+-[\w-]{1,40}:[chg]$/;
 const M_TH = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
 
 /* a small seeded generator, so a day's questions are the same for everyone */
@@ -149,24 +172,55 @@ export class CardBank {
     if (!this.data) { this.data = BUILT; this.dataAt = Date.now() - 3000e3; }   // try the site again in ten minutes
     return this.data;
   }
-  openSets(D, day) { return D.series.filter((s) => s.from <= day && s.members.length); }
 
-  async user(h) { return (await this.state.storage.get('u:' + h)) || { c: {}, ck: [], n: 0 }; }
-  async saveUser(h, u) { await this.state.storage.put('u:' + h, u); }
+  /* `m:` and `o:`, not the `u:` and `t:` of the first server part (18 Dec 2026, one "Series 01" drawn by odds): what was drawn from that before the
+     cards opened is left where it lies and counts for nothing */
+  async user(h) { return (await this.state.storage.get('m:' + h)) || { c: {}, s: {}, ck: [], n: 0 }; }
+  async saveUser(h, u) { await this.state.storage.put('m:' + h, u); }
 
-  packs(u, day, D) {
+  packs(u, day, L) {
     const ch = u.ch && u.ch.day === day ? u.ch.st : 'ready';
-    return { day: u.day !== day, ch, chType: chType(), cat: u.cat ? addDays(u.cat, CAT_EVERY) : day, ck: u.ck,
-      sets: this.openSets(D, day).map((s) => s.id) };
+    return { wk: u.wk !== weekOf(day), ch, chType: chType(), cat: u.cat ? addDays(u.cat, CAT_EVERY) : day, ck: u.ck, out: L.none ? 'soon' : L.left ? '' : 'gone', sets: L.sets };
   }
 
-  draw(D, day, odds, r = Math.random) {
-    const sets = this.openSets(D, day), set = sets[sets.length - 1];
-    const ids = shuffle(set.members, r).slice(0, 5), o = ODDS[odds];
-    const fin = ids.map(() => { const x = r(); return x < o.g ? 'g' : x < o.g + o.h ? 'h' : 'c'; });
-    if (!fin.some((f) => f !== 'c')) fin[Math.floor(r() * 5)] = 'h';
-    if (odds === 'cat' && fin.filter((f) => f !== 'c').length < 2) fin[fin.indexOf('c')] = r() < .3 ? 'g' : 'h';
-    return ids.map((id, i) => ({ k: `${set.id}:${id}:${fin[i]}`, no: set.members.indexOf(id) + 1, of: set.members.length }));
+  /* what packs draw from: everything left in every lot the owner has opened, as one heap; `none`: no lot is open yet */
+  async lot(D) {
+    const lots = (await this.state.storage.get('lots')) || {}, all = await Promise.all(D.series.filter((s) => lots[s.id]).map((s) => this.heap(s, lots[s.id])));
+    return { none: !all.length, all, sets: all.map((x) => x.set.id), rest: all.flatMap((x) => x.rest), left: all.reduce((a, x) => a + x.left, 0) };
+  }
+  async heap(set, of) {
+    const out = (await this.state.storage.get('lot:' + set.id)) || {}, rest = [];
+    for (const id of set.members) for (const f of 'ghc') { const k = `${set.id}:${id}:${f}`, n = of[f] - (out[k] || 0); if (n > 0) rest.push({ k, id, f, n, out }); }
+    return { set, of, out, rest, left: rest.reduce((a, x) => a + x.n, 0) };
+  }
+  /* for the owner's eyes only: every set, how many are made of each member, how many are left */
+  async lotSum(D) {
+    const lots = (await this.state.storage.get('lots')) || {}, all = [];
+    for (const set of [...D.series].reverse()) {
+      const each = lots[set.id]; if (!each) { all.push({ id: set.id, n: set.members.length }); continue; }
+      const L = await this.heap(set, each), of = {}, left = { g: 0, h: 0, c: 0 };
+      for (const f of 'ghc') of[f] = each[f] * set.members.length;
+      for (const x of L.rest) left[x.f] += each[x.f] - (L.out[x.k] || 0);
+      all.push({ id: set.id, n: set.members.length, each, of, left });
+    }
+    return all;
+  }
+  /* cards off the heap: any card left is as likely as any other (three times as likely a Holo or Gold for the cat's; a
+     check-in's always one of them while they last), no member twice in a pack while there is another to give */
+  draw(L, kind, n, r = Math.random) {
+    const got = [], had = new Set();
+    while (got.length < n) {
+      let from = L.rest.filter((x) => x.n > 0 && !had.has(x.id));
+      if (!from.length) from = L.rest.filter((x) => x.n > 0);
+      if (kind === 'ck' && from.some((x) => x.f !== 'c')) from = from.filter((x) => x.f !== 'c');
+      if (!from.length) break;
+      const w = (x) => x.n * (kind === 'cat' && x.f !== 'c' ? 3 : 1);
+      let at = r() * from.reduce((a, x) => a + w(x), 0);
+      const x = from.find((y) => (at -= w(y)) < 0) || from[from.length - 1];
+      x.n--; had.add(x.id); x.out[x.k] = (x.out[x.k] || 0) + 1; L.left--;
+      got.push({ k: x.k, no: x.out[x.k] });
+    }
+    return got;
   }
 
   async fetch(request) {
@@ -181,37 +235,49 @@ export class CardBank {
     }
     if (!h) return say({ error: 'who' }, 401);
     const D = await this.site(), day = thDay(), body = request.method === 'POST' ? await request.json().catch(() => ({})) : {};
-    const u = await this.user(h);
+    const u = await this.user(h), own = request.headers.get('x-own') === '1';   // set by cardsRoute, from the sign-in
     const me = async () => {
       const offers = [];
-      for (const c of u.of || []) { const t = await this.state.storage.get('t:' + c); if (t && t.exp > Date.now()) offers.push({ c, give: t.give, want: t.want, exp: t.exp }); }
+      for (const c of u.of || []) { const t = await this.state.storage.get('o:' + c); if (t && t.exp > Date.now()) offers.push({ c, give: t.give, want: t.want, any: t.any || '', exp: t.exp }); }
       u.of = offers.map((o) => o.c);
-      return { album: u.c, packs: this.packs(u, day, D), offers, today: day, opened: u.n };
+      const L = await this.lot(D);
+      return { album: u.c, ...(own ? { lot: await this.lotSum(D) } : {}), packs: this.packs(u, day, L), offers, today: day, opened: u.n };
     };
 
     if (path === '/me') { const r = await me(); await this.saveUser(h, u); return say(r); }
 
+    if (path === '/lot') {
+      if (!own) return say({ error: 'owner' }, 403);
+      const every = body.id === '*', sets = every ? D.series : D.series.filter((x) => x.id === body.id), of = {};
+      for (const f of 'ghc') { of[f] = Number(body[f]); if (!Number.isInteger(of[f]) || of[f] < 0 || of[f] > 9999) return say({ error: 'number' }, 400); }
+      if (!sets.length || !(of.g + of.h + of.c)) return say({ error: 'number' }, 400);
+      const lots = (await this.state.storage.get('lots')) || {}, free = sets.filter((x) => !lots[x.id]);
+      if (!free.length) return say({ error: 'fixed' }, 409);   // released is released: the run never changes (the owner, 26 Dec 2026)
+      await this.state.storage.put('lots', { ...lots, ...Object.fromEntries(free.map((x) => [x.id, of])) });
+      return say({ sets: free.length, lot: await this.lotSum(D), packs: this.packs(u, day, await this.lot(D)) });
+    }
+
     if (path === '/open') {
-      const kind = String(body.kind || '');
-      let odds = 'normal';
-      if (kind === 'day') { if (u.day === day) return say({ error: 'used' }, 409); u.day = day; }
+      const kind = String(body.kind || ''), L = await this.lot(D);
+      if (!L.left) return say({ error: L.none ? 'soon' : 'sold-out' }, 409);   // nothing is used up: the pack waits for the next set
+      if (kind === 'wk') { if (u.wk === weekOf(day)) return say({ error: 'used' }, 409); u.wk = weekOf(day); }
       else if (kind === 'ch') { if (!u.ch || u.ch.day !== day || u.ch.st !== 'passed') return say({ error: 'not-yet' }, 409); u.ch.st = 'opened'; }
       else if (kind === 'ck') {
-        const e = String(body.e || '');
-        if (request.headers.get('x-ck') !== e || u.ck.includes(e)) return say({ error: 'no' }, 409);
-        u.ck = [...u.ck, e].slice(-500);
+        const d = String(body.d || '');   // the day checked in on
+        if (!d || request.headers.get('x-ck') !== d || u.ck.includes(d)) return say({ error: 'no' }, 409);
+        u.ck = [...u.ck, d].slice(-500);
       } else if (kind === 'cat') {
         const days = Array.isArray(body.days) ? body.days.map(String).sort() : [];
         const ok = days.length === CAT_EVERY && days.every((d, i) => /^\d{4}-\d{2}-\d{2}$/.test(d) && (!i || addDays(days[i - 1], 1) === d))
           && days[CAT_EVERY - 1] >= addDays(day, -1) && days[CAT_EVERY - 1] <= day;
         if (!ok || (u.cat && addDays(u.cat, CAT_EVERY) > day) || (u.catTo && days[0] <= u.catTo)) return say({ error: 'no' }, 409);
-        u.cat = day; u.catTo = days[CAT_EVERY - 1]; odds = 'cat';
+        u.cat = day; u.catTo = days[CAT_EVERY - 1];
       } else return say({ error: 'kind' }, 400);
-      const cards = this.draw(D, day, odds);
-      for (const c of cards) u.c[c.k] = (u.c[c.k] || 0) + 1;
+      const cards = this.draw(L, kind, kind === 'wk' ? 5 : 1);
+      for (const c of cards) { u.c[c.k] = (u.c[c.k] || 0) + 1; u.s[c.k] = [...(u.s[c.k] || []), c.no].sort((a, b) => a - b); }
       u.n = (u.n || 0) + 1;
-      await this.saveUser(h, u);
-      return say({ cards, odds, album: u.c, packs: this.packs(u, day, D) });
+      await this.state.storage.put({ ['m:' + h]: u, ...Object.fromEntries(L.all.filter((x) => cards.some((c) => c.k.startsWith(x.set.id + ':'))).map((x) => ['lot:' + x.set.id, x.out])) });   // the reader's cards and the heap, together
+      return say({ cards: cards.map((c) => ({ k: c.k })), album: u.c, ...(own ? { lot: await this.lotSum(D) } : {}), packs: this.packs(u, day, L) });
     }
 
     /* the daily challenge: one try a day, a question at a time, each timed */
@@ -252,45 +318,54 @@ export class CardBank {
     if (path === '/trade/new') {
       const give = (Array.isArray(body.give) ? body.give : []).map(String), want = (Array.isArray(body.want) ? body.want : []).map(String);
       if (!give.length || give.length > 5 || want.length > 5 || ![...give, ...want].every((k) => KEY.test(k))) return say({ error: 'bad' }, 400);
+      const any = body.any ? String(body.any) : '';
+      if (!fair(give, want, any)) return say({ error: 'rule' }, 400);
       const need = {}; give.forEach((k) => { need[k] = (need[k] || 0) + 1; });
       if (Object.entries(need).some(([k, n]) => (u.c[k] || 0) < n)) return say({ error: 'not-yours' }, 409);
       u.tn = u.tn && u.tn.d === day ? u.tn : { d: day, n: 0 };
-      const open = []; for (const c of u.of || []) { const t = await this.state.storage.get('t:' + c); if (t && t.exp > Date.now()) open.push(c); }
+      const open = [], out = {}; for (const c of u.of || []) { const t = await this.state.storage.get('o:' + c); if (t && t.exp > Date.now()) { open.push(c); t.give.forEach((k, i) => { (out[k] = out[k] || []).push(t.gn[i]); }); } }
+      /* which one of several goes: the highest number not already in another open offer, so the low ones stay */
+      const mineN = {}, gn = give.map((k) => { const own = [...u.s[k]].reverse().filter((x) => !(mineN[k] || []).includes(x)), n = own.find((x) => !(out[k] || []).includes(x)) || own[0]; (mineN[k] = mineN[k] || []).push(n); return n; });
       if (open.length >= OPEN_MAX || u.tn.n >= NEW_PER_DAY) return say({ error: 'busy' }, 429);
       const c = code8();
-      await this.state.storage.put('t:' + c, { from: h, give, want, exp: Date.now() + TRADE_TTL });
+      await this.state.storage.put('o:' + c, { from: h, give, gn, want, any, exp: Date.now() + TRADE_TTL });
       u.of = [...open, c]; u.tn.n++;
       await this.saveUser(h, u);
       return say({ code: c });
     }
     if (path === '/trade') {
-      const c = String(url.searchParams.get('c') || ''), t = await this.state.storage.get('t:' + c);
+      const c = String(url.searchParams.get('c') || ''), t = await this.state.storage.get('o:' + c);
       if (!t || t.exp < Date.now()) return say({ error: 'gone' }, 404);
       const has = (who, ks) => { const n = {}; ks.forEach((k) => { n[k] = (n[k] || 0) + 1; }); return Object.entries(n).every(([k, x]) => (who.c[k] || 0) >= x); };
       const from = await this.user(t.from);
-      return say({ give: t.give, want: t.want, exp: t.exp, mine: t.from === h, can: t.from !== h && has(u, t.want), still: has(from, t.give) });
+      const enough = t.any ? Object.entries(u.c).reduce((a, [k, n]) => a + (fin(k) === t.any ? n : 0), 0) >= FOR : has(u, t.want);
+      return say({ give: t.give, want: t.want, any: t.any || '', exp: t.exp, mine: t.from === h, can: t.from !== h && enough, still: t.give.every((k, i) => (from.s[k] || []).includes(t.gn[i])) });
     }
     if (path === '/trade/accept') {
-      const c = String(body.c || ''), t = await this.state.storage.get('t:' + c);
+      const c = String(body.c || ''), t = await this.state.storage.get('o:' + c);
       if (!t || t.exp < Date.now()) return say({ error: 'gone' }, 404);
       if (t.from === h) return say({ error: 'mine' }, 409);
       u.ta = u.ta && u.ta.d === day ? u.ta : { d: day, n: 0 };
       if (u.ta.n >= TAKE_PER_DAY) return say({ error: 'busy' }, 429);
       const from = await this.user(t.from);
       const count = (ks) => { const n = {}; ks.forEach((k) => { n[k] = (n[k] || 0) + 1; }); return n; };
-      const g = count(t.give), w = count(t.want);
-      if (Object.entries(g).some(([k, n]) => (from.c[k] || 0) < n)) return say({ error: 'gone-cards' }, 409);
+      const want = t.any ? (Array.isArray(body.pay) ? body.pay : []).map(String) : t.want;
+      if (t.any && (want.length !== FOR || !want.every((k) => KEY.test(k) && fin(k) === t.any))) return say({ error: 'pay' }, 400);
+      const w = count(want);
+      if (t.give.some((k, i) => !(from.s[k] || []).includes(t.gn[i]))) return say({ error: 'gone-cards' }, 409);
       if (Object.entries(w).some(([k, n]) => (u.c[k] || 0) < n)) return say({ error: 'not-yours' }, 409);
-      const move = (a, b, ks) => { for (const [k, n] of Object.entries(ks)) { a.c[k] -= n; if (!a.c[k]) delete a.c[k]; b.c[k] = (b.c[k] || 0) + n; } };
-      move(from, u, g); move(u, from, w);
+      const move = (a, b, k, no) => { a.s[k] = a.s[k].filter((x) => x !== no); b.s[k] = [...(b.s[k] || []), no].sort((x, y) => x - y);
+        for (const p of [a, b]) { p.c[k] = p.s[k].length; if (!p.c[k]) { delete p.c[k]; delete p.s[k]; } } };
+      const wn = want.map((k, i) => { const at = want.slice(0, i).filter((x) => x === k).length; return u.s[k][u.s[k].length - 1 - at]; });
+      t.give.forEach((k, i) => move(from, u, k, t.gn[i])); want.forEach((k, i) => move(u, from, k, wn[i]));
       from.of = (from.of || []).filter((x) => x !== c); u.ta.n++;
-      await this.state.storage.delete('t:' + c);
-      await this.state.storage.put({ ['u:' + t.from]: from, ['u:' + h]: u });
-      return say({ ok: true, album: u.c, got: t.give, gave: t.want });
+      await this.state.storage.delete('o:' + c);
+      await this.state.storage.put({ ['m:' + t.from]: from, ['m:' + h]: u });
+      return say({ ok: true, album: u.c, got: t.give, gave: want });
     }
     if (path === '/trade/cancel') {
-      const c = String(body.c || ''), t = await this.state.storage.get('t:' + c);
-      if (t && t.from === h) await this.state.storage.delete('t:' + c);
+      const c = String(body.c || ''), t = await this.state.storage.get('o:' + c);
+      if (t && t.from === h) await this.state.storage.delete('o:' + c);
       u.of = (u.of || []).filter((x) => x !== c); await this.saveUser(h, u);
       return say({ ok: true });
     }
@@ -313,6 +388,9 @@ async function uidHash(uid) {
   return [...new Uint8Array(d)].slice(0, 12).map((x) => x.toString(16).padStart(2, '0')).join('');
 }
 
+const EV = /^ev-[\w-]{1,100}$/;
+const stampDay = async (env, e, uid) => { const t = Number(await env.IAM.get(`ck:${e}:${uid}`)) || 0; return t ? thDay(t) : ''; };
+
 export async function cardsRoute(request, env, url, o) {
   if (!url.pathname.startsWith('/cards')) return null;
   const H = { ...o.headers, 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, OPTIONS', 'cache-control': 'no-store' };
@@ -326,19 +404,22 @@ export async function cardsRoute(request, env, url, o) {
     const claims = await o.claims(request);
     if (!claims || (claims.firebase && claims.firebase.sign_in_provider === 'anonymous')) return say({ error: 'sign-in' }, 401);
     const h = await uidHash(claims.sub), headers = { 'x-u': h, 'content-type': 'application/json' };
+    if (o.owner && await o.owner(request, env)) headers['x-own'] = '1';
     let text = request.method === 'POST' ? await request.text() : '';
     if (sub === '/open') {
       const b = JSON.parse(text || '{}');
-      if (b.kind === 'ck' && /^ev-[\w-]{1,100}$/.test(String(b.e || '')) && await env.IAM.get(`ck:${b.e}:${claims.sub}`)) headers['x-ck'] = b.e;
+      if (b.kind === 'ck' && /^\d{4}-\d{2}-\d{2}$/.test(String(b.d || ''))
+        && (await env.IAM.get(`ckd:${claims.sub}:${b.d}`) || (EV.test(String(b.e || '')) && await stampDay(env, b.e, claims.sub) === b.d))) headers['x-ck'] = b.d;
     }
     const r = await bank.fetch(`https://bank${sub}${url.search}`, { method: request.method, headers, body: request.method === 'POST' ? text : undefined });
     if (sub === '/me' && r.ok && url.searchParams.has('ck')) {
-      /* which of the page's stamps this account really checked in at (the proof is kept 120 days; the owner's test
-         check-ins keep none), so the page offers only check-in packs that will open */
-      const ids = [...new Set(String(url.searchParams.get('ck')).split(','))].filter((e) => /^ev-[\w-]{1,100}$/.test(e)).slice(-40);
-      const ok = [];
-      for (const e of ids) if (await env.IAM.get(`ck:${e}:${claims.sub}`)) ok.push(e);
-      const j = await r.json(); j.packs.ckOk = ok;
+      /* the days this account really checked in (the proof is kept 120 days; the owner's test check-ins keep none), from the
+         day keys and, for check-ins made before there were any, from the time on the page's own stamps */
+      const ids = [...new Set(String(url.searchParams.get('ck')).split(','))].filter((e) => EV.test(e)).slice(-40), days = {}, pre = `ckd:${claims.sub}:`;
+      const [keys, old] = await Promise.all([env.IAM.list({ prefix: pre }), Promise.all(ids.map(async (e) => [e, await stampDay(env, e, claims.sub)]))]);
+      for (const [e, d] of old) if (d) days[d] = e;
+      await Promise.all(keys.keys.map(async ({ name }) => { days[name.slice(pre.length)] = await env.IAM.get(name) || ''; }));
+      const j = await r.json(); j.packs.ckOk = Object.keys(days).sort().map((d) => ({ d, e: days[d] }));
       return new Response(JSON.stringify(j), { status: 200, headers: H });
     }
     return new Response(await r.text(), { status: r.status, headers: H });

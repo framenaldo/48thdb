@@ -355,6 +355,27 @@ Stamps live in localStorage `48thdb-stamps:<uid>` and `users/<uid>.stamps` (no n
 joined by union (`ckFromAccount`). A new stamp gives the cat `CK_COOKIES` (3) snacks, the 🍪 in her home (`_meow.snacks`, cap 99).
 Deploy the Worker with wrangler (`worker/`) for the button to appear; no secret or binding is new (it uses `AI` and `IAM`).
 
+## การ์ดเมมเบอร์ (/cards)
+
+Collectable cards of the members (the owner's word, Dec 2026): `cardpack.js` + `cardpack.css` (the page), `lib/three/card3d.js` (cards and pack in 3D), `worker/cards.js`
+(Durable Object `CardBank`, binding `CARDS`: holds every album and does every pack and swap, so nothing can be faked), `CARD_SERIES` in the page. Raise the `?v=` of a
+changed file; a changed picture, `.bin` or sound needs a new name. Tests: `worker/.cards-test.mjs`, `.cards-test2.mjs` (Node needs a loader for the JSON import).
+- **One single = one set**, named by the single, no "Series", no numbers anywhere on a card. Every member the same number in a set; the level (Common ●, Holo ◆, Gold ★, at the
+  top right) is the finish only. The foil never covers her face. Cards are thin, their back is her facts (group, generation, team), never dealt face down.
+- **How many are made is the owner's alone**: typed once on the cards page (🔒, `lotCard`; `id:'*'` releases every set), kept by the Worker, never written in this public repo, a
+  commit, a page or public data. Released is released: nobody can change it after, so missing pictures come first. A set not released is not shown to readers.
+- **Packs**: one a week with five cards; one card for the day's challenge, for five days of cat care, and for a check-in (one a day). Everything is free. Never show who owns
+  what, never a ranking.
+- **Swaps** go by a link (`fair` in the Worker, `DEALS` in the page: change both; the owner, 26 Dec 2026): Gold for Gold or any three Holo, Holo for Holo or any three Common, Common
+  for Common. Only a Common can be given away, so a Holo or a Gold cannot simply be sold through a gift link.
+- **Ways in**: the ☰ menu with a count, a tile on the home dashboard (`cardsTile`, it can be moved and hidden), a row of the reader's own cards on each member's page
+  (`renderMemberCards`), the check-in. They draw from the device's copy (`48thdb-cards:<uid>`), so nothing arrives late.
+- **The pack** is foil simulated in Blender (`scripts/blender/pack.py`, `studio.py`, `pack-maps.py` → `lib/three/pack-1.*`), drawn in code when the files do not come. It carries the
+  site's own logo, tears along one clean line, and the cards rise from inside it. The tearing sound is a CC0 recording (MrFossy, freesound 590221).
+- **Cut-outs** (`photos/cardcut/<set>/<member>.webp`, `-s` small): `scripts/cards/matte.py` and `make-cuts.mjs`, from the official profiles in the owner's folder. Hair clean, white
+  bows, flowers and earrings kept. A better cut can replace one at any time: the card held stays the same card. `scripts/make-cards-data.mjs` writes `data/cards.json`.
+- The Worker keeps readers under `m:` and offers under `o:`; `u:`/`t:` are from the first server part (18 Dec 2026) and count for nothing.
+
 ## AI in the search: ถามเว็บได้
 
 A question typed into the search (`renderAskBlock`, `askAnswer`). The Worker's

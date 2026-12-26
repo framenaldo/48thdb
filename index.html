@@ -367,7 +367,7 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
      the column wrappers dissolve */
   .sheet-top, .sheet-col, .evm-layout, .evm-media, .evm-body{ display:contents; }
   .sheet-body{ display:flex; flex-direction:column; }
-  .sec-stats{ order:1; } .sec-history{ order:2; } .sec-events{ order:3; } .sec-thanks{ order:3; } .sec-lives{ order:3; } .sec-works{ order:4; } .sec-facts{ order:5; } .sec-actions{ order:6; }
+  .sec-stats{ order:1; } .sec-history{ order:2; } .sec-events{ order:3; } .sec-cards{ order:3; } .sec-thanks{ order:3; } .sec-lives{ order:3; } .sec-works{ order:4; } .sec-facts{ order:5; } .sec-actions{ order:6; }
   .feed-main, .feed-side{ display:contents; }
   .today-hero-block{ order:1; } .is-fflive{ order:1; } .is-over-today{ order:1; } .is-periods{ order:2; } .is-bday-today{ order:3; }
   .is-bday-next{ order:4; } .is-schedule{ order:5; } .is-otd{ order:6; } .is-calendar{ order:6; } .is-past{ order:7; }
@@ -5243,6 +5243,34 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
   .set-go:active{ transform:translateY(1px); }
   .set-gi{ width:18px; height:18px; flex:none; color:var(--bnk); } .set-gi svg{ width:100%; height:100%; display:block; }
   .set-go .shop-dot{ position:static; margin-left:auto; }
+  /* การ์ดเมมเบอร์: a red count on the ☰ button and on its row while a pack waits */
+  .set-btn{ position:relative; }
+  .set-badge{ position:absolute; top:-3px; right:-3px; min-width:18px; height:18px; padding:0 5px; border-radius:9px; background:#ff3b30; color:#fff;
+    font:700 11px/18px system-ui, sans-serif; text-align:center; box-shadow:0 0 0 2px var(--paper, #fff); pointer-events:none; }
+  .set-go .cards-dot{ background:#ff3b30; color:#fff; }
+  .cards-page{ min-height:70vh; }
+  /* การ์ดเมมเบอร์ outside its own page: a small card drawn in CSS (.mc), the home page's tile and the row on her page */
+  .mc{ --ac:#ff9cc2; --b1:#4d1638; --b2:#12040d; --fr:linear-gradient(150deg, #fbfbfd, #a7a9b0 30%, #eef0f4 50%, #7c7f87 75%, #d8dade); position:relative; display:block; aspect-ratio:1/1.42; border-radius:7%/5%; overflow:hidden; container-type:inline-size;
+    background:radial-gradient(60% 42% at 50% 34%, color-mix(in srgb, var(--ac) 40%, transparent), transparent 72%), radial-gradient(120% 80% at 50% 18%, var(--b1), var(--b2) 78%); box-shadow:0 8px 18px -10px rgba(0,0,0,.6); }
+  .mc.is-cgm{ --ac:#86e6d6; --b1:#0f4f47; --b2:#031412; }
+  .mc.is-h{ --b1:#3c1d63; --b2:#0c0618; --fr:linear-gradient(120deg, #ff7ab6, #ffd66b 22%, #7dffb2 42%, #6bd8ff 62%, #b48cff 82%, #ff7ab6); } .mc.is-h.is-cgm{ --b1:#164a5e; --b2:#04121a; }
+  .mc.is-g{ --ac:#f5d27a; --b1:#4a350a; --b2:#0b0803; --fr:linear-gradient(150deg, #fff6c9, #d9a83a 25%, #fff0b0 45%, #a8741c 68%, #ffe39a); }
+  .mc > img{ position:absolute; inset:4cqw 0 auto 0; width:100%; height:80%; object-fit:cover; object-position:50% 0; -webkit-mask-image:linear-gradient(#000 66%, transparent 98%); mask-image:linear-gradient(#000 66%, transparent 98%); }
+  .mc::after{ content:""; position:absolute; inset:3.2cqw; border-radius:5cqw; padding:1.6cqw; background:var(--fr); pointer-events:none; -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor; mask:linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+  .mc > b{ position:absolute; z-index:1; left:8cqw; right:8cqw; bottom:9cqw; font:italic 800 15cqw/1 var(--font); letter-spacing:-.01em; text-transform:uppercase; white-space:nowrap; overflow:hidden; color:#fff; text-shadow:0 1px 4px rgba(0,0,0,.6); }
+  .mc > b.is-long{ font-size:11cqw; } .mc.is-g > b{ color:#f7d680; }
+  .mcs-h{ display:flex; align-items:baseline; justify-content:space-between; gap:12px; } .mcs-h > span{ flex:none; font-size:13px; font-weight:600; color:var(--ink-soft); font-variant-numeric:tabular-nums; }
+  .mcs-row{ display:flex; gap:12px; margin:-6px calc(-1 * var(--thx-bleed, 20px)) 0; padding:8px var(--thx-bleed, 20px) 14px; overflow-x:auto; overflow-y:hidden; overscroll-behavior-x:contain; scrollbar-width:none; } .mcs-row::-webkit-scrollbar{ display:none; }
+  .mcs-it{ position:relative; flex:0 0 118px; min-width:0; padding:0; border:0; background:none; color:inherit; font:inherit; text-align:left; transition:scale .15s ease; -webkit-tap-highlight-color:transparent; } button.mcs-it{ cursor:pointer; } button.mcs-it:active{ scale:.96; }
+  .mcs-it > small{ display:block; margin-top:8px; font-size:12px; line-height:1.4; font-weight:600; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .mcs-it.is-miss > small{ font-weight:400; color:var(--ink-soft); }
+  .mcs-lv{ display:block; margin-top:1px; font-size:12px; line-height:1.4; color:var(--ink-soft); white-space:nowrap; }
+  .mcs-lv i{ font-style:normal; } .mcs-lv .is-g{ color:#a8741c; } .mcs-lv .is-h{ color:#7a4fd0; } :root[data-theme="dark"] .mcs-lv .is-g{ color:#f0c75e; } :root[data-theme="dark"] .mcs-lv .is-h{ color:#c3a8ff; }
+  .mcs-no{ display:grid; place-items:center; aspect-ratio:1/1.42; border-radius:8px; border:1.5px dashed color-mix(in srgb, var(--ink-soft) 40%, transparent); background:color-mix(in srgb, var(--ink-soft) 6%, transparent); color:var(--ink-soft); } .mcs-no svg{ width:26px; height:26px; opacity:.5; }
+  .mcs-n{ position:absolute; z-index:2; right:-5px; top:-4px; min-width:24px; padding:2px 6px; border-radius:999px; background:#1d1d1f; color:#fff; box-shadow:0 0 0 2px var(--paper, #fff); font-size:12px; line-height:1.4; font-weight:700; text-align:center; }
+  .mcs-go{ display:flex; align-items:center; gap:14px; width:100%; padding:12px 16px 12px 14px; border:1px solid var(--line); border-radius:18px; background:var(--card); color:var(--ink); font:inherit; text-align:left; cursor:pointer; transition:scale .15s ease; -webkit-tap-highlight-color:transparent; } .mcs-go:active{ scale:.98; }
+  .mcs-go img{ flex:none; width:46px; height:auto; rotate:-5deg; } .mcs-go > span{ flex:1; min-width:0; display:grid; gap:2px; } .mcs-go b{ font-size:16px; line-height:1.4; } .mcs-go small{ font-size:13px; line-height:1.45; color:var(--ink-soft); } .mcs-go i{ flex:none; font-style:normal; font-size:20px; color:#E4457E; }
+  @media (hover:hover) and (pointer:fine){ button.mcs-it{ transition:scale .15s ease, translate .2s ease; } button.mcs-it:hover{ translate:0 -3px; } }
+  @media (prefers-reduced-motion:reduce){ .mcs-it, .mcs-go{ transition:none; } }
   .inst-why{ margin:2px 0 14px; padding:0; list-style:none; display:grid; gap:7px; font-size:14px; line-height:1.45; }
   .inst-why li{ position:relative; padding-left:22px; } .inst-why li::before{ content:'✓'; position:absolute; left:2px; font-weight:800; color:var(--brand-b); }
   .set-two{ display:grid; text-align:left; line-height:1.25; } .set-two small{ font-size:11.5px; font-weight:600; opacity:.7; }
@@ -8577,6 +8605,15 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
   html[data-ui="new"] #main .nu-page .dash > .dash-t{ grid-column:auto; aspect-ratio:auto; height:168px; min-height:0; padding:14px; border-radius:24px;
     display:flex; flex-direction:column; align-items:stretch; justify-content:flex-start; text-align:left; overflow:clip;
     color:var(--nu-ink); background:var(--nu-card); border:1px solid var(--nu-line); box-shadow:var(--nu-shadow-sm); -webkit-backdrop-filter:none; backdrop-filter:none; }
+  /* การ์ดเมมเบอร์: a tile the width of two, the words on the left, the pack in front of two cards on the right */
+  html[data-ui="new"] #main .nu-page .dash > .nu-cards{ grid-column:1 / -1; position:relative; height:148px; min-height:0; padding:16px 170px 16px 18px; }
+  html[data-ui="new"] #main .nu-page .nu-cards b{ margin-top:6px; font-size:20px; line-height:1.35; font-weight:700; }
+  html[data-ui="new"] #main .nu-page .nu-cards .nu-t-f{ margin-top:auto; white-space:normal; }
+  html[data-ui="new"] #main .nu-page .nu-cards .nu-c-go{ font-size:14px; font-weight:600; color:var(--nu-pink); }
+  .nu-c-art{ position:absolute; right:8px; top:0; width:166px; height:100%; pointer-events:none; }
+  .nu-c-art .mc{ position:absolute; top:20px; width:68px; } .nu-c-art .mc:nth-child(1){ left:7px; rotate:-11deg; } .nu-c-art .mc:nth-child(2){ right:7px; rotate:11deg; }
+  .nu-c-art > img{ position:absolute; left:50%; top:32px; width:70px; height:auto; margin-left:-35px; filter:drop-shadow(0 8px 12px rgba(60,8,34,.4)); }
+  .nu-c-dot{ position:absolute; left:50%; top:26px; margin-left:24px; width:16px; height:16px; border-radius:50%; background:#ff3b30; box-shadow:0 0 0 2px var(--nu-card); }
   html[data-ui="new"] #main .nu-page .nu-t-l{ font-size:12px; line-height:1.35; font-weight:600; color:var(--nu-soft); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   html[data-ui="new"] #main .nu-page .nu-t-big{ display:flex; align-items:baseline; margin-top:6px; font-size:40px; line-height:1; font-weight:700; letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
   html[data-ui="new"] #main .nu-page .nu-t-big small{ margin-left:4px; font-size:15px; font-weight:700; letter-spacing:0; }
@@ -9086,6 +9123,7 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
     html[data-ui="new"] #main .nu-page .dash{ grid-template-columns:minmax(0, 1.25fr) repeat(2, minmax(0, 1fr)); grid-auto-rows:minmax(168px, auto); }
     html[data-ui="new"] #main .nu-page .dash > .dash-ge{ grid-column:1; grid-row:1 / span 2; min-height:0; }
     html[data-ui="new"] #main .nu-page .dash > .dash-t{ height:auto; min-height:168px; }
+    html[data-ui="new"] #main .nu-page .dash{ grid-auto-flow:dense; } html[data-ui="new"] #main .nu-page .dash > .nu-cards{ height:148px; min-height:0; }
   }
   @media (min-width:1280px){
     html[data-ui="new"] #main .nu-page .tl-row > .tl-card{ flex-basis:calc((100% - 32px) / 3); }
@@ -9442,7 +9480,7 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
        The page behind waits hidden, its place kept by the lock (state._savedScrollY), and the menus go with it. */
     html.evp-page body.modal-locked{ position:static; overflow:visible; }
     html.evp-page #app > :not(#main):not(header.top), html.evp-page #main > :not(.ov-layer),
-      html.evp-page body > :not(#app):not(script):not(.share-sheet):not(.toast):not(.cheer-rain):not(.ge-burst):not(.gec-alert){ display:none !important; }
+      html.evp-page body > :not(#app):not(script):not(.share-sheet):not(.cp-ov):not(.toast):not(.cheer-rain):not(.ge-burst):not(.gec-alert){ display:none !important; }
     /* …but not what the sheet itself opens over the page: the share sheet, a booth's or a Group Shot's sheet, check-in, a toast
        (all of them hung off <body>, and hidden with the rest a booth's ดูรายละเอียด opened nothing: the owner, 14 Dec 2026) */
     html.evp-page #main{ padding:0 !important; margin:0 !important; max-width:none !important; min-height:0; }
@@ -14930,7 +14968,7 @@ let state = {
   favoritesOnly:false, oshiOnly:false, selectedId:null, editingId:null,
   account:null, profileMenuOpen:false, langMenuOpen:false, setMenuOpen:false, _justToggledOshi:null, genFilter:'all', captainFilter:'all',
   showGraduated:false,
-  statsTab:'overview', lvMonth:'', lvWho:'', geYear:null, advOpen:false, selectedSingle:null, discTab:'singles', worksCat:'music', stagesOpen:{},
+  statsTab:'overview', lvMonth:'', lvWho:'', geYear:null, cardTrade:null, advOpen:false, selectedSingle:null, discTab:'singles', worksCat:'music', stagesOpen:{},
   ageMin:'', ageMax:'', heightMin:'', heightMax:'', birthMonth:'all',
   theme: document.documentElement.dataset.theme || 'light'
 };
@@ -14965,6 +15003,7 @@ function getMember(id){ return state.members.find(m=>m.id===id); }
    than a hunt through the markup. Whole text nodes are matched, never fragments,
    so a phrase can never be half-replaced inside a longer sentence. */
 const EN = {
+  'การ์ดเมมเบอร์': 'Member cards',
   'บัตรที่นั่ง (Random Seat)': 'Seat ticket (Random Seat)',
   'Poster A3 (รูปรวม)': 'Poster A3 (group photo)',
   'รูปที่ระลึกหลังจบการแสดง': 'A keepsake photo after the show',
@@ -16456,6 +16495,7 @@ const PAGE_META = {
   results:  ['ผลเลือกตั้ง GE2026', 'GE2026 results', 'ผลการเลือกตั้ง Senbatsu General Election 2026 ทุกรอบ ผลด่วน 1 ผลด่วน 2 และผลสุดท้าย', 'Senbatsu General Election 2026 results, every round.'],
   vote:     ['ยอดโหวต GE2026 สด จากบล็อกเชน', 'GE2026 live vote count from the blockchain', 'ยอดโหวต GE2026 นับสดจากบล็อกเชน จำนวนโทเคน ครั้ง และกระเป๋าที่โหวต', 'The GE2026 vote counted live from the blockchain: tokens, votes and wallets.'],
   elections:['General Election — การเลือกตั้งเซ็มบัตสึ BNK48 และ CGM48 ทุกครั้ง', 'BNK48 & CGM48 Senbatsu General Elections', 'ผลการเลือกตั้งเซ็มบัตสึของ BNK48 และ CGM48 ทุกครั้งตั้งแต่ปี 2019 อันดับ 1 คะแนน และเพลงของแต่ละกลุ่ม', 'Every BNK48 and CGM48 Senbatsu General Election since 2019: the ranks, the scores and the songs each band sang'],
+  cards:    ['การ์ดเมมเบอร์ BNK48 และ CGM48 — แกะซอง สะสม แลกกับเพื่อน', 'BNK48 & CGM48 member cards: open packs, collect, trade', 'แกะซองการ์ดเมมเบอร์ BNK48 และ CGM48 ฟรีทุกวัน สะสมให้ครบทุกคน และแลกการ์ดกับเพื่อน', 'Open a free pack of BNK48 and CGM48 member cards every day, collect them all and trade with friends.'],
   gesongs:  ['เพลงที่ผู้สมัคร GE2026 อยากได้', 'Songs the GE2026 candidates wished for', 'เพลงที่ผู้สมัคร GE2026 แต่ละคนอยากได้ถ้าได้เข้าเซ็มบัตสึ', 'The songs each GE2026 candidate wished for.'],
 };
 function applyPageMeta(){
@@ -17088,6 +17128,7 @@ function ckFromAccount(c){
   let grew = false, fresh = false;
   for(const k of Object.keys(cloud)) if(!mine[k] && cloud[k] && typeof cloud[k] === 'object'){ mine[k] = cloud[k]; grew = true; }
   for(const k of Object.keys(mine)) if(!cloud[k]) fresh = true;
+    else if((cloud[k].l || '') > (mine[k].l || '')){ mine[k].l = cloud[k].l; grew = true; } else if((mine[k].l || '') > (cloud[k].l || '')) fresh = true;
   if(grew) try{ localStorage.setItem('48thdb-stamps:' + u, JSON.stringify(mine)); }catch(e){}
   if(fresh) ckPushNow();
   return grew;
@@ -17159,7 +17200,8 @@ function renderCheckinBtn(ev){
   const open = ckOpenNow(ev), tryIt = state.isOwner && !open, got = ckStamps()[ev.id];
   if(!open && !tryIt && !got) return '';
   const en = isEN();
-  if(got) return `<span class="ck-chip is-done" style="--k:${escapeAttr(got.c || '#E4457E')}">✓ ${en ? 'Checked in' : 'เช็กอินแล้ว'}</span>`;
+  // an event of several days is checked in at once a day (`l`: the latest day); its stamp stays one
+  if(got && (!open || (got.l || got.d) === toYmd(todayStart()))) return `<span class="ck-chip is-done" style="--k:${escapeAttr(got.c || '#E4457E')}">✓ ${en ? 'Checked in' : 'เช็กอินแล้ว'}</span>`;
   return `<button class="ck-chip" data-action="ck-open" data-id="${escapeAttr(ev.id)}"><span aria-hidden="true">📸</span>${en ? 'Check in' : 'เช็กอิน'}${tryIt ? (en ? ' (Beta)' : ' (ทดลอง)') : ''}</button>`;
 }
 /* ============================= แฟนคนอื่นก็อยู่ตรงนี้: ไปงานนี้ · เช็กอิน · โอชิเดียวกัน =============================
@@ -17420,7 +17462,7 @@ function openCheckin(id){
   if(!ckUid()){ state.selectedEvent = null; state.view = 'auth'; render(); pushHistory(); return; }
   ckEnsureFilter(); closeShareSheet();
   const el = document.createElement('div'); el.className = 'share-sheet';
-  let step = 'shoot', preview = '', why = '', rec = null, cookies = 0;
+  let step = 'shoot', preview = '', why = '', rec = null, cookies = 0, pack = false;
   const body = () => {
     if(step === 'shoot') return `<p class="lay-sheet-note">${t('ถ่ายป้ายงาน แบ็กดรอป หรือภาพบนจอที่มีโลโก้ BNK48 / CGM48 ให้เห็นชัดๆ', 'Photograph a sign, backdrop or screen showing the BNK48 / CGM48 logo, clearly.')}</p>
       <div class="ck-cam"><span aria-hidden="true">📸</span></div>
@@ -17431,6 +17473,7 @@ function openCheckin(id){
     if(step === 'check') return `<div class="ck-scan">${preview ? `<img src="${preview}" alt="">` : ''}</div><p class="ck-wait">${t('กำลังตรวจรูป… รอสักครู่', 'Checking… one moment')}</p>`;
     return `<div class="ck-res">${ckStampHtml(rec, 18, 'is-big')}<h3>${t('เช็กอินสำเร็จ!', 'Checked in!')}</h3>
       ${cookies ? `<p class="ck-gain">🍪 +${cookies} ${t('ขนมให้เหมียว', 'snacks for your cat')}</p>` : ''}
+      ${pack ? `<p class="ck-gain">🎴 +1 ${t('ซองการ์ดเมมเบอร์', 'member card pack')}</p>` : ''}
       <div class="ck-shots"><button class="ck-btn" data-ck="book">${t('ดูสมุดแสตมป์', 'See my stamp book')}</button><button class="ck-btn is-ghost" data-share="close">${t('ปิด', 'Close')}</button></div></div>`;
   };
   const paint = () => { el.innerHTML = `<div class="share-back" data-share="close"></div>
@@ -17449,6 +17492,8 @@ function openCheckin(id){
         const all = ckStamps(), first = !all[ev.id];
         rec = all[ev.id] || ckRec(ev);
         if(first){ all[ev.id] = rec; ckSave(all); if(typeof _meow !== 'undefined' && _meow){ _meow.snacks = Math.min(99, (_meow.snacks || 0) + CK_COOKIES); meowSave(); cookies = CK_COOKIES; } }
+        else if((rec.l || rec.d) !== toYmd(todayStart())){ rec.l = toYmd(todayStart()); ckSave(all); }
+        if(d.pack && _cardsOn){ pack = true; cardsCheck(); }
         step = 'done'; paint(); if(state.selectedEvent === ev.id || state.view === 'profile') renderMain();
         return;
       }
@@ -17477,6 +17522,7 @@ function renderSetMenu(){
       ${go('nav-shop', ICONS.shop, en ? 'Shop' : 'ร้านค้า', shops ? `<span class="shop-dot">${shops}</span>` : '')}
       ${isInstalledApp() ? '' : `<button class="set-go is-quiz" data-action="install-app"><span class="set-gi">${ICONS.install}</span><span class="set-two">${en ? 'Add to Home Screen' : 'เพิ่มเว็บไว้หน้าโฮม'}<small>${en ? 'Opens like an app, in one tap' : 'เปิดเหมือนแอป แตะเดียวเข้าเลย'}</small></span></button>`}
       ${pushShown() ? `<button class="set-go is-quiz" data-action="open-push"><span class="set-gi">${ICONS.bell}</span><span class="set-two">${en ? 'Event reminders' : 'แจ้งเตือนงาน'}<small>${pushPrefs() ? (en ? 'On' : 'เปิดอยู่') : (en ? 'about 30 minutes before it starts' : 'เตือนก่อนงานเริ่มราว 30 นาที')}</small></span></button>` : ''}
+      ${_cardsOn ? `<button class="set-go is-quiz" data-action="nav-cards"><span class="set-gi">${CARD_ICON}</span><span class="set-two">${en ? 'Member cards' : 'การ์ดเมมเบอร์'}<small>${_cardsN ? (en ? 'A new pack to open' : 'มีซองใหม่ให้เปิด') : (en ? 'Open packs, collect, trade' : 'แกะซอง สะสม แลกกับเพื่อน')}</small></span>${_cardsN ? `<span class="shop-dot cards-dot">${_cardsN}</span>` : ''}</button>` : ''}
       <button class="set-go is-quiz" data-action="nav-quiz"><span class="set-gi">${ICONS.star}</span>${en ? 'Find your oshi by the stars' : 'หาโอชิจากดวง'}</button>
       <button class="set-go is-quiz" data-action="open-meow"><span class="set-gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 20V8l-1-5 5 3h6l5-3-1 5v12Z"/><path d="M9 12h.01M15 12h.01M11 15h2"/></svg></span><span class="set-two">${en ? 'My cat' : 'เหมียวของฉัน'}<small>${typeof _meow !== 'undefined' && _meow && _meow.pet ? escapeHtml(_meow.pet.name) : (en ? 'Adopt a pixel cat' : 'รับแมวพิกเซลมาเลี้ยง')}</small></span></button>
     </div>
@@ -17495,7 +17541,7 @@ function renderHeader(){
     <input class="search-box" id="search-input" type="search" aria-label="${isEN() ? 'Search' : 'ค้นหา'}" placeholder="${_aiOn ? (uiNew ? 'ค้นหาหรือถาม…' : 'ค้นหา หรือพิมพ์คำถาม…') : (uiNew ? 'ค้นหา…' : 'ค้นหาสมาชิก เพลง งาน...')}" value="${escapeAttr(state.query)}">
     <div class="set-wrap">
       <button class="set-btn${state.setMenuOpen ? ' is-on' : ''}" data-action="toggle-set-menu" aria-label="เมนูและการตั้งค่า" aria-expanded="${state.setMenuOpen ? 'true' : 'false'}">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>${_cardsN ? `<span class="set-badge" aria-label="${isEN() ? 'New pack' : 'มีซองใหม่'}">${_cardsN}</span>` : ''}</button>
       ${state.setMenuOpen ? renderSetMenu() : ''}
     </div>
     <div id="fest-slot"></div>
@@ -21424,6 +21470,61 @@ const GE_REST = { 'ge2026-final':[
    line-up of the single it decided: Senbatsu = the A-side, then one band per
    B-side. GE1–2 counted votes, GE3 onward Token. GE3–5's venue and 2025's
    Under Girls points are from the owner and the official results board. */
+/* การ์ดเมมเบอร์ (the owner's word, 18 Dec 2026): sets of cards, one card a member in each of three finishes (Common,
+   Holo, Gold). A set is a single and goes by its name (the owner, 24 Dec 2026), with the members' official profiles from
+   that single: `scripts/cards/make-cuts.mjs` cuts them out into photos/cardcut/<cut, else id>/. A set's members are fixed
+   when it is made, so a new member or a graduation never changes it. To add one: its pictures, a row here (an id never
+   reused), then `node scripts/make-cards-data.mjs` (data/cards.json, which the Worker draws from). Nobody can draw from it,
+   or sees it, until the owner opens its lot on the cards page. Everyone in a set has the same number made: a card's
+   rarity is its finish, never who is on it. */
+const CARD_BNK = ['bnk-fame','bnk-hoop','bnk-janry','bnk-luksorn','bnk-mail','bnk-marine','bnk-micha','bnk-monet','bnk-patt','bnk-praew',
+  'bnk-wawa','bnk-arlee','bnk-berry','bnk-emmy','bnk-jew','bnk-l','bnk-palmmy','bnk-pancake','bnk-proud','bnk-saonoi',
+  'bnk-sindy','bnk-yoghurt','bnk-blythe','bnk-cartoon','bnk-galeya','bnk-grape','bnk-inkcha','bnk-khaimook','bnk-khowjow',
+  'bnk-mayji','bnk-mint','bnk-mirin','bnk-nall','bnk-nammonn','bnk-neen','bnk-niya','bnk-rose'];
+const CARD_CGM = ['cgm-lookked','cgm-nana','cgm-jingjing','cgm-prae','cgm-lingling','cgm-else','cgm-ginna','cgm-ploen','cgm-kwan',
+  'cgm-nisha','cgm-valentine','cgm-satangpound','cgm-praifa','cgm-shenae','cgm-emma','cgm-hongyok','cgm-chifa','cgm-tara',
+  'cgm-punpon','cgm-lewlew','cgm-namphet'];
+const cardIds = (g, names) => names.split(' ').map(n => g + '-' + n);
+const CARD_SERIES = [   // in the order the songs came out: the page shows the newest first
+  { id:'debut', name:'Debut', members:[...CARD_BNK, ...CARD_CGM] },
+  { id:'sayonara', name:'Sayonara Crawl', members:cardIds('bnk', 'fame hoop monet pancake yoghurt') },
+  { id:'rabbit', name:'First Rabbit', members:cardIds('bnk', 'fame hoop monet pancake yoghurt') },
+  { id:'believers', name:'Believers', members:cardIds('bnk', 'fame hoop monet pancake yoghurt') },
+  { id:'s2565', cut:'2565', name:'2565', members:cardIds('cgm', 'lookked nana jingjing ginna emma') },
+  { id:'iiwake', name:'Iiwake Maybe', members:cardIds('bnk', 'fame hoop janry marine micha monet patt wawa berry emmy l palmmy pancake sindy yoghurt') },
+  { id:'shoujo', name:'Shoujotachi yo', members:cardIds('bnk', 'janry marine micha patt wawa berry emmy l palmmy sindy') },
+  { id:'sansei', name:'Sansei Kawaii!', members:cardIds('cgm', 'lookked nana jingjing ginna emma') },
+  { id:'yume', name:'Yume wa Nigenai', members:cardIds('cgm', 'lookked nana jingjing ginna emma') },
+  { id:'promise', name:'สัญญานะ', en:'Promise', members:cardIds('bnk', 'fame hoop janry marine micha monet patt wawa berry emmy l palmmy pancake sindy yoghurt') },
+  { id:'gingham', name:'Gingham Check', members:[...cardIds('bnk', 'fame hoop janry marine micha monet patt wawa berry emmy l palmmy pancake sindy yoghurt'), ...cardIds('cgm', 'nana')] },
+  { id:'lipgloss', name:'Hisashiburi no Lip Gloss', members:cardIds('cgm', 'lookked nana jingjing ginna emma') },
+  { id:'kibou', name:'Kibouteki Refrain', members:[...cardIds('bnk', 'fame hoop janry marine monet patt wawa berry emmy l palmmy pancake sindy yoghurt'), ...cardIds('cgm', 'nana')] },
+  { id:'kissme', name:'Kiss Me! (ให้ฉันได้รู้)', en:'Kiss Me!', members:cardIds('bnk', 'fame hoop janry marine micha monet patt wawa berry emmy l palmmy pancake sindy yoghurt') },
+  { id:'lovetrip', name:'LOVE TRIP', members:cardIds('cgm', 'lookked nana jingjing ginna emma') },
+  { id:'borderless', name:'BORDERLESS', members:cardIds('bnk', 'fame hoop janry marine micha monet patt wawa arlee berry emmy jew l palmmy pancake proud saonoi sindy yoghurt galeya khaimook mayji nall nammonn neen niya') },
+  { id:'mirai', name:'Mirai to wa?', members:cardIds('bnk', 'arlee jew proud saonoi galeya khaimook mayji nall nammonn neen niya') },
+  { id:'sakura', name:'Sakura, Minna de Tabeta', members:cardIds('cgm', 'lookked nana jingjing prae lingling ginna ploen kwan emma') },
+  { id:'genchange', name:'Generation Change', members:cardIds('cgm', 'prae lingling ploen kwan') },
+  { id:'suki', name:'#SukiNanda', members:cardIds('bnk', 'fame hoop janry marine micha monet patt wawa arlee berry emmy jew l palmmy pancake proud saonoi sindy yoghurt galeya khaimook mayji nall nammonn neen niya') },
+  { id:'rumor', name:'RUMOR', members:cardIds('bnk', 'fame hoop janry micha monet patt wawa') },
+  { id:'gflash', name:'Green Flash', members:cardIds('bnk', 'fame hoop janry marine micha monet patt wawa arlee berry emmy jew l palmmy pancake proud saonoi sindy yoghurt galeya khaimook mayji nall nammonn neen niya') },
+  { id:'totsuzen', name:'Totsuzen Do Love Me!', members:cardIds('cgm', 'lookked nana jingjing prae lingling ginna ploen kwan emma') },
+  { id:'wink', name:'Colorcon Wink', members:cardIds('bnk', 'fame hoop janry marine micha monet patt wawa arlee berry emmy jew l palmmy pancake proud saonoi sindy yoghurt galeya khaimook mayji nall nammonn neen niya') },
+  { id:'hokori', name:'Hokori no Oka', members:cardIds('cgm', 'lookked nana jingjing prae lingling else ginna ploen kwan nisha valentine satangpound praifa shenae emma hongyok') },
+  { id:'lantern', name:'Sky Lantern Wish', members:cardIds('bnk', 'hoop jew galeya nall niya') },
+  { id:'masaka', name:'Masaka no Confession', members:CARD_BNK },
+  { id:'doushitemo', name:'Doushitemo Kimi ga Suki da', members:cardIds('bnk', 'luksorn mail praew blythe cartoon grape inkcha khowjow mint mirin rose') },
+  { id:'dai', name:'ได้(ด้าย)ไหม', en:'Dai (Daai) Mai', members:cardIds('cgm', 'lookked nana jingjing prae lingling else ginna ploen kwan nisha valentine satangpound praifa shenae emma hongyok') },
+  { id:'hetare', name:'Hetaretachi yo', members:cardIds('cgm', 'else nisha valentine satangpound praifa shenae hongyok') },
+  { id:'celeb', name:'Celebration', members:cardIds('bnk', 'fame hoop monet pancake yoghurt') },
+  { id:'kimiga', name:'Kimi ga Iru Dake de', members:cardIds('bnk', 'hoop luksorn praew arlee saonoi nall nammonn rose') },
+  { id:'pony', name:'Ponytail to Shushu', members:CARD_BNK },
+  /* generation 5's Koi profiles are the very pictures of Kibou Ressha, so they are in that set only (the owner, 26 Dec 2026) */
+  { id:'koi', name:'Koi Tsunjatta', members:CARD_CGM.filter(id => !/-(chifa|tara|punpon|lewlew|namphet)$/.test(id)) },
+  { id:'kibou-ressha', name:'Kibou Ressha', members:cardIds('cgm', 'chifa tara punpon lewlew namphet') },
+  { id:'kimi', name:'Kimi to Doko ka e Ikitai', members:[...CARD_BNK, ...CARD_CGM] },
+  { id:'cnx', name:'สถานีเชียงใหม่', en:'Chiang Mai Station', members:CARD_CGM }];
+
 const GE_HISTORY = [
   { id:'ge1', n:1, title:'BNK48 6th Single Senbatsu General Election', date:'2019-01-26', venue:'IMPACT Arena, Muang Thong Thani', single:'bnk-s6', unit:'votes', bands:[16,16],
     rows:[
@@ -21830,7 +21931,7 @@ function renderHomeDash(ge){
     ? `<button class="gel-soon" data-action="open-ge-results"><span class="gel-soon-dot"></span><span class="gel-soon-t"><b>${en ? 'Preliminary 2 is coming soon' : 'ผลด่วน 2 ใกล้ประกาศแล้ว'}</b></span><span class="gel-soon-go">${en ? 'Round 1 →' : 'ดูผลด่วน 1 →'}</span></button>` : '');
   return `<section class="feed-block feed-dash${ge || waitGE || (bigKind && bigKinds[bigKind]) || geHomeOver() ? '' : ' no-ge'}">${soon}<div class="dash">
     ${(() => { const k = bigNow; return k && bigKinds[k] ? bigKinds[k]() : waitGE ? '<span class="dash-ge is-wait" data-tile="ge" aria-hidden="true"></span>' : square; })()}
-    ${slot('quiz')}${slot('cal')}${slot('shop')}${slot('gal')}
+    ${uiNew ? zoneSafe(cardsTile) : ''}${slot('quiz')}${slot('cal')}${slot('shop')}${slot('gal')}
   </div></section>`;
 }
 // the final-results banner counts down and changes to 'getting ready' three hours before: the home page is drawn again once a minute
@@ -29197,7 +29298,7 @@ function renderDetailModal(){
           ${state.isOwner ? `<button class="btn-danger" data-action="delete-member" data-id="${m.id}">ลบสมาชิก</button>` : ''}
         </div>
         </div>
-        <div class="sheet-col sheet-col-b"><div class="sec-events">${renderMemberEvents(m)}</div><div class="sec-thanks">${zoneSafe(() => renderMemberThanks(m))}</div><div class="sec-lives">${renderMemberLives(m)}</div></div>
+        <div class="sheet-col sheet-col-b"><div class="sec-events">${renderMemberEvents(m)}</div><div class="sec-cards">${zoneSafe(() => renderMemberCards(m))}</div><div class="sec-thanks">${zoneSafe(() => renderMemberThanks(m))}</div><div class="sec-lives">${renderMemberLives(m)}</div></div>
         <div class="sheet-col sheet-col-c"><div class="sec-works">${renderMemberWorks(m)}${renderMemberMedia(m)}</div></div>
         </div>
       </div>
@@ -30675,7 +30776,7 @@ const DASH_KINDS = [{ k:'quiz', th:'หาโอชิจากดวง', en:'F
 const DASH_DEFAULT = { shop:'stats', gal:'shop' };
 const DASH_BIG = [{ k:'ge', th:'ผลด่วนเลือกตั้ง', en:'Election results' }, { k:'oshi', th:'โอชิของฉัน', en:'My oshi' },
   { k:'hub', th:'GE2026 · นับถอยหลัง', en:'GE2026 · countdown' }, { k:'mosaic', th:'สมาชิกทั้งหมด', en:'All members' }, { k:'works', th:'ผลงานล่าสุด', en:'Latest releases' }, { k:'quiz', th:'หาโอชิจากดวง', en:'Find your oshi' }];
-const DASH_TILES = [{ k:'ge', th:'ผลด่วน', en:'Results' }, { k:'quiz', th:'หาโอชิ', en:'Find your oshi' }, { k:'cal', th:'ปฏิทิน', en:'Calendar' },
+const DASH_TILES = [{ k:'ge', th:'ผลด่วน', en:'Results' }, { k:'cards', th:'การ์ดเมมเบอร์', en:'Member cards' }, { k:'quiz', th:'หาโอชิ', en:'Find your oshi' }, { k:'cal', th:'ปฏิทิน', en:'Calendar' },
   { k:'shop', th:'ร้านค้า', en:'Shop' }, { k:'gal', th:'แกลเลอรี', en:'Gallery' }];
 function dashOrder(){
   const L = myLayout().dash || {}, out = (L.order || []).filter(k => DASH_TILES.some(t => t.k === k));
@@ -30692,7 +30793,7 @@ function applyDash(root){
     el.querySelector(':scope > .dash-tools')?.remove();
     if(edit){
       const en = isEN();
-      el.insertAdjacentHTML('beforeend', `<span class="dash-tools">${`<button data-action="dash-kind" data-id="${k}" aria-label="${en ? 'Change what it shows' : 'เปลี่ยนเนื้อหา'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4 3.5 7.5 7 11"/><path d="M3.5 7.5H17a3.5 3.5 0 0 1 3.5 3.5"/><path d="M17 20l3.5-3.5L17 13"/><path d="M20.5 16.5H7A3.5 3.5 0 0 1 3.5 13"/></svg></button>`}<button data-action="dash-toggle" data-id="${k}" aria-label="${hid ? (en ? 'Show' : 'แสดง') : (en ? 'Hide' : 'ซ่อน')}">${hid ? ICONS.eyeOff : ICONS.eye}</button></span>`);
+      el.insertAdjacentHTML('beforeend', `<span class="dash-tools">${k === 'cards' ? '' : `<button data-action="dash-kind" data-id="${k}" aria-label="${en ? 'Change what it shows' : 'เปลี่ยนเนื้อหา'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4 3.5 7.5 7 11"/><path d="M3.5 7.5H17a3.5 3.5 0 0 1 3.5 3.5"/><path d="M17 20l3.5-3.5L17 13"/><path d="M20.5 16.5H7A3.5 3.5 0 0 1 3.5 13"/></svg></button>`}<button data-action="dash-toggle" data-id="${k}" aria-label="${hid ? (en ? 'Show' : 'แสดง') : (en ? 'Hide' : 'ซ่อน')}">${hid ? ICONS.eyeOff : ICONS.eye}</button></span>`);
     }
   });
 }
@@ -35315,6 +35416,7 @@ function renderMain(){
     state.view==='gallery' ? renderGallery() :
     state.view==='quiz' ? (uiNew ? nuLocalNav('quiz') : '') + renderQuiz() :
     state.view==='tag' ? renderTagPage() :
+    state.view==='cards' ? `<section class="cards-page" id="cards-page"></section>` :
     state.view==='profile' ? (uiNew ? nuLocalNav('profile') : pageHead('profile')) + renderProfile() :
     state.view==='auth' ? renderAuth() :
     state.view==='editprofile' ? renderEditProfile() :
@@ -35420,6 +35522,7 @@ function renderMain(){
   geAnimate(main);
   odoRun(main);
   sheetBirthdayFx(main); bannerPlay(main); cdTick(); rotaFitNames(main); rotaArrive(); b3Sync(); hallSync(); lvSync();
+  if(state.view === 'cards') cardsMount();
   attachMainEvents();
   startBirthdayFireworks();
   geHeroFx();
@@ -35805,12 +35908,12 @@ function attachMainEvents(){
 // the browser/phone back button alike.
 const NAV_KEYS = ['view','selectedId','selectedEvent','editingId','favoritesOnly','oshiOnly','query','groupFilter','compareWith','comparePicking','calMonth','calDay',
   'teamFilter','genFilter','captainFilter','showGraduated','sortBy','sortDir',
-  'statsTab','advOpen','ageMin','ageMax','heightMin','heightMax','birthMonth','selectedSingle','discTab','worksCat','posterOf','geClip','timelineId','dayOf','geTab','geYear','bdayScope','livesScope','livesGroup','lvMonth','lvWho','songScope','songGroup','bdayGroup','galleryId','bioOf','tagOf','quizMode'];
+  'statsTab','advOpen','ageMin','ageMax','heightMin','heightMax','birthMonth','selectedSingle','discTab','worksCat','posterOf','geClip','timelineId','dayOf','geTab','geYear','bdayScope','livesScope','livesGroup','lvMonth','lvWho','songScope','songGroup','bdayGroup','galleryId','bioOf','tagOf','quizMode','cardTrade'];
 
 // A screen worth linking to gets a query string, so a shared link reopens
 // exactly what the sender was looking at. Only the query changes — the path
 // stays put, which is what lets this work on static hosting with no rewrites.
-const SHAREABLE_VIEWS = ['feed','browse','groups','org','discography','stats','timeline','shop','calendar','gallery','quiz','elections'];
+const SHAREABLE_VIEWS = ['feed','browse','groups','org','discography','stats','timeline','shop','calendar','gallery','quiz','elections','cards'];
 
 // Read at load time. The first history entry is written before the member list
 // has arrived, and writing it derives the address from a state that is still
@@ -35846,6 +35949,7 @@ function urlForSnapshot(snap){
   else if(snap.view === 'gallery'){ at('gallery'); if(snap.galleryId && snap.galleryId !== GALLERY[0].id) path += '/' + snap.galleryId; }
   // not one to share, but a reload should land back on it rather than on Home
   else if(snap.view === 'profile') at('profile');
+  else if(snap.view === 'cards' && snap.cardTrade) path = '/cards/trade/' + encodeURIComponent(snap.cardTrade);
   else if(snap.view && snap.view !== 'feed' && SHAREABLE_VIEWS.includes(snap.view)) at(snap.view);
   // the tab a page is on, so a reload (or a shared link) lands on it and not on the first: the Works page's category and
   // list, the stats tab (nothing else is in the address when a sheet is open over them)
@@ -35921,6 +36025,7 @@ function applyUrlToState(){
     state.view = 'elections'; state.geYear = y && elYearOf(y) ? y : null; return; }
   if(view === 'gechain'){ state.view = 'timeline'; state.geTab = 'chain'; return; }   // the owner's old copy, now the public tab
   if(view === 'profile'){ state.view = 'profile'; return; }
+  if(view === 'cards'){ state.view = 'cards'; if(seg[1] === 'trade' && /^[A-Z0-9]{8}$/.test(raw[2] || '')) state.cardTrade = raw[2]; return; }
   if(view === 'gallery'){ state.view = 'gallery'; state.galleryId = galRoom(p.get('g') || seg[1]).id; return; }
   if(view && SHAREABLE_VIEWS.includes(view)){ state.view = view; if(view === 'timeline') state.timelineId = 'ge2026'; }
   if(state.view === 'discography'){
@@ -41689,6 +41794,120 @@ function replaceHistory(){
   history.replaceState({ snap, depth:_navDepth, scrollY:_scrollY }, '', urlForSnapshot(snap));
 }
 
+
+/* การ์ดเมมเบอร์ (the owner's word, 18 Dec 2026): the page itself is cardpack.js + cardpack.css, fetched only when /cards
+   opens; the cards are kept by api.48thdb.com/cards (worker/cards.js). Here: the ☰ menu's row with a count of packs to
+   open (a new one every day), the way in, and the cat's days with every bar over 90 (localStorage 48thdb-cardcat: the
+   Thai dates, for the cat pack every five days in a row). Hidden until the bank answers, so the page can ship first. */
+const CARD_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="7" y="3.5" width="12" height="16" rx="2" transform="rotate(8 13 11.5)"/><rect x="4" y="5" width="12" height="16" rx="2"/><path d="M8 13l2 2 3-4"/></svg>';
+let _cardsOn = false, _cardsN = 0, _cardsP = null, _cardsLoad = null, _cardsMe = null, _cardsKeep = null;
+const cardThDay = (ms = Date.now()) => new Date(ms + 7 * 3600e3).toISOString().slice(0, 10);
+function cardCatDays(){ try{ const a = JSON.parse(localStorage.getItem('48thdb-cardcat') || '[]'); return Array.isArray(a) ? a : []; }catch(e){ return []; } }
+function cardCatTick(){
+  const p = typeof _meow !== 'undefined' && _meow && _meow.pet; if(!p) return;
+  if(!['full', 'water', 'fun', 'clean', 'energy'].every(k => (p[k] || 0) > 90)) return;
+  const d = cardThDay(), a = cardCatDays(); if(a.includes(d)) return;
+  try{ localStorage.setItem('48thdb-cardcat', JSON.stringify([...a, d].slice(-14))); }catch(e){}
+  if(_cardsMe) cardsPaint(_cardsMe);
+}
+setInterval(cardCatTick, 60e3);
+function cardStreak(days){
+  const set = new Set(days); let d = cardThDay(), n = 0;
+  if(!set.has(d)) d = cardThDay(Date.parse(d + 'T00:00:00+07:00') - 1);
+  while(set.has(d)){ n++; d = cardThDay(Date.parse(d + 'T00:00:00+07:00') - 1); }
+  return n;
+}
+function cardsCount(p){
+  if(p.out) return 0;   // no lot open, or this one sold out: nothing opens till the next
+  return (p.wk ? 1 : 0) + (p.ch === 'passed' ? 1 : 0) + (cardStreak(cardCatDays()) >= 5 && p.cat <= cardThDay() ? 1 : 0)
+    + (p.ckOk || []).filter(x => !(p.ck || []).includes(x.d)).length;
+}
+/* what the bank last said of the reader's own cards, kept on the device (48thdb-cards:<uid>) so the tile and the row on a
+   member's page are drawn at once and nothing pushes the page down when the answer comes */
+function cardsKept(){
+  const u = ckUid(); if(!u) return null;
+  if(!_cardsKeep || _cardsKeep.u !== u){ let v = null; try{ v = JSON.parse(localStorage.getItem('48thdb-cards:' + u) || 'null'); }catch(e){} _cardsKeep = { u, v }; }
+  return _cardsKeep.v;
+}
+function cardsPaint(p, album){
+  const n = cardsCount(p), u = ckUid(), was = JSON.stringify(cardsKept());
+  _cardsMe = p;
+  if(u && album){ const v = { album, sets:p.sets || [], n }, j = JSON.stringify(v); _cardsKeep = { u, v }; if(j !== was) try{ localStorage.setItem('48thdb-cards:' + u, j); }catch(e){}
+    if(n === _cardsN && j === was) return; }
+  else if(n === _cardsN) return;
+  _cardsN = n; render();
+}
+const cardSm = (set, id) => `/photos/cardcut/${set.cut || set.id}/${id}-s.webp`;
+function miniCard(set, id, f, name){ const m = getMember(id);
+  return `<span class="mc is-${f} is-${/^cgm/.test(id) ? 'cgm' : 'bnk'}"><img src="${cardSm(set, id)}" alt="" loading="lazy" decoding="async">${name && m ? `<b${nickName(m).length > 9 ? ' class="is-long"' : ''} data-noloc>${escapeHtml(nickName(m))}</b>` : ''}</span>`; }
+/* the home page's tile: packs waiting, or how far the album has come; two of the reader's own cards behind the pack, or two of the day's */
+function cardsTile(){
+  const en = isEN(), u = ckUid(), K = cardsKept(); if(K && !K.sets.length) return '';   // nothing released yet: nothing to show
+  const al = (K && K.album) || {}, day = toYmd(todayStart()), n = K ? (_cardsMe ? _cardsN : K.n) : 0;
+  const mine = Object.keys(al).filter(k => al[k] > 0).map(k => k.split(':')).filter(([s, id]) => CARD_SERIES.some(x => x.id === s && x.members.includes(id)));
+  const rank = { g:0, h:1, c:2 }, pick = mine.sort((a, b) => rank[a[2]] - rank[b[2]] || qzHash(day + a.join()) - qzHash(day + b.join())).filter((x, i, l) => l.findIndex(y => y[1] === x[1]) === i).slice(0, 2);
+  const S = CARD_SERIES.find(x => x.id === 'kimi');
+  for(const id of S.members.slice().sort((a, b) => qzHash(day + 'c' + a) - qzHash(day + 'c' + b))){ if(pick.length >= 2) break; if(!pick.some(x => x[1] === id)) pick.push(['kimi', id, 'c']); }
+  const got = new Set(mine.map(k => k[0] + k[1])).size, of = K ? CARD_SERIES.filter(s => K.sets.includes(s.id)).reduce((a, s) => a + s.members.length, 0) : 0;
+  const head = !u ? (en ? 'Open packs,<br>collect everyone' : 'แกะซองสะสม<br>ให้ครบทุกคน') : n ? (en ? `${n} pack${n > 1 ? 's' : ''}<br>to open` : `มีซองรอเปิด<br>${n} ซอง`) : (en ? 'Your album' : 'อัลบั้มของคุณ');
+  const foot = !u ? (en ? 'Sign in to start. Every pack is free.' : 'เข้าสู่ระบบเพื่อเริ่ม ฟรีทุกซอง') : got ? (en ? `Collected ${got} / ${of}` : `สะสมแล้ว ${got} / ${of}`) : (en ? 'Free, and you can trade with friends' : 'ฟรีทุกซอง แลกกับเพื่อนได้');
+  return `<button class="dash-t nu-t nu-cards" data-tile="cards" data-kind="cards" data-action="nav-cards">
+    <span class="nu-t-l">${en ? 'Member cards' : 'การ์ดเมมเบอร์'}</span><b>${head}</b><span class="nu-t-f">${foot}</span>
+    <span class="nu-c-art" aria-hidden="true">${pick.map(([s, id, f]) => miniCard(CARD_SERIES.find(x => x.id === s), id, f)).join('')}<img src="/bg/card-pack-1.webp" width="260" height="372" alt="" decoding="async">${n ? '<i class="nu-c-dot"></i>' : ''}</span></button>`;
+}
+/* her cards on her page: the reader's own, the newest single first, then the singles still to find. Never whose anyone else's are */
+function renderMemberCards(m){
+  const K = cardsKept(), en = isEN(), u = ckUid(), has = CARD_SERIES.filter(s => s.members.includes(m.id)); if(!has.length || (u && K && !has.some(s => K.sets.includes(s.id)) && !K.sets.length)) return '';
+  const nm = `<span data-noloc>${escapeHtml(nickName(m))}</span>`, head = n => `<div class="mcs-h"><h3 class="section-label">${en ? `${nm} cards` : `การ์ดของ ${nm}`}</h3>${n ? `<span>${n}</span>` : ''}</div>`;
+  const go = (b, s) => `<button class="mcs-go" data-action="nav-cards"><img src="/bg/card-pack-1.webp" width="260" height="372" alt="" loading="lazy"><span><b>${b}</b><small>${s}</small></span><i aria-hidden="true">›</i></button>`;
+  if(!u) return head('') + go(en ? 'Collect her cards' : `สะสมการ์ดของ ${nm}`, en ? 'Sign in and open packs. Every pack is free.' : 'เข้าสู่ระบบแล้วแกะซองได้เลย ฟรีทุกซอง');
+  if(!K) return head('') + go(en ? 'Open the album' : 'เปิดอัลบั้ม', en ? 'See the cards you hold' : 'ดูการ์ดที่คุณสะสมไว้');
+  const al = K.album, cnt = (s, f) => al[`${s.id}:${m.id}:${f}`] || 0, sets = has.filter(s => K.sets.includes(s.id) || 'ghc'.split('').some(f => cnt(s, f))).reverse();
+  const own = sets.filter(s => 'ghc'.split('').some(f => cnt(s, f))), miss = sets.filter(s => !own.includes(s)), sn = s => escapeHtml((en && s.en) || s.name);
+  if(!own.length) return head('') + go(en ? 'None yet' : `ยังไม่มีการ์ดของ ${nm}`, en ? `${sets.length} single${sets.length > 1 ? 's' : ''} to find. Open a pack.` : `มีให้สะสม ${sets.length} ซิงเกิล ลองแกะซองดู`);
+  return head(`${own.length} / ${sets.length} ${en ? 'singles' : 'ซิงเกิล'}`) + `<div class="mcs-row">${own.map(s => { const fs = 'ghc'.split('').filter(f => cnt(s, f)), n = fs.reduce((a, f) => a + cnt(s, f), 0), L = { g:['★', 'Gold'], h:['◆', 'Holo'], c:['●', 'Common'] };
+    return `<button class="mcs-it" data-action="open-card" data-k="${s.id}:${m.id}:${fs[0]}">${miniCard(s, m.id, fs[0], true)}${n > 1 ? `<span class="mcs-n">×${n}</span>` : ''}<small data-noloc>${sn(s)}</small><span class="mcs-lv" data-noloc>${fs.map(f => `<i class="is-${f}">${L[f][0]}${fs.length === 1 ? ' ' + L[f][1] : ''}</i>`).join(' ')}</span></button>`; }).join('')
+  }${miss.map(s => `<span class="mcs-it is-miss"><span class="mcs-no">${CARD_ICON}</span><small data-noloc>${sn(s)}</small><span class="mcs-lv">${en ? 'Not yet' : 'ยังไม่มี'}</span></span>`).join('')}</div>`;
+}
+function cardsCheck(){
+  const tok = typeof fbAuth !== 'undefined' && fbAuth.currentUser && ckUid() ? fbAuth.currentUser.getIdToken() : null;
+  (tok ? tok.then(t => fetch(`${LIVE_API}/cards/me?ck=${encodeURIComponent(Object.keys(ckStamps()).filter(e => /^ev-[\w-]{1,100}$/.test(e)).slice(-40).join(','))}`, { headers:{ authorization:`Bearer ${t}` }, cache:'no-store' }))
+       : fetch(`${LIVE_API}/cards`, { cache:'no-store' })).then(async r => {
+    if(!(r.ok || r.status === 405)) return;
+    const was = _cardsOn; _cardsOn = true;
+    if(r.ok){ const j = await r.json().catch(() => null); if(j && j.packs){ cardsPaint(j.packs, j.album || {}); return; } }
+    if(!was) render();
+  }).catch(() => {});
+}
+function cardsCtx(){
+  return { en:isEN(), font:cardFam(), api:LIVE_API, uid:ckUid(),
+    token:() => fbAuth.currentUser.getIdToken(),
+    member:id => getMember(id), nick:m => m ? nickName(m) : '', photo:m => (m && m.photo) || '', photoSm:m => photoSm((m && m.photo) || ''),
+    oshi:() => state.oshi || [], stamps:() => ckStamps(), evTitle:id => { const e = SEED_SCHEDULE.find(x => x.id === id); return e ? eventShortName(e) : ''; },
+    catDays:cardCatDays, hasCat:!!(typeof _meow !== 'undefined' && _meow && _meow.pet),
+    trade:state.cardTrade, clearTrade:() => { if(state.cardTrade){ state.cardTrade = null; replaceHistory(); } },
+    signIn:() => { state.view = 'auth'; render(); pushHistory(); },
+    openCards:() => { state.view = 'cards'; state.selectedId = null; state.selectedEvent = null; render(); pushHistory(); window.scrollTo(0, 0); },
+    openMember:id => { state.selectedId = id; state.editingId = null; renderMain(); pushHistory(); },
+    toast, badge:(p, album) => cardsPaint(p, album) };
+}
+function cardsLoad(){
+  return _cardsLoad || (_cardsLoad = new Promise((ok, no) => {
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/cardpack.css?v=8'; document.head.appendChild(css);
+    const js = document.createElement('script'); js.src = '/cardpack.js?v=8'; js.onload = ok; js.onerror = no; document.head.appendChild(js);
+  }));
+}
+/* one of her cards held up, from her page */
+function openCardHere(k){ cardsLoad().then(() => window.CardPack.show(cardsCtx(), k)).catch(() => { _cardsLoad = null; toast(isEN() ? 'Could not open it, try again' : 'เปิดการ์ดไม่ได้ ลองใหม่อีกครั้ง'); }); }
+function cardsMount(){
+  const el = document.getElementById('cards-page'); if(!el) return;
+  const key = (ckUid() || 'guest') + ':' + state.lang + ':' + (state.cardTrade || '');
+  if(el.dataset.at === key) return;
+  el.dataset.at = key;
+  cardsLoad();
+  _cardsLoad.then(() => { if(el.isConnected) window.CardPack.mount(el, cardsCtx()); }).catch(() => { _cardsLoad = null; el.dataset.at = ''; });
+}
+
 /* An event's or a member's page on a phone: the new history entry first, the page a frame later. iOS's swipe back (in
    the Home Screen app too) shows a picture of the page it goes back to, taken when the entry is pushed; drawn first,
    that picture was the new page's empty ground, a blank pink beside the finger (the owner, 17 Dec 2026). */
@@ -42034,6 +42253,12 @@ function bindDelegatedEvents(){
       state.view = 'elections'; state.geYear = action === 'el-year' && el.dataset.value ? el.dataset.value : null;
       leaveOverlays();
       state.query = '';
+      render(); pushHistory(); window.scrollTo(0, 0);
+    }
+    else if(action==='open-card'){ openCardHere(el.dataset.k); }
+    else if(action==='nav-cards'){
+      state.view = 'cards'; state.cardTrade = null; state.setMenuOpen = false;
+      state.selectedEvent = null; state.selectedId = null; state.editingId = null; state.query = '';
       render(); pushHistory(); window.scrollTo(0, 0);
     }
     else if(action==='nav-quiz'){
@@ -42913,6 +43138,7 @@ async function init(){
   refreshBdc();        // and the open birthday campaigns
   checkAI();
   checkCheckin();
+  cardsCheck();
   checkSocial();
   checkPush();
   warmMemberSheet();
@@ -43004,6 +43230,7 @@ async function authIn(user, late){   // late(): someone else has signed in meanw
 
   const mine = await oshiP; if(late()) return;
   if(accountIn(uid, mine)) changed = true;
+  if(state.account) cardsCheck();   // การ์ดเมมเบอร์: the packs waiting and the reader's own cards
   if(mine.failed) accountLater(); else { _acctTry = 0; clearTimeout(_acctT); }
 
   // Who is signed in shows in the header, which is cheap to redraw on its own.

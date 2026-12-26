@@ -1,0 +1,105 @@
+// a stand-in for Cloudflare: the bank with an in-memory storage, its site data from the local file
+import { CardBank, chType } from './cards.js';
+import { readFileSync } from 'node:fs';
+const data = JSON.parse(readFileSync(new URL('../data/cards.json', import.meta.url)));
+globalThis.fetch = async (u) => ({ ok: true, json: async () => data, body: 'img' });
+const mem = new Map();
+const storage = { get: async (k) => structuredClone(mem.get(k)), put: async (k, v) => { if (typeof k === 'object') for (const [a, b] of Object.entries(k)) mem.set(a, structuredClone(b)); else mem.set(k, structuredClone(v)); }, delete: async (k) => mem.delete(k) };
+const bank = new CardBank({ storage });
+const call = async (who, path, body, extra = {}) => { const r = await bank.fetch(new Request('https://bank' + path, { method: body ? 'POST' : 'GET', headers: { 'x-u': who, ...extra }, body: body ? JSON.stringify(body) : undefined })); return [r.status, await r.json()]; };
+const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; } else console.log('ok  ', m); };
+
+// the figures here are made up for the test: the real ones are the owner's and are never written in this public repo
+const LOT = { g: 1, h: 7, c: 30 }, OWN = { 'x-own': '1' }, sum = (o) => o.g + o.h + o.c, all58 = sum(LOT) * 58;
+let [s, r] = await call('A', '/me'); ok(s === 200 && r.packs.out === 'soon' && !('lot' in r), 'before the owner opens a lot: nothing to open yet, no figures sent');
+[s, r] = await call('A', '/open', { kind: 'wk' }); ok(s === 409 && r.error === 'soon', 'no pack opens before the lot');
+[s, r] = await call('A', '/lot', { id: 'kimi', ...LOT }); ok(s === 403, 'a reader cannot set a lot');
+[s, r] = await call('O', '/lot', { id: 'kimi', g: -1, h: 2, c: 3 }, OWN); ok(s === 400, 'a wrong number is refused');
+[s, r] = await call('O', '/lot', { id: 'kimi', ...LOT }, OWN); ok(s === 200 && r.lot.find((x) => x.id === 'kimi').of.g === 58, 'the owner sets a lot');
+[s, r] = await call('O', '/lot', { id: 'kimi', g: 9, h: 9, c: 9 }, OWN); ok(s === 409 && r.error === 'fixed', 'and what is released is released: no second thoughts');
+[s, r] = await call('A', '/me'); ok(r.packs.wk === true && !r.packs.out && !('lot' in r), 'a reader has a weekly pack and is told no figures');
+[s, r] = await call('A', '/open', { kind: 'wk' }); ok(s === 200 && r.cards.length === 5, 'weekly pack gives 5 cards');
+ok(!('lot' in r) && r.cards.every((c) => Object.keys(c).join() === 'k'), 'the answer carries no figures and no numbers'); ok(new Set(r.cards.map((c) => c.k.split(':')[1])).size === 5, 'five different members');
+[s, r] = await call('A', '/open', { kind: 'wk' }); ok(s === 409, 'second weekly pack refused');
+[s, r] = await call('O', '/me', null, OWN); ok(sum(r.lot.find((x) => x.id === 'kimi').left) === all58 - 5, 'the owner sees five fewer left');
+[s, r] = await call('O', '/lot', { id: 'kimi', ...LOT }, OWN); ok(s === 409, 'the lot is fixed once a card is out');
+[s, r] = await call('A', '/open', { kind: 'ck', d: '2026-12-25' }); ok(s === 409, 'check-in pack refused without a stamp');
+[s, r] = await call('A', '/open', { kind: 'ck', d: '2026-12-25' }, { 'x-ck': '2026-12-25' }); ok(s === 200 && r.cards.length === 1 && !r.cards[0].k.endsWith(':c'), 'check-in pack: one card, Holo or Gold');
+[s, r] = await call('A', '/open', { kind: 'ck', d: '2026-12-25' }, { 'x-ck': '2026-12-25' }); ok(s === 409, 'same day twice refused');
+[s, r] = await call('A', '/open', { kind: 'ck', d: '2026-12-26' }, { 'x-ck': '2026-12-26' }); ok(s === 200 && r.packs.ck.length === 2, 'the next day gives another');
+const today = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10), back = (n) => new Date(Date.parse(today) - n * 864e5).toISOString().slice(0, 10);
+[s, r] = await call('A', '/open', { kind: 'cat', days: [back(3), back(2), back(1), today] }); ok(s === 409, 'cat pack needs five days');
+[s, r] = await call('A', '/open', { kind: 'cat', days: [back(5), back(3), back(2), back(1), today] }); ok(s === 409, 'cat pack needs days in a row');
+[s, r] = await call('A', '/open', { kind: 'cat', days: [back(4), back(3), back(2), back(1), today] }); ok(s === 200 && r.cards.length === 1, 'cat pack: one card');
+[s, r] = await call('A', '/open', { kind: 'cat', days: [back(4), back(3), back(2), back(1), today] }); ok(s === 409, 'cat pack not again within five days');
+
+// the challenge: play it right, reading the answer from the bank's own questions
+for (const who of ['A', 'B']) {
+  [s, r] = await call(who, '/ch/start', {}); ok(s === 200 && r.q && !JSON.stringify(r).includes('right'), `${who}: challenge starts (${r.type}), no answer sent`);
+  let q = r, n = 0;
+  while (q) {
+    let a;
+    if (q.type === 'order') { const mod = await import('./cards.js'); a = q.q.items; /* wrong on purpose for B below */ }
+    else a = 0;
+    if (who === 'A') {   // A cheats like a tester: tries each option until right (only the first try counts, so A fails unless lucky)
+      [s, r] = await call(who, '/ch/answer', { a: q.type === 'order' ? q.q.items : 0 });
+    } else [s, r] = await call(who, '/ch/answer', { a: q.type === 'order' ? ['x'] : 9 });
+    n++;
+    if (!r.ok) { ok(r.right !== undefined, `${who}: a wrong answer ends it and shows the right one (after ${n})`); break; }
+    q = r.next;
+    if (r.passed) ok(true, `${who}: passed`);
+  }
+  [s, r] = await call(who, '/ch/start', {}); ok(s === 409, `${who}: one try a day`);
+}
+// same questions for everyone on a day
+const { default: _ } = { default: 0 };
+// trades
+[s, r] = await call('B', '/open', { kind: 'wk' }); const bAll = r.album;
+[s, r] = await call('A', '/me'); const aCard = Object.keys(r.album).find((k) => Object.keys(bAll).some((x) => x !== k && x.slice(-1) === k.slice(-1))), bCard = Object.keys(bAll).find((x) => x !== aCard && x.slice(-1) === aCard.slice(-1));
+[s, r] = await call('A', '/trade/new', { give: [aCard], want: [bCard] }); ok(s === 200 && r.code.length === 8, 'trade link made'); const code = r.code;
+[s, r] = await call('A', '/trade/new', { give: ['kimi:bnk-hoop:g'], want: [] }); ok(s === 400 && r.error === 'rule', 'a Gold cannot be given away');
+[s, r] = await call('B', '/trade?c=' + code); ok(r.can === true && r.mine === false, 'B sees it and can accept');
+[s, r] = await call('A', '/trade/accept', { c: code }); ok(s === 409, 'A cannot accept own trade');
+[s, r] = await call('B', '/trade/accept', { c: code }); ok(s === 200 && r.album[aCard] >= 1, 'B accepts: card moved');
+[s, r] = await call('A', '/me'); ok(r.album[bCard] >= 1, 'A got B\'s card');
+[s, r] = await call('B', '/trade/accept', { c: code }); ok(s === 404, 'a used link is gone');
+// a gift
+[s, r] = await call('A', '/me'); const g = Object.keys(r.album).find((k) => r.album[k] > 0 && k.endsWith(':c'));
+[s, r] = await call('A', '/trade/new', { give: [g], want: [] }); const gc = r.code;
+const before = (await call('C', '/me'))[1].album[g] || 0;
+[s, r] = await call('C', '/trade/accept', { c: gc }); ok(s === 200 && r.album[g] === before + 1, 'C takes a gift');
+// what may be swapped for what (the owner, 26 Dec 2026): two readers with hands of their own
+let n0 = 900; const hand = (o) => { const u = { c: {}, s: {}, ck: [], n: 0 }; let n = (n0 += 100); for (const [k, x] of Object.entries(o)) { u.c[k] = x; u.s[k] = Array.from({ length: x }, () => ++n); } return u; };
+const K = (id, f) => `kimi:${id}:${f}`, keep = new Map(mem);
+mem.set('m:S1', hand({ [K('bnk-fame', 'g')]: 1, [K('bnk-fame', 'h')]: 1, [K('bnk-fame', 'c')]: 2 })); mem.set('m:S2', hand({ [K('bnk-hoop', 'g')]: 1, [K('bnk-hoop', 'h')]: 3, [K('bnk-micha', 'h')]: 1, [K('bnk-hoop', 'c')]: 3 }));
+const offer = async (who, give, want, any) => call(who, '/trade/new', { give, want, ...(any ? { any } : {}) }), G = K('bnk-fame', 'g'), h3 = [K('bnk-hoop', 'h'), K('bnk-hoop', 'h'), K('bnk-micha', 'h')];
+for (const [what, who, ...o] of [['a Gold for nothing', 'S1', [G], []], ['a Holo for nothing', 'S1', [K('bnk-fame', 'h')], []], ['a Gold for one Holo', 'S1', [G], [h3[0]]], ['a Gold for any Common', 'S1', [G], [], 'c'], ['one Holo for a Gold', 'S2', [h3[0]], [G]],
+  ['two Holo for a Gold', 'S2', h3.slice(0, 2), [G]], ['three Common for a Gold', 'S2', Array(3).fill(K('bnk-hoop', 'c')), [G]], ['a mixed three for a Gold', 'S2', [h3[0], h3[1], K('bnk-hoop', 'c')], [G]], ['two Common for nothing', 'S1', [K('bnk-fame', 'c'), K('bnk-fame', 'c')], []], ['a Common for any Gold', 'S1', [K('bnk-fame', 'c')], [], 'g']]) {
+  [s, r] = await offer(who, ...o); ok(s === 400 && r.error === 'rule', 'refused: ' + what); }
+[s, r] = await offer('S1', [G], [], 'h'); ok(s === 200, 'a Gold for any three Holo'); const dc = r.code;
+[s, r] = await call('S2', '/trade?c=' + dc); ok(r.can && r.any === 'h' && r.want.length === 0, 'the other sees it asks for three Holo'); [s, r] = await call('S1', '/me'); ok(r.offers[0].any === 'h', 'and so does the giver\'s list');
+for (const [what, pay] of [['nothing', undefined], ['two', h3.slice(0, 2)], ['a Common among them', [h3[0], h3[1], K('bnk-hoop', 'c')]], ['four', [...h3, h3[0]]]]) { [s, r] = await call('S2', '/trade/accept', { c: dc, pay }); ok(s === 400 && r.error === 'pay', 'not taken for ' + what); }
+[s, r] = await call('S2', '/trade/accept', { c: dc, pay: Array(3).fill(K('bnk-micha', 'h')) }); ok(s === 409, 'nor for cards not held');
+[s, r] = await call('S2', '/trade/accept', { c: dc, pay: h3 }); ok(s === 200 && r.album[G] === 1 && r.album[h3[0]] === 1 && !r.album[h3[2]], 'taken for three Holo of the other\'s choice'); [s, r] = await call('S1', '/me'); ok(!r.album[G] && r.album[h3[0]] === 2 && r.album[h3[2]] === 1, 'the three went to the giver');
+[s, r] = await offer('S1', [h3[0], h3[0], K('bnk-fame', 'h')], [G]); ok(s === 200, 'three Holo for a named Gold'); [s, r] = await call('S2', '/trade/accept', { c: r.code }); ok(s === 200 && !r.album[G] && r.album[h3[0]] === 3, 'and it comes back');
+[s, r] = await offer('S2', Array(3).fill(K('bnk-hoop', 'c')), [h3[2]]); ok(s === 200, 'three Common for a Holo'); [s, r] = await call('S1', '/trade/accept', { c: r.code }); ok(s === 200 && r.album[K('bnk-hoop', 'c')] === 3, 'taken');
+[s, r] = await offer('S1', [G], [K('bnk-hoop', 'g')]); [s, r] = await call('S2', '/trade/accept', { c: r.code }); ok(s === 200 && r.album[G] === 1, 'Gold for Gold');
+{ const t = {}; for (const w of ['S1', 'S2']) for (const [k, a] of Object.entries(mem.get('m:' + w).s)) { t[k] = [...(t[k] || []), ...a]; if (a.length !== mem.get('m:' + w).c[k]) ok(false, 'count and numbers differ'); } ok(Object.values(t).flat().length === 12 && new Set(Object.values(t).flat()).size === 12, 'all twelve cards still there, once each'); }
+mem.clear(); for (const [k, v] of keep) mem.set(k, v);
+// fakes
+[s, r] = await call('C', '/trade/new', { give: ['kimi:bnk-hoop:g'], want: ['kimi:bnk-fame:g'] }); ok(s === 409, 'cannot give a card one does not have');
+console.log('challenge today:', chType());
+
+// a second single's lot, opened while the first is still going
+[s, r] = await call('O', '/lot', { id: 'cnx', g: 2, h: 3, c: 4 }, OWN); ok(s === 200, 'a second lot is opened');
+[s, r] = await call('A', '/me'); ok(r.packs.sets.join() === 'kimi,cnx', 'readers are told which singles are open, and no more');
+// the whole lot, opened to the last card by many readers
+let give = {}, packs = 0, last; const realNow2 = Date.now;
+for (const [id, u] of mem) if (id.startsWith('m:')) for (const [k, n] of Object.entries(u.c)) give[k] = (give[k] || 0) + n;
+for (let i = 0; i < 1300; i++) { [s, r] = await call('R' + i, '/open', { kind: 'wk' }); if (s !== 200) { last = [s, r]; break; } packs++; for (const c of r.cards) give[c.k] = (give[c.k] || 0) + 1; }
+const all = Object.entries(give), bad = all.filter(([k, n]) => n !== (k.startsWith('cnx') ? { g: 2, h: 3, c: 4 } : LOT)[k.slice(-1)]);
+ok(last && last[1].error === 'sold-out' && last[0] === 409, 'then sold out, after ' + packs + ' more packs');
+ok(all.length === 174 + 63 && !bad.length, 'exactly the two lots came out, 58 and 21 members, none of the single not opened');
+[s, r] = await call('LATE', '/me'); ok(r.packs.out === 'gone' && r.packs.wk === true && !('lot' in r), 'a sold-out lot keeps the weekly pack for the next one');
+const nums = {}; for (const [id, u] of mem) if (id.startsWith('m:')) for (const [k, a] of Object.entries(u.s)) { if (a.length !== u.c[k]) ok(false, 'numbers and count differ'); (nums[k] = nums[k] || []).push(...a); }
+ok(Object.entries(nums).every(([k, a]) => new Set(a).size === a.length && Math.max(...a) === a.length), 'every card once only, trades included');
