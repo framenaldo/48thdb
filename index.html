@@ -14988,7 +14988,7 @@ let state = {
   favoritesOnly:false, oshiOnly:false, selectedId:null, editingId:null,
   account:null, profileMenuOpen:false, langMenuOpen:false, setMenuOpen:false, _justToggledOshi:null, genFilter:'all', captainFilter:'all',
   showGraduated:false,
-  statsTab:'overview', lvMonth:'', lvWho:'', geYear:null, cardTrade:null, cardGift:null, advOpen:false, selectedSingle:null, discTab:'singles', worksCat:'music', stagesOpen:{},
+  statsTab:'overview', lvMonth:'', lvWho:'', geYear:null, cardTrade:null, cardGift:null, cardTab:null, cardSet:'', advOpen:false, selectedSingle:null, discTab:'singles', worksCat:'music', stagesOpen:{},
   ageMin:'', ageMax:'', heightMin:'', heightMax:'', birthMonth:'all',
   theme: document.documentElement.dataset.theme || 'light'
 };
@@ -35983,7 +35983,7 @@ function attachMainEvents(){
 // the browser/phone back button alike.
 const NAV_KEYS = ['view','selectedId','selectedEvent','editingId','favoritesOnly','oshiOnly','query','groupFilter','compareWith','comparePicking','calMonth','calDay',
   'teamFilter','genFilter','captainFilter','showGraduated','sortBy','sortDir',
-  'statsTab','advOpen','ageMin','ageMax','heightMin','heightMax','birthMonth','selectedSingle','discTab','worksCat','posterOf','geClip','timelineId','dayOf','geTab','geYear','bdayScope','livesScope','livesGroup','lvMonth','lvWho','songScope','songGroup','bdayGroup','galleryId','bioOf','tagOf','quizMode','cardTrade','cardGift'];
+  'statsTab','advOpen','ageMin','ageMax','heightMin','heightMax','birthMonth','selectedSingle','discTab','worksCat','posterOf','geClip','timelineId','dayOf','geTab','geYear','bdayScope','livesScope','livesGroup','lvMonth','lvWho','songScope','songGroup','bdayGroup','galleryId','bioOf','tagOf','quizMode','cardTrade','cardGift','cardTab','cardSet'];
 
 // A screen worth linking to gets a query string, so a shared link reopens
 // exactly what the sender was looking at. Only the query changes — the path
@@ -36026,6 +36026,8 @@ function urlForSnapshot(snap){
   else if(snap.view === 'profile') at('profile');
   else if(snap.view === 'cards' && snap.cardGift) path = '/cards/gift/' + encodeURIComponent(snap.cardGift);
   else if(snap.view === 'cards' && snap.cardTrade) path = '/cards/trade/' + encodeURIComponent(snap.cardTrade);
+  else if(snap.view === 'cards' && snap.cardTab === 'album') path = '/cards/album' + (snap.cardSet ? '/' + snap.cardSet : '');
+  else if(snap.view === 'cards' && snap.cardTab === 'trade') path = '/cards/trades';   // /cards/trade/<code> is one offer's link
   else if(snap.view && snap.view !== 'feed' && SHAREABLE_VIEWS.includes(snap.view)) at(snap.view);
   // the tab a page is on, so a reload (or a shared link) lands on it and not on the first: the Works page's category and
   // list, the stats tab (nothing else is in the address when a sheet is open over them)
@@ -36101,7 +36103,7 @@ function applyUrlToState(){
     state.view = 'elections'; state.geYear = y && elYearOf(y) ? y : null; return; }
   if(view === 'gechain'){ state.view = 'timeline'; state.geTab = 'chain'; return; }   // the owner's old copy, now the public tab
   if(view === 'profile'){ state.view = 'profile'; return; }
-  if(view === 'cards'){ state.view = 'cards'; if(seg[1] === 'trade' && /^[A-Z0-9]{8}$/.test(raw[2] || '')) state.cardTrade = raw[2]; if(seg[1] === 'gift' && /^[A-Z0-9]{8}$/.test(raw[2] || '')) state.cardGift = raw[2]; return; }
+  if(view === 'cards'){ state.view = 'cards'; state.cardTab = seg[1] === 'album' ? 'album' : seg[1] === 'trades' ? 'trade' : null; state.cardSet = seg[1] === 'album' && /^[a-z0-9-]+$/.test(seg[2] || '') ? seg[2] : ''; if(seg[1] === 'trade' && /^[A-Z0-9]{8}$/.test(raw[2] || '')) state.cardTrade = raw[2]; if(seg[1] === 'gift' && /^[A-Z0-9]{8}$/.test(raw[2] || '')) state.cardGift = raw[2]; return; }
   if(view === 'gallery'){ state.view = 'gallery'; state.galleryId = galRoom(p.get('g') || seg[1]).id; return; }
   if(view && SHAREABLE_VIEWS.includes(view)){ state.view = view; if(view === 'timeline') state.timelineId = 'ge2026'; }
   if(state.view === 'discography'){
@@ -41980,18 +41982,21 @@ function cardsCtx(){
     member:id => getMember(id), nick:m => m ? nickName(m) : '', photo:m => (m && m.photo) || '', photoSm:m => photoSm((m && m.photo) || ''),
     oshi:() => state.oshi || [], stamps:() => ckStamps(), evTitle:id => { const e = SEED_SCHEDULE.find(x => x.id === id); return e ? eventShortName(e) : ''; },
     catDays:cardCatDays, hasCat:!!(typeof _meow !== 'undefined' && _meow && _meow.pet),
+    // the tab and the album's set are in the address, so a reload lands on them (the owner, 27 Dec 2026)
+    tab:state.cardTab, set:state.cardSet, at:(tab, set) => { if(state.view !== 'cards' || state.selectedId || state.selectedEvent) return; const t = tab === 'packs' ? null : tab, s = tab === 'album' && set !== 'mine' ? set : '';
+      if((state.cardTab || null) === t && (state.cardSet || '') === s) return; state.cardTab = t; state.cardSet = s; replaceHistory(); },
     trade:state.cardTrade, gift:state.cardGift, clearTrade:() => { if(state.cardTrade || state.cardGift){ state.cardTrade = state.cardGift = null; replaceHistory(); } },
     guest:() => !!(fbAuth.currentUser && (fbAuth.currentUser.isAnonymous || halfIn(fbAuth.currentUser))),
     mail:() => (fbAuth.currentUser && fbAuth.currentUser.email) || '',
     signIn:() => { _authTo = 'cards'; state.view = 'auth'; render(); pushHistory(); },
-    openCards:() => { state.view = 'cards'; state.selectedId = null; state.selectedEvent = null; render(); pushHistory(); window.scrollTo(0, 0); },
+    openCards:() => { state.view = 'cards'; state.cardTab = 'album'; state.cardSet = ''; state.selectedId = null; state.selectedEvent = null; render(); pushHistory(); window.scrollTo(0, 0); },
     openMember:id => { state.selectedId = id; state.editingId = null; renderMain(); pushHistory(); },
     toast, badge:(p, album) => cardsPaint(p, album) };
 }
 function cardsLoad(){
   return _cardsLoad || (_cardsLoad = new Promise((ok, no) => {
     const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/cardpack.css?v=22'; document.head.appendChild(css);
-    const js = document.createElement('script'); js.src = '/cardpack.js?v=24'; js.onload = ok; js.onerror = no; document.head.appendChild(js);
+    const js = document.createElement('script'); js.src = '/cardpack.js?v=25'; js.onload = ok; js.onerror = no; document.head.appendChild(js);
   }));
 }
 /* one of her cards held up, from her page */
