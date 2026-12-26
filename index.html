@@ -3045,6 +3045,7 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
   .rt-grid.is-x .rt-t .rt-cg{ display:flex; flex-direction:column; align-items:flex-start; gap:4px; }
   .rt-grid.is-x .rt-t .rt-cg .rt-c{ max-width:100%; }
   .rt-grid.is-x .rt-t .rt-cg .rt-c span.is-long{ font-size:11px; letter-spacing:-.4px; }
+  .rt-guest{ display:block; padding:3px 4px; line-height:1.25; color:var(--ink); } .rt-guest b{ display:block; font-size:12.5px; font-weight:700; } .rt-guest small{ font-size:11px; color:var(--ink-soft); }   /* a guest from outside the groups: a name, no face to tap */
   .rt-grid.is-x .rt-t .is-done{ opacity:.4; }
   .rt-grid.is-x .rt-t thead th.is-now{ background:var(--b); color:#fff; }
   .rt-grid.is-x .rt-t thead th.is-now small{ background:none; color:#fff; }
@@ -12725,6 +12726,7 @@ const SEED_SCHEDULE = [
   { id:'ev-santy-factory', start:'2026-12-25', end:'2026-12-27',
     title:'BNK48 & CGM48 Santy Factory',
     venue:'MCC HALL, THE MALL LIFESTORE BANGKAPI, Bangkok', groups:['bnk48','cgm48'], allMembers:true,   // All BNK48 & CGM48 Members (the Nov–Dec schedule, 27 Nov 2026)
+    guests:['bnk-popper'], guestLabel:'Shihainin · เลนพิเศษ 27 ธ.ค.', memberDays:{ 'bnk-popper':'27 ธ.ค.' },   // the special Snap & Smile! lane (its poster, 26 Dec 2026)
     time:'10:30', until:'21:00', price:'250', priceTok:'3.6', sales:{ from:'2026-12-01T12:00', to:'2026-12-27T19:00' },
     poster:{ accent:'#B8232F', surface:'#FBEDEE', ink:'#3A1418', img:'posters/santy-factory.jpg', w:2000, h:2500,
       more:[{ img:'posters/santy-factory-schedule.jpg', w:1500, h:2000, th:'กำหนดการ', en:'Event schedule' },
@@ -12738,6 +12740,7 @@ const SEED_SCHEDULE = [
             { img:'posters/santy-ekyc.jpg', w:1500, h:1500, th:'ยืนยันตัวตน (E-KYC) ก่อนร่วมกิจกรรม', en:'Verify your identity (E-KYC) before joining' },
             { img:'posters/santy-factory-rules.jpg', w:1500, h:1500, th:'กฎระเบียบ', en:'Rules' },
             { img:'posters/santy-rota-snap.jpg', w:1500, h:2000, th:'ตารางเมมเบอร์ · Snap & Smile!', en:'Members schedule · Snap & Smile!' },
+            { img:'posters/santy-snap-special.jpg', w:1500, h:2000, th:'เลนพิเศษ Snap & Smile! 27 ธ.ค.', en:'Snap & Smile! special lane, 27 Dec' },
             { img:'posters/santy-rota-stamp.jpg', w:1500, h:2000, th:'ตารางเมมเบอร์ · Magic Stamp!', en:'Members schedule · Magic Stamp!' },
             { img:'posters/santy-rota-sprinkle.jpg', w:1500, h:2000, th:'ตารางเมมเบอร์ · Sprinkle Party!', en:'Members schedule · Sprinkle Party!' },
             { img:'posters/santy-rota-snowball.jpg', w:1500, h:2000, th:'ตารางเมมเบอร์ · Snowball Go!', en:'Members schedule · Snowball Go!' },
@@ -12758,9 +12761,11 @@ const SEED_SCHEDULE = [
       '26 ธ.ค. 19:00–19:45 Main Stage Event',
       '26 ธ.ค. 20:00–21:00 Christmas Parade (All Member Attend)',
       '27 ธ.ค. 10:30–18:30 Booth Activities',
+      '27 ธ.ค. 10:30–19:30 Snap & Smile! เลนพิเศษ',
       '27 ธ.ค. 19:00–19:45 Shock Me Girls Screening',
       '27 ธ.ค. 20:00–21:00 Christmas Parade (All Member Attend)'],
     info:['ธีมการแต่งกายแต่ละวัน: 25 ธ.ค. Santa/Santy (Red-Green-White) · 26 ธ.ค. Christmas Props · 27 ธ.ค. Golden Celebration',
+      'Santy Snap & Smile! เลนพิเศษวันที่ 27 ธ.ค. เพิ่มจากรอบปกติ พบแขกรับเชิญพิเศษ JOB DYNAMO 11:30–12:30 ราคาพิเศษ 1 Ticket (จากปกติ 6 Tickets) เฉพาะ JOB DYNAMO เท่านั้น',
       'Tara CGM48 ไม่ได้เข้าร่วม Christmas Stage วันที่ 25 ธ.ค. เนื่องจากภารกิจทางการศึกษา',
       'ร่วมกิจกรรมด้วย Digital Event Ticket 250 บาท (iAM Shop) หรือ 3.6 BNK Token (BNK Token Wallet Shop) จำกัด 10,000 ชุด พรีออเดอร์ทางแอป iAM48 1 ธ.ค. 12:00 – 27 ธ.ค. 2026 19:00 น.',
       'ต้องยืนยันตัวตน (E-KYC) ในแอป iAM48 ให้เรียบร้อยก่อนเข้าร่วมกิจกรรมภายในงาน ชาวต่างชาติหรือคนไทยที่ทำ E-KYC ในแอปไม่ได้ ให้กรอกข้อมูลในฟอร์ม',
@@ -12782,7 +12787,7 @@ const SEED_SCHEDULE = [
       items:[
         { key:'snap', img:'posters/santy-booth-snap-2.jpg',   // two ways to play since the update of 1 Dec 2026: 6 tickets for the prints, 10 with the .gif and digital file too
           full:{ th:'กิจกรรมถ่าย Photo Booth กับเมมเบอร์', en:'Photo Booth with a member', lines:[],
-            small:[['ไฟล์ภาพ Digital ที่ได้คือภาพที่มีสามช่องแบบเดียวกับรูป 3 Act', 'The digital picture has the same three frames as the 3-Act print']] },
+            small:[['27 ธ.ค. มีเลนพิเศษ 10:30–19:30 เฉพาะ JOB DYNAMO (11:30–12:30) ใช้ 1 Ticket', 'On 27 Dec there is a special lane, 10:30–19:30; JOB DYNAMO only (11:30–12:30) costs 1 ticket'], ['ไฟล์ภาพ Digital ที่ได้คือภาพที่มีสามช่องแบบเดียวกับรูป 3 Act', 'The digital picture has the same three frames as the 3-Act print']] },
           name:'Santy Snap & Smile!', th:'ถ่าย Photo Booth กับเมมเบอร์', tickets:6,
           opts:[{ tickets:6, what:'ท่านจะได้รับรูป 3 Act จำนวน 2 ใบ (ที่เหมือนกัน)', whatEn:'Two identical 3-Act prints' },
             { tickets:10, what:'ท่านจะได้รับรูป 3 Act จำนวน 2 ใบ (ที่เหมือนกัน) + ไฟล์ภาพ .Gif และไฟล์ภาพ DIGITAL', whatEn:'Two identical 3-Act prints + a .gif and a digital picture' }],
@@ -12827,9 +12832,10 @@ const SEED_SCHEDULE = [
             ['ช่อง 1–3: รับ Photo 1 ใบด้วยตัวเอง', 'Squares 1–3: pick up 1 photo yourself']] }] },
     /* who is at each booth, Hachi Cha and the Merchandise counter, round by round (the eight MEMBERS SCHEDULE posters, 12 Dec 2026) */
     rota:{ head:'ตารางเมมเบอร์', where:'MCC Hall',
-      grid:[{ k:'booth', th:'Booth Activities', en:'Booth Activities', c:'#B8232F', cols:['snap','stamp','sprinkle','tap','snowball','roll'] },
+      grid:[{ k:'booth', th:'Booth Activities', en:'Booth Activities', c:'#B8232F', cols:['snap','snapx','stamp','sprinkle','tap','snowball','roll'] },
         { k:'hm', th:'Hachi Cha & Merchandise', en:'Hachi Cha & Merchandise', c:'#2E7D4F', cols:['hachi','merch'] }],
       kinds:[{ k:'snap', th:'Santy Snap & Smile!', en:'Santy Snap & Smile!', c:'#C8323C' },
+        { k:'snapx', of:'snap', th:'Snap & Smile! เลนพิเศษ', en:'Snap & Smile! special lane', row:['เลนพิเศษ', 'Special lane'], c:'#E0101F' },   // one more lane of the booth `of`, not a booth of its own: the 3D booths name it under Snap & Smile!
         { k:'stamp', th:'Santy Magic Stamp!', en:'Santy Magic Stamp!', c:'#8A4B2A' },
         { k:'sprinkle', th:'Santy Sprinkle Party!', en:'Santy Sprinkle Party!', c:'#C77A2B' },
         { k:'tap', th:'Santy Tap! Tap! Boom!', en:'Santy Tap! Tap! Boom!', c:'#7A4FB0' },
@@ -13029,7 +13035,17 @@ const SEED_SCHEDULE = [
       { d:'2026-12-27', k:'snowball', n:8, a:'17:30', b:'18:30', ids:['bnk-wawa','bnk-arlee','cgm-namphet'] },
       { d:'2026-12-27', k:'roll', n:8, a:'17:30', b:'18:30', ids:['bnk-hoop','bnk-patt','cgm-punpon'] },
       { d:'2026-12-27', k:'hachi', n:8, a:'17:30', b:'18:30', ids:['bnk-nammonn','bnk-grape','cgm-chifa'] },
-      { d:'2026-12-27', k:'merch', n:8, a:'17:30', b:'18:30', ids:['bnk-fame','bnk-pancake','cgm-valentine'] }] },
+      { d:'2026-12-27', k:'merch', n:8, a:'17:30', b:'18:30', ids:['bnk-fame','bnk-pancake','cgm-valentine'] },
+      // the special lane (SPECIAL! ADDITIONAL LANE, its poster, 26 Dec 2026); a `guest` is somebody outside the groups, a name only
+      { d:'2026-12-27', k:'snapx', n:1, a:'10:30', b:'11:30', ids:['bnk-praew'] },
+      { d:'2026-12-27', k:'snapx', n:2, a:'11:30', b:'12:30', ids:[], guest:'JOB DYNAMO' },
+      { d:'2026-12-27', k:'snapx', n:3, a:'12:30', b:'13:30', ids:['cgm-lewlew'] },
+      { d:'2026-12-27', k:'snapx', n:4, a:'13:30', b:'14:30', ids:['bnk-monet'] },
+      { d:'2026-12-27', k:'snapx', n:5, a:'14:30', b:'15:30', ids:['bnk-pancake'] },
+      { d:'2026-12-27', k:'snapx', n:6, a:'15:30', b:'16:30', ids:['bnk-hoop'] },
+      { d:'2026-12-27', k:'snapx', n:7, a:'16:30', b:'17:30', ids:['cgm-prae'] },
+      { d:'2026-12-27', k:'snapx', n:8, a:'17:30', b:'18:30', ids:['bnk-luksorn'] },
+      { d:'2026-12-27', k:'snapx', n:9, a:'18:30', b:'19:30', ids:['bnk-popper'] }] },
     sections:[
       { head:'Special Christmas Parade (20:00–21:00 ทั้ง 3 วัน)', lines:[
         'ขบวนพาเหรดของเมมเบอร์ตาม Dress Theme ของแต่ละวัน',
@@ -15616,6 +15632,10 @@ const EN = {
   'Sindy ไม่สามารถร่วมการแสดงได้เนื่องจากภารกิจด้านการศึกษา Grape เข้าร่วมแทน': 'Sindy cannot take part because of her studies; Grape takes her place',
   'อัปเดต Hachi Cha และ Merchandise': 'Hachi Cha & Merchandise update',
   'ประกาศเปลี่ยนแปลงสมาชิก': 'Line-up change',
+  '27 ธ.ค. 10:30–19:30 Snap & Smile! เลนพิเศษ': '27 Dec 10:30–19:30 Snap & Smile! special lane',
+  'Shihainin · เลนพิเศษ 27 ธ.ค.': 'Shihainin · special lane, 27 Dec',
+  'Santy Snap & Smile! เลนพิเศษวันที่ 27 ธ.ค. เพิ่มจากรอบปกติ พบแขกรับเชิญพิเศษ JOB DYNAMO 11:30–12:30 ราคาพิเศษ 1 Ticket (จากปกติ 6 Tickets) เฉพาะ JOB DYNAMO เท่านั้น':
+    'Santy Snap & Smile! has a special lane on 27 Dec besides the usual rounds, with special guest JOB DYNAMO 11:30–12:30 at 1 ticket (usually 6), JOB DYNAMO only',
   'Hachi Cha และ Merchandise เมมเบอร์อยู่เต็ม 1 ชั่วโมง ไม่สลับกลุ่ม':
     'At Hachi Cha and Merchandise the members stay the whole hour; the groups do not rotate',
   'ตารางกิจกรรมอาจเปลี่ยนแปลงภายหลัง': 'The activity schedule may still change',
@@ -20209,7 +20229,7 @@ function renderPeriodTile(ev, todayIso){
 
 /* A poster's small copy for its card: <poster>-s.webp where scripts/make-poster-webp.mjs made one (a WebP at least 15% lighter
    than the JPEG, from the original: 12.4 MB of small copies became 7.2), else <poster>-s.jpg; the full poster is never touched */
-const POSTER_WEBP = new Set(["bday-photo-luksorn-mail-1220","bday-photo-praew-wawa-1220","bday-tee-emma-2027","bday-tee-galeya-2026","bday-tee-ginna-2026","bday-tee-hongyok-2027","bday-tee-janry-2027","bday-tee-jingjing-2027","bday-tee-khaimook-2027","bday-tee-khowjow-2027","bday-tee-l-2027","bday-tee-lewlew-2026","bday-tee-mint-2027","bday-tee-namphet-2027","bday-tee-nana-2027","bday-tee-niya-2027","bday-tee-pancake-2027","bday-tee-ploen-2027","bday-tee-prae-2027","bday-tee-praifa-2027","bday-tee-punpon-2027","bday-tee-valentine-2027","bnk-childrens-day-2027","bnk-childrens-day-2027-2","bnk48-7th-gen-audition","bnk48-anotherdot-1104","cgm-time-to-play-ep2","cgm48-cnx-merch","cgm48-cnx-popup-live-1217","cgm48-cnx-popup-live-1224","cgm48-lanna-members-5dec","cgm48-lanna-members-6dec","cgm48-lanna-members-hachicha","cgm48-lanna-members-hachicha-2","cgm48-lanna-members-hitouch","cgm48-lanna-smile-station","cgm48-lanna-smile-station-activities","cgm48-lanna-smile-station-schedule","cgm48-lanna-smile-station-set","cgm48-lanna-smile-station-ticket","cgm48-lanna-ticket","cgm48-members-visit-round","cgm48-members-visit-round-2","cgm48-popup-halloween-1015","cgm48-popup-halloween-1022","cgm48-popup-halloween-1029","cgm48-popup-halloween-ontour-1020","cgm48-popup-halloween-ontour-1027-2","cgm48-popup-halloween-ontour-1027-3","cgm48-popup-live-0929","cgm48-popup-live-1001","cgm48-popup-live-1006","cgm48-popup-live-1008","cgm48-popup-live-1013","cgm48-popup-live-1103","cgm48-popup-live-1105","cgm48-popup-live-1117","cgm48-popup-live-1119","cgm48-popup-live-1203","cgm48-popup-live-cnx","cgm48-popup-live-letmeknow","cgm48-popup-ontour-1124","cgm48-popup-ontour-1124-2","cgm48-popup-ontour-1124-3","cgm48-popup-ontour-1201","cgm48-popup-ontour-1201-2","cgm48-popup-ontour-1201-3","cgm48-popup-ontour-1201-v2","cgm48-popup-ontour-1215","cgm48-popup-ontour-1215-2","cgm48-popup-ontour-1215-3","cgm48-popup-ontour-1222","cgm48-popup-ontour-1222-2","cgm48-popup-ontour-1222-3","cnx-book-fansign","cnx-cheki-0129","cnx-cheki-0130","cnx-cheki-0131","cnx-cheki-kv","cnx-exhibition-on-tour-1209","cnx-fansign-lanes","cnx-hachicha-fansign","cnx-merch-online","cnx-original-stage-0129","cnx-original-stage-0130-1100","cnx-original-stage-0130-1700","cnx-original-stage-0131-1100","cnx-original-stage-0131-1700","cnx-original-stage-boxset","cnx-original-stage-boxset-2","cnx-original-stage-kv","election-2026","election-fanfest-free","election-final-results","election-final-results-1114","election-final-results-live-1114","fame-fanmeet","fame-fanmeet-1025","ge2026-live-talk-1026","ge2026-live-talk-1109","ge2026-ticket-bundle","ge6-heart-hachicha-2","ge6-heart-letter","ge6-heart-rounds","ge6-heart-rounds-2","ge6-heart-rules","ge6-heart-wawa","ge6-memories-book","ge6-photoset","ge6-single","ge6-single-aw","getaway-pudthailee","hachicha-tsukimi","handshake-kimi","handshake-kimi-1031","handshake-kimi-galeya-move","japan-expo-2027","jew-palmmy-bday-1024","journey-of-dreams","journey-of-dreams-lineup","keepers-club-1218","keepers-club-1218-day1","keepers-club-1218-day2","kimi-busking-1030","kimi-busking-1030-members","kimi-live-talk-1125","kimi-roadshow-bigc-rajdamri","kimi-roadshow-bigc-rajdamri-2","kimi-roadshow-bigc-rajdamri-3","kimi-roadshow-bigc-rajdamri-4","kimi-roadshow-cnx","kimi-roadshow-mbk","kimi-roadshow-mbk-1212-schedule","kimi-roadshow-mbk-1212-zones","kimi-roadshow-paradise-1219","kimi-roadshow-paradise-1219-concert","kimi-roadshow-paradise-1219-merch","kimi-roadshow-paradise-1219-schedule","kimi-roadshow-paradise-1219-zones","kimi-roadshow-phitsanulok","kimi-roadshow-phitsanulok-2","kimi-roadshow-phitsanulok-3","kimi-roadshow-phitsanulok-4","kimi-roadshow-rama9-4","kimi-roadshow-rama9b-2","kimi-roadshow-rama9b-3","kimi-roadshow-t21","kimi-roadshow-t21-nov","kimi-roadshow-t21-nov-2","kimi-roadshow-t21-nov-3","kimi-roadshow-t21-nov-4","kimi-roadshow-union","kimi-school-tour-1127","kimi-school-tour-1211","kimi-school-tour-1218","kimi-school-tour-1218-2","kimi-special-event-bangkapi","lanna-expo-1017","lanna-tsukimi","luksorn-mail-bday-1220","major-loykrathong-1124","mbk-haunted-graveyard-1020","nine-charity","praew-wawa-bday-1220","praew-wawa-bday-1220-change","proud-saonoi-bday-1024","roadshow-fashionisland-main","roadshow-mbk","ruamnamjai-16","santy-booth-roll","santy-booth-snap-2","santy-booth-snowball","santy-booth-sprinkle","santy-booth-stamp","santy-booth-tap","santy-calendar-bnk48","santy-calendar-cgm48","santy-christmas-stage","santy-ekyc","santy-factory","santy-factory-booth-update","santy-factory-merch","santy-factory-parade","santy-factory-rules","santy-factory-schedule","santy-factory-ticket","santy-gift-update","santy-hachi-merch-update","santy-rota-hachi","santy-rota-hachi-2","santy-rota-merch","santy-rota-merch-2","santy-rota-roll","santy-rota-snap","santy-rota-snowball","santy-rota-sprinkle","santy-rota-stamp","santy-rota-tap","shock-me-girls-1120","shock-me-girls-1120-schedule","shock-me-girls-1120-seats","shock-me-girls-1120-tickets","shock-me-girls-press-tour-1125","shock-me-girls-s2-ep1","shock-me-girls-s2-ep10","shock-me-girls-s2-ep11","shock-me-girls-s2-ep12","shock-me-girls-s2-ep13","shock-me-girls-s2-ep2","shock-me-girls-s2-ep3","shock-me-girls-s2-ep4","shock-me-girls-s2-ep5","shock-me-girls-s2-ep6","shock-me-girls-s2-ep7","shock-me-girls-s2-ep8","shock-me-girls-s2-ep9","shock-me-girls-special-live-1125","shock-me-girls-special-live-1202"]);
+const POSTER_WEBP = new Set(["bday-photo-luksorn-mail-1220","bday-photo-praew-wawa-1220","bday-tee-emma-2027","bday-tee-galeya-2026","bday-tee-ginna-2026","bday-tee-hongyok-2027","bday-tee-janry-2027","bday-tee-jingjing-2027","bday-tee-khaimook-2027","bday-tee-khowjow-2027","bday-tee-l-2027","bday-tee-lewlew-2026","bday-tee-mint-2027","bday-tee-namphet-2027","bday-tee-nana-2027","bday-tee-niya-2027","bday-tee-pancake-2027","bday-tee-ploen-2027","bday-tee-prae-2027","bday-tee-praifa-2027","bday-tee-punpon-2027","bday-tee-valentine-2027","bnk-childrens-day-2027","bnk-childrens-day-2027-2","bnk48-7th-gen-audition","bnk48-anotherdot-1104","cgm-time-to-play-ep2","cgm48-cnx-merch","cgm48-cnx-popup-live-1217","cgm48-cnx-popup-live-1224","cgm48-lanna-members-5dec","cgm48-lanna-members-6dec","cgm48-lanna-members-hachicha","cgm48-lanna-members-hachicha-2","cgm48-lanna-members-hitouch","cgm48-lanna-smile-station","cgm48-lanna-smile-station-activities","cgm48-lanna-smile-station-schedule","cgm48-lanna-smile-station-set","cgm48-lanna-smile-station-ticket","cgm48-lanna-ticket","cgm48-members-visit-round","cgm48-members-visit-round-2","cgm48-popup-halloween-1015","cgm48-popup-halloween-1022","cgm48-popup-halloween-1029","cgm48-popup-halloween-ontour-1020","cgm48-popup-halloween-ontour-1027-2","cgm48-popup-halloween-ontour-1027-3","cgm48-popup-live-0929","cgm48-popup-live-1001","cgm48-popup-live-1006","cgm48-popup-live-1008","cgm48-popup-live-1013","cgm48-popup-live-1103","cgm48-popup-live-1105","cgm48-popup-live-1117","cgm48-popup-live-1119","cgm48-popup-live-1203","cgm48-popup-live-cnx","cgm48-popup-live-letmeknow","cgm48-popup-ontour-1124","cgm48-popup-ontour-1124-2","cgm48-popup-ontour-1124-3","cgm48-popup-ontour-1201","cgm48-popup-ontour-1201-2","cgm48-popup-ontour-1201-3","cgm48-popup-ontour-1201-v2","cgm48-popup-ontour-1215","cgm48-popup-ontour-1215-2","cgm48-popup-ontour-1215-3","cgm48-popup-ontour-1222","cgm48-popup-ontour-1222-2","cgm48-popup-ontour-1222-3","cnx-book-fansign","cnx-cheki-0129","cnx-cheki-0130","cnx-cheki-0131","cnx-cheki-kv","cnx-exhibition-on-tour-1209","cnx-fansign-lanes","cnx-hachicha-fansign","cnx-merch-online","cnx-original-stage-0129","cnx-original-stage-0130-1100","cnx-original-stage-0130-1700","cnx-original-stage-0131-1100","cnx-original-stage-0131-1700","cnx-original-stage-boxset","cnx-original-stage-boxset-2","cnx-original-stage-kv","election-2026","election-fanfest-free","election-final-results","election-final-results-1114","election-final-results-live-1114","fame-fanmeet","fame-fanmeet-1025","ge2026-live-talk-1026","ge2026-live-talk-1109","ge2026-ticket-bundle","ge6-heart-hachicha-2","ge6-heart-letter","ge6-heart-rounds","ge6-heart-rounds-2","ge6-heart-rules","ge6-heart-wawa","ge6-memories-book","ge6-photoset","ge6-single","ge6-single-aw","getaway-pudthailee","hachicha-tsukimi","handshake-kimi","handshake-kimi-1031","handshake-kimi-galeya-move","japan-expo-2027","jew-palmmy-bday-1024","journey-of-dreams","journey-of-dreams-lineup","keepers-club-1218","keepers-club-1218-day1","keepers-club-1218-day2","kimi-busking-1030","kimi-busking-1030-members","kimi-live-talk-1125","kimi-roadshow-bigc-rajdamri","kimi-roadshow-bigc-rajdamri-2","kimi-roadshow-bigc-rajdamri-3","kimi-roadshow-bigc-rajdamri-4","kimi-roadshow-cnx","kimi-roadshow-mbk","kimi-roadshow-mbk-1212-schedule","kimi-roadshow-mbk-1212-zones","kimi-roadshow-paradise-1219","kimi-roadshow-paradise-1219-concert","kimi-roadshow-paradise-1219-merch","kimi-roadshow-paradise-1219-schedule","kimi-roadshow-paradise-1219-zones","kimi-roadshow-phitsanulok","kimi-roadshow-phitsanulok-2","kimi-roadshow-phitsanulok-3","kimi-roadshow-phitsanulok-4","kimi-roadshow-rama9-4","kimi-roadshow-rama9b-2","kimi-roadshow-rama9b-3","kimi-roadshow-t21","kimi-roadshow-t21-nov","kimi-roadshow-t21-nov-2","kimi-roadshow-t21-nov-3","kimi-roadshow-t21-nov-4","kimi-roadshow-union","kimi-school-tour-1127","kimi-school-tour-1211","kimi-school-tour-1218","kimi-school-tour-1218-2","kimi-special-event-bangkapi","lanna-expo-1017","lanna-tsukimi","luksorn-mail-bday-1220","major-loykrathong-1124","mbk-haunted-graveyard-1020","nine-charity","praew-wawa-bday-1220","praew-wawa-bday-1220-change","proud-saonoi-bday-1024","roadshow-fashionisland-main","roadshow-mbk","ruamnamjai-16","santy-booth-roll","santy-booth-snap-2","santy-booth-snowball","santy-booth-sprinkle","santy-booth-stamp","santy-booth-tap","santy-calendar-bnk48","santy-calendar-cgm48","santy-christmas-stage","santy-ekyc","santy-factory","santy-factory-booth-update","santy-factory-merch","santy-factory-parade","santy-factory-rules","santy-factory-schedule","santy-factory-ticket","santy-gift-update","santy-hachi-merch-update","santy-rota-hachi","santy-rota-hachi-2","santy-rota-merch","santy-rota-merch-2","santy-rota-roll","santy-rota-snap","santy-rota-snowball","santy-rota-sprinkle","santy-rota-stamp","santy-rota-tap","santy-snap-special","shock-me-girls-1120","shock-me-girls-1120-schedule","shock-me-girls-1120-seats","shock-me-girls-1120-tickets","shock-me-girls-press-tour-1125","shock-me-girls-s2-ep1","shock-me-girls-s2-ep10","shock-me-girls-s2-ep11","shock-me-girls-s2-ep12","shock-me-girls-s2-ep13","shock-me-girls-s2-ep2","shock-me-girls-s2-ep3","shock-me-girls-s2-ep4","shock-me-girls-s2-ep5","shock-me-girls-s2-ep6","shock-me-girls-s2-ep7","shock-me-girls-s2-ep8","shock-me-girls-s2-ep9","shock-me-girls-special-live-1125","shock-me-girls-special-live-1202"]);
 const evThumb = src => { const b = String(src).replace(/\.\w+$/, ''); return POSTER_WEBP.has(b.replace(/^posters\//, '')) ? b + '-s.webp' : b + '-s.jpg'; };
 
 /* A line-up that is every current member, or every current member of one
@@ -26694,8 +26714,8 @@ function renderRotaRaw(ev){
     const head = slots.map(sl => { const [a, b] = sl.split('|'), on = st(a, b).includes('now');
       return `<th${st(a, b)} data-from="${at(a, D)}" data-to="${at(b, D)}"${on ? ` style="--p:${((now - at(a, D)) / (at(b, D) - at(a, D))).toFixed(3)}"` : ''}><b>${a}</b><small>–${b}</small></th>`; }).join('');
     const body = cols.map((k, ri) => { const K = kind(k);
-      return `<tr style="--r:${ri}; --b:${K.c}"><th class="rt-ln rt-booth" scope="row"><span>${escapeHtml(en ? K.en : K.th)}</span></th>${slots.map((sl, c) => { const [a, b] = sl.split('|'), r = rs.find(x => x.k === k && x.a === a && x.b === b);
-        return `<td${st(a, b)} style="--i:${c}">${r ? `<div class="rt-cg">${r.ids.map(rotaCell).join('')}</div>` : '<span class="rt-empty">–</span>'}</td>`; }).join('')}</tr>`; }).join('');
+      return `<tr style="--r:${ri}; --b:${K.c}"><th class="rt-ln rt-booth" scope="row"><span>${escapeHtml(K.row ? K.row[en ? 1 : 0] : en ? K.en : K.th)}</span></th>${slots.map((sl, c) => { const [a, b] = sl.split('|'), r = rs.find(x => x.k === k && x.a === a && x.b === b);
+        return `<td${st(a, b)} style="--i:${c}">${r ? `<div class="rt-cg">${r.ids.map(rotaCell).join('')}${r.guest ? `<span class="rt-guest"><b data-noloc>${escapeHtml(r.guest)}</b><small>${en ? 'Special guest' : 'แขกรับเชิญ'}</small></span>` : ''}</div>` : '<span class="rt-empty">–</span>'}</td>`; }).join('')}</tr>`; }).join('');
     return `<div class="rt-row rt-tbl rt-grid is-x" data-d="${D}" data-k="${g0.k}" data-oshi="${hasOshi(rs.flatMap(r => r.ids))}" style="--b:${g0.c}">
       <div class="rt-h"><span class="rt-kind">${escapeHtml(en ? g0.en : g0.th)}</span><em></em></div>
       <div class="rt-xs"><table class="rt-t"><thead><tr><th class="rt-ln rt-booth">${en ? 'Time' : 'เวลา'}</th>${head}</tr></thead><tbody>${body}</tbody></table></div></div>`; };
@@ -26736,7 +26756,7 @@ function rotaView(to){
   if(on){
     const d = root.dataset.day, m = root.dataset.hl, hm = new Date().toLocaleTimeString('en-GB', { timeZone:'Asia/Bangkok', hour:'2-digit', minute:'2-digit' }), today = toYmd(todayStart()) === d;
     const best = l => (today && l.find(x => x.b > hm)) || l[0], day = ev.rota.rounds.filter(x => x.d === d).sort((x, y) => x.a < y.a ? -1 : x.a > y.a ? 1 : 0);
-    const hers = m && best(day.filter(x => x.ids.includes(m))), at = hers ? { d, a:hers.a, k:hers.k, m } : { d, a:best(day).a };
+    const hers = m && best(day.filter(x => x.ids.includes(m) && !(ev.rota.kinds.find(K => K.k === x.k) || {}).of)), at = hers ? { d, a:hers.a, k:hers.k, m } : { d, a:best(day.filter(x => !(ev.rota.kinds.find(K => K.k === x.k) || {}).of)).a };
     if(m) rotaClearHl(root);
     if(api){ if(hers || api.state.d !== d) api.set(at); api.back(); } else if(!_b3){ if(_b3IO){ _b3IO.disconnect(); _b3IO = null; } b3Load(slot, at); }
   } else if(api && api.state.d !== root.dataset.day){ const p = root.querySelector(`.rt-day[data-id="${api.state.d}"]`); if(p) p.click(); }
@@ -27118,7 +27138,7 @@ function b3Sync(){
 async function b3Load(slot, at){
   const ev = SEED_SCHEDULE.find(e => e.id === slot.dataset.ev), el = document.createElement('div'), me = _b3 = { ev:slot.dataset.ev, lang:state.lang, el, api:null };
   try{
-    const { mountBooths } = await import('/lib/three/booths-ui.js?v=15');   // raise v with every change to that file: phones keep the old one (sw.js)
+    const { mountBooths } = await import('/lib/three/booths-ui.js?v=16');   // raise v with every change to that file: phones keep the old one (sw.js)
     if(_b3 !== me) return;   // the sheet was closed while it loaded
     const members = Object.fromEntries([...new Set(ev.rota.rounds.flatMap(r => r.ids))].map(id => { const m = getMember(id) || {}; return [id, { n:nickName(m) || id, p:m.photo || '' }]; }));
     const now = document.querySelector('#main .b3-slot'); if(now) now.append(el);
@@ -38800,7 +38820,7 @@ async function nsLaneCard(g, sub){
       if(title){ const f = nsFit(g, title, W, 72, 36, 700); nsText(g, title, P, y + 112, 700, f, t.ink); }
       const n = new Set(list.map(s => s.id)).size; nsText(g, en ? `${n} members` : `${n} คน`, P + W, y + (title ? 32 : 66), 500, 34, t.soft, 'right'); }]);
     const most = Math.max(...ks.flatMap(K => as.map(a => at(K, a).length)));
-    if(whole && ks.length > 1 && as.length > 1 && as.length <= 8 && most <= 4){
+    if(whole && ks.length > 1 && as.length > 1 && as.length <= 9 && most <= 4){
       const lw = 146, cw = (TW - lw - 12) / as.length, z = Math.min(128, cw - 10), fh = z + 30, x0 = X + lw + 6;
       const rows = ks.map(K => Math.max(...as.map(a => at(K, a).length)) * fh + 18), h = rows.reduce((a, b) => a + b, 0) + 70;
       body.push([h, y => { nsPanel(g, t, X, y, TW, h, 32); as.forEach((a, i) => nsText(g, a, x0 + cw * (i + .5), y + 46, 700, Math.min(32, cw * .29), t.ink, 'center'));
@@ -38808,7 +38828,7 @@ async function nsLaneCard(g, sub){
           name(K, X + 8, ry + 6, lw - 14, rh - 12, 5);
           as.forEach((a, i) => at(K, a).forEach((s, j) => cell(s, x0 + cw * (i + .5), ry + 10 + j * fh, z, cw - 4)));
           ry += rh; }); }]);
-    } else if(whole && ks.length > 1 && ks.length <= 8 && as.length > 8){
+    } else if(whole && ks.length > 1 && ks.length <= 8 && as.length > 9){
       // more hours than fit across (Lanna Smile Station's half hours): the hours go down and the booths across
       const lw = 104, cw = (TW - lw - 12) / ks.length, x0 = X + lw + 6, rowsAt = z => as.map(a => Math.max(...ks.map(K => at(K, a).length)) * (z + 30) + 16);
       let z = Math.min(120, cw - 10); while(z > 64 && rowsAt(z).reduce((a, b) => a + b, 0) > 3350) z -= 4;
@@ -38827,6 +38847,9 @@ async function nsLaneCard(g, sub){
           const nm = nickName(getMember(s.id)), nf = nsFit(g, nm, L.z + 8, 25, 14, 600); nsText(g, nm, x + L.z / 2, fy + L.z + 26, 600, nf, t.ink, 'center'); });
         ry += L.hs[q]; }); }]);
     }
+    // a guest from outside the groups has no face here: the hour and the name under the table
+    R.rounds.filter(r => r.guest && r.d === list[0].d && (whole || (one ? r.k : r.a) === pick.key.slice(2))).forEach(r => body.push([70, y =>
+      nsText(g, `${r.a}–${r.b} · ${en ? 'Special guest' : 'แขกรับเชิญพิเศษ'} ${r.guest}${one ? '' : ` (${kn(R.kinds.find(K => K.k === r.k))})`}`, P, y + 52, 600, 30, t.ink)]));
   } else if(keys.length === 1){
     // one round, everyone: a row a lane while there are few, else a grid
     const s0 = list[0];
