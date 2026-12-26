@@ -22,7 +22,7 @@
  *   ck   one card, Holo or Gold while there are any, one a day for a check-in by photo, however many events that day; an
  *        event of several days gives one each day (checkin.js keeps ckd:<uid>:<day> in KV IAM, and ck:<event>:<uid> with
  *        the time of the latest)
- *   cat  one card, Holo and Gold likelier, every five days, for five days in a row with all the cat's bars over 90 (told by
+ *   cat  one card, Holo and Gold likelier, every five days, for five days in a row with all the cat's bars at 85 or more (told by
  *        the page: the cat lives on the reader's device, so this one can be fibbed; at most one in five days, which is why
  *        it is allowed)
  *   ch   one card for the daily challenge passed: the quiz (10 of 10), on Mondays the photo game (5 in a row), on Thursdays

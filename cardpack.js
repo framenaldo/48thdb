@@ -219,10 +219,10 @@ function packList() {
       opened: T('วันนี้ได้ซองแล้ว', 'Done for today') }[p.ch] });
   const cat = X.catDays(), streak = catStreak(cat), catReady = streak.length >= 5 && p.cat <= today;
   out.push({ kind: 'cat', on: catReady, title: T('ซองเลี้ยงแมว', 'Cat-care pack'), days: Math.min(5, streak.length),
-    sub: !X.hasCat ? T('รับแมวมาเลี้ยงก่อน แล้วดูแลให้ทุกหลอดเกิน 90 ทุกวัน 5 วันติด', 'Adopt a cat, keep every bar over 90 five days running')
+    sub: !X.hasCat ? T('รับแมวมาเลี้ยงก่อน แล้วดูแลให้ทุกหลอด 85 ขึ้นไป 5 วันติด', 'Adopt a cat, keep every bar at 85 or more five days running')
       : catReady ? T('ครบ 5 วัน! ลุ้น Holo และ Gold มากขึ้น', 'Five days! Better odds of Holo and Gold')
       : p.cat > today ? T(`ซองถัดไปได้ตั้งแต่ ${p.cat}`, `Next one from ${p.cat}`)
-      : T(`ทุกหลอดเกิน 90 ติดกัน ${Math.min(5, streak.length)}/5 วัน`, `Every bar over 90: ${Math.min(5, streak.length)}/5 days`) });
+      : T(`ทุกหลอด 85 ขึ้นไป ติดกัน ${Math.min(5, streak.length)}/5 วัน`, `Every bar at 85 or more: ${Math.min(5, streak.length)}/5 days`) });
   const cks = ckLeft(p);
   out.push({ kind: 'ck', on: cks.length > 0, d: cks[0] && cks[0].d, e: cks[0] && cks[0].e, n: cks.length, title: T('ซองเช็กอินงาน', 'Check-in pack'),
     sub: cks.length ? T(`เช็กอิน ${X.evTitle(cks[0].e) || ''}`, `Checked in at ${X.evTitle(cks[0].e) || ''}`) : T('เช็กอินด้วยรูปที่งานจริง ได้วันละ 1 ใบ เป็น Holo หรือ Gold ถ้ายังเหลือในล็อต', 'Check in with a photo at an event: a card a day, Holo or Gold while the lot has any') });
@@ -231,7 +231,7 @@ function packList() {
 }
 /* the days checked in on whose pack is still to open: one a day (the owner, 24 Dec 2026) */
 const ckLeft = (p) => (p.ckOk || []).filter((x) => !p.ck.includes(x.d));
-/* days in a row, ending today or yesterday, on which every bar of the cat was over 90 at once */
+/* days in a row, ending today or yesterday, on which every bar of the cat was at 85 or more at once (the owner, 26 Dec 2026; 90 before) */
 function catStreak(days) {
   const set = new Set(days), out = [];
   let d = thDay();

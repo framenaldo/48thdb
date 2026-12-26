@@ -41797,7 +41797,7 @@ function replaceHistory(){
 
 /* การ์ดเมมเบอร์ (the owner's word, 18 Dec 2026): the page itself is cardpack.js + cardpack.css, fetched only when /cards
    opens; the cards are kept by api.48thdb.com/cards (worker/cards.js). Here: the ☰ menu's row with a count of packs to
-   open (a new one every day), the way in, and the cat's days with every bar over 90 (localStorage 48thdb-cardcat: the
+   open (a new one every day), the way in, and the cat's days with every bar at 85 or more (localStorage 48thdb-cardcat: the
    Thai dates, for the cat pack every five days in a row). Hidden until the bank answers, so the page can ship first. */
 const CARD_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="7" y="3.5" width="12" height="16" rx="2" transform="rotate(8 13 11.5)"/><rect x="4" y="5" width="12" height="16" rx="2"/><path d="M8 13l2 2 3-4"/></svg>';
 let _cardsOn = false, _cardsN = 0, _cardsP = null, _cardsLoad = null, _cardsMe = null, _cardsKeep = null;
@@ -41805,7 +41805,7 @@ const cardThDay = (ms = Date.now()) => new Date(ms + 7 * 3600e3).toISOString().s
 function cardCatDays(){ try{ const a = JSON.parse(localStorage.getItem('48thdb-cardcat') || '[]'); return Array.isArray(a) ? a : []; }catch(e){ return []; } }
 function cardCatTick(){
   const p = typeof _meow !== 'undefined' && _meow && _meow.pet; if(!p) return;
-  if(!['full', 'water', 'fun', 'clean', 'energy'].every(k => (p[k] || 0) > 90)) return;
+  if(!['full', 'water', 'fun', 'clean', 'energy'].every(k => Math.round(p[k] || 0) >= 85)) return;
   const d = cardThDay(), a = cardCatDays(); if(a.includes(d)) return;
   try{ localStorage.setItem('48thdb-cardcat', JSON.stringify([...a, d].slice(-14))); }catch(e){}
   if(_cardsMe) cardsPaint(_cardsMe);
@@ -41894,7 +41894,7 @@ function cardsCtx(){
 function cardsLoad(){
   return _cardsLoad || (_cardsLoad = new Promise((ok, no) => {
     const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/cardpack.css?v=8'; document.head.appendChild(css);
-    const js = document.createElement('script'); js.src = '/cardpack.js?v=8'; js.onload = ok; js.onerror = no; document.head.appendChild(js);
+    const js = document.createElement('script'); js.src = '/cardpack.js?v=9'; js.onload = ok; js.onerror = no; document.head.appendChild(js);
   }));
 }
 /* one of her cards held up, from her page */

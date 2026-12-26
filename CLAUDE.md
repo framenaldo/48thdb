@@ -364,7 +364,7 @@ changed file; a changed picture, `.bin` or sound needs a new name. Tests: `worke
   top right) is the finish only. The foil never covers her face. Cards are thin, their back is her facts (group, generation, team), never dealt face down.
 - **How many are made is the owner's alone**: typed once on the cards page (🔒, `lotCard`; `id:'*'` releases every set), kept by the Worker, never written in this public repo, a
   commit, a page or public data. Released is released: nobody can change it after, so missing pictures come first. A set not released is not shown to readers.
-- **Packs**: one a week with five cards; one card for the day's challenge, for five days of cat care, and for a check-in (one a day). Everything is free. Never show who owns
+- **Packs**: one a week with five cards; one card for the day's challenge, for five days running with every bar of the cat at 85 or more (the owner, 26 Dec 2026), and for a check-in (one a day). Everything is free. Never show who owns
   what, never a ranking.
 - **Swaps** go by a link (`fair` in the Worker, `DEALS` in the page: change both; the owner, 26 Dec 2026): Gold for Gold or any three Holo, Holo for Holo or any three Common, Common
   for Common. Only a Common can be given away, so a Holo or a Gold cannot simply be sold through a gift link.
