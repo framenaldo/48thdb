@@ -38651,11 +38651,18 @@ async function nsLaneCard(g, sub){
     // one member, every round of hers: her name, and a row a round
     body.push([220, y => { face(m.id, P, y, 220); const f = nsFit(g, nickName(m), W - 260, 104, 48, 700); nsText(g, nickName(m), P + 260, y + 70 + f * .5, 700, f, t.ink);
       nsText(g, en ? `${keys.length} rounds` : `${keys.length} รอบ`, P + 262, y + 186, 500, 36, t.soft); }], [36, () => {}]);
-    const h = list.length > 8 ? 112 : 136;
-    body.push([list.length * h + 20, y => { nsPanel(g, t, P, y, W, list.length * h + 20, 40);
-      list.forEach((s, i) => { const ry = y + 10 + i * h, c = ry + h / 2; if(i) line(P + 40, ry, W - 80);
-        nsText(g, laneDay(s.d, true), P + 40, c - 6, 700, 38, t.ink); nsText(g, time(s), P + 40, c + 38, 500, 30, t.soft);
-        const x = P + 330; g.font = nsF(600, 36); nsText(g, shareWrap(g, rd(s), W - 330 - (s.lanes ? 230 : 40), 1)[0], x, c + 13, 600, 36, t.ink); lane(s, P + W - 40, c); }); }]);
+    // the day is said once, on a strip of its own, and the rounds of that day lie under it, a bar of the booth's colour before each
+    const days = [...new Set(list.map(s => s.d))], h = s => s.lane != null || s.wait ? 112 : 88, HD = 76, grey = t.dark ? '#2C2C2E' : '#E9E9EE';
+    days.forEach((d, q) => { const rs = list.filter(s => s.d === d), ph = HD + rs.reduce((n, s) => n + h(s), 0) + 12;
+      if(q) body.push([22, () => {}]);
+      body.push([ph, y => { nsPanel(g, t, P, y, W, ph, 32);
+        g.save(); shareRound(g, P, y, W, ph, 32); g.clip(); g.fillStyle = grey; g.fillRect(P, y, W, HD); g.restore();
+        nsText(g, laneDay(d, true), P + 36, y + 51, 700, 38, t.ink); nsText(g, en ? `${rs.length} round${rs.length > 1 ? 's' : ''}` : `${rs.length} รอบ`, P + W - 36, y + 49, 500, 30, t.soft, 'right');
+        let ry = y + HD + 6; rs.forEach((s, i) => { const rh = h(s), c = ry + rh / 2, x = P + 300, room = W - 300 - (s.lanes ? 230 : 40); if(i) line(P + 36, ry, W - 72);
+          nsText(g, `${s.a}–${s.b}`, P + 36, c + 12, 600, 34, t.ink);
+          g.fillStyle = s.K.c || t.accent; shareRound(g, x - 30, c - 24, 8, 48, 4); g.fill();
+          g.font = nsF(600, 36); nsText(g, shareWrap(g, rd(s), room, 1)[0], x, c + 13, 600, 36, t.ink);
+          lane(s, P + W - 40, c); ry += rh; }); }]); });
   } else if(pick.who === 'oshi' && list.length > 8){
     // several oshi with a full day: a block each, two across, her times down it
     const ids = [...new Set(list.map(s => s.id))], w = (W - 20) / 2, hers = id => list.filter(s => s.id === id), bh = id => 136 + hers(id).length * 46 + 14;
