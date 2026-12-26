@@ -137,9 +137,11 @@ function paintCard(g, k, m, im, cw) {
   g.font = `700 ${27 * s}px ${font3()}`; g.fillStyle = L.ac; g.fillText(facts(id, m).join('  ·  '), nx, ch - 66 * s);
   fitText(g, setName(set), cw - nx - px, 20 * s, 600); g.fillStyle = 'rgba(255,255,255,.7)'; g.fillText(setName(set), nx, ch - 35 * s);
 }
-/* the picture to share: every card of a pack, or the one held up (`own`); any level (the owner, 26 Dec 2026; only Gold before) */
-async function cardShot(keys, own) {
-  const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+/* the picture to share: every card of a pack, or the one held up (`own`); any level (the owner, 26 Dec 2026; only Gold before),
+   or the reader's album (`alb`: its heading and the line under it; the owner, 26 Dec 2026): up to nine, the picture taller past six */
+const ALB_MAX = 9;
+async function cardShot(keys, own, alb) {
+  const W = 1080, H = alb && keys.length > 6 ? 1660 : 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
   try { if (document.fonts) await Promise.all([`800 64px ${font3()}`, `600 30px ${font3()}`].map((f) => document.fonts.load(f))); } catch (e) { /* the fallback font will do */ }
   const n = keys.length, golds = keys.filter((k) => parse(k).f === 'g').length, top = golds ? 'g' : keys.some((k) => parse(k).f === 'h') ? 'h' : 'c';
   const ms = keys.map((k) => X.member(parse(k).id) || { nick: parse(k).id, nameTh: '' });
@@ -151,17 +153,18 @@ async function cardShot(keys, own) {
   g.strokeStyle = 'rgba(255,255,255,.05)'; g.lineWidth = 1.5; g.beginPath();
   for (let i = -H; i < W + H; i += 22) { g.moveTo(i, 0); g.lineTo(i + H, H); g.moveTo(i, H); g.lineTo(i + H, 0); } g.stroke();
   /* light behind the cards, in the colour of the best one */
-  const cy = 700; glow(W / 2, cy, 560, { g: 'rgba(255,200,80,.42)', h: 'rgba(180,140,255,.42)', c: 'rgba(255,190,220,.22)' }[top]);
+  const cy = alb ? (H + 80) / 2 : 700; glow(W / 2, cy, alb ? 700 : 560, { g: 'rgba(255,200,80,.42)', h: 'rgba(180,140,255,.42)', c: 'rgba(255,190,220,.22)' }[top]);
   if (top !== 'c') { g.save(); g.translate(W / 2, cy); g.fillStyle = top === 'g' ? 'rgba(255,222,120,.08)' : 'rgba(215,200,255,.07)';
-    for (let i = 0; i < 24; i++) { g.rotate(Math.PI / 12); g.beginPath(); g.moveTo(0, 0); g.lineTo(-34, -900); g.lineTo(34, -900); g.closePath(); g.fill(); } g.restore(); }
+    for (let i = 0; i < 24; i++) { g.rotate(Math.PI / 12); g.beginPath(); g.moveTo(0, 0); g.lineTo(-34 * H / 1350, -H / 1.5); g.lineTo(34 * H / 1350, -H / 1.5); g.closePath(); g.fill(); } g.restore(); }
   /* the heading */
   g.textAlign = 'center'; g.textBaseline = 'alphabetic'; const fn = FIN[top][0];
-  const head = own ? T(`การ์ด ${fn} ของฉัน`, `My ${fn} card`) : golds > 1 ? T(`ได้การ์ด Gold ${golds} ใบ!`, `${golds} Gold cards!`) : top === 'g' ? T('ได้การ์ด Gold!', 'I pulled a Gold!') : top === 'h' ? T('ได้การ์ด Holo!', 'I pulled a Holo!') : n > 1 ? T(`แกะซองได้ ${n} ใบ`, `My pack of ${n}`) : T('ได้การ์ดใหม่!', 'A new card!');
+  const head = alb ? alb.head : own ? T(`การ์ด ${fn} ของฉัน`, `My ${fn} card`) : golds > 1 ? T(`ได้การ์ด Gold ${golds} ใบ!`, `${golds} Gold cards!`) : top === 'g' ? T('ได้การ์ด Gold!', 'I pulled a Gold!') : top === 'h' ? T('ได้การ์ด Holo!', 'I pulled a Holo!') : n > 1 ? T(`แกะซองได้ ${n} ใบ`, `My pack of ${n}`) : T('ได้การ์ดใหม่!', 'A new card!');
   fitText(g, head, W - 160, 76, 800); gr = g.createLinearGradient(0, 70, 0, 160); (top === 'g' ? [['#fff3c4', 0], ['#f2c862', .6], ['#d19a32', 1]] : [['#ffffff', 0], [top === 'h' ? '#dccbff' : '#ffd9e8', 1]]).forEach(([x, o]) => gr.addColorStop(o, x));
   g.fillStyle = gr; g.shadowColor = 'rgba(0,0,0,.4)'; g.shadowBlur = 18; g.fillText(head, W / 2, 150); g.shadowBlur = 0;
-  g.font = `600 30px ${font3()}`; g.fillStyle = top === 'g' ? 'rgba(233,201,122,.85)' : 'rgba(255,255,255,.7)'; g.fillText('★  MEMBER CARDS  ★', W / 2, 205);
-  /* up to three side by side; a whole pack in two rows, the best of it last */
-  const rows = n > 3 ? [keys.slice(0, 3), keys.slice(3)] : [keys], most = rows[0].length, gap = n > 3 ? 26 : 34, cw = Math.min(560, n > 3 ? 300 : 999, (W - 120 - gap * (most - 1)) / most), ch = cw * 1.42, all = ch * rows.length + gap * (rows.length - 1);
+  g.font = `600 30px ${font3()}`; g.fillStyle = top === 'g' ? 'rgba(233,201,122,.85)' : 'rgba(255,255,255,.7)'; if (alb) fitText(g, alb.sub, W - 160, 32, 600); g.fillText(alb ? alb.sub : '★  MEMBER CARDS  ★', W / 2, 208);
+  /* up to three side by side; a whole pack in two rows, the best of it last; an album in rows of two or three */
+  const cut = alb && { 4: [2, 2], 5: [2, 3], 7: [2, 3, 2], 8: [3, 2, 3], 9: [3, 3, 3] }[n], rows = cut ? cut.map((w, y) => { const a = cut.slice(0, y).reduce((q, v) => q + v, 0); return keys.slice(a, a + w); }) : n > 3 ? [keys.slice(0, 3), keys.slice(3)] : [keys],
+    most = Math.max(...rows.map((l) => l.length)), gap = n > 3 ? 26 : 34, cw = Math.min(560, n > 6 ? 276 : n > 4 ? 300 : n > 3 ? 318 : 999, (W - 120 - gap * (most - 1)) / most), ch = cw * 1.42, all = ch * rows.length + gap * (rows.length - 1);
   let i = 0; rows.forEach((l, y) => l.forEach((k, x) => { const wd = cw * l.length + gap * (l.length - 1), tilt = rows.length < 2 && n > 1 ? (x - (n - 1) / 2) * .035 : 0;
     g.save(); g.translate((W - wd) / 2 + x * (cw + gap) + cw / 2, cy - all / 2 + y * (ch + gap) + ch / 2); g.rotate(tilt); g.translate(-cw / 2, -ch / 2); paintCard(g, k, ms[i], ims[i], cw); g.restore(); i++; }));
   /* sparkles round them, for a Holo or a Gold */
@@ -173,8 +176,10 @@ async function cardShot(keys, own) {
   if (logo) g.drawImage(logo, 64, H - 150, 160, 94);
   g.textAlign = 'right'; g.textBaseline = 'middle'; g.font = `600 32px ${font3()}`; g.fillStyle = 'rgba(255,255,255,.8)';
   g.fillText('48thdb.com/cards', W - 64, H - 103);
-  const blob = await new Promise((ok) => c.toBlob(ok, 'image/png'));
-  return blob ? new File([blob], '48thdb-card.png', { type: 'image/png' }) : null;
+  /* toBlob waits for the page to be idle, up to 7 seconds on a computer busy drawing: past .7 s it is made on the spot */
+  const blob = await new Promise((ok) => { const t = setTimeout(() => { try { const b = atob(c.toDataURL('image/png').split(',')[1]), u = new Uint8Array(b.length); for (let j = 0; j < b.length; j++) u[j] = b.charCodeAt(j); ok(new Blob([u], { type: 'image/png' })); } catch (e) { /* toBlob's own answer, then */ } }, 700);
+    c.toBlob((b) => { clearTimeout(t); ok(b); }, 'image/png'); });
+  return blob ? new File([blob], alb ? '48thdb-album.png' : '48thdb-card.png', { type: 'image/png' }) : null;
 }
 /* made ready beforehand, so the share menu opens at once on a tap */
 const shotReady = (el, keys, own) => { if (!el._shot) el._shot = cardShot(keys, own).then((f) => (el._file = f)).catch(() => { el._shot = null; return null; }); return el._shot; };
@@ -345,11 +350,14 @@ const mineKeys = () => { const l = mySets().map((s) => s.id), at = (k) => { cons
 const heldIn = (id) => new Set(Object.keys(me.album).filter((k) => me.album[k] > 0 && parse(k).s === id).map((k) => parse(k).id)).size;
 const albumPick = (on) => { const l = mySets(), n = mineKeys().length; return `<div class="cp-sets"><button class="${on === 'mine' ? 'is-on' : ''}" data-cp="aset" data-v="mine">${T('การ์ดที่มี', 'My cards')}<i>${n}</i></button>${l.map((s) => { const h = heldIn(s.id);
   return `<button class="${s.id === on ? 'is-on' : ''}" data-cp="aset" data-v="${s.id}" data-noloc>${esc(setName(s))}${h ? `<i>${h}</i>` : ''}</button>`; }).join('')}</div>`; };
+/* over the cards: the way to share them, for whatever the page is showing (every set or one, everyone or the oshi) */
+const albBar = (n) => n ? `<div class="cp-albbar"><button class="cp-btn is-quiet" data-cp="alb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 7.5L12 3.5l4 4M6 11.5H5v8.5h14v-8.5h-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>${T('แชร์อัลบั้มของฉัน', 'Share my album')}</button></div>` : '';
+const albKeys = () => { const os = X.oshi(), set = albumSet === 'mine' ? null : curSet(); return mineKeys().filter((k) => (!set || parse(k).s === set.id) && (albumTab !== 'oshi' || os.includes(parse(k).id))); };
 function drawMine() {
   const os = X.oshi(), all = mineKeys(), l = albumTab === 'oshi' ? all.filter((k) => os.includes(parse(k).id)) : all;
   if (!all.length) return `<p class="cp-empty">${T('ยังไม่มีการ์ด แกะซองแรกได้ที่แท็บซอง', 'No cards yet: open your first pack in the Packs tab')}</p>`;
   if (!l.length) return `<p class="cp-empty">${os.length ? T('ยังไม่มีการ์ดของโอชิ', 'No cards of your oshi yet') : T('ยังไม่มีโอชิ กดดาว ☆ ที่หน้าเมมเบอร์เพื่อเพิ่ม', 'No oshi yet: star ☆ a member on her page')}</p>`;
-  return `<div class="cp-grid is-mine">${l.map((k) => { const n = me.album[k], set = setOf(k);
+  return `${albBar(l.length)}<div class="cp-grid is-mine">${l.map((k) => { const n = me.album[k], set = setOf(k);
     return `<div><div class="cp-slot" data-cp="card" data-k="${k}">${cardHtml(k)}${n > 1 ? `<span class="cp-n">×${n}</span>` : ''}${just.includes(k) ? '<span class="cp-new">NEW</span>' : ''}</div><button class="cp-of" data-cp="aset" data-v="${set.id}" data-noloc>${esc(setName(set))}</button></div>`; }).join('')}</div>`;
 }
 function drawAlbum() {
@@ -360,15 +368,62 @@ function drawAlbum() {
   if (mine) return tabs + drawMine();
   if (albumTab === 'oshi') {
     if (!oshi.length) return tabs + `<p class="cp-empty">${X.oshi().length ? T('โอชิของคุณไม่มีการ์ดในชุดนี้', 'Your oshi has no card in this set') : T('ยังไม่มีโอชิ กดดาว ☆ ที่หน้าเมมเบอร์เพื่อเพิ่ม', 'No oshi yet: star ☆ a member on her page')}</p>`;
-    return tabs + oshi.map((id) => { const m = X.member(id);
+    return tabs + albBar(albKeys().length) + oshi.map((id) => { const m = X.member(id);
       return `<div class="cp-oshi"><h3 data-noloc>${esc(X.nick(m))}</h3><div class="cp-grid is-three">${['c', 'h', 'g'].map((f) => { const k = `${set.id}:${id}:${f}`, n = me.album[k] || 0;
         return n ? `<div class="cp-slot" data-cp="card" data-k="${k}">${cardHtml(k)}${n > 1 ? `<span class="cp-n">×${n}</span>` : ''}</div>`
           : `<div class="cp-slot is-miss"><div class="cp-ghost">${FIN[f][1]}<small>${FIN[f][0]}</small></div></div>`; }).join('')}</div></div>`; }).join('');
   }
-  return tabs + `<div class="cp-grid">${set.members.map((id) => { const b = bestOf(id, set);
+  return tabs + albBar(albKeys().length) + `<div class="cp-grid">${set.members.map((id) => { const b = bestOf(id, set);
     if (!b.best) { const m = X.member(id); return `<div class="cp-slot is-miss"><div class="cp-ghost"><span data-noloc>${esc(X.nick(m))}</span></div></div>`; }
     const k = `${set.id}:${id}:${b.best}`;
     return `<div class="cp-slot" data-cp="card" data-k="${k}">${cardHtml(k)}${b.n > 1 ? `<span class="cp-n">×${b.n}</span>` : ''}</div>`; }).join('')}</div>`;
+}
+/* ---------- sharing the album (the owner, 26 Dec 2026) ----------
+ * Up to nine cards in one picture: drawn for the reader with the rarest first (chance picks among cards of a level, and another
+ * draw is a tap away), or the ones they pick. The picture on show is the very file that goes out. */
+const mix = (l) => { const a = [...l]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const albDraw = (all) => 'ghc'.split('').flatMap((f) => mix(all.filter((k) => parse(k).f === f))).slice(0, ALB_MAX);
+function openAlb() {
+  const all = albKeys(); if (!all.length) return;
+  const rare = [...all].sort((a, b) => 'ghc'.indexOf(parse(a).f) - 'ghc'.indexOf(parse(b).f)), set = albumSet === 'mine' ? null : curSet(), oshi = albumTab === 'oshi';
+  const el = sheet(`<h2 class="cp-sh">${T('แชร์อัลบั้มของฉัน', 'Share my album')}</h2>
+    <div class="cp-alb-pv"><img alt="${T('ตัวอย่างรูปที่จะแชร์', 'The picture to share')}" hidden><p hidden>${T('แตะการ์ดที่อยากโชว์', 'Tap the cards to show')}</p></div>
+    ${all.length > 1 ? `<div class="cp-sub">${[['rnd', all.length > ALB_MAX ? T('สุ่มให้', 'Pick for me') : T('ทั้งหมด', 'All of them')], ['own', T('เลือกเอง', 'I choose')]].map(([k, l]) => `<button class="${k === 'rnd' ? 'is-on' : ''}" data-cp="alb-how" data-v="${k}">${l}</button>`).join('')}</div>` : ''}
+    <div class="cp-alb-own" hidden><div class="cp-alb-h"><span aria-live="polite"></span><button class="cp-link" data-cp="alb-none">${T('ล้างที่เลือก', 'Clear')}</button></div>
+      ${all.length > 24 ? `<input class="cp-find" type="search" placeholder="${T('ค้นชื่อเมมเบอร์', 'Find a member')}">` : ''}<div class="cp-own is-grid"></div></div>
+    <div class="cp-acts cp-alb-go">${all.length > ALB_MAX ? `<button class="cp-btn is-quiet" data-cp="alb-again">${T('สุ่มใหม่', 'Draw again')}</button>` : ''}<button class="cp-btn" data-cp="share-cards" disabled>${T('แชร์รูป', 'Share')}</button></div>`, 'is-alb');
+  el._all = rare; el._how = 'rnd';
+  el._alb = (n) => ({ head: oshi ? T('การ์ดโอชิของฉัน', 'My oshi cards') : T('อัลบั้มการ์ดของฉัน', 'My card album'),
+    sub: `${set ? setName(set) + '  ·  ' : ''}${n < all.length ? T(`โชว์ ${n} จาก ${all.length} ใบ`, `${n} of ${all.length} cards`) : T(`${n} ใบ`, `${n} card${n > 1 ? 's' : ''}`)}` });
+  el._keys = albDraw(rare); albPaint(el, 380);
+  const q = el.querySelector('.cp-find');
+  if (q) q.addEventListener('input', () => { const v = q.value.trim().toLowerCase(); el.querySelectorAll('.cp-own button').forEach((b) => { const m = X.member(parse(b.dataset.k).id) || {}; b.hidden = !!v && !`${X.nick(m)} ${m.nameTh || ''}`.toLowerCase().includes(v); }); });
+}
+/* draws the picture for the cards now chosen; one asked for since makes an older one count for nothing */
+function albPaint(el, wait = 60) {
+  const my = el._seq = (el._seq || 0) + 1, pv = el.querySelector('.cp-alb-pv'), im = pv.querySelector('img'), go = el.querySelector('[data-cp="share-cards"]'), keys = [...el._keys];
+  el._file = null; go.disabled = true; pv.querySelector('p').hidden = keys.length > 0; pv.classList.toggle('is-wait', keys.length > 0); if (!keys.length) { im.hidden = true; return; }
+  setTimeout(async () => {
+    if (el._seq !== my || !el.isConnected) return;
+    const f = await cardShot(keys, false, el._alb(keys.length)).catch(() => null); if (el._seq !== my || !el.isConnected) return;
+    pv.classList.remove('is-wait'); if (!f) { X.toast(T('ทำรูปไม่สำเร็จ', "Couldn't make the picture")); return; }
+    el._file = f; go.disabled = false; if (el._url) URL.revokeObjectURL(el._url); el._url = im.src = URL.createObjectURL(f); im.hidden = false;
+  }, wait);
+}
+function albMarks(el) {
+  el.querySelectorAll('.cp-own button').forEach((b) => { const i = el._keys.indexOf(b.dataset.k); b.classList.toggle('is-on', i >= 0); b.setAttribute('aria-pressed', i >= 0); b.querySelector('em').textContent = i >= 0 ? i + 1 : ''; });
+  el.querySelector('.cp-alb-h span').textContent = T(`เลือกแล้ว ${el._keys.length} ใบ (ได้ไม่เกิน ${ALB_MAX})`, `${el._keys.length} picked (up to ${ALB_MAX})`); el.querySelector('[data-cp="alb-none"]').disabled = !el._keys.length;
+}
+function albHow(el, how) {
+  el._how = how; el.classList.toggle('is-own', how === 'own'); el.querySelectorAll('[data-cp="alb-how"]').forEach((b) => b.classList.toggle('is-on', b.dataset.v === how));
+  const box = el.querySelector('.cp-alb-own'), again = el.querySelector('[data-cp="alb-again"]'); box.hidden = how !== 'own'; if (again) again.hidden = how === 'own';
+  if (how === 'own') { const g = box.querySelector('.cp-own'); if (!g.childElementCount) g.innerHTML = el._all.map((k) => { const { id, f } = parse(k), m = X.member(id) || {};
+    return `<button data-cp="alb-own" data-k="${esc(k)}" aria-pressed="false"><img src="${esc(cutOf(k, '-s') || X.photoSm(m))}" alt="" loading="lazy"><span data-noloc>${esc(X.nick(m))}</span><small class="is-${f}" data-noloc>${FIN[f][1]} ${FIN[f][0]}</small><small data-noloc>${esc(setName(setOf(k)))}</small><em></em></button>`; }).join(''); albMarks(el); return; }
+  el._keys = albDraw(el._all); albPaint(el);
+}
+function albTap(el, k) {
+  const i = el._keys.indexOf(k); if (i >= 0) el._keys.splice(i, 1); else if (el._keys.length < ALB_MAX) el._keys.push(k); else { X.toast(T(`เลือกได้ไม่เกิน ${ALB_MAX} ใบ เอาใบอื่นออกก่อน`, `Up to ${ALB_MAX}: take one out first`)); return; }
+  albMarks(el); albPaint(el, 220);
 }
 /* what one card may be swapped for (the same rule as `fair` in worker/cards.js): like for like, or three for one a step apart */
 const DEALS = { g: ['g', 'h'], h: ['h', 'g', 'c'], c: ['c', 'h'] }, STEP = { c: 0, h: 1, g: 2 };
@@ -407,7 +462,7 @@ function sheet(html, cls = '') {
   document.documentElement.classList.add('cp-locked');
   return el;
 }
-function closeSheet() { document.querySelectorAll('.cp-ov').forEach((o) => { if (o._gl) o._gl.stop(); o.remove(); }); document.documentElement.classList.remove('cp-locked'); }
+function closeSheet() { document.querySelectorAll('.cp-ov').forEach((o) => { if (o._gl) o._gl.stop(); if (o._url) URL.revokeObjectURL(o._url); o.remove(); }); document.documentElement.classList.remove('cp-locked'); }
 
 function openCard(k) {
   const { id } = parse(k), n = me.album[k] || 0, nm = X.nick(X.member(id) || {});
@@ -882,6 +937,11 @@ function onClick(e) {
   if (a === 'card') { openCard(b.dataset.k); return; }
   if (a === 'flip') { b.classList.toggle('is-back'); return; }
   if (a === 'turn-all') { const ov = b.closest('.cp-ov'); SND.wake(); if (ov && ov._gl) ov._gl.all(); else if (ov && ov._all) ov._all(); return; }
+  if (a === 'alb') { openAlb(); return; }
+  if (a === 'alb-how') { const ov = b.closest('.cp-ov'); if (ov._how !== b.dataset.v) albHow(ov, b.dataset.v); return; }
+  if (a === 'alb-again') { const ov = b.closest('.cp-ov'); ov._keys = albDraw(ov._all); albPaint(ov); return; }
+  if (a === 'alb-own') { albTap(b.closest('.cp-ov'), b.dataset.k); return; }
+  if (a === 'alb-none') { const ov = b.closest('.cp-ov'); ov._keys = []; albMarks(ov); albPaint(ov); return; }
   if (a === 'share-cards') { const ov = b.closest('.cp-ov'); if (ov) shareCards(ov, b); return; }
   if (a === 'sound') { SND.set(!SND.on); b.innerHTML = sndIcon(); b.setAttribute('aria-pressed', SND.on); return; }
   if (a === 'close') { closeSheet(); X.clearTrade(); return; }
