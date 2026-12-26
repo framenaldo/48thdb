@@ -39,6 +39,7 @@ for (const [type, date] of [['quiz', '2026-12-19T03:00:00Z'], ['photo', '2026-12
     if (!r.ok) { console.log(type, 'FAILED at', q.i, r); break; }
     if (r.passed) passed = true; q = r.next;
   }
+  const S0 = r.sum; [s, r] = await call(who, '/ch/sum'); console.log(type, 'summary', JSON.stringify(r) === JSON.stringify(S0) && r.pass && r.list.length === qs.length && r.list.every((x) => x.ok) ? 'right' : 'WRONG');
   [s, r] = await call(who, '/me'); const st = r.packs.ch;
   [s, r] = await call(who, '/open', { kind: 'ch' });
   console.log(type, passed ? 'passed' : 'not passed', 'state', st, 'pack', s, r.cards ? r.cards.length : r);
@@ -46,4 +47,10 @@ for (const [type, date] of [['quiz', '2026-12-19T03:00:00Z'], ['photo', '2026-12
 // a late answer fails
 Date.now = () => Date.parse('2026-12-25T03:00:00Z'); let [s, r] = await call('L', '/ch/start', {});
 Date.now = () => Date.parse('2026-12-25T03:00:20Z'); [s, r] = await call('L', '/ch/answer', { a: 0 }); console.log('late answer:', r.ok === false && r.late ? 'refused' : 'NOT refused');
+Date.now = realNow;
+// the summary: nothing of it while playing, then what was said and what was right
+Date.now = () => Date.parse('2026-12-27T03:00:00Z'); { const qs = quizQuestions(D, '2026-12-27'); [s, r] = await call('W', '/ch/start', {}); const q0 = r; [s, r] = await call('W', '/ch/sum'); const hidden = s === 404;
+  const at = (q, o) => q.q.opts.findIndex((x) => JSON.stringify(x) === JSON.stringify(o)); Date.now = () => Date.parse('2026-12-27T03:00:03Z'); [s, r] = await call('W', '/ch/answer', { a: at(q0, qs[0].opts[0]) }); const q1 = r.next, none = !r.sum;
+  Date.now = () => Date.parse('2026-12-27T03:00:06Z'); [s, r] = await call('W', '/ch/answer', { a: at(q1, qs[1].opts[2]) }); const l = r.sum.list;
+  console.log('summary of a wrong one:', hidden && none && !r.sum.pass && l.length === 2 && l[0].ms === 3000 && l[1].ms === 2550 && !l[1].ok && JSON.stringify(l[1].opts[l[1].right]) === JSON.stringify(qs[1].opts[0]) && JSON.stringify(l[1].opts[l[1].a]) === JSON.stringify(qs[1].opts[2]) ? 'right' : 'WRONG'); }
 Date.now = realNow;

@@ -230,7 +230,7 @@ function packList() {
   const gone = p.out === 'soon' ? T('ยังไม่เปิดให้แกะ เร็ว ๆ นี้', 'Not open yet: coming soon') : T('ล็อตนี้หมดแล้ว รอล็อตใหม่', 'This lot is sold out: wait for the next');
   out.push({ kind: 'wk', on: p.wk, title: T('ซองประจำสัปดาห์', 'Weekly pack'), sub: p.wk ? T('เปิดได้ 1 ซอง มี 5 ใบ', '1 pack to open, five cards') : T('ซองใหม่มาทุกวันจันทร์', 'A new one every Monday') });
   const chName = { quiz: T('แบบทดสอบ 48', '48 quiz'), photo: T('ทายจากรูป', 'Guess the photo'), order: T('เรียงลำดับ', 'Put in order') }[p.chType];
-  out.push({ kind: 'ch', on: p.ch === 'passed', play: p.ch === 'ready' || p.ch === 'playing', title: T('ภารกิจวันนี้', "Today's challenge") + ' · ' + chName,
+  out.push({ kind: 'ch', sum: p.chSum && p.ch !== 'passed', on: p.ch === 'passed', play: p.ch === 'ready' || p.ch === 'playing', title: T('ภารกิจวันนี้', "Today's challenge") + ' · ' + chName,
     sub: { ready: T('ผ่านครบทุกข้อ ได้การ์ด 1 ใบ · เล่นได้ครั้งเดียว', 'Get every one right for a card · one try'), playing: T('เล่นต่อ', 'Carry on'),
       passed: T('ผ่านแล้ว! เปิดซองได้', 'Passed! Open your pack'), failed: T('วันนี้ไม่ผ่าน พรุ่งนี้ลองใหม่', 'Not today — try again tomorrow'),
       opened: T('วันนี้ได้ซองแล้ว', 'Done for today') }[p.ch] });
@@ -328,12 +328,12 @@ document.addEventListener('toggle', (e) => { if (e.target.classList && e.target.
 function drawPacks() {
   if (packList().some((p) => p.on)) SND.load();
   if (!RM && packList().some((p) => p.on)) setTimeout(lib3d, 600);   // on its way before a pack is picked up
-  return `${lotCard()}<div class="cp-packs">${packList().map((p) => `<button class="cp-pk${p.on ? ' is-on' : ''}${p.play ? ' is-play' : ''}" data-cp="${p.play ? 'play' : p.on ? 'open' : 'nop'}" data-kind="${p.kind}"${p.d ? ` data-d="${esc(p.d)}" data-e="${esc(p.e)}"` : ''}
+  return `${lotCard()}<div class="cp-packs">${packList().map((p) => `<button class="cp-pk${p.on ? ' is-on' : ''}${p.play ? ' is-play' : ''}${p.sum ? ' is-sum' : ''}" data-cp="${p.play ? 'play' : p.on ? 'open' : p.sum ? 'sum' : 'nop'}" data-kind="${p.kind}"${p.d ? ` data-d="${esc(p.d)}" data-e="${esc(p.e)}"` : ''}
       style="--p1:${PACK_COLORS[p.kind][0]};--p2:${PACK_COLORS[p.kind][1]}">
       <span class="cp-pk-ic">${p.on ? '<i class="cp-dot"></i>' : ''}${{ wk: '✦', ch: '✎', cat: '🐾', ck: '📍' }[p.kind]}</span>
       <span class="cp-pk-t"><b>${p.title}${p.n > 1 ? ` ×${p.n}` : ''}</b><small>${esc(p.sub)}</small>
       ${p.kind === 'cat' ? `<span class="cp-days">${[0, 1, 2, 3, 4].map((i) => `<i class="${i < p.days ? 'is-on' : ''}"></i>`).join('')}</span>` : ''}</span>
-      <span class="cp-pk-go">${p.play ? T('เล่น', 'Play') : p.on ? T('เปิด', 'Open') : ''}</span></button>`).join('')}</div>
+      <span class="cp-pk-go${p.sum ? ' is-sum' : ''}">${p.play ? T('เล่น', 'Play') : p.on ? T('เปิด', 'Open') : p.sum ? T('ดูสรุป', 'Summary') : ''}</span></button>`).join('')}</div>
     <p class="cp-note">${T('เมมเบอร์ทุกคนผลิตเท่ากัน ความหายากอยู่ที่ลายการ์ดเท่านั้น ทุกซองสุ่มจากการ์ดที่เหลือในล็อต หมดแล้วไม่ผลิตเพิ่ม', 'Every member has the same number made; only the finish is rare. Every pack draws from what is left of the lot, and no more are made.')}</p>`;
 }
 function bestOf(id, set) {
@@ -956,20 +956,49 @@ async function answer(a) {
   try { r = await api('/ch/answer', { a }); } catch (e) { r = { ok: false }; }
   if (r.ok && r.next) { const b = document.querySelector(`.cp-ov [data-a="${a}"]`); if (b) b.classList.add('is-good'); setTimeout(() => { ch.q = r.next; showQ(); }, 450); return; }
   if (r.ok && r.passed) {
+    if (r.sum) { sumSheet(r.sum, true); me = await api('/me').catch(() => me); X.badge(me.packs, me.album); draw(); return; }
     sheet(`<h2 class="cp-sh">${T('ผ่านครบทุกข้อ! 🎉', 'Every one right! 🎉')}</h2><p class="cp-hint">${T('ได้การ์ด 1 ใบ เปิดซองได้เลย', 'You won a card: open the pack')}</p>
       <div class="cp-acts"><button class="cp-btn" data-cp="open" data-kind="ch">${T('เปิดซอง', 'Open it')}</button></div>`);
     me = await api('/me').catch(() => me); X.badge(me.packs, me.album); draw(); return;
   }
-  const q = ch.q;
+  const q = ch.q, after = () => api('/me').then((m) => { me = m; X.badge(me.packs, me.album); draw(); }).catch(() => {});
   if (q.type !== 'order' && r.right != null) { const good = document.querySelector(`.cp-ov [data-a="${r.right}"]`), bad = document.querySelector(`.cp-ov [data-a="${a}"]`); if (good) good.classList.add('is-good'); if (bad && bad !== good) bad.classList.add('is-bad'); }
   setTimeout(() => {
+    if (r.sum) { sumSheet(r.sum); after(); return; }
     const right = q.type === 'order' && r.right ? `<div class="cp-ord is-right">${r.right.map((id, i) => { const m = X.member(id); return `<span><b>${i + 1}</b><img src="${esc(X.photoSm(m))}" alt=""><em data-noloc>${esc(X.nick(m))}</em></span>`; }).join('')}</div>` : '';
     sheet(`<h2 class="cp-sh">${r.late ? T('หมดเวลา', "Time's up") : T('ยังไม่ถูก', 'Not quite')}</h2>${right}<p class="cp-hint">${T('วันนี้ยังไม่ได้ซองจากภารกิจ พรุ่งนี้มาลองใหม่นะ', 'No challenge pack today. Try again tomorrow!')}</p>
       <div class="cp-acts"><button class="cp-btn" data-cp="close">${T('ปิด', 'Close')}</button></div>`);
-    api('/me').then((m) => { me = m; X.badge(me.packs, me.album); draw(); }).catch(() => {});
+    after();
   }, q.type === 'order' ? 0 : 1100);
 }
 
+/* ---------- the day's answers gone over (the owner, 27 Dec 2026) ----------
+ * Only to look at: no share button and no picture of it (the owner, the same day). */
+const CHN = () => ({ quiz: T('แบบทดสอบ 48', 'The 48 quiz'), photo: T('ทายจากรูป', 'Guess the photo'), order: T('เรียงลำดับ', 'Put in order') });
+const secs = (ms) => { const s = ms / 1000; return s < 10 ? s.toFixed(1) : String(Math.round(s)); }, clockOf = (ms) => (ms < 60e3 ? T(`${secs(ms)} วิ`, `${secs(ms)}s`) : `${Math.floor(ms / 60e3)}:${String(Math.round(ms / 1000) % 60).padStart(2, '0')}`);
+const dayOf = (d, o) => new Date(d + 'T12:00:00Z').toLocaleDateString(X.en ? 'en-GB' : 'th-TH', { timeZone: 'UTC', ...o });
+function sumOf(s) { const right = s.list.filter((x) => x.ok), all = s.list.reduce((a, x) => a + x.ms, 0), fast = right.reduce((a, x) => (a && a.ms <= x.ms ? a : x), null);
+  return { right: right.length, all, fast, at: fast ? s.list.indexOf(fast) + 1 : 0, marks: Array.from({ length: s.n }, (_, i) => (s.list[i] ? (s.list[i].ok ? 'y' : 'n') : '')) }; }
+/* what there is to know about her for this question: her birthday, her height */
+function factOf(kd, id) { const m = (data && data.members[id]) || {};
+  return kd === 'h' ? (m.h ? T(`${m.h} ซม.`, `${m.h} cm`) : '') : (kd === 'a' || kd === 'bd') && m.bd ? dayOf(m.bd, { day: 'numeric', month: 'short', year: kd === 'a' ? 'numeric' : undefined }) : ''; }
+function sumRow(x, i) {
+  const nick = (id) => X.nick(X.member(id) || { nick: id }), face = (id) => esc(X.photoSm(X.member(id) || {})), say = (o) => (o ? (o.m ? nick(o.m) : X.en && o.tEn ? o.tEn : o.t) : '');
+  const head = `<small>${i + 1}. ${esc(X.en ? x.qEn : x.q)}</small>`, end = `<span class="cp-sr-t">${x.late ? T('หมดเวลา', 'Time up') : clockOf(x.ms)}</span>`, mark = `<i class="is-${x.ok ? 'y' : 'n'}" aria-label="${x.ok ? T('ถูก', 'Right') : T('ผิด', 'Wrong')}">${x.ok ? '✓' : '✕'}</i>`;
+  if (Array.isArray(x.right)) return `<li class="is-line"><div class="cp-sr-h">${mark}<div>${head}</div>${end}</div><ol>${x.right.map((id, j) => `<li class="${x.a[j] === id ? '' : 'is-off'}"><u>${j + 1}</u><img src="${face(id)}" alt="" loading="lazy"><b data-noloc>${esc(nick(id))}</b><small>${esc(factOf(x.kd, id))}</small></li>`).join('')}</ol>${x.ok ? '' : `<p class="cp-sr-u">${T('กรอบแดงคือตำแหน่งที่วางไม่ตรง', 'Ringed in red: not where you put her')}</p>`}</li>`;
+  const good = x.opts[x.right], bad = x.ok ? null : x.opts[x.a], id = x.who || (good && good.m) || '', fact = good && good.m ? factOf(x.kd, good.m) : '', bf = bad && bad.m ? factOf(x.kd, bad.m) : '';
+  return `<li><span class="cp-sr-f">${id ? `<img src="${face(id)}" alt="" loading="lazy">` : ''}${mark}</span><div>${head}<b>${esc(say(good))}${fact ? ` <em>${esc(fact)}</em>` : ''}</b>${bad ? `<span class="cp-sr-u">${T('คุณตอบ', 'You said')} ${esc(say(bad))}${bf ? ` · ${esc(bf)}` : ''}</span>` : ''}</div>${end}</li>`;
+}
+function sumSheet(s, fresh) {
+  const t = sumOf(s), rest = s.n - s.list.length, open = fresh || (me && me.packs.ch === 'passed');
+  sheet(`<p class="cp-hint cp-sum-k">${CHN()[s.type]} · ${dayOf(s.day, { day: 'numeric', month: 'short' })}</p>
+    <h2 class="cp-sum-s"><b>${t.right}</b><span>/${s.n}</span></h2><p class="cp-sum-w">${s.pass ? T('ถูกครบทุกข้อ! 🎉', 'Every one right! 🎉') : s.list[s.list.length - 1].late ? T(`หมดเวลาที่ข้อ ${s.list.length}`, `Out of time at number ${s.list.length}`) : T(`ไปได้ถึงข้อ ${s.list.length}`, `You got as far as number ${s.list.length}`)}</p>
+    <div class="cp-sum-m" style="--n:${Math.min(s.n, 10)}" aria-hidden="true">${t.marks.map((m, i) => `<i class="${m ? 'is-' + m : ''}" style="--i:${i}">${m === 'y' ? '✓' : m === 'n' ? '✕' : ''}</i>`).join('')}</div>
+    <dl class="cp-sum-d"><div><dt>${T('เวลารวม', 'Total time')}</dt><dd>${clockOf(t.all)}</dd></div><div><dt>${T('เฉลี่ยต่อข้อ', 'Per question')}</dt><dd>${clockOf(t.all / s.list.length)}</dd></div><div><dt>${t.fast ? T(`ไวสุด ข้อ ${t.at}`, `Fastest: no. ${t.at}`) : T('ไวสุด', 'Fastest')}</dt><dd>${t.fast ? clockOf(t.fast.ms) : '–'}</dd></div></dl>
+    <h3 class="cp-sum-h">${T('เฉลย', 'The answers')}</h3><ul class="cp-sr">${s.list.map(sumRow).join('')}</ul>
+    ${rest > 0 ? `<p class="cp-hint">${T(`อีก ${rest} ข้อยังไม่ได้ตอบ พรุ่งนี้มีชุดใหม่`, `${rest} more you did not get to. A new set tomorrow`)}</p>` : ''}
+    <div class="cp-acts cp-alb-go">${open ? `<button class="cp-btn" data-cp="open" data-kind="ch">${T('เปิดซอง', 'Open the pack')}</button>` : `<button class="cp-btn is-quiet" data-cp="close">${T('ปิด', 'Close')}</button>`}</div>`, 'is-sum' + (fresh ? ' is-new' : ''));
+}
 /* ---------- events ---------- */
 function onClick(e) {
   const b = e.target.closest('[data-cp]'); if (!b) return;
@@ -982,6 +1011,7 @@ function onClick(e) {
   if (a === 'atab') { albumTab = b.dataset.v; draw(); return; }
   if (a === 'open') { closeSheet(); openPack(b.dataset.kind, b.dataset); return; }
   if (a === 'play') { play(); return; }
+  if (a === 'sum') { b.disabled = true; api('/ch/sum').then((s) => sumSheet(s)).catch(() => X.toast(T('ยังไม่มีสรุปของวันนี้', 'No summary for today yet'))).finally(() => { b.disabled = false; }); return; }
   if (a === 'card') { openCard(b.dataset.k); return; }
   if (a === 'flip') { b.classList.toggle('is-back'); return; }
   if (a === 'turn-all') { const ov = b.closest('.cp-ov'); SND.wake(); if (ov && ov._gl) ov._gl.all(); else if (ov && ov._all) ov._all(); return; }

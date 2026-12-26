@@ -34,6 +34,7 @@
  *   POST /cards/return   { k, n? }         -> { album, lot, packs, n }     (the owner only: cards of their own put back in the lot they came from)
  *   POST /cards/ch/start                   -> { type, n, i, q, limit }
  *   POST /cards/ch/answer { a }            -> { ok, i, next?, passed?, right? }
+ *   GET  /cards/ch/sum                     -> { type, day, n, pass, list }     (today's, once it is done)
  *   GET  /cards/img?t=<token>              -> a photo for the photo game, by a token that does not name her
  *   POST /cards/trade/new  { give:[k], want:[k], any? } -> { code }     (any: a finish: whichever of theirs the
  *        other reader picks, `payOf` of them; neither want nor any: a gift). What may be swapped for what is `fair` below; else error `rule`
@@ -99,26 +100,26 @@ export function quizQuestions(D, day) {
     () => { const id = pick(ids, r), m = M[id]; if (!m.gen) return null;
       const gens = [...new Set(ids.filter((x) => M[x].g === m.g).map((x) => M[x].gen).filter(Boolean))];
       const o = four(m.gen, gens.length >= 4 ? gens : [...gens, ...[1, 2, 3, 4, 5, 6, 7]], (x) => x); if (!o) return null;
-      return { q: `${name(id)} เป็นสมาชิกรุ่นที่เท่าไร?`, qEn: `Which generation is ${name(id)} in?`, opts: o.map((g) => ({ t: `รุ่น ${g}`, tEn: `Gen ${g}` })), id }; },
+      return { q: `${name(id)} เป็นสมาชิกรุ่นที่เท่าไร?`, qEn: `Which generation is ${name(id)} in?`, opts: o.map((g) => ({ t: `รุ่น ${g}`, tEn: `Gen ${g}` })), id, kd: 'gen' }; },
     () => { const id = pick(ids.filter((x) => M[x].bd), r), m = M[id], md = m.bd.slice(5);
       const o = four(id, ids.filter((x) => M[x].bd), (x) => M[x].bd.slice(5)); if (!o) return null;
       const [mm, dd] = md.split('-').map(Number);
-      return { q: `ใครเกิดวันที่ ${dd} ${M_TH[mm - 1]}?`, qEn: `Whose birthday is ${dd}/${mm}?`, opts: o.map((x) => ({ m: x })), id }; },
+      return { q: `ใครเกิดวันที่ ${dd} ${M_TH[mm - 1]}?`, qEn: `Whose birthday is ${dd}/${mm}?`, opts: o.map((x) => ({ m: x })), id, kd: 'bd' }; },
     () => { const id = pick(ids.filter((x) => M[x].home), r), m = M[id];
       const homes = [...new Set(ids.map((x) => M[x].home).filter(Boolean))];
       const o = four(m.home, homes, (x) => x); if (!o) return null;
-      return { q: `${name(id)} มาจากจังหวัดอะไร?`, qEn: `Which province is ${name(id)} from?`, opts: o.map((h) => ({ t: h })), id }; },
+      return { q: `${name(id)} มาจากจังหวัดอะไร?`, qEn: `Which province is ${name(id)} from?`, opts: o.map((h) => ({ t: h })), id, kd: 'home' }; },
     () => { if (!D.centres.length) return null; const c = pick(D.centres, r), good = pick(c.ids, r);
       const o = four(good, ids.filter((x) => !c.ids.includes(x)).concat([good]), (x) => x); if (!o) return null;
-      return { q: `ใครเป็นเซ็นเตอร์เพลง ${c.song}?`, qEn: `Who was centre of ${c.song}?`, opts: o.map((x) => ({ m: x })), id: 'c:' + c.song }; },
+      return { q: `ใครเป็นเซ็นเตอร์เพลง ${c.song}?`, qEn: `Who was centre of ${c.song}?`, opts: o.map((x) => ({ m: x })), id: 'c:' + c.song, kd: 'centre' }; },
     () => { const pool = shuffle(ids.filter((x) => M[x].h), r).slice(0, 12), hs = new Set(), four4 = [];
       for (const x of pool) { if ([...hs].some((h) => Math.abs(h - M[x].h) < 2)) continue; hs.add(M[x].h); four4.push(x); if (four4.length === 4) break; }
       if (four4.length < 4) return null; const good = four4.reduce((a, b) => (M[b].h > M[a].h ? b : a));
-      return { q: 'ใครสูงที่สุดในสี่คนนี้?', qEn: 'Who is the tallest of these four?', opts: [good, ...four4.filter((x) => x !== good)].map((x) => ({ m: x })), id: 'h:' + four4.sort().join() }; },
+      return { q: 'ใครสูงที่สุดในสี่คนนี้?', qEn: 'Who is the tallest of these four?', opts: [good, ...four4.filter((x) => x !== good)].map((x) => ({ m: x })), id: 'h:' + four4.sort().join(), kd: 'h' }; },
     () => { const pool = shuffle(ids.filter((x) => M[x].bd), r).slice(0, 12), seen = new Set(), four4 = [];
       for (const x of pool) { if (seen.has(M[x].bd)) continue; seen.add(M[x].bd); four4.push(x); if (four4.length === 4) break; }
       if (four4.length < 4) return null; const good = four4.reduce((a, b) => (M[b].bd < M[a].bd ? b : a));
-      return { q: 'ใครอายุมากที่สุดในสี่คนนี้?', qEn: 'Who is the oldest of these four?', opts: [good, ...four4.filter((x) => x !== good)].map((x) => ({ m: x })), id: 'a:' + four4.sort().join() }; },
+      return { q: 'ใครอายุมากที่สุดในสี่คนนี้?', qEn: 'Who is the oldest of these four?', opts: [good, ...four4.filter((x) => x !== good)].map((x) => ({ m: x })), id: 'a:' + four4.sort().join(), kd: 'a' }; },
   ];
   for (let tries = 0; out.length < CH.quiz.n && tries < 400; tries++) {
     const q = makers[out.length % makers.length]() || makers[Math.floor(r() * makers.length)]();
@@ -164,6 +165,17 @@ function showQ(type, q, order, imgToken) {
   return type === 'photo' ? { q: q.q, qEn: q.qEn, img: imgToken, zoom: q.zoom, opts: o } : { q: q.q, qEn: q.qEn, opts: o };
 }
 
+/* the day's answers gone over once it is done (the owner, 27 Dec 2026): each question the reader got to, what they said, what was right and how
+   long they took. Kept with the reader till the next day's challenge; never sent while they are still playing */
+const chQs = (type, D, day) => (type === 'photo' ? photoQuestions : type === 'order' ? orderQuestions : quizQuestions)(D, day);
+function summary(c, D) {
+  if (!c || !c.log || c.st === 'playing') return null;
+  const qs = chQs(c.type, D, c.day);
+  return { type: c.type, day: c.day, n: CH[c.type].n, limit: CH[c.type].limit, pass: c.st !== 'failed', list: c.log.map(([a, ms, ok, late], i) => { const q = qs[i], o = c.orders[i], e = { q: q.q, qEn: q.qEn, a, ms, ok: !!ok, late: !!late };
+    if (c.type === 'order') return { ...e, kd: i ? 'h' : 'a', right: q.right };
+    return { ...e, kd: q.kd || 'photo', who: q.photo || (/^(gen|home)$/.test(q.kd) ? q.id : ''), opts: o.map((x) => q.opts[x]), right: o.indexOf(0) }; }) };
+}
+
 /* ---------- the bank ---------- */
 /* a check-in's card: any level, a Gold hard to come by (the owner, 26 Dec 2026; only Holo or Gold before) */
 const CK_ODDS = { c: 60, h: 38, g: 2 };
@@ -187,7 +199,7 @@ export class CardBank {
 
   packs(u, day, L) {
     const ch = u.ch && u.ch.day === day ? u.ch.st : 'ready';
-    return { wk: u.wk !== weekOf(day), ch, chType: chType(), cat: u.cat ? addDays(u.cat, CAT_EVERY) : day, ck: u.ck, out: L.none ? 'soon' : L.left ? '' : 'gone', sets: L.sets };
+    return { wk: u.wk !== weekOf(day), ch, chType: chType(), chSum: !!(ch !== 'ready' && ch !== 'playing' && u.ch.log), cat: u.cat ? addDays(u.cat, CAT_EVERY) : day, ck: u.ck, out: L.none ? 'soon' : L.left ? '' : 'gone', sets: L.sets };
   }
 
   /* what packs draw from: everything left in every lot the owner has opened, as one heap; `none`: no lot is open yet */
@@ -314,23 +326,24 @@ export class CardBank {
     }
 
     /* the daily challenge: one try a day, a question at a time, each timed */
+    if (path === '/ch/sum') { const s = u.ch && u.ch.day === day && summary(u.ch, D); return s ? say(s) : say({ error: 'none' }, 404); }
     if (path === '/ch/start') {
       if (u.ch && u.ch.day === day && u.ch.st === 'playing') {   // back after a reload: the same question, its clock still running
-        if (Date.now() - u.ch.t0 > (CH[u.ch.type].limit + 2) * 1000) { u.ch.st = 'failed'; await this.saveUser(h, u); return say({ error: 'tried', st: 'failed' }, 409); }
-        const t = u.ch.type, qq = t === 'photo' ? photoQuestions(D, day) : t === 'order' ? orderQuestions(D, day) : quizQuestions(D, day);
+        if (Date.now() - u.ch.t0 > (CH[u.ch.type].limit + 2) * 1000) { u.ch.log = [...(u.ch.log || []), [-1, CH[u.ch.type].limit * 1000, 0, 1]]; u.ch.st = 'failed'; await this.saveUser(h, u); return say({ error: 'tried', st: 'failed' }, 409); }
+        const t = u.ch.type, qq = chQs(t, D, day);
         return say({ ...(await this.ask(t, qq, u, u.ch.i)), left: Math.max(0, CH[t].limit * 1000 - (Date.now() - u.ch.t0)) });
       }
       if (u.ch && u.ch.day === day) return say({ error: 'tried', st: u.ch.st }, 409);
-      const type = chType(), qs = type === 'photo' ? photoQuestions(D, day) : type === 'order' ? orderQuestions(D, day) : quizQuestions(D, day);
+      const type = chType(), qs = chQs(type, D, day);
       const r = rng(day + ':' + h);
       const orders = qs.map((q) => (q.opts ? shuffle(q.opts.map((_, i) => i), r) : null));
-      u.ch = { day, st: 'playing', type, i: 0, orders, t0: Date.now() };
+      u.ch = { day, st: 'playing', type, i: 0, orders, t0: Date.now(), log: [] };
       await this.saveUser(h, u);
       return say(await this.ask(type, qs, u, 0));
     }
     if (path === '/ch/answer') {
       if (!u.ch || u.ch.day !== day || u.ch.st !== 'playing') return say({ error: 'no' }, 409);
-      const type = u.ch.type, qs = type === 'photo' ? photoQuestions(D, day) : type === 'order' ? orderQuestions(D, day) : quizQuestions(D, day);
+      const type = u.ch.type, qs = chQs(type, D, day);
       const i = u.ch.i, q = qs[i], late = Date.now() - u.ch.t0 > (CH[type].limit + 2) * 1000;
       let right, good;
       if (type === 'order') {
@@ -339,9 +352,12 @@ export class CardBank {
       } else {
         right = u.ch.orders[i].indexOf(0); good = !late && Number(body.a) === right;
       }
-      if (!good) { u.ch.st = 'failed'; await this.saveUser(h, u); return say({ ok: false, late, right, i }); }
+      /* the time they took: the page rests .45 s on a right answer before the next question */
+      const took = Math.min(CH[type].limit * 1000, Math.max(100, Date.now() - u.ch.t0 - (i ? 450 : 0))), said = type === 'order' ? (Array.isArray(body.a) ? body.a : []).map(String).slice(0, right.length) : Number.isInteger(body.a) ? body.a : -1;
+      u.ch.log = [...(u.ch.log || []), [said, took, good ? 1 : 0, late || said === -1 || (type === 'order' && said.length < right.length) ? 1 : 0]];
+      if (!good) { u.ch.st = 'failed'; await this.saveUser(h, u); return say({ ok: false, late, right, i, sum: summary(u.ch, D) }); }
       u.ch.i = i + 1;
-      if (u.ch.i >= CH[type].n) { u.ch.st = 'passed'; await this.saveUser(h, u); return say({ ok: true, i, passed: true }); }
+      if (u.ch.i >= CH[type].n) { u.ch.st = 'passed'; await this.saveUser(h, u); return say({ ok: true, i, passed: true, sum: summary(u.ch, D) }); }
       u.ch.t0 = Date.now();
       await this.saveUser(h, u);
       return say({ ok: true, i, next: await this.ask(type, qs, u, u.ch.i) });
