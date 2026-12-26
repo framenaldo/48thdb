@@ -284,6 +284,7 @@ function draw() {
     return;
   }
   if (!me) { root.innerHTML = `<div class="cp-wrap"><h1 class="cp-h">${T('การ์ดเมมเบอร์', 'Member cards')}</h1><p class="cp-lead">${T('กำลังโหลด…', 'Loading…')}</p></div>`; return; }
+  X.at(view, albumSet);
   const t = totals();
   root.innerHTML = `<div class="cp-wrap is-in"><header class="cp-head">
     <div class="cp-hd"><h1 class="cp-h">${T('การ์ดเมมเบอร์', 'Member cards')}</h1>
@@ -1264,7 +1265,7 @@ function onClick(e) {
 
 /* ---------- the way in ---------- */
 async function mount(el, ctx) {
-  X = ctx; root = el;
+  X = ctx; root = el; view = X.tab || 'packs'; albumSet = X.set || 'mine';
   if (!bound) { document.addEventListener('click', onClick); bound = true;
     document.addEventListener('keydown', (e) => { const ov = document.querySelector('.cp-ov.is-pack'); if (!ov || e.target.closest('button') || ![' ', 'Enter', 'ArrowRight'].includes(e.key)) return; e.preventDefault();
       if (ov._gl && ov._gl.next) { ov._gl.tear(); ov._gl.next(); } else if (ov._next) ov._next(); }); }   // once for the visit: the page's own element is made anew on a redraw
