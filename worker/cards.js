@@ -26,7 +26,7 @@
  * and a number not kept could never be worked out later.
  *
  * Packs:
- *   wk   five cards, one pack a week (from Monday, Thai time)
+ *   wk   five cards, one pack a week (from Saturday, Thai time; the owner, 27 Dec 2026, Monday before)
  *   ck   one card, Holo or Gold while there are any, one a day for a check-in by photo, however many events that day; an
  *        event of several days gives one each day (checkin.js keeps ckd:<uid>:<day> in KV IAM, and ck:<event>:<uid> with
  *        the time of the latest)
@@ -64,7 +64,8 @@ const SITE = 'https://48thdb.com';
 import BUILT from '../data/cards.json';
 import { picture, words } from './cardog.js';
 const DAY = 86400e3, TRADE_TTL = 7 * DAY, OPEN_MAX = 5, NEW_PER_DAY = 10, TAKE_PER_DAY = 10, CAT_EVERY = 5, GIFT_MAX = 1000, GIFT_KEEP = 30;
-const weekOf = (d) => addDays(d, -((new Date(d + 'T00:00:00Z').getUTCDay() + 6) % 7));   // its Monday
+const weekOf = (d) => addDays(d, -((new Date(d + 'T00:00:00Z').getUTCDay() + 1) % 7));   // its Saturday
+const hadWeek = (u, day) => u.wk === weekOf(day) || (u.wk === '2026-12-21' && weekOf(day) === '2026-12-26');   // the first packs, opened on 26 and 27 Dec, were noted under that week's Monday
 const thDay = (ms = Date.now()) => new Date(ms + 7 * 3600e3).toISOString().slice(0, 10);
 const thWeekday = (ms = Date.now()) => new Date(ms + 7 * 3600e3).getUTCDay();
 const addDays = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * DAY).toISOString().slice(0, 10);
@@ -216,7 +217,7 @@ export class CardBank {
 
   packs(u, day, L) {
     const ch = u.ch && u.ch.day === day ? u.ch.st : 'ready';
-    return { wk: u.wk !== weekOf(day), ch, chType: chType(), chSum: !!(ch !== 'ready' && ch !== 'playing' && u.ch.log), cat: u.cat ? addDays(u.cat, CAT_EVERY) : day, ck: u.ck, gift: (u.gf || []).map((g) => ({ c: g.c, each: g.each, name: g.name })), out: L.none ? 'soon' : L.left ? '' : 'gone', sets: L.sets };
+    return { wk: !hadWeek(u, day), ch, chType: chType(), chSum: !!(ch !== 'ready' && ch !== 'playing' && u.ch.log), cat: u.cat ? addDays(u.cat, CAT_EVERY) : day, ck: u.ck, gift: (u.gf || []).map((g) => ({ c: g.c, each: g.each, name: g.name })), out: L.none ? 'soon' : L.left ? '' : 'gone', sets: L.sets };
   }
 
   /* what packs draw from: everything left in every lot the owner has opened, as one heap; `none`: no lot is open yet */
@@ -377,7 +378,7 @@ export class CardBank {
       if (await sameBox()) return say({ error: 'same-box' }, 403);
       const kind = String(body.kind || ''), L = await this.lot(D); let many = kind === 'wk' ? 5 : 1;
       if (!L.left) return say({ error: L.none ? 'soon' : 'sold-out' }, 409);   // nothing is used up: the pack waits for the next set
-      if (kind === 'wk') { if (u.wk === weekOf(day)) return say({ error: 'used' }, 409); u.wk = weekOf(day); }
+      if (kind === 'wk') { if (hadWeek(u, day)) return say({ error: 'used' }, 409); u.wk = weekOf(day); }
       else if (kind === 'ch') { if (!u.ch || u.ch.day !== day || u.ch.st !== 'passed') return say({ error: 'not-yet' }, 409); u.ch.st = 'opened'; }
       else if (kind === 'ck') {
         const d = String(body.d || '');   // the day checked in on

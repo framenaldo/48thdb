@@ -228,10 +228,10 @@ function totals() {
 function packList() {
   const p = me.packs, out = [], today = thDay();
   const gone = p.out === 'soon' ? T('ยังไม่เปิดให้แกะ เร็ว ๆ นี้', 'Not open yet: coming soon') : T('ล็อตนี้หมดแล้ว รอล็อตใหม่', 'This lot is sold out: wait for the next');
-  out.push({ kind: 'wk', on: p.wk, title: T('ซองประจำสัปดาห์', 'Weekly pack'), sub: p.wk ? T('เปิดได้ 1 ซอง มี 5 ใบ', '1 pack to open, five cards') : T('ซองใหม่มาทุกวันจันทร์', 'A new one every Monday') });
+  out.push({ kind: 'wk', on: p.wk, title: T('ซองประจำสัปดาห์', 'Weekly pack'), sub: p.wk ? T('เปิดได้ 1 ซอง มี 5 ใบ', '1 pack to open, five cards') : T('ซองใหม่มาทุกวันเสาร์', 'A new one every Saturday') });
   (p.gift || []).forEach((g) => out.unshift({ kind: 'gift', on: true, c: g.c, each: g.each, title: g.name ? `<span data-noloc>${esc(g.name)}</span>` : T('ซองของขวัญ', 'Gift pack'), sub: T(`รับมาแล้ว ข้างในมีการ์ด ${g.each} ใบ`, `Yours to open: ${g.each} card${g.each > 1 ? 's' : ''}`) }));
   const chName = { quiz: T('แบบทดสอบ 48', '48 quiz'), photo: T('ทายจากรูป', 'Guess the photo'), order: T('เรียงลำดับ', 'Put in order') }[p.chType];
-  out.push({ kind: 'ch', sum: p.chSum && p.ch !== 'passed', on: p.ch === 'passed', play: p.ch === 'ready' || p.ch === 'playing', title: T('ภารกิจวันนี้', "Today's challenge") + ' · ' + chName,
+  out.push({ kind: 'ch', sum: p.chSum && p.ch !== 'passed', on: p.ch === 'passed', play: p.ch === 'ready' || p.ch === 'playing', title: `${T('ภารกิจวันนี้', "Today's challenge")} · <span class="cp-nw">${chName}</span>`,
     sub: { ready: T('ผ่านครบทุกข้อ ได้การ์ด 1 ใบ · เล่นได้ครั้งเดียว', 'Get every one right for a card · one try'), playing: T('เล่นต่อ', 'Carry on'),
       passed: T('ผ่านแล้ว! เปิดซองได้', 'Passed! Open your pack'), failed: T('วันนี้ไม่ผ่าน พรุ่งนี้ลองใหม่', 'Not today — try again tomorrow'),
       opened: T('วันนี้ได้ซองแล้ว', 'Done for today') }[p.ch] });
@@ -271,12 +271,12 @@ function draw() {
   }
   if (!me) { root.innerHTML = `<div class="cp-wrap"><h1 class="cp-h">${T('การ์ดเมมเบอร์', 'Member cards')}</h1><p class="cp-lead">${T('กำลังโหลด…', 'Loading…')}</p></div>`; return; }
   const t = totals();
-  root.innerHTML = `<div class="cp-wrap">
-    <h1 class="cp-h">${T('การ์ดเมมเบอร์', 'Member cards')}</h1>
-    <p class="cp-lead">${t.name ? `<span data-noloc>${esc(t.name)}</span> · ` : ''}${T('สะสมแล้ว', 'Collected')} <b>${t.n}</b> / ${t.of}</p>
+  root.innerHTML = `<div class="cp-wrap is-in"><header class="cp-head">
+    <div class="cp-hd"><h1 class="cp-h">${T('การ์ดเมมเบอร์', 'Member cards')}</h1>
+    <p class="cp-lead">${t.name ? `<span data-noloc>${esc(t.name)}</span> · ` : ''}${T('สะสมแล้ว', 'Collected')} <b>${t.n}</b> / ${t.of}</p></div>
     <div class="cp-bar"><i style="width:${t.of ? (t.n / t.of * 100).toFixed(1) : 0}%"></i></div>
     <div class="cp-tabs" role="tablist">${[['packs', T('ซอง', 'Packs')], ['album', T('อัลบั้ม', 'Album')], ['trade', T('แลกการ์ด', 'Trades')]].map(([k, l]) =>
-      `<button role="tab" aria-selected="${view === k}" class="${view === k ? 'is-on' : ''}" data-cp="tab" data-v="${k}">${l}</button>`).join('')}</div>
+      `<button role="tab" aria-selected="${view === k}" class="${view === k ? 'is-on' : ''}" data-cp="tab" data-v="${k}">${l}</button>`).join('')}</div></header>
     ${view === 'packs' ? drawPacks() : view === 'album' ? drawAlbum() : drawTrades()}
   </div>`;
   const code = root.querySelector('.cp-code'); if (code) code.onsubmit = (e) => { e.preventDefault(); useCode(code); };
@@ -329,13 +329,14 @@ document.addEventListener('toggle', (e) => { if (e.target.classList && e.target.
 function drawPacks() {
   if (packList().some((p) => p.on)) SND.load();
   if (!RM && packList().some((p) => p.on)) setTimeout(lib3d, 600);   // on its way before a pack is picked up
-  return `${lotCard()}${giftCard()}${alikeCard()}<div class="cp-packs">${packList().map((p) => `<button class="cp-pk${p.on ? ' is-on' : ''}${p.play ? ' is-play' : ''}${p.sum ? ' is-sum' : ''}" data-cp="${p.play ? 'play' : p.on ? 'open' : p.sum ? 'sum' : 'nop'}" data-kind="${p.kind}"${p.d ? ` data-d="${esc(p.d)}" data-e="${esc(p.e)}"` : ''}${p.c ? ` data-c="${esc(p.c)}" data-n="${p.each}"` : ''}
+  const own = lotCard() + giftCard() + alikeCard();   // on a computer the owner's own figures stand in a column beside the packs
+  return `<div class="cp-cols is-packs${own ? ' has-own' : ''}">${own ? `<aside class="cp-aside">${own}</aside>` : ''}<div class="cp-main"><div class="cp-packs">${packList().map((p) => `<button class="cp-pk${p.on ? ' is-on' : ''}${p.play ? ' is-play' : ''}${p.sum ? ' is-sum' : ''}" data-cp="${p.play ? 'play' : p.on ? 'open' : p.sum ? 'sum' : 'nop'}" data-kind="${p.kind}"${p.d ? ` data-d="${esc(p.d)}" data-e="${esc(p.e)}"` : ''}${p.c ? ` data-c="${esc(p.c)}" data-n="${p.each}"` : ''}
       style="--p1:${PACK_COLORS[p.kind][0]};--p2:${PACK_COLORS[p.kind][1]}">
       <span class="cp-pk-ic">${p.on ? '<i class="cp-dot"></i>' : ''}${{ wk: '✦', ch: '✎', cat: '🐾', ck: '📍', gift: '🎁' }[p.kind]}</span>
       <span class="cp-pk-t"><b>${p.title}${p.n > 1 ? ` ×${p.n}` : ''}</b><small>${esc(p.sub)}</small>
       ${p.kind === 'cat' ? `<span class="cp-days">${[0, 1, 2, 3, 4].map((i) => `<i class="${i < p.days ? 'is-on' : ''}"></i>`).join('')}</span>` : ''}</span>
       <span class="cp-pk-go${p.sum ? ' is-sum' : ''}">${p.play ? T('เล่น', 'Play') : p.on ? T('เปิด', 'Open') : p.sum ? T('ดูสรุป', 'Summary') : ''}</span></button>`).join('')}</div>
-    <p class="cp-note">${T('เมมเบอร์ทุกคนผลิตเท่ากัน ความหายากอยู่ที่ลายการ์ดเท่านั้น ทุกซองสุ่มจากการ์ดที่เหลือในล็อต หมดแล้วไม่ผลิตเพิ่ม', 'Every member has the same number made; only the finish is rare. Every pack draws from what is left of the lot, and no more are made.')}</p>`;
+    <p class="cp-note">${T('เมมเบอร์ทุกคนผลิตเท่ากัน ความหายากอยู่ที่ลายการ์ดเท่านั้น ทุกซองสุ่มจากการ์ดที่เหลือในล็อต หมดแล้วไม่ผลิตเพิ่ม', 'Every member has the same number made; only the finish is rare. Every pack draws from what is left of the lot, and no more are made.')}</p></div></div>`;
 }
 function bestOf(id, set) {
   const al = me.album;
@@ -360,23 +361,24 @@ function drawMine() {
   return `${albBar(l.length)}<div class="cp-grid is-mine">${l.map((k) => { const n = me.album[k], set = setOf(k);
     return `<div><div class="cp-slot" data-cp="card" data-k="${k}">${cardHtml(k)}${n > 1 ? `<span class="cp-n">×${n}</span>` : ''}${just.includes(k) ? '<span class="cp-new">NEW</span>' : ''}</div><button class="cp-of" data-cp="aset" data-v="${set.id}" data-noloc>${esc(setName(set))}</button></div>`; }).join('')}</div>`;
 }
+const albCols = (pick, body) => `<div class="cp-cols is-album"><aside class="cp-aside">${pick}</aside><div class="cp-main">${body}</div></div>`;   // on a computer the sets are a list at the side
 function drawAlbum() {
   const set = curSet(); if (!set) return `<p class="cp-empty">${T('ยังไม่มีการ์ดให้สะสม เร็ว ๆ นี้', 'No cards yet: coming soon')}</p>`;
   const mine = albumSet === 'mine', oshi = X.oshi().filter((id) => set.members.includes(id));
-  const tabs = `${albumPick(mine ? 'mine' : set.id)}<div class="cp-sub">${[['all', T('ทุกคน', 'Everyone')], ['oshi', T('โอชิฉัน', 'My oshi')]].map(([k, l]) =>
+  const pick = albumPick(mine ? 'mine' : set.id), tabs = `<div class="cp-sub">${[['all', T('ทุกคน', 'Everyone')], ['oshi', T('โอชิฉัน', 'My oshi')]].map(([k, l]) =>
     `<button class="${albumTab === k ? 'is-on' : ''}" data-cp="atab" data-v="${k}">${l}</button>`).join('')}</div>`;
-  if (mine) return tabs + drawMine();
+  if (mine) return albCols(pick, tabs + drawMine());
   if (albumTab === 'oshi') {
-    if (!oshi.length) return tabs + `<p class="cp-empty">${X.oshi().length ? T('โอชิของคุณไม่มีการ์ดในชุดนี้', 'Your oshi has no card in this set') : T('ยังไม่มีโอชิ กดดาว ☆ ที่หน้าเมมเบอร์เพื่อเพิ่ม', 'No oshi yet: star ☆ a member on her page')}</p>`;
-    return tabs + albBar(albKeys().length) + oshi.map((id) => { const m = X.member(id);
+    if (!oshi.length) return albCols(pick, tabs + `<p class="cp-empty">${X.oshi().length ? T('โอชิของคุณไม่มีการ์ดในชุดนี้', 'Your oshi has no card in this set') : T('ยังไม่มีโอชิ กดดาว ☆ ที่หน้าเมมเบอร์เพื่อเพิ่ม', 'No oshi yet: star ☆ a member on her page')}</p>`);
+    return albCols(pick, tabs + albBar(albKeys().length) + oshi.map((id) => { const m = X.member(id);
       return `<div class="cp-oshi"><h3 data-noloc>${esc(X.nick(m))}</h3><div class="cp-grid is-three">${['c', 'h', 'g'].map((f) => { const k = `${set.id}:${id}:${f}`, n = me.album[k] || 0;
         return n ? `<div class="cp-slot" data-cp="card" data-k="${k}">${cardHtml(k)}${n > 1 ? `<span class="cp-n">×${n}</span>` : ''}</div>`
-          : `<div class="cp-slot is-miss"><div class="cp-ghost">${FIN[f][1]}<small>${FIN[f][0]}</small></div></div>`; }).join('')}</div></div>`; }).join('');
+          : `<div class="cp-slot is-miss"><div class="cp-ghost">${FIN[f][1]}<small>${FIN[f][0]}</small></div></div>`; }).join('')}</div></div>`; }).join(''));
   }
-  return tabs + albBar(albKeys().length) + `<div class="cp-grid">${set.members.map((id) => { const b = bestOf(id, set);
+  return albCols(pick, tabs + albBar(albKeys().length) + `<div class="cp-grid is-all">${set.members.map((id) => { const b = bestOf(id, set);
     if (!b.best) { const m = X.member(id); return `<div class="cp-slot is-miss"><div class="cp-ghost"><span data-noloc>${esc(X.nick(m))}</span></div></div>`; }
     const k = `${set.id}:${id}:${b.best}`;
-    return `<div class="cp-slot" data-cp="card" data-k="${k}">${cardHtml(k)}${b.n > 1 ? `<span class="cp-n">×${b.n}</span>` : ''}</div>`; }).join('')}</div>`;
+    return `<div class="cp-slot" data-cp="card" data-k="${k}">${cardHtml(k)}${b.n > 1 ? `<span class="cp-n">×${b.n}</span>` : ''}</div>`; }).join('')}</div>`);
 }
 /* ---------- sharing the album (the owner, 26 Dec 2026) ----------
  * Up to nine cards in one picture: drawn for the reader with the rarest first (chance picks among cards of a level, and another
@@ -442,11 +444,11 @@ const RULES = () => `<dl class="cp-rules"><div><dt>${lv('g', 1)}</dt><dd>${T('�
   <div><dt>${lv('c', 1)}</dt><dd>${T('แลกกับ', 'for')} ${lv('c', 1)} <span class="cp-lv">${T('หรือให้เพื่อนฟรี', 'or as a gift')}</span></dd></div></dl>`;
 function drawTrades() {
   const offers = me.offers || [];
-  return `<form class="cp-code"><label for="cp-code">${T('มีโค้ดจากเพื่อน?', 'Got a code from a friend?')}</label><div><input id="cp-code" type="text" placeholder="${T('ใส่โค้ด 8 ตัว', '8 characters')}" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go"><button class="cp-btn">${T('ดูการ์ด', 'See it')}</button></div></form>${RULES()}<p class="cp-note is-top">${T('แตะการ์ดในอัลบั้มแล้วเลือก "แลก" ระบุใบที่อยากได้ หรือให้เพื่อนเลือกก็ได้ แล้วส่งโค้ดหรือลิงก์ให้เพื่อน ใช้ได้ครั้งเดียว ภายใน 7 วัน', 'Tap a card in your album and pick Trade: name the card you want or let your friend choose, then send the code or the link. One use, within 7 days.')}</p>
+  return `<div class="cp-cols is-trade"><aside class="cp-aside"><form class="cp-code"><label for="cp-code">${T('มีโค้ดจากเพื่อน?', 'Got a code from a friend?')}</label><div><input id="cp-code" type="text" placeholder="${T('ใส่โค้ด 8 ตัว', '8 characters')}" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go"><button class="cp-btn">${T('ดูการ์ด', 'See it')}</button></div></form>${RULES()}<p class="cp-note is-top">${T('แตะการ์ดในอัลบั้มแล้วเลือก "แลก" ระบุใบที่อยากได้ หรือให้เพื่อนเลือกก็ได้ แล้วส่งโค้ดหรือลิงก์ให้เพื่อน ใช้ได้ครั้งเดียว ภายใน 7 วัน', 'Tap a card in your album and pick Trade: name the card you want or let your friend choose, then send the code or the link. One use, within 7 days.')}</p></aside><div class="cp-main">
     ${offers.length ? offers.map((o) => `<div class="cp-offer"><div class="cp-offer-row"><span>${T('ให้', 'Give')}</span>${sideHtml(o.give)}
       ${o.want.length || o.any ? `<span>${T('แลกกับ', 'For')}</span>${sideHtml(o.want, o.any, '', o.any ? needOf(o.give, o.any) : 0)}` : `<span class="cp-gift">🎁 ${T('ให้ฟรี', 'A gift')}</span>`}</div>
       ${codeHtml(o.c)}<div class="cp-offer-go"><button class="cp-btn" data-cp="share" data-c="${o.c}" data-g="${o.want.length || o.any ? '' : 1}">${T('ส่งลิงก์', 'Send link')}</button><button class="cp-btn is-quiet" data-cp="cancel" data-c="${o.c}">${T('ยกเลิก', 'Cancel')}</button></div></div>`).join('')
-      : `<p class="cp-empty">${T('ยังไม่มีข้อเสนอที่เปิดอยู่', 'No open offers')}</p>`}`;
+      : `<p class="cp-empty">${T('ยังไม่มีข้อเสนอที่เปิดอยู่', 'No open offers')}</p>`}</div></div>`;
 }
 
 /* ---------- the card as a real thing (lib/three/card3d.js, the owner's word, 23 Dec 2026) ----------
@@ -1117,8 +1119,12 @@ function onClick(e) {
   const a = b.dataset.cp;
   if (a === 'signin') { closeSheet(); return X.signIn(); }
   if (a === 'tab') { view = b.dataset.v; draw(); return; }
-  if (a === 'aset') { albumSet = b.dataset.v; const x = (root.querySelector('.cp-sets') || {}).scrollLeft || 0; draw();
-    const row = root.querySelector('.cp-sets'), on = row && row.querySelector('.is-on'); if (on) { row.scrollLeft = x; const p = on.offsetLeft - row.offsetLeft; if (p < x + 20 || p + on.offsetWidth > x + row.clientWidth - 20) row.scrollLeft = p - 20; }
+  if (a === 'aset') { albumSet = b.dataset.v; const was = root.querySelector('.cp-sets') || {}, x = was.scrollLeft || 0, y = was.scrollTop || 0; draw();
+    const row = root.querySelector('.cp-sets'), on = row && row.querySelector('.is-on');
+    if (on && getComputedStyle(row).flexDirection === 'column') {   // a computer: the list down the side stays where it was, and the cards start from their top
+      row.scrollTop = y; const p = on.offsetTop - row.offsetTop; if (p < y || p + on.offsetHeight > y + row.clientHeight) row.scrollTop = p - 60;
+      const top = root.querySelector('.cp-main').getBoundingClientRect().top - 84; if (top < 0) window.scrollBy(0, top); return; }
+    if (on) { row.scrollLeft = x; const p = on.offsetLeft - row.offsetLeft; if (p < x + 20 || p + on.offsetWidth > x + row.clientWidth - 20) row.scrollLeft = p - 20; }
     return; }
   if (a === 'atab') { albumTab = b.dataset.v; draw(); return; }
   if (a === 'open') { closeSheet(); openPack(b.dataset.kind, b.dataset); return; }
