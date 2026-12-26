@@ -377,7 +377,7 @@ changed file; a changed picture, `.bin` or sound needs a new name. Tests: `worke
   in `og/cards-1/`. After a new set or member run `scripts/cards/make-og.mjs`; a changed layer needs a new folder name. A reader's own picture is never taken for it.
 - **Ways in**: the ☰ menu with a count, a tile on the home dashboard (`cardsTile`, it can be moved and hidden), a row of the reader's own cards on each member's page
   (`renderMemberCards`), the check-in. They draw from the device's copy (`48thdb-cards:<uid>`), so nothing arrives late.
-- **The pack** is foil simulated in Blender (`scripts/blender/pack.py`, `studio.py`, `pack-maps.py` → `lib/three/pack-1.*`), drawn in code when the files do not come. It carries the
+- **The pack** is a sachet like the ones photocards are sold in (the owner's photo, 27 Dec 2026: the shape, not the sticker on it): a flat seal all the way round, a notch each side where the tear starts, the middle blown up and glossy, the logo printed on the foil. It is simulated in Blender (`scripts/blender/pack.py`, `studio.py`, `pack-maps.py` → `lib/three/pack-2.*`, the room it mirrors still `pack-1-room.webp`), drawn in code when the files do not come; the packs' rows show it small (`.cp-pk-ic`). It carries the
   site's own logo, tears along one clean line, and the cards rise from inside it. The tearing sound is a CC0 recording (MrFossy, freesound 590221).
 - **Cut-outs** (`photos/cardcut/<set>/<member>.webp`, `-s` small): `scripts/cards/matte.py` and `make-cuts.mjs`, from the official profiles in the owner's folder. Hair clean, white
   bows, flowers and earrings kept. A better cut can replace one at any time: the card held stays the same card. `scripts/make-cards-data.mjs` writes `data/cards.json`.
