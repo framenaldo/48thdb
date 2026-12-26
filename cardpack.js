@@ -451,7 +451,7 @@ function drawTrades() {
 /* ---------- the card as a real thing (lib/three/card3d.js, the owner's word, 23 Dec 2026) ----------
  * Fetched only when a card is held up or a pack opened. A phone without WebGL, or one that loses it, keeps the CSS card. */
 let _3d = null, _can = null;
-const lib3d = () => _3d || (_3d = import('/lib/three/card3d.js?v=2').then((m) => { if (_can === null) _can = m.can3d(); return _can ? m : null; }).catch(() => { _3d = null; return null; }));   // raise v with every change to that file
+const lib3d = () => _3d || (_3d = import('/lib/three/card3d.js?v=3').then((m) => { if (_can === null) _can = m.can3d(); return _can ? m : null; }).catch(() => { _3d = null; return null; }));   // raise v with every change to that file
 const font3 = () => X.font || '"Noto Sans Thai", sans-serif';
 function spec3(k) {
   const { id, f, s } = parse(k), m = X.member(id) || { nick: id, nameTh: '' }, d = (data && data.members[id]) || {}, set = data && data.series.find((x) => x.id === s);
@@ -644,17 +644,17 @@ function foilUrl(a, b) {
 <filter id="c" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.011 0.034" numOctaves="4" seed="11" result="n"/>
 <feDiffuseLighting in="n" surfaceScale="3.2" lighting-color="#fff" result="l"><feDistantLight azimuth="230" elevation="48"/></feDiffuseLighting>
 <feComponentTransfer in="l" result="k"><feFuncA type="linear" slope="0" intercept=".55"/></feComponentTransfer><feBlend in="k" in2="SourceGraphic" mode="soft-light"/></filter>
-<linearGradient id="s" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".42"/><stop offset=".13" stop-color="#000" stop-opacity="0"/><stop offset=".87" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".42"/></linearGradient>
+<linearGradient id="s" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".07" stop-color="#fff" stop-opacity="0"/><stop offset=".2" stop-color="#000" stop-opacity="0"/><stop offset=".88" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".4"/></linearGradient>
 <radialGradient id="p" cx=".5" cy=".46" r=".6"><stop offset="0" stop-color="#fff" stop-opacity=".26"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
 <linearGradient id="g" x1="0" y1="0" x2="1" y2=".35"><stop offset=".25" stop-color="#fff" stop-opacity="0"/><stop offset=".42" stop-color="#fff" stop-opacity=".2"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
-<pattern id="r" width="3" height="10" patternUnits="userSpaceOnUse"><rect width="1" height="10" fill="#fff" fill-opacity=".3"/><rect x="1.5" width="1" height="10" fill="#000" fill-opacity=".2"/></pattern>
+<pattern id="r" width="3" height="3" patternUnits="userSpaceOnUse"><rect width="1.4" height="1.4" fill="#fff" fill-opacity=".26"/><rect x="1.6" y="1.6" width="1.4" height="1.4" fill="#000" fill-opacity=".2"/></pattern>
 <filter id="f"><feGaussianBlur stdDeviation="1.4"/></filter></defs>
 <rect width="${PW}" height="${PH}" fill="url(#b)" filter="url(#c)"/>
 <g filter="url(#f)" fill="none" stroke-linecap="round"><path d="M-10 92 L220 64" stroke="#fff" stroke-opacity=".16" stroke-width="3"/><path d="M-10 96 L220 68" stroke="#000" stroke-opacity=".12" stroke-width="3"/>
 <path d="M30 310 L170 20" stroke="#fff" stroke-opacity=".1" stroke-width="5"/><path d="M-10 232 L220 250" stroke="#000" stroke-opacity=".12" stroke-width="3"/><path d="M-10 228 L220 246" stroke="#fff" stroke-opacity=".12" stroke-width="2"/></g>
-<rect width="${PW}" height="${PH}" fill="url(#p)"/><rect width="${PW}" height="${PH}" fill="url(#g)"/><rect width="${PW}" height="${PH}" fill="url(#s)"/>
-<rect width="${PW}" height="26" fill="url(#r)"/><rect width="${PW}" height="26" fill="#000" fill-opacity=".1"/><rect y="26" width="${PW}" height="1.5" fill="#fff" fill-opacity=".35"/>
-<rect y="${PH - 20}" width="${PW}" height="20" fill="url(#r)"/><rect y="${PH - 20}" width="${PW}" height="20" fill="#000" fill-opacity=".14"/><rect y="${PH - 21.5}" width="${PW}" height="1.5" fill="#fff" fill-opacity=".3"/>
+<rect width="${PW}" height="${PH}" fill="url(#p)"/><rect width="${PW}" height="${PH}" fill="url(#g)"/><rect x="18" y="18" width="${PW - 36}" height="${PH - 36}" fill="url(#s)"/>
+<path fill-rule="evenodd" d="M0 0H${PW}V${PH}H0ZM18 18V${PH - 18}H${PW - 18}V18Z" fill="${b}"/><path fill-rule="evenodd" d="M0 0H${PW}V${PH}H0ZM18 18V${PH - 18}H${PW - 18}V18Z" fill="url(#r)"/>
+<path d="M18 ${PH - 18}V18H${PW - 18}" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="1.2"/><path d="M18 ${PH - 18}H${PW - 18}V18" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="1.2"/>
 </svg>`;
   return `url("data:image/svg+xml,${encodeURIComponent(svg.replace(/\n/g, ''))}")`;
 }
@@ -664,19 +664,19 @@ function tearLine() {
   for (let x = 0; x <= PW; x += 5) pts.push([x, +(TEAR_Y + Math.sin(x / 60 + a) * 1.5).toFixed(2)]);
   return pts;
 }
-const crimp = (x0, x1) => { const out = []; for (let x = Math.ceil(x0 / 5) * 5; x <= x1; x += 5) out.push([x, x % 10 ? 5 : 0]); return out; };
+const crimp = (x0, x1) => [[x0, 0], [x1, 0]];   // cut straight, as a sachet is (the owner, 27 Dec 2026)
 const poly = (pts) => `polygon(${pts.map(([x, y]) => `${(+x).toFixed(1)}px ${(+y).toFixed(1)}px`).join(',')})`;
 const inPack = (kind) => (kind === 'wk' ? '5 CARDS' : '1 CARD');
 function packHtml(kind) {
   const [a, b] = PACK_COLORS[kind], label = { wk: T('ซองประจำสัปดาห์', 'WEEKLY'), ch: T('ภารกิจ', 'CHALLENGE'), cat: T('เลี้ยงแมว', 'CAT CARE'), ck: T('เช็กอิน', 'CHECK-IN') }[kind];
   const line = tearLine(), foil = foilUrl(a, b);
-  const bottom = []; for (let x = PW; x >= 0; x -= 5) bottom.push([x, PH - (x % 10 ? 5 : 0)]);
-  const body = poly([...line, ...bottom]);
+  const y0 = line[0][1], y1 = line[line.length - 1][1], body = poly([[0, y0 + 6], [5, y0], ...line.slice(1, -1), [PW - 5, y1], [PW, y1 + 6], [PW, PH], [0, PH]]);   // a notch each side, where the tear starts
   const slices = [];
   for (let x0 = 0; x0 < PW; x0 += SLICE) {
     const x1 = Math.min(PW, x0 + SLICE), over = x1 < PW ? .7 : 0;   // a hair's overlap, so no seam shows before the rip
     const top = crimp(x0, x1).map(([x, y]) => [x - x0, y]), bot = line.filter(([x]) => x >= x0 && x <= x1).map(([x, y]) => [x - x0, y]).reverse();
-    const pts = [[0, top[0] ? top[0][1] : 0], ...top, [x1 - x0 + over, top[top.length - 1][1]], [x1 - x0 + over, bot[0][1]], ...bot];
+    if (!x0) bot.splice(-1, 1, [5, y0], [0, y0 - 6]); if (x1 === PW) bot.splice(0, 1, [x1 - x0, y1 - 6], [x1 - x0 - 5, y1]);
+    const pts = [...top, [x1 - x0 + over, 0], [x1 - x0 + over, bot[0][1]], ...bot];
     slices.push(`<i class="cp-sl" style="left:${x0}px;width:${x1 - x0 + 1}px;background-position:${-x0}px 0;clip-path:${poly(pts)};--c:${x0 + (x1 - x0) / 2}"></i>`);
   }
   return `<div class="cp-stage" style="--pw:${PW}px;--ph:${PH}px;--ty:${TEAR_Y}px">

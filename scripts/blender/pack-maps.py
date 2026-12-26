@@ -1,6 +1,6 @@
-"""python3 scripts/blender/pack-maps.py <pack.npz> <studio.exr.npy> lib/three/pack-1      (needs numpy and Pillow)
-Writes pack-1.webp: three grey pictures over the flat sheet, one under another (the creases' slope across, their slope up, the shade in them);
-pack-1.bin: how far each point of a 49 x 69 net has moved, sixteen bits, across, up and out; pack-1-room.webp: the studio, light / (1 + light)."""
+"""python3 scripts/blender/pack-maps.py <pack.npz> <studio.exr.npy, or - to leave the room as it is> lib/three/pack-2      (needs numpy and Pillow)
+Writes pack-2.webp: three grey pictures over the flat sheet, one under another (the creases' slope across, their slope up, the shade in them);
+pack-2.bin: how far each point of a 49 x 69 net has moved, sixteen bits, across, up and out; pack-2-room.webp: the studio, light / (1 + light); the page still reads pack-1-room.webp, the same studio."""
 import sys, gzip, numpy as np
 from PIL import Image
 d = np.load(sys.argv[1]); P, T, X, seal = d['P'], d['T'], d['front'], d['seal']; W, H, S = 512, 732, 1.43; NX, NY = 49, 69; K = 1.1
@@ -19,7 +19,7 @@ def soft(a, r):      # a gaussian blur, the edge carried on outwards
     return a
 a, b, c = X[T[:, 0]], X[T[:, 1]], X[T[:, 2]]; fn = np.cross(b - a, c - a); N = np.zeros_like(X)
 for k in range(3): np.add.at(N, T[:, k], fn)
-N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-12; n = draw(N, W, H); n = soft(n, .7); D = X - np.c_[P, np.zeros(len(P))]; D[:, 1] -= (D[seal & (P[:, 1] > 0), 1].mean() + D[seal & (P[:, 1] < 0), 1].mean()) / 2; D[:, 2] = D[:, 2].clip(0) ; full = draw(D, W, H)
+N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-12; n = draw(N, W, H); n = soft(n, .7); D = X - np.c_[P, np.zeros(len(P))]; D[:, 1] -= (D[P[:, 1] > S / 2 - .04, 1].mean() + D[P[:, 1] < -S / 2 + .04, 1].mean()) / 2; D[:, 2] = D[:, 2].clip(0) ; full = draw(D, W, H)
 net = soft(full, 7); gx, gy = np.linspace(0, W - 1, NX), np.linspace(0, H - 1, NY)
 def pick(a, x, y): x, y = np.broadcast_arrays(np.clip(x, 0, a.shape[1] - 1), np.clip(y, 0, a.shape[0] - 1)); i, j = np.minimum(x.astype(int), a.shape[1] - 2), np.minimum(y.astype(int), a.shape[0] - 2); u, v = (x - i)[..., None], (y - j)[..., None]; return (a[j, i] * (1 - u) + a[j, i + 1] * u) * (1 - v) + (a[j + 1, i] * (1 - u) + a[j + 1, i + 1] * u) * v
 G = pick(net, *np.meshgrid(gx, gy)); q = np.round(G * 32767 / .25).clip(-32767, 32767).astype('<i2'); open(sys.argv[3] + '.bin', 'wb').write(gzip.compress(q.transpose(2, 0, 1).tobytes(), 9))
@@ -30,5 +30,5 @@ hi, lo = -n[..., :2] / n[..., 2:].clip(.3), -m[..., :2] / m[..., 2:].clip(.3); g
 shade = 1 - (np.clip(soft(z, 5) - z, 0, None) * 26 + np.clip(soft(z, 16) - z, 0, None) * 12); shade = soft(shade, .8).clip(.25, 1)
 g = soft(g, .6); k = np.sign(g) * np.sqrt(np.abs(g).clip(0, K) / K)      # fine steps where the foil is nearly flat, or a highlight's edge shows stairs
 t = np.concatenate([.5 + .5 * k[..., :1], .5 + .5 * k[..., 1:], shade], 0)[..., 0]; Image.fromarray((t.clip(0, 1) * 255 + .5).astype('uint8')).convert('RGB').save(sys.argv[3] + '.webp', quality=90, method=6)
-r = np.load(sys.argv[2]); r = np.roll(r, 256, 1); Image.fromarray(((r / (1 + r)) * 255 + .5).clip(0, 255).astype('uint8')).save(sys.argv[3] + '-room.webp', quality=92, method=6)
-import os; print({k: os.path.getsize(sys.argv[3] + k) for k in ('.webp', '.bin', '-room.webp')}, 'slope', np.abs(g).mean().round(3), 'out', z.max().round(3))
+if sys.argv[2] != '-': r = np.load(sys.argv[2]); r = np.roll(r, 256, 1); Image.fromarray(((r / (1 + r)) * 255 + .5).clip(0, 255).astype('uint8')).save(sys.argv[3] + '-room.webp', quality=92, method=6)
+import os; print({k: os.path.getsize(sys.argv[3] + k) for k in ('.webp', '.bin')}, 'slope', np.abs(g).mean().round(3), 'out', z.max().round(3))
