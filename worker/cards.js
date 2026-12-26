@@ -35,10 +35,10 @@
  *   POST /cards/ch/start                   -> { type, n, i, q, limit }
  *   POST /cards/ch/answer { a }            -> { ok, i, next?, passed?, right? }
  *   GET  /cards/img?t=<token>              -> a photo for the photo game, by a token that does not name her
- *   POST /cards/trade/new  { give:[k], want:[k], any? } -> { code }     (any: 'h' or 'c', three of that finish, whichever the
- *        other reader picks; neither want nor any: a gift). What may be swapped for what is `fair` below; else error `rule`
+ *   POST /cards/trade/new  { give:[k], want:[k], any? } -> { code }     (any: a finish: whichever of theirs the
+ *        other reader picks, `payOf` of them; neither want nor any: a gift). What may be swapped for what is `fair` below; else error `rule`
  *   GET  /cards/trade?c=<code>             -> { give, want, any, mine, can, exp }
- *   POST /cards/trade/accept { c, pay? }   -> { ok, album }     (pay: the three cards, when the offer asks for any)
+ *   POST /cards/trade/accept { c, pay? }   -> { ok, album }     (pay: the cards picked, when the offer asks for any)
  *   POST /cards/trade/cancel { c }         -> { ok }
  */
 
@@ -46,6 +46,7 @@ const SITE = 'https://48thdb.com';
 // A copy of data/cards.json, built into the Worker: used only when the site's own copy can't be read (the preview link,
 // or before the cards reach 48thdb.com). The site's copy wins whenever it is there, so new sets need no Worker deploy.
 import BUILT from '../data/cards.json';
+import { picture, words } from './cardog.js';
 const DAY = 86400e3, TRADE_TTL = 7 * DAY, OPEN_MAX = 5, NEW_PER_DAY = 10, TAKE_PER_DAY = 10, CAT_EVERY = 5;
 const weekOf = (d) => addDays(d, -((new Date(d + 'T00:00:00Z').getUTCDay() + 6) % 7));   // its Monday
 const thDay = (ms = Date.now()) => new Date(ms + 7 * 3600e3).toISOString().slice(0, 10);
@@ -54,10 +55,13 @@ const addDays = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * DAY).toISO
 /* The rule for swaps (the owner's word, 26 Dec 2026): like for like, one for one; three of a finish for one of the finish above it.
    Only a Common can be given away, so a Holo or a Gold never leaves for nothing: that is what keeps it from being sold by a gift link. */
 const FOR = 3, ABOVE = { c: 'h', h: 'g' }, BELOW = { g: 'h', h: 'c' }, fin = (k) => k.slice(-1);
+/* an offer that asks for no card by name (`any`, a finish): how many the other reader puts up, of their own choosing. One of the same finish
+   (the owner, 26 Dec 2026), or of the one above for three; three of the one below for one. 0: not a fair swap */
+const payOf = (give, any) => { const f = fin(give[0]), n = give.length; return any === f ? +(n === 1) : BELOW[f] === any ? (n === 1 ? FOR : 0) : ABOVE[f] === any ? +(n === FOR) : 0; };
 function fair(give, want, any) {
   const f = fin(give[0]);
   if (give.some((k) => fin(k) !== f)) return false;
-  if (any) return !want.length && give.length === 1 && BELOW[f] === any;
+  if (any) return !want.length && payOf(give, any) > 0;
   if (!want.length) return f === 'c' && give.length === 1;
   if (want.length !== 1) return false;
   return fin(want[0]) === f ? give.length === 1 : ABOVE[f] === fin(want[0]) && give.length === FOR;
@@ -239,6 +243,12 @@ export class CardBank {
       const r = await fetch(`${SITE}/${m.ph}`, { cf: { cacheTtl: 86400 } });
       return new Response(r.body, { headers: { 'content-type': 'image/jpeg', 'cache-control': 'private, max-age=300' } });
     }
+    if (path === '/peek') {   // what a link offers, for its picture and title in a chat: the cards only, never whose
+      const t = await this.state.storage.get('o:' + String(url.searchParams.get('c') || ''));
+      if (!t || t.exp < Date.now()) return say({ error: 'gone' }, 404);
+      const o = { give: t.give, want: t.want, any: t.any || '' };
+      return say({ ...o, ...words(o, await this.site()), data: url.searchParams.has('d') ? await this.site() : undefined });
+    }
     if (!h) return say({ error: 'who' }, 401);
     const D = await this.site(), day = thDay(), body = request.method === 'POST' ? await request.json().catch(() => ({})) : {};
     const u = await this.user(h), own = request.headers.get('x-own') === '1';   // set by cardsRoute, from the sign-in
@@ -361,7 +371,7 @@ export class CardBank {
       if (!t || t.exp < Date.now()) return say({ error: 'gone' }, 404);
       const has = (who, ks) => { const n = {}; ks.forEach((k) => { n[k] = (n[k] || 0) + 1; }); return Object.entries(n).every(([k, x]) => (who.c[k] || 0) >= x); };
       const from = await this.user(t.from);
-      const enough = t.any ? Object.entries(u.c).reduce((a, [k, n]) => a + (fin(k) === t.any ? n : 0), 0) >= FOR : has(u, t.want);
+      const enough = t.any ? Object.entries(u.c).reduce((a, [k, n]) => a + (fin(k) === t.any ? n : 0), 0) >= payOf(t.give, t.any) : has(u, t.want);
       return say({ give: t.give, want: t.want, any: t.any || '', exp: t.exp, mine: t.from === h, can: t.from !== h && enough, still: t.give.every((k, i) => (from.s[k] || []).includes(t.gn[i])) });
     }
     if (path === '/trade/accept') {
@@ -373,7 +383,7 @@ export class CardBank {
       const from = await this.user(t.from);
       const count = (ks) => { const n = {}; ks.forEach((k) => { n[k] = (n[k] || 0) + 1; }); return n; };
       const want = t.any ? (Array.isArray(body.pay) ? body.pay : []).map(String) : t.want;
-      if (t.any && (want.length !== FOR || !want.every((k) => KEY.test(k) && fin(k) === t.any))) return say({ error: 'pay' }, 400);
+      if (t.any && (want.length !== payOf(t.give, t.any) || !want.every((k) => KEY.test(k) && fin(k) === t.any))) return say({ error: 'pay' }, 400);
       const w = count(want);
       if (t.give.some((k, i) => !(from.s[k] || []).includes(t.gn[i]))) return say({ error: 'gone-cards' }, 409);
       if (Object.entries(w).some(([k, n]) => (u.c[k] || 0) < n)) return say({ error: 'not-yours' }, 409);
@@ -414,6 +424,20 @@ async function uidHash(uid) {
 const EV = /^ev-[\w-]{1,100}$/;
 const stampDay = async (env, e, uid) => { const t = Number(await env.IAM.get(`ck:${e}:${uid}`)) || 0; return t ? thDay(t) : ''; };
 
+/* the picture for a chat (cardog.js): kept a week at the edge; whatever goes wrong, the site's usual picture */
+async function offerPicture(request, env, url, bank, c) {
+  const key = new Request(`${url.origin}/cards/og/${c}.jpg`), store = caches.default, hit = await store.match(key);
+  if (hit) return hit;
+  try {
+    const r = await bank.fetch(`https://bank/peek?c=${c}&d=1`);
+    if (r.ok) {
+      const o = await r.json(), p = await picture(o, o.data, env, SITE), out = new Response(await p.arrayBuffer(), { headers: { 'content-type': 'image/jpeg', 'cache-control': 'public, max-age=604800', 'x-robots-tag': 'noindex' } });
+      await store.put(key, out.clone()); return out;
+    }
+  } catch (e) { console.log('og', String(e && e.message || e)); }
+  return new Response(null, { status: 302, headers: { location: `${SITE}/og-image2.jpg`, 'cache-control': 'no-store' } });
+}
+
 export async function cardsRoute(request, env, url, o) {
   if (!url.pathname.startsWith('/cards')) return null;
   const H = { ...o.headers, 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, OPTIONS', 'cache-control': 'no-store' };
@@ -423,6 +447,9 @@ export async function cardsRoute(request, env, url, o) {
   const bank = env.CARDS.get(env.CARDS.idFromName('bank')), sub = url.pathname.slice('/cards'.length) || '/';
   try {
     if (sub === '/img') return bank.fetch(`https://bank/img?t=${encodeURIComponent(url.searchParams.get('t') || '')}`);
+    const seen = /^\/(?:peek|og)\/([A-Z0-9]{8})(?:\.jpg)?$/.exec(sub);
+    if (seen && sub.startsWith('/peek')) { const r = await bank.fetch(`https://bank/peek?c=${seen[1]}`); return say(await r.json(), r.status); }
+    if (seen) return await offerPicture(request, env, url, bank, seen[1]);
     if (sub === '/' ) return say({ error: 'POST or GET a part' }, 405);   // the page asks this to know the bank is there
     const claims = await o.claims(request);
     if (!claims || (claims.firebase && claims.firebase.sign_in_provider === 'anonymous')) return say({ error: 'sign-in' }, 401);
