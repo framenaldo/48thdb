@@ -713,7 +713,7 @@ function ownTap(ov, b) {
   ownMarks(ov);
 }
 function ownMarks(ov) {
-  ov.querySelectorAll('[data-cp="own"]').forEach((x) => { const c = ov._pick.filter((y) => y === x.dataset.k).length; x.classList.toggle('is-on', c > 0); x.setAttribute('aria-pressed', c > 0); x.querySelector('em').textContent = c > 1 ? c : c ? '✓' : ''; });
+  ov.querySelectorAll('[data-cp="own"]').forEach((x) => { const c = ov._pick.filter((y) => y === x.dataset.k).length; x.classList.toggle('is-on', c > 0); x.setAttribute('aria-pressed', c > 0); x.querySelector('em').textContent = c && ov._give && +x.dataset.n > 1 ? `${c}/${x.dataset.n}` : c > 1 ? c : c ? '✓' : ''; });
 }
 /* trade: the card to give, then what is wanted for it: one like it, one a step up for three, or any three a step down */
 function openTrade(k) {
@@ -756,8 +756,7 @@ function openGive(k) {
     ${fs.length > 1 ? `<div class="cp-sub cp-give-f">${['', ...fs].map((f) => `<button data-cp="give-f" data-f="${f}">${f ? `${FIN[f][1]} ${FIN[f][0]}` : T('ทั้งหมด', 'All')}</button>`).join('')}</div>` : ''}
     ${l.length > 12 ? `<input class="cp-find" type="search" placeholder="${T('ค้นชื่อเมมเบอร์', 'Find a member')}" autocomplete="off" autocorrect="off">` : ''}
     <div class="cp-alb-h cp-give-h"><span aria-live="polite"></span>${dup ? `<button class="cp-link" data-cp="give-dup">${T('เลือกใบซ้ำทั้งหมด', 'All my doubles')}</button>` : ''}<button class="cp-link" data-cp="give-none">${T('ล้างที่เลือก', 'Clear')}</button></div>
-    <div class="cp-own is-grid">${l.map(([x, n]) => { const { id, f } = parse(x), m = X.member(id) || {};
-    return `<button data-cp="own" data-k="${esc(x)}" data-n="${n}" data-held="${held[x] || 0}" aria-pressed="false"><img src="${esc(cutOf(x, '-s') || X.photoSm(m))}" alt="" loading="lazy"><span data-noloc>${esc(X.nick(m))}</span><small class="is-${f}" data-noloc>${FIN[f][1]} ${FIN[f][0]}</small><small data-noloc>${esc(setName(setOf(x)))}</small>${n > 1 ? `<i>×${n}</i>` : ''}<em></em></button>`; }).join('')}</div>
+    <div class="cp-found is-give">${l.map(([x, n]) => `<button data-cp="own" data-k="${esc(x)}" data-n="${n}" data-held="${held[x] || 0}" aria-pressed="false"><span class="cp-gw">${cardHtml(x)}${n > 1 ? `<span class="cp-n">×${n}</span>` : ''}<em></em></span><small data-noloc>${esc(setName(setOf(x)))}</small></button>`).join('')}</div>
     <div class="cp-acts cp-alb-go"><button class="cp-btn is-big" data-cp="give-go" disabled></button></div>`, 'is-trade is-give-many');
   el._give = true; el._room = GIVE_MAX; el._f = ''; el._pick = l.some(([x]) => x === k) ? [k] : [];
   const q = el.querySelector('.cp-find'); if (q) { kbFit(el, q); q.addEventListener('input', () => giveShow(el)); }
@@ -767,7 +766,7 @@ function openGive(k) {
 function giveShow(el) {
   const q = el.querySelector('.cp-find'), v = q ? q.value.trim().toLowerCase() : '';
   el.querySelectorAll('.cp-give-f button').forEach((b) => { const on = b.dataset.f === el._f; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on); });
-  el.querySelectorAll('.cp-own button').forEach((b) => { const { id, f } = parse(b.dataset.k), m = X.member(id) || {}; b.hidden = !!(el._f && f !== el._f) || !!(v && !`${X.nick(m)} ${m.nameTh || ''}`.toLowerCase().includes(v)); });
+  el.querySelectorAll('.cp-found button').forEach((b) => { const { id, f } = parse(b.dataset.k), m = X.member(id) || {}; b.hidden = !!(el._f && f !== el._f) || !!(v && !`${X.nick(m)} ${m.nameTh || ''}`.toLowerCase().includes(v)); });
 }
 function giveRow(el) {
   const n = el._pick.length, go = el.querySelector('[data-cp="give-go"]'), by = ['g', 'h', 'c'].map((f) => [f, el._pick.filter((k) => parse(k).f === f).length]).filter((x) => x[1]);
