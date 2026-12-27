@@ -251,7 +251,7 @@ export class CardBank {
   async site() {
     if (this.data && Date.now() - this.dataAt < 3600e3) return this.data;
     try {
-      const r = await fetch(`${SITE}/data/cards.json`, { cf: { cacheTtl: 600 } });
+      const r = await fetch(`${SITE}/data/cards.json?at=${Date.now()}`);   // the file as it is now: one bank asks once an hour, and an edge's old copy once hid a new set of cards
       if (r.ok) { this.data = await r.json(); this.dataAt = Date.now(); }
     } catch (e) { /* keep the last copy */ }
     if (!this.data) { this.data = BUILT; this.dataAt = Date.now() - 3000e3; }   // try the site again in ten minutes
