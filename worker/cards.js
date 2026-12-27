@@ -65,6 +65,7 @@ const SITE = 'https://48thdb.com';
 // or before the cards reach 48thdb.com). The site's copy wins whenever it is there, so new sets need no Worker deploy.
 import BUILT from '../data/cards.json';
 import { picture, words } from './cardog.js';
+import { dealQuiz, dealPhoto, dealOrder } from './quiz.js';
 const DAY = 86400e3, TRADE_TTL = 7 * DAY, OPEN_MAX = 5, NEW_PER_DAY = 10, TAKE_PER_DAY = 10, CAT_EVERY = 5, GIFT_MAX = 1000, GIFT_KEEP = 30;
 const weekOf = (d) => addDays(d, -((new Date(d + 'T00:00:00Z').getUTCDay() + 1) % 7));   // its Saturday
 const hadWeek = (u, day) => u.wk === weekOf(day) || (u.wk === '2026-12-21' && weekOf(day) === '2026-12-26');   // the first packs, opened on 26 and 27 Dec, were noted under that week's Monday
@@ -107,6 +108,9 @@ const CH = {
 };
 export const chType = (ms = Date.now()) => ({ 1: 'photo', 4: 'order' }[thWeekday(ms)] || 'quiz');
 
+/* These three made a day's questions from the day alone, with nothing remembered: only for days before DEALT, so a game begun or gone over on
+   the day of the change keeps its questions. From then on they are dealt by quiz.js. They can go once that day is past. */
+const DEALT = '2026-12-28';
 export function quizQuestions(D, day) {
   const r = rng('quiz:' + day), ids = Object.keys(D.members), M = D.members, out = [], used = new Set();
   const name = (id) => M[id].n;
@@ -186,13 +190,12 @@ function showQ(type, q, order, imgToken) {
 
 /* the day's answers gone over once it is done (the owner, 27 Dec 2026): each question the reader got to, what they said, what was right and how
    long they took. Kept with the reader till the next day's challenge; never sent while they are still playing */
-const chQs = (type, D, day) => (type === 'photo' ? photoQuestions : type === 'order' ? orderQuestions : quizQuestions)(D, day);
-function summary(c, D) {
+const chOld = (type, D, day) => (type === 'photo' ? photoQuestions : type === 'order' ? orderQuestions : quizQuestions)(D, day);
+function summary(c, D, qs) {
   if (!c || !c.log || c.st === 'playing') return null;
-  const qs = chQs(c.type, D, c.day);
   return { type: c.type, day: c.day, n: CH[c.type].n, limit: CH[c.type].limit, pass: c.st !== 'failed', list: c.log.map(([a, ms, ok, late], i) => { const q = qs[i], o = c.orders[i], e = { q: q.q, qEn: q.qEn, a, ms, ok: !!ok, late: !!late };
     if (c.type === 'order') return { ...e, kd: i ? 'h' : 'a', right: q.right };
-    return { ...e, kd: q.kd || 'photo', who: q.photo || (/^(gen|home)$/.test(q.kd) ? q.id : ''), opts: o.map((x) => q.opts[x]), right: o.indexOf(0) }; }) };
+    return { ...e, kd: q.kd || 'photo', who: q.photo || q.who || (/^(gen|home)$/.test(q.kd) ? q.id : ''), opts: o.map((x) => q.opts[x]), right: o.indexOf(0) }; }) };
 }
 
 /* ---------- the bank ---------- */
@@ -440,15 +443,15 @@ export class CardBank {
     }
 
     /* the daily challenge: one try a day, a question at a time, each timed */
-    if (path === '/ch/sum') { const s = u.ch && u.ch.day === day && summary(u.ch, D); return s ? say(s) : say({ error: 'none' }, 404); }
+    if (path === '/ch/sum') { const s = u.ch && u.ch.day === day && summary(u.ch, D, await this.chQs(u.ch.type, D, day)); return s ? say(s) : say({ error: 'none' }, 404); }
     if (path === '/ch/start') {
       if (u.ch && u.ch.day === day && u.ch.st === 'playing') {   // back after a reload: the same question, its clock still running
         if (Date.now() - u.ch.t0 > (CH[u.ch.type].limit + 2) * 1000) { u.ch.log = [...(u.ch.log || []), [-1, CH[u.ch.type].limit * 1000, 0, 1]]; u.ch.st = 'failed'; await this.saveUser(h, u); return say({ error: 'tried', st: 'failed' }, 409); }
-        const t = u.ch.type, qq = chQs(t, D, day);
+        const t = u.ch.type, qq = await this.chQs(t, D, day);
         return say({ ...(await this.ask(t, qq, u, u.ch.i)), left: Math.max(0, CH[t].limit * 1000 - (Date.now() - u.ch.t0)) });
       }
       if (u.ch && u.ch.day === day) return say({ error: 'tried', st: u.ch.st }, 409);
-      const type = chType(), qs = chQs(type, D, day);
+      const type = chType(), qs = await this.chQs(type, D, day);
       const r = rng(day + ':' + h);
       const orders = qs.map((q) => (q.opts ? shuffle(q.opts.map((_, i) => i), r) : null));
       u.ch = { day, st: 'playing', type, i: 0, orders, t0: Date.now(), log: [] };
@@ -457,7 +460,7 @@ export class CardBank {
     }
     if (path === '/ch/answer') {
       if (!u.ch || u.ch.day !== day || u.ch.st !== 'playing') return say({ error: 'no' }, 409);
-      const type = u.ch.type, qs = chQs(type, D, day);
+      const type = u.ch.type, qs = await this.chQs(type, D, day);
       const i = u.ch.i, q = qs[i], late = Date.now() - u.ch.t0 > (CH[type].limit + 2) * 1000;
       let right, good;
       if (type === 'order') {
@@ -469,9 +472,9 @@ export class CardBank {
       /* the time they took: the page rests .45 s on a right answer before the next question */
       const took = Math.min(CH[type].limit * 1000, Math.max(100, Date.now() - u.ch.t0 - (i ? 450 : 0))), said = type === 'order' ? (Array.isArray(body.a) ? body.a : []).map(String).slice(0, right.length) : Number.isInteger(body.a) ? body.a : -1;
       u.ch.log = [...(u.ch.log || []), [said, took, good ? 1 : 0, late || said === -1 || (type === 'order' && said.length < right.length) ? 1 : 0]];
-      if (!good) { u.ch.st = 'failed'; await this.saveUser(h, u); return say({ ok: false, late, right, i, sum: summary(u.ch, D) }); }
+      if (!good) { u.ch.st = 'failed'; await this.saveUser(h, u); return say({ ok: false, late, right, i, sum: summary(u.ch, D, qs) }); }
       u.ch.i = i + 1;
-      if (u.ch.i >= CH[type].n) { u.ch.st = 'passed'; await this.saveUser(h, u); return say({ ok: true, i, passed: true, sum: summary(u.ch, D) }); }
+      if (u.ch.i >= CH[type].n) { u.ch.st = 'passed'; await this.saveUser(h, u); return say({ ok: true, i, passed: true, sum: summary(u.ch, D, qs) }); }
       u.ch.t0 = Date.now();
       await this.saveUser(h, u);
       return say({ ok: true, i, next: await this.ask(type, qs, u, u.ch.i) });
@@ -533,6 +536,16 @@ export class CardBank {
       return say({ ok: true });
     }
     return say({ error: 'where' }, 404);
+  }
+
+  /* the day's questions, the same for everyone: dealt when the first reader starts, then kept as they are till the next day's. `asked` remembers when
+     each was last asked, so none comes round again before the rest have (quiz.js) */
+  async chQs(type, D, day) {
+    if (day < DEALT) return chOld(type, D, day);
+    const had = await this.state.storage.get('chq'); if (had && had.day === day && had.type === type) return had.qs;
+    const asked = (await this.state.storage.get('asked')) || {}, qs = (type === 'photo' ? dealPhoto : type === 'order' ? dealOrder : dealQuiz)(D, day, asked);
+    await this.state.storage.put({ chq: { day, type, qs }, asked });
+    return qs;
   }
 
   async ask(type, qs, u, i) {
