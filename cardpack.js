@@ -412,16 +412,21 @@ async function saveLot(b) {
 }
 document.addEventListener('submit', (e) => { const f = e.target.closest && e.target.closest('.cp-lot-f'); if (!f) return; e.preventDefault(); askLots(f); });
 document.addEventListener('toggle', (e) => { const k = e.target.dataset && e.target.dataset.fold; if (k) folds[k] = e.target.open; }, true);
-/* which finish is the highest (the owner, 27 Dec 2026): one member's card in all three side by side, the highest first, so the finish is the only
-   thing that differs. The reader's oshi when she is in the newest set, else a different member each day: nobody stands for a level.
-   They are samples, not cards held, so they open nothing, and how many are made is never said. */
+/* what there is to collect (the owner, 27 Dec 2026): one member's card in all three finishes, the highest first, then her card in three of the
+   sets, since a set is the profile photos of one song. The reader's oshi when there is one with cards, else a different member of either group
+   each day: nobody stands for a level. They are samples, not cards held, so they open nothing, and how many are made is never said. */
 function levels() {
-  const set = mySets()[0]; if (!set) return '';
-  const os = X.oshi(), id = os.find((x) => set.members.includes(x)) || set.members[Math.floor(Date.parse(thDay()) / 864e5) % set.members.length];
+  const sets = mySets(), all = [...new Set(sets.flatMap((s) => s.members))].sort(); if (!all.length) return '';
+  const id = X.oshi().find((x) => all.includes(x)) || all[Math.floor(Date.parse(thDay()) / 864e5) * 17 % all.length], hers = sets.filter((s) => s.members.includes(id));
+  let songs = hers.filter((s) => s.id !== 'debut'); if (songs.length > 3) songs = songs.slice(1);   // songs only, and not the card just shown above
+  const n = songs.length;
   const L = { g: [T('สูงสุด', 'Highest'), T('หายากที่สุด', 'Rarest'), T('กรอบทอง ชื่อสีทอง', 'Gold frame, gold name')], h: [T('ระดับกลาง', 'Middle'), T('หายาก', 'Rare'), T('กรอบสีรุ้ง เหลือบแสง', 'Rainbow frame, a shimmer')], c: [T('ต่ำสุด', 'Lowest'), T('เจอบ่อยที่สุด', 'Easiest to find'), T('กรอบสีเงิน', 'Silver frame')] };
-  return `<div class="cp-tier"><h2>${T('การ์ดมี 3 ระดับ', 'Three levels of card')}</h2><p>${T('ดูระดับได้ที่มุมขวาบนของการ์ด', 'The level is at the top right of a card')}</p>
-    <div class="cp-tier-g">${['g', 'h', 'c'].map((f) => `<div class="is-${f}"><em>${L[f][0]}</em>${cardHtml(`${set.id}:${id}:${f}`)}<b>${FIN[f][1]} ${FIN[f][0]}</b><strong>${L[f][1]}</strong><small>${L[f][2]}</small></div>`).join('')}</div>
-    <p class="cp-tier-n">${[T('การ์ดในภาพเป็นตัวอย่าง', 'These cards are samples.'), T('เมมเบอร์ทุกคนมีครบ 3 ระดับ ผลิตเท่ากันทุกคน', 'Every member comes in all three, and none is rarer than another.'), T('ทุกซองสุ่มจากการ์ดที่เหลือในล็อต', 'Every pack draws from what is left of the lot.')].map((x) => `<span>${x}</span>`).join('')}</p></div>`;
+  const lines = (l) => l.map((x) => `<span>${x}</span>`).join('');
+  return `<div class="cp-tier"><div class="cp-tier-2"><div><h2>${T('การ์ดมี 3 ระดับ', 'Three levels of card')}</h2><p>${T('ดูระดับได้ที่มุมขวาบนของการ์ด', 'The level is at the top right of a card')}</p>
+    <div class="cp-tier-g">${['g', 'h', 'c'].map((f) => `<div class="is-${f}"><em>${L[f][0]}</em>${cardHtml(`${hers[0].id}:${id}:${f}`)}<b>${FIN[f][1]} ${FIN[f][0]}</b><strong>${L[f][1]}</strong><small>${L[f][2]}</small></div>`).join('')}</div></div>
+    ${n > 2 ? `<div class="is-sets"><h2>${T(`มีให้สะสม ${sets.length} ชุด`, `${sets.length} sets to collect`)}</h2><p>${lines([T('เพลงละชุด ใช้รูปโปรไฟล์ของเพลงนั้น', 'One set a song, with its profile photos'), T('มีเกือบทุกเพลงของ BNK48 และ CGM48', 'Nearly every BNK48 and CGM48 song')])}</p>
+    <div class="cp-tier-g">${[songs[0], songs[n >> 1], songs[n - 1]].map((s) => `<div>${cardHtml(`${s.id}:${id}:c`)}<strong data-noloc>${esc(setName(s))}</strong></div>`).join('')}</div></div>` : ''}</div>
+    <p class="cp-tier-n">${lines([T('การ์ดในภาพเป็นตัวอย่าง', 'These cards are samples.'), T('เมมเบอร์ทุกคนมีครบ 3 ระดับ ผลิตเท่ากันทุกคน', 'Every member comes in all three, and none is rarer than another.'), T('ทุกซองสุ่มจากการ์ดที่เหลือในล็อต', 'Every pack draws from what is left of the lot.')])}</p></div>`;
 }
 function drawPacks() {
   if (packList().some((p) => p.on)) SND.load();
