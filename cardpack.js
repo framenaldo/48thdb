@@ -424,7 +424,7 @@ function levels() {
   const lines = (l) => l.map((x) => `<span>${x}</span>`).join('');
   return `<div class="cp-tier"><div class="cp-tier-2"><div><h2>${T('การ์ดมี 3 ระดับ', 'Three levels of card')}</h2><p>${T('ดูระดับได้ที่มุมขวาบนของการ์ด', 'The level is at the top right of a card')}</p>
     <div class="cp-tier-g">${['g', 'h', 'c'].map((f) => `<div class="is-${f}"><em>${L[f][0]}</em>${cardHtml(`${hers[0].id}:${id}:${f}`)}<b>${FIN[f][1]} ${FIN[f][0]}</b><strong>${L[f][1]}</strong><small>${L[f][2]}</small></div>`).join('')}</div></div>
-    ${n > 2 ? `<div class="is-sets"><h2>${T(`มีให้สะสม ${sets.length} ชุด`, `${sets.length} sets to collect`)}</h2><p>${lines([T('เพลงละชุด ใช้รูปโปรไฟล์ของเพลงนั้น', 'One set a song, with its profile photos'), T('มีเกือบทุกเพลงของ BNK48 และ CGM48', 'Nearly every BNK48 and CGM48 song')])}</p>
+    ${n > 2 ? `<div class="is-sets"><h2>${T(`มีให้สะสม ${sets.length} ชุด`, `${sets.length} sets to collect`)}</h2><p>${lines([T('เพลงละชุด ใช้รูปโปรไฟล์ของเพลงนั้น', 'One set a song, with its profile photos'), T('มีเกือบทุกเพลงที่มีรูปโปรไฟล์', 'Nearly every song that has them is here')])}</p>
     <div class="cp-tier-g">${[songs[0], songs[n >> 1], songs[n - 1]].map((s) => `<div>${cardHtml(`${s.id}:${id}:c`)}<strong data-noloc>${esc(setName(s))}</strong></div>`).join('')}</div></div>` : ''}</div>
     <p class="cp-tier-n">${lines([T('การ์ดในภาพเป็นตัวอย่าง', 'These cards are samples.'), T('เมมเบอร์ทุกคนมีครบ 3 ระดับ ผลิตเท่ากันทุกคน', 'Every member comes in all three, and none is rarer than another.'), T('ทุกซองสุ่มจากการ์ดที่เหลือในล็อต', 'Every pack draws from what is left of the lot.')])}</p></div>`;
 }
