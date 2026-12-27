@@ -9244,6 +9244,7 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
   /* right under the header, scrolled or not (the owner, 7 Dec 2026: a gap of main's top padding showed above it) */
   html[data-ui="new"] .nu-ln{ display:block; position:sticky; top:var(--head-h, 62px); z-index:16; margin:-20px -20px 18px; }   /* right under the header: main's top padding is 20px, 16px to 640px */
   @media (max-width:640px){ html[data-ui="new"] .nu-ln{ margin:-16px -16px 18px; } }
+  @media (max-width:899px){ html[data-ui="new"] .nu-ln.is-ge{ margin-bottom:0; } }   /* the GE2026 page's picture starts right under the bar */
   html[data-ui="new"] .nu-ln.is-bare{ position:relative; top:auto; }   /* a bare bar (the profile) does not stick; `top` would only push it down over the page */
   html[data-ui="new"] .nu-ln-bar{ position:relative; z-index:2; display:flex; align-items:center; gap:10px; min-height:52px; padding:0 20px;
     background:color-mix(in srgb, var(--nu-page) 82%, transparent); -webkit-backdrop-filter:blur(20px) saturate(170%); backdrop-filter:blur(20px) saturate(170%);
@@ -21425,7 +21426,7 @@ function renderGEPage(){
     <img class="ge-hero-bg" src="posters/election-2026.jpg" alt="" aria-hidden="true" decoding="async">
     ${slim ? '' : '<canvas class="ge-fx" aria-hidden="true"></canvas>'}
     <div class="ge-hero-in">
-      <h1 class="sr-only">BNK48 &amp; CGM48 Senbatsu General Election 2026</h1><span class="ge-logo-w"><img class="ge-logo" src="${GE_PAGE.logo}" width="960" height="349" alt="" aria-hidden="true">${slim ? '' : `<i class="ge-glint" style="--logo:url(${GE_PAGE.logo})" aria-hidden="true"></i>`}</span>
+      <${uiNew ? 'h2' : 'h1'} class="sr-only">BNK48 &amp; CGM48 Senbatsu General Election 2026</${uiNew ? 'h2' : 'h1'}><span class="ge-logo-w"><img class="ge-logo" src="${GE_PAGE.logo}" width="960" height="349" alt="" aria-hidden="true">${slim ? '' : `<i class="ge-glint" style="--logo:url(${GE_PAGE.logo})" aria-hidden="true"></i>`}</span>
       ${slim ? '' : `<div class="ge-keys">
         ${vote ? `<button class="ge-key" data-action="open-event" data-id="${vote.id}"><small>${en ? 'Voting' : 'ช่วงโหวต'}</small>${dm(vote.start)} – ${dm(eventLastDay(vote))}</button>` : ''}
         ${results ? `<button class="ge-key" data-action="open-event" data-id="${results.id}"><small>${en ? 'Final results' : 'ประกาศผล'}</small>${dm(results.start)}</button>` : ''}
@@ -21479,7 +21480,7 @@ function renderGEPage(){
             : `<b>${escapeHtml(e.shop.name)}</b>`}<small>${escapeHtml(e.shop.price)}</small></span></button>`).join('')}</div>` : ''}`;
   }
 
-  return `<section class="ge-page" style="--ge:${GE_PAGE.red}"><button class="chip chip-link ge-allel" data-action="nav-elections">‹ ${en ? 'General Election · every year' : 'General Election · ทุกปี'}</button>${hero}
+  return `<section class="ge-page" style="--ge:${GE_PAGE.red}">${uiNew ? '' : `<button class="chip chip-link ge-allel" data-action="nav-elections">‹ ${en ? 'General Election · every year' : 'General Election · ทุกปี'}</button>`}${hero}
     ${slim ? '' : `<div class="ge-share-row"><button class="page-share-btn" data-action="share" title="แชร์" aria-label="แชร์">${ICONS.share}<span>แชร์</span></button></div>`}
     ${liveBanner}${tabs}${body}</section>`;
 }
@@ -35464,12 +35465,12 @@ function nuLocalNav(view){
     items = WORKS_CATS.map(c => ({ on: c.id === cat, label: en ? c.en : c.th, n: n[c.id] ?? 0, attrs: `data-action="works-cat" data-value="${c.id}"` }));
   }
   else if(view === 'elections')
-    items = [{ on: !state.geYear, label: en ? 'All' : 'ทุกปี', attrs: 'data-action="el-year" data-value=""' },
-      { on: false, label: '2026', attrs: 'data-action="open-ge"' },
-      ...[...GE_HISTORY].reverse().map(e => { const y = e.date.slice(0, 4); return { on: String(state.geYear) === y, label: y, attrs: `data-action="el-year" data-value="${y}"` }; })];
+    items = [{ on: state.view === 'elections' && !state.geYear, label: en ? 'All' : 'ทุกปี', attrs: 'data-action="el-year" data-value=""' },
+      { on: state.view === 'timeline', label: '2026', attrs: 'data-action="open-ge"' },
+      ...[...GE_HISTORY].reverse().map(e => { const y = e.date.slice(0, 4); return { on: state.view === 'elections' && String(state.geYear) === y, label: y, attrs: `data-action="el-year" data-value="${y}"` }; })];
   const cur = items.find(i => i.on);
   const chev = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
-  return `<nav class="nu-ln${items.length ? '' : ' is-bare'}" aria-label="${escapeAttr(en ? h[1] : h[0])}">
+  return `<nav class="nu-ln${items.length ? '' : ' is-bare'}${state.view === 'timeline' ? ' is-ge' : ''}" aria-label="${escapeAttr(en ? h[1] : h[0])}">
     <div class="nu-ln-bar">
       <h1 class="nu-ln-title"${items.length ? ' data-action="ln-toggle"' : ''}>${en ? h[1] : h[0]}</h1>
       ${view === 'stats' ? `<button class="nu-ln-cta" data-action="share" title="แชร์สถิติ" aria-label="แชร์สถิติ">${ICONS.share}</button>` : ''}
@@ -35520,7 +35521,8 @@ function renderMain(){
   try{ page =
     (state.query.trim() ? renderSearch() :
     state.view==='feed' ? renderFeed() :
-    state.view==='timeline' ? renderGEPage() :
+    state.view==='timeline' ? (uiNew ? nuLocalNav('elections') : '') + renderGEPage() :   // the same bar of years as every other election's page (the owner, 27 Dec 2026)
+   
     state.view==='elections' ? renderElections() :
     state.view==='gelive' ? renderGEAdmin() :
     state.view==='shop' ? (uiNew ? nuLocalNav('shop') : '') + renderShopPage() :
