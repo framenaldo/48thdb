@@ -558,8 +558,8 @@ const lv = (f, n) => `<span class="cp-lv is-${f}"><b data-noloc>${FIN[f][1]} ${F
 const needOf = (give, any) => STEP[any] < STEP[parse(give[0]).f] ? 3 : 1;
 const anyHtml = (f, n = 3, cls = '') => n < 2 ? `<div class="cp-mini ${cls}"><div class="cp-ghost">${FIN[f][1]}<small>${FIN[f][0]}<br>${T('ใบไหนก็ได้', 'any one')}</small></div></div>` : `<div class="cp-stack">${[0, 1, 2].map((i) => `<div class="cp-mini"><div class="cp-ghost">${i < 2 ? '' : `${FIN[f][1]}<small>${FIN[f][0]} 3${T(' ใบ', '')}</small>`}</div></div>`).join('')}</div>`;
 const sideHtml = (ks, any, cls = '', n = 3) => any ? anyHtml(any, n, cls) : ks.length > 1 ? `<div class="cp-stack">${ks.map((k) => `<div class="cp-mini">${cardHtml(k)}</div>`).join('')}</div>` : ks.map((k) => `<div class="cp-mini ${cls}">${cardHtml(k)}</div>`).join('');
-const RULES = () => `<dl class="cp-rules"><div><dt>${lv('g', 1)}</dt><dd>${T('แลกกับ', 'for')} ${lv('g', 1)} ${T('หรือ', 'or')} ${lv('h', 3)}</dd></div>
-  <div><dt>${lv('h', 1)}</dt><dd>${T('แลกกับ', 'for')} ${lv('h', 1)} ${T('หรือ', 'or')} ${lv('c', 3)}</dd></div>
+const RULES = () => `<dl class="cp-rules"><div><dt>${lv('g', 1)}</dt><dd>${T('แลกกับ', 'for')} ${lv('g', 1)} ${T('หรือ', 'or')} ${lv('h', 3)} <span class="cp-lv">${T('หรือให้เพื่อนฟรี', 'or as a gift')}</span></dd></div>
+  <div><dt>${lv('h', 1)}</dt><dd>${T('แลกกับ', 'for')} ${lv('h', 1)} ${T('หรือ', 'or')} ${lv('c', 3)} <span class="cp-lv">${T('หรือให้เพื่อนฟรี', 'or as a gift')}</span></dd></div>
   <div><dt>${lv('c', 1)}</dt><dd>${T('แลกกับ', 'for')} ${lv('c', 1)} <span class="cp-lv">${T('หรือให้เพื่อนฟรี', 'or as a gift')}</span></dd></div></dl>`;
 function drawTrades() {
   const offers = me.offers || [];
@@ -606,7 +606,7 @@ function openCard(k) {
     <div class="cp-hold" role="button" tabindex="0" aria-label="${T('พลิกการ์ด', 'Turn the card over')} ${esc(nm)}"><div class="cp-big"><div class="cp-flip" data-cp="flip">${cardHtml(k)}${cardBack(id, k)}</div></div></div>
     <p class="cp-hint">${T('ลากเพื่อหมุน แตะเพื่อพลิก · มีอยู่', 'Drag to turn it, tap to flip · You have')} ${n}${T(' ใบ', '')}</p>
     <div class="cp-acts"><button class="cp-btn" data-cp="trade" data-k="${k}">${T('แลกกับการ์ดอื่น', 'Trade it')}</button>
-    ${parse(k).f === 'c' ? `<button class="cp-btn is-quiet" data-cp="gift" data-k="${k}">${T('ให้เพื่อน', 'Gift it')}</button>` : ''}
+    <button class="cp-btn is-quiet" data-cp="gift" data-k="${k}">${T('ให้เพื่อน', 'Gift it')}</button>
     <button class="cp-btn is-quiet" data-cp="send" data-k="${k}">${T('แชร์', 'Share')}</button>
     ${root ? `<button class="cp-btn is-quiet" data-cp="member" data-id="${id}">${T('ดูหน้าเมมเบอร์', 'Her page')}</button>` : `<button class="cp-btn is-quiet" data-cp="album">${T('ดูอัลบั้ม', 'The album')}</button>`}</div>
     ${Array.isArray(me.lot) ? `<div class="cp-acts is-own"><button class="cp-link" data-cp="back" data-k="${k}">🔒 ${T('คืนเข้าล็อต', 'Put it back in the lot')}</button></div>` : ''}`, `is-hold is-f-${parse(k).f}`);
