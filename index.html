@@ -5209,7 +5209,7 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
   .tl-who b{ font-size:14px; } .tl-who small{ font-size:11px; color:var(--ink-soft); font-weight:600; }
   .tl-app{ margin-left:auto; flex:none; font-size:10px; font-weight:800; letter-spacing:.03em; padding:2px 8px; border-radius:var(--r-pill);
     color:#fff; background:linear-gradient(135deg, #E4457E, #F08AB0); }
-  .tl-body{ display:flex; gap:10px; align-items:flex-start; min-height:44px; }
+  .tl-body{ display:flex; gap:10px; align-items:flex-start; min-height:44px; } .tl-at{ font-weight:600; }
   .tl-text{ flex:1; min-width:0; font-size:13.5px; line-height:1.45; white-space:pre-line; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
   .tl-img{ position:relative; flex:none; width:74px; height:74px; border-radius:var(--r-sm); overflow:hidden; background:var(--paper-dim); }
   .tl-img img{ width:100%; height:100%; object-fit:cover; display:block; }
@@ -19444,8 +19444,13 @@ function renderMemberThanks(m){
   return `<section class="thx"><h3 class="section-label"><span data-noloc>Champ of the Week</span></h3>
     <div class="thx-list${all.length > 1 ? ' is-row' : ''}">${all.map(p => `<a class="thx-card" href="${TL_POST({ n:p.n, ty:1 })}" target="_blank" rel="noopener">
       <span class="thx-top"><span class="thx-tag">Special Thanks</span><span class="thx-day">${day(p.at)}</span></span>
-      <span class="thx-body"><span class="thx-text" data-noloc>${escapeHtml((p.text || '').replace(/\s*\n\s*/g, '\n'))}</span>${p.img ? `<span class="thx-img"><img src="${escapeAttr(p.img)}" alt="" loading="lazy" decoding="async"></span>` : ''}</span>
+      <span class="thx-body"><span class="thx-text" data-noloc>${iamText((p.text || '').replace(/\s*\n\s*/g, '\n'))}</span>${p.img ? `<span class="thx-img"><img src="${escapeAttr(p.img)}" alt="" loading="lazy" decoding="async"></span>` : ''}</span>
       <span class="thx-go">${en ? 'Read it on iAM48' : 'อ่านต่อใน iAM48'}<i aria-hidden="true">›</i></span></a>`).join('')}</div></section>`;
+}
+/* what a member wrote in the app, ready to print. The app keeps a tagged account as @**NAME|121** and shows @NAME in bold; the Worker cuts
+   a long post at 200 letters, so the last tag may be cut short too (the owner, 27 Dec 2026: the code itself was on the page) */
+function iamText(s){
+  return escapeHtml(s || '').replace(/@\*\*([^\n]+?)(?:\|\d+)?\*\*/g, '<b class="tl-at">@$1</b>').replace(/@\*\*([^\n*|]+)(?:\|\d*)?\*?…$/, '<b class="tl-at">@$1</b>…').replace(/@\*{0,2}…$/, '…');
 }
 function tlAgo(iso){
   const mins = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000)), en = isEN();
@@ -19461,7 +19466,7 @@ function tlCard(p, m){
   const img = !p.locked && p.imgs && p.imgs.length ? `<span class="tl-img${p.video ? ' is-video' : ''}"><img src="${escapeAttr(p.imgs[0])}" alt="" loading="lazy" decoding="async">${
     p.imgs.length > 1 ? `<i>+${p.imgs.length - 1}</i>` : ''}</span>` : '';
   const text = p.locked ? `<span class="tl-lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>${en ? 'In the iAM48 app only' : 'ดูได้เฉพาะในแอป'}</span>`
-    : `<span class="tl-text" data-noloc>${escapeHtml(p.text || (p.video ? (en ? 'A new clip' : 'คลิปใหม่') : (en ? 'New photos' : 'รูปใหม่')))}</span>`;
+    : `<span class="tl-text" data-noloc>${iamText(p.text || (p.video ? (en ? 'A new clip' : 'คลิปใหม่') : (en ? 'New photos' : 'รูปใหม่')))}</span>`;
   return `<a class="tl-card${p.locked ? ' is-locked' : ''}${p.ty ? ' is-ty' : ''}" style="--c:${g.color || 'var(--bnk)'}" href="${TL_POST(p)}" target="_blank" rel="noopener">
     <span class="tl-head">${renderAvatar(m, 'avatar-sm', g.color)}<span class="tl-who"><b>${escapeHtml(nickName(m))}</b><small data-ago="${escapeAttr(p.at)}">${tlAgo(p.at)}</small></span><span class="tl-app">${p.ty ? 'Special Thanks' : 'iAM48'}</span></span>
     <span class="tl-body">${text}${img}</span></a>`;
