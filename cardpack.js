@@ -1093,7 +1093,7 @@ function packHtml(kind) {
     <p class="cp-hint cp-tear-hint">${T('ลากนิ้วไปตามขอบบนเพื่อฉีกซอง', 'Drag along the top edge to tear it open')}</p>
     <p class="cp-hint cp-turn-hint" hidden><b class="cp-count"></b><span>${T('ปัดหรือแตะเพื่อดูใบถัดไป', 'Swipe or tap for the next one')}</span></p>
     <div class="cp-acts cp-all" hidden><button class="cp-btn is-quiet" data-cp="turn-all">${T('ดูทั้งหมดเลย', 'Show them all')}</button></div>
-    <div class="cp-acts cp-after" hidden>${shareBtns(' is-quiet', T('แชร์การ์ด', 'Share'))}<button class="cp-btn" data-cp="close-pack">${T('เก็บเข้าอัลบั้ม', 'Into the album')}</button></div>
+    <div class="cp-acts cp-after" hidden>${tagBtn()}${shareBtns(' is-quiet', T('แชร์การ์ด', 'Share'))}<button class="cp-btn" data-cp="close-pack">${T('เก็บเข้าอัลบั้ม', 'Into the album')}</button></div>
     <button class="cp-snd" data-cp="sound" aria-label="${T('เปิดหรือปิดเสียง', 'Sound on or off')}" aria-pressed="${SND.on}">${sndIcon()}</button>`;
 }
 
