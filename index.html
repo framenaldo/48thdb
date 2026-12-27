@@ -5238,6 +5238,7 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
   .set-btn:active{ transform:translateY(2px); box-shadow:none; }
   .set-menu{ position:absolute; top:calc(100% + 8px); right:0; z-index:80; width:250px; padding:8px; border-radius:var(--r-card);
     background:var(--paper); border:1px solid var(--line); box-shadow:0 12px 32px rgba(0,0,0,.2); display:flex; flex-direction:column; gap:2px; }
+  a.set-go, a.dash-t, a.mcs-go{ text-decoration:none; box-sizing:border-box; -webkit-user-drag:none; } a.dash-t{ -webkit-touch-callout:none; }
   .set-goes{ display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:4px; }
   .set-go{ position:relative; display:flex; align-items:center; gap:7px; padding:10px; border-radius:var(--r-card); font:inherit; font-size:13.5px; font-weight:700;
     color:var(--ink); background:var(--card); border:1px solid var(--line); cursor:pointer; text-align:left; }
@@ -17549,7 +17550,7 @@ function renderSetMenu(){
       ${go('nav-shop', ICONS.shop, en ? 'Shop' : 'ร้านค้า', shops ? `<span class="shop-dot">${shops}</span>` : '')}
       ${isInstalledApp() ? '' : `<button class="set-go is-quiz" data-action="install-app"><span class="set-gi">${ICONS.install}</span><span class="set-two">${en ? 'Add to Home Screen' : 'เพิ่มเว็บไว้หน้าโฮม'}<small>${en ? 'Opens like an app, in one tap' : 'เปิดเหมือนแอป แตะเดียวเข้าเลย'}</small></span></button>`}
       ${pushShown() ? `<button class="set-go is-quiz" data-action="open-push"><span class="set-gi">${ICONS.bell}</span><span class="set-two">${en ? 'Event reminders' : 'แจ้งเตือนงาน'}<small>${pushPrefs() ? (en ? 'On' : 'เปิดอยู่') : (en ? 'about 30 minutes before it starts' : 'เตือนก่อนงานเริ่มราว 30 นาที')}</small></span></button>` : ''}
-      ${_cardsOn ? `<button class="set-go is-quiz" data-action="nav-cards"><span class="set-gi">${CARD_ICON}</span><span class="set-two">${en ? 'Member cards' : 'การ์ดเมมเบอร์'}<small>${_cardsN ? (en ? 'A new pack to open' : 'มีซองใหม่ให้เปิด') : (en ? 'Open packs, collect, trade' : 'แกะซอง สะสม แลกกับเพื่อน')}</small></span>${_cardsN ? `<span class="shop-dot cards-dot">${_cardsN}</span>` : ''}</button>` : ''}
+      ${_cardsOn ? `<a class="set-go is-quiz" href="/cards" data-action="nav-cards"><span class="set-gi">${CARD_ICON}</span><span class="set-two">${en ? 'Member cards' : 'การ์ดเมมเบอร์'}<small>${_cardsN ? (en ? 'A new pack to open' : 'มีซองใหม่ให้เปิด') : (en ? 'Open packs, collect, trade' : 'แกะซอง สะสม แลกกับเพื่อน')}</small></span>${_cardsN ? `<span class="shop-dot cards-dot">${_cardsN}</span>` : ''}</a>` : ''}
       <button class="set-go is-quiz" data-action="nav-quiz"><span class="set-gi">${ICONS.star}</span>${en ? 'Find your oshi by the stars' : 'หาโอชิจากดวง'}</button>
       <button class="set-go is-quiz" data-action="open-meow"><span class="set-gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 20V8l-1-5 5 3h6l5-3-1 5v12Z"/><path d="M9 12h.01M15 12h.01M11 15h2"/></svg></span><span class="set-two">${en ? 'My cat' : 'เหมียวของฉัน'}<small>${typeof _meow !== 'undefined' && _meow && _meow.pet ? escapeHtml(_meow.pet.name) : (en ? 'Adopt a pixel cat' : 'รับแมวพิกเซลมาเลี้ยง')}</small></span></button>
     </div>
@@ -41938,25 +41939,26 @@ const cardSm = (set, id) => `/photos/cardcut/${set.cut || set.id}/${id}-s.webp`;
 function miniCard(set, id, f, name){ const m = getMember(id);
   return `<span class="mc is-${f} is-${/^cgm/.test(id) ? 'cgm' : 'bnk'}"><img src="${cardSm(set, id)}" alt="" loading="lazy" decoding="async">${name && m ? `<b${nickName(m).length > 9 ? ' class="is-long"' : ''} data-noloc>${escapeHtml(nickName(m))}</b>` : ''}</span>`; }
 /* the home page's tile: packs waiting, or how far the album has come; two of the reader's own cards behind the pack, or two of the day's */
+/* the cards shown to a reader with none of their own: faces of their sets (card/sets.json), never one a pack would have shown first (the owner, 27 Dec 2026) */
+const CARD_FACES = [['kimi', 'bnk-praew'], ['cnx', 'cgm-lookked'], ['pony', 'bnk-pancake'], ['koi', 'cgm-jingjing']];
 function cardsTile(){
   const en = isEN(), u = ckUid(), K = cardsKept(); if(K && !K.sets.length) return '';   // nothing released yet: nothing to show
   const al = (K && K.album) || {}, day = toYmd(todayStart()), n = K ? (_cardsMe ? _cardsN : K.n) : 0;
   const mine = Object.keys(al).filter(k => al[k] > 0).map(k => k.split(':')).filter(([s, id]) => CARD_SERIES.some(x => x.id === s && x.members.includes(id)));
   const rank = { g:0, h:1, c:2 }, pick = mine.sort((a, b) => rank[a[2]] - rank[b[2]] || qzHash(day + a.join()) - qzHash(day + b.join())).filter((x, i, l) => l.findIndex(y => y[1] === x[1]) === i).slice(0, 2);
-  const S = CARD_SERIES.find(x => x.id === 'kimi');
-  for(const id of S.members.slice().sort((a, b) => qzHash(day + 'c' + a) - qzHash(day + 'c' + b))){ if(pick.length >= 2) break; if(!pick.some(x => x[1] === id)) pick.push(['kimi', id, 'c']); }
+  for(const [s, id] of CARD_FACES){ if(pick.length >= 2) break; if(!pick.some(x => x[1] === id)) pick.push([s, id, 'c']); }
   const got = new Set(mine.map(k => k[0] + k[1])).size, of = K ? CARD_SERIES.filter(s => K.sets.includes(s.id)).reduce((a, s) => a + s.members.length, 0) : 0;
   const head = !u ? (en ? 'Open packs,<br>collect everyone' : 'แกะซองสะสม<br>ให้ครบทุกคน') : n ? (en ? `${n} pack${n > 1 ? 's' : ''}<br>to open` : `มีซองรอเปิด<br>${n} ซอง`) : (en ? 'Your album' : 'อัลบั้มของคุณ');
   const foot = !u ? (en ? 'Sign in to start. Every pack is free.' : 'เข้าสู่ระบบเพื่อเริ่ม ฟรีทุกซอง') : got ? (en ? `Collected ${got} / ${of}` : `สะสมแล้ว ${got} / ${of}`) : (en ? 'Free, and you can trade with friends' : 'ฟรีทุกซอง แลกกับเพื่อนได้');
-  return `<button class="dash-t nu-t nu-cards" data-tile="cards" data-kind="cards" data-action="nav-cards">
+  return `<a class="dash-t nu-t nu-cards" href="/cards" draggable="false" data-tile="cards" data-kind="cards" data-action="nav-cards">
     <span class="nu-t-l">${en ? 'Member cards' : 'การ์ดเมมเบอร์'}</span><b>${head}</b><span class="nu-t-f">${foot}</span>
-    <span class="nu-c-art" aria-hidden="true">${pick.map(([s, id, f]) => miniCard(CARD_SERIES.find(x => x.id === s), id, f)).join('')}<img src="/bg/card-pack-1.webp" width="260" height="372" alt="" decoding="async">${n ? '<i class="nu-c-dot"></i>' : ''}</span></button>`;
+    <span class="nu-c-art" aria-hidden="true">${pick.map(([s, id, f]) => miniCard(CARD_SERIES.find(x => x.id === s), id, f)).join('')}<img src="/bg/card-pack-1.webp" width="260" height="372" alt="" decoding="async">${n ? '<i class="nu-c-dot"></i>' : ''}</span></a>`;
 }
 /* her cards on her page: the reader's own, the newest single first, then the singles still to find. Never whose anyone else's are */
 function renderMemberCards(m){
   const K = cardsKept(), en = isEN(), u = ckUid(), has = CARD_SERIES.filter(s => s.members.includes(m.id)); if(!has.length || (u && K && !has.some(s => K.sets.includes(s.id)) && !K.sets.length)) return '';
   const nm = `<span data-noloc>${escapeHtml(nickName(m))}</span>`, head = n => `<div class="mcs-h"><h3 class="section-label">${en ? `${nm} cards` : `การ์ดของ ${nm}`}</h3>${n ? `<span>${n}</span>` : ''}</div>`;
-  const go = (b, s) => `<button class="mcs-go" data-action="nav-cards"><img src="/bg/card-pack-1.webp" width="260" height="372" alt="" loading="lazy"><span><b>${b}</b><small>${s}</small></span><i aria-hidden="true">›</i></button>`;
+  const go = (b, s) => `<a class="mcs-go" href="/cards" data-action="nav-cards"><img src="/bg/card-pack-1.webp" width="260" height="372" alt="" loading="lazy"><span><b>${b}</b><small>${s}</small></span><i aria-hidden="true">›</i></a>`;
   if(!u) return head('') + go(en ? 'Collect her cards' : `สะสมการ์ดของ ${nm}`, en ? 'Sign in and open packs. Every pack is free.' : 'เข้าสู่ระบบแล้วแกะซองได้เลย ฟรีทุกซอง');
   if(!K) return head('') + go(en ? 'Open the album' : 'เปิดอัลบั้ม', en ? 'See the cards you hold' : 'ดูการ์ดที่คุณสะสมไว้');
   const al = K.album, cnt = (s, f) => al[`${s.id}:${m.id}:${f}`] || 0, sets = has.filter(s => K.sets.includes(s.id) || 'ghc'.split('').some(f => cnt(s, f))).reverse();
@@ -41989,6 +41991,7 @@ function cardsCtx(){
     tab:state.cardTab, set:state.cardSet, at:(tab, set) => { if(state.view !== 'cards' || state.selectedId || state.selectedEvent) return; const t = tab === 'packs' ? null : tab, s = tab === 'album' && set !== 'mine' ? set : '';
       if((state.cardTab || null) === t && (state.cardSet || '') === s) return; state.cardTab = t; state.cardSet = s; replaceHistory(); },
     trade:state.cardTrade, gift:state.cardGift, clearTrade:() => { if(state.cardTrade || state.cardGift){ state.cardTrade = state.cardGift = null; replaceHistory(); } },
+    known:() => { try{ return Object.keys(localStorage).some(k => k.startsWith('48thdb-cards:')); }catch(e){ return false; } },   // an album has been open on this device
     guest:() => !!(fbAuth.currentUser && (fbAuth.currentUser.isAnonymous || halfIn(fbAuth.currentUser))),
     mail:() => (fbAuth.currentUser && fbAuth.currentUser.email) || '',
     signIn:() => { _authTo = 'cards'; state.view = 'auth'; render(); pushHistory(); },
@@ -41998,8 +42001,8 @@ function cardsCtx(){
 }
 function cardsLoad(){
   return _cardsLoad || (_cardsLoad = new Promise((ok, no) => {
-    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/cardpack.css?v=24'; document.head.appendChild(css);
-    const js = document.createElement('script'); js.src = '/cardpack.js?v=28'; js.onload = ok; js.onerror = no; document.head.appendChild(js);
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/cardpack.css?v=25'; document.head.appendChild(css);
+    const js = document.createElement('script'); js.src = '/cardpack.js?v=29'; js.onload = ok; js.onerror = no; document.head.appendChild(js);
   }));
 }
 /* one of her cards held up, from her page */
@@ -42219,7 +42222,7 @@ function bindDelegatedEvents(){
     const action = el.dataset.action;
     // a tab picked from the local nav's list closes the list (it stayed down under the new page: the owner, 7 Dec 2026)
     if(action !== 'ln-toggle'){ const ln = el.closest('.nu-ln.is-open'); if(ln){ ln.classList.remove('is-open'); ln.querySelector('.nu-ln-btn')?.setAttribute('aria-expanded', 'false'); } }
-    if(state.layoutEdit && el.dataset.tile) return;   // arranging: a tile is picked up, not opened
+    if(state.layoutEdit && el.dataset.tile){ if(el.href) e.preventDefault(); return; }   // arranging: a tile is picked up, not opened
     _sheetY = sheetScrollTop();   // where the open sheet stood, before this tap redraws it away
     const id = el.dataset.id;
 
@@ -42362,6 +42365,8 @@ function bindDelegatedEvents(){
     }
     else if(action==='open-card'){ openCardHere(el.dataset.k); }
     else if(action==='nav-cards'){
+      if(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;   // a real link, so search engines find the page: a new tab opens its own address
+      e.preventDefault();
       state.view = 'cards'; state.cardTrade = state.cardGift = null; state.setMenuOpen = false;
       state.selectedEvent = null; state.selectedId = null; state.editingId = null; state.query = '';
       render(); pushHistory(); window.scrollTo(0, 0);
