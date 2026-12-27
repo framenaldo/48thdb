@@ -570,7 +570,7 @@ function drawTrades() {
 /* ---------- the card as a real thing (lib/three/card3d.js, the owner's word, 23 Dec 2026) ----------
  * Fetched only when a card is held up or a pack opened. A phone without WebGL, or one that loses it, keeps the CSS card. */
 let _3d = null, _can = null;
-const lib3d = () => _3d || (_3d = import('/lib/three/card3d.js?v=5').then((m) => { if (_can === null) _can = m.can3d(); return _can ? m : null; }).catch(() => { _3d = null; return null; }));   // raise v with every change to that file
+const lib3d = () => _3d || (_3d = import('/lib/three/card3d.js?v=6').then((m) => { if (_can === null) _can = m.can3d(); return _can ? m : null; }).catch(() => { _3d = null; return null; }));   // raise v with every change to that file
 const font3 = () => X.font || '"Noto Sans Thai", sans-serif';
 function spec3(k) {
   const { id, f, s } = parse(k), m = X.member(id) || { nick: id, nameTh: '' }, d = (data && data.members[id]) || {}, set = data && data.series.find((x) => x.id === s);
@@ -1128,6 +1128,26 @@ function sparkle(el, f, r) {
     ps.push({ kind: 'spark', x: cx + Math.cos(a) * r.width * .52, y: cy + Math.sin(a) * r.height * .52, vx: Math.cos(a) * v, vy: Math.sin(a) * v, s: 4 + Math.random() * 7, c: f === 'g' ? (i % 3 ? '#ffd75e' : '#fff6d0') : `hsl(${Math.random() * 360},100%,75%)`, age: 0, life: 50 + Math.random() * 30 }); }
   fx.add(ps);
 }
+/* stars that twinkle round a Holo or a Gold for as long as it is up (the owner, 27 Dec 2026): along its edge and just outside it, never on
+   her face; each comes up somewhere else the next time. `list`: where the cards are on the screen, [{ f, left, top, width, height }] */
+const TW = { g: ['#ffd75e', '#ffe9a6', '#ffffff'], h: ['#ff9ed2', '#c9b3ff', '#8fe9ff', '#ffffff'] };
+const twStar = (c) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -50 100 100"><defs><radialGradient id="g"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".35" stop-color="${c}" stop-opacity=".22"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient></defs><circle r="50" fill="url(#g)"/><path d="M0-46Q4-4 46 0Q4 4 0 46Q-4 4-46 0Q-4-4 0-46Z" fill="${c}"/><circle r="6" fill="#fff"/></svg>`)}")`;
+function twinkle(el, list, wait = 0) {
+  el.querySelectorAll('.cp-tw').forEach((o) => { o.classList.add('is-off'); setTimeout(() => o.remove(), 260); });
+  const rare = (list || []).filter((r) => r.f !== 'c'); if (RM || !rare.length) return;
+  const at = el.getBoundingClientRect(), box = document.createElement('div'); box.className = 'cp-tw'; box.setAttribute('aria-hidden', 'true');
+  for (const r of rare) { const big = r.width > 200, n = big ? (r.f === 'g' ? 24 : 15) : (r.f === 'g' ? 10 : 6), out = big ? 26 : 9;
+    for (let i = 0; i < n; i++) { const s = document.createElement('i'), cols = TW[r.f], size = big ? (i % 5 ? 12 + Math.random() * 14 : 30 + Math.random() * 14) : 9 + Math.random() * 10;
+      const put = () => { let q = Math.random() * (r.width + r.height) * 2, x, y; const d = Math.random() * (out + 4) - 4;   // a place along the edge, and how far out of it
+        if (q < r.width) { x = q; y = -d; } else if ((q -= r.width) < r.height) { x = r.width + d; y = q; } else if ((q -= r.height) < r.width) { x = q; y = r.height + d; } else { x = -d; y = q - r.width; }
+        s.style.translate = `${(r.left - at.left + x - size / 2).toFixed(1)}px ${(r.top - at.top + y - size / 2).toFixed(1)}px`; };
+      s.style.cssText = `width:${size.toFixed(1)}px;height:${size.toFixed(1)}px;background-image:${twStar(cols[i % cols.length])};animation-duration:${(1.5 + Math.random() * 1.5).toFixed(2)}s;animation-delay:${(wait / 1000 + Math.random() * 1.6).toFixed(2)}s`;
+      put(); s.addEventListener('animationiteration', put); box.appendChild(s); } }
+  el.appendChild(box);
+  /* the buttons come up under the cards and lift them: the stars go along */
+  const st = el.querySelector('.cp-stage'), pos = () => { const a = st.getBoundingClientRect(), b = el.getBoundingClientRect(); return [a.left + a.width / 2 - b.left - b.width / 2, a.top + a.height / 2 - b.top]; }, was = pos();
+  const ro = new ResizeObserver(() => { if (!box.isConnected) { ro.disconnect(); return; } const p = pos(); box.style.translate = `${p[0] - was[0]}px ${p[1] - was[1]}px`; }); [st.parentElement, ...st.parentElement.children].forEach((o) => ro.observe(o));   // the row of buttons too: the sheet itself keeps its height
+}
 /* the pack and its cards in 3D (mountPack); false when this phone can't, or the files are slow, and the drawn pack takes over */
 async function pack3(el, kind, body) {
   const label = { wk: T('ซองประจำสัปดาห์', 'WEEKLY'), ch: T('ภารกิจ', 'CHALLENGE'), cat: T('เลี้ยงแมว', 'CAT CARE'), ck: T('เช็กอิน', 'CHECK-IN'), gift: T('ของขวัญ', 'GIFT') }[kind];
@@ -1147,8 +1167,8 @@ async function pack3(el, kind, body) {
       if (el._gl) el._gl.deal(list.map((c) => ({ ...spec3(c.k), fresh: c.fresh }))).then(() => SND.swish()); else reveal(el, res.cards);
     },
     pile: () => {}, toss: () => { SND.swish(); if (navigator.vibrate) navigator.vibrate(5); },
-    top: (i, f) => { counted(el, i, list.length); if (f !== 'c') { const s = stageOf().getBoundingClientRect(), w = Math.min(innerWidth * .72, 330); sparkle(el, f, { left: s.left + s.width / 2 - w / 2, top: s.top + s.height / 2 - w * .71, width: w, height: w * 1.42 }); } },
-    grid: () => allUp(el, 500),
+    top: (i, f) => { counted(el, i, list.length); if (f === 'c') twinkle(el); else { const s = stageOf().getBoundingClientRect(), w = Math.min(innerWidth * .72, 330), k = Math.min(w, (s.height - 40) / 1.42); twinkle(el, [{ f, left: s.left + s.width / 2 - k / 2, top: s.top + s.height / 2 - 8 - k * .71, width: k, height: k * 1.42 }], 300); sparkle(el, f, { left: s.left + s.width / 2 - w / 2, top: s.top + s.height / 2 - w * .71, width: w, height: w * 1.42 }); } },
+    grid: () => allUp(el, 500), look: (l, one) => { if (list.length > 1 || !el.querySelector('.cp-tw:not(.is-off)')) twinkle(el, l, one ? 250 : 750); },
     lost: (at) => { el._gl = null; if (at === 'pack') { busy = false; closeSheet(); openPack(kind, body, true); } else if (list) reveal(el, list, true); },
   };
   const logo = await loadImg(LOGO_URL);
@@ -1169,11 +1189,12 @@ function reveal(el, cards, all) {
   const ds = [...box.children], W = innerWidth, big = Math.min(W * .72, 300), cw = W < 640 ? Math.min(118, (W - 66) / 3) : 150, chh = cw * 1.42;
   const place = (i) => { if (n === 1) return [0, 0]; if (W < 640) { const row = i < 3 ? 0 : 1, col = row ? i - 3 : i, m = row ? 2 : 3; return [(col - (m - 1) / 2) * (cw + 10), (row ? .5 : -.5) * (chh + 12) - 16]; } return [(i - 2) * (cw + 18), (i - 2) * (i - 2) * 6 - 20]; };
   let top = 0, drag = null, done = false;
-  const grid = () => { done = true; ds.forEach((d, i) => { const [x, y] = place(i); d.style.transition = RM ? 'none' : `transform .6s cubic-bezier(.2,.9,.3,1) ${i * 60}ms, opacity .2s`; d.style.opacity = 1; d.style.zIndex = i; d.style.transform = `translate(${x}px, ${y}px) scale(${n === 1 ? 1 : cw / big})`; }); allUp(el, RM ? 0 : 500); };
+  const grid = () => { done = true; ds.forEach((d, i) => { const [x, y] = place(i); d.style.transition = RM ? 'none' : `transform .6s cubic-bezier(.2,.9,.3,1) ${i * 60}ms, opacity .2s`; d.style.opacity = 1; d.style.zIndex = i; d.style.transform = `translate(${x}px, ${y}px) scale(${n === 1 ? 1 : cw / big})`; }); allUp(el, RM ? 0 : 500);
+    const b = box.getBoundingClientRect(), w = n === 1 ? big : cw; twinkle(el, list.map((c, i) => { const [x, y] = place(i); return { f: c.f, left: b.left + b.width / 2 + x - w / 2, top: b.top + b.height / 2 + y - w * .71, width: w, height: w * 1.42 }; }), 750); };
   const lay = () => ds.forEach((d, i) => { const j = i - top; if (j < 0) return; d.style.zIndex = n - i; d.style.transition = 'transform .35s cubic-bezier(.2,.9,.3,1)'; d.style.transform = `translate(0, ${j * 6}px) scale(${1 - j * .014})`; });
   const next = (dx = 1, dy = -.2) => { if (done || top >= n) return; const d = ds[top], l = Math.hypot(dx, dy) || 1; d.style.transition = 'transform .4s ease-in, opacity .2s .25s'; d.style.transform = `translate(${dx / l * W}px, ${dy / l * W}px) rotate(${dx / l * 24}deg)`; d.style.opacity = 0;
-    SND.swish(); top++; if (top >= n) { grid(); return; } lay(); show(); };
-  const show = () => { counted(el, top, n); if (list[top].f !== 'c') sparkle(el, list[top].f, ds[top].getBoundingClientRect()); };
+    twinkle(el); SND.swish(); top++; if (top >= n) { grid(); return; } lay(); show(); };
+  const show = () => { counted(el, top, n); if (list[top].f !== 'c') { const f = list[top].f, r = ds[top].getBoundingClientRect(); sparkle(el, f, r); if (n > 1) twinkle(el, [{ f, left: r.left, top: r.top, width: r.width, height: r.height }], 300); } };
   box.style.setProperty('--cw', big + 'px'); box.classList.add('is-front'); if (pack) pack.classList.add('is-gone');
   if (all || RM) { grid(); return; }
   if (n === 1) { show(); grid(); return; }
