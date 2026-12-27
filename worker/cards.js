@@ -54,7 +54,7 @@
  *   GET  /cards/ch/sum                     -> { type, day, n, pass, list }     (today's, once it is done)
  *   GET  /cards/img?t=<token>              -> a photo for the photo game, by a token that does not name her
  *   POST /cards/trade/new  { give:[k], want:[k], any? } -> { code }     (any: a finish: whichever of theirs the
- *        other reader picks, `payOf` of them; neither want nor any: a gift). What may be swapped for what is `fair` below; else error `rule`
+ *        other reader picks, `payOf` of them; neither want nor any: a gift, of any cards and as many as one likes). What may be swapped for what is `fair` below; else error `rule`
  *   GET  /cards/trade?c=<code>             -> { give, want, any, mine, can, exp }
  *   POST /cards/trade/accept { c, pay? }   -> { ok, album }     (pay: the cards picked, when the offer asks for any)
  *   POST /cards/trade/cancel { c }         -> { ok }
@@ -67,6 +67,9 @@ import BUILT from '../data/cards.json';
 import { picture, words } from './cardog.js';
 import { dealQuiz, dealPhoto, dealOrder } from './quiz.js';
 const DAY = 86400e3, TRADE_TTL = 7 * DAY, OPEN_MAX = 5, NEW_PER_DAY = 10, TAKE_PER_DAY = 10, CAT_EVERY = 5, GIFT_MAX = 1000, GIFT_KEEP = 30;
+/* cards given to a friend (the owner, 27 Dec 2026, from a reader's wish: many at once, and no limit on sending): they count neither towards the open
+   offers nor towards the day's. These two are only what the storage can bear, far past what anyone gives */
+const GIVE_MAX = 500, GIVE_OPEN = 50, isGift = (t) => !t.want.length && !t.any;
 const weekOf = (d) => addDays(d, -((new Date(d + 'T00:00:00Z').getUTCDay() + 1) % 7));   // its Saturday
 const hadWeek = (u, day) => u.wk === weekOf(day) || (u.wk === '2026-12-21' && weekOf(day) === '2026-12-26');   // the first packs, opened on 26 and 27 Dec, were noted under that week's Monday
 const NONE = { g: 0, h: 0, c: 0 }, sum3 = (o) => o.g + o.h + o.c;
@@ -74,16 +77,16 @@ const thDay = (ms = Date.now()) => new Date(ms + 7 * 3600e3).toISOString().slice
 const thWeekday = (ms = Date.now()) => new Date(ms + 7 * 3600e3).getUTCDay();
 const addDays = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * DAY).toISOString().slice(0, 10);
 /* The rule for swaps (the owner's word, 26 Dec 2026): like for like, one for one; three of a finish for one of the finish above it.
-   Any one card can be given away, whatever its finish (the owner, 27 Dec 2026; before, only a Common could, so that a Holo or a Gold was not sold by a gift link). */
+   Any cards can be given away, whatever their finish and however many (the owner, 27 Dec 2026; before, only a Common could, so that a Holo or a Gold was not sold by a gift link). */
 const FOR = 3, ABOVE = { c: 'h', h: 'g' }, BELOW = { g: 'h', h: 'c' }, fin = (k) => k.slice(-1);
 /* an offer that asks for no card by name (`any`, a finish): how many the other reader puts up, of their own choosing. One of the same finish
    (the owner, 26 Dec 2026), or of the one above for three; three of the one below for one. 0: not a fair swap */
 const payOf = (give, any) => { const f = fin(give[0]), n = give.length; return any === f ? +(n === 1) : BELOW[f] === any ? (n === 1 ? FOR : 0) : ABOVE[f] === any ? +(n === FOR) : 0; };
 function fair(give, want, any) {
+  if (!want.length && !any) return give.length <= GIVE_MAX;
   const f = fin(give[0]);
   if (give.some((k) => fin(k) !== f)) return false;
   if (any) return !want.length && payOf(give, any) > 0;
-  if (!want.length) return give.length === 1;
   if (want.length !== 1) return false;
   return fin(want[0]) === f ? give.length === 1 : ABOVE[f] === fin(want[0]) && give.length === FOR;
 }
@@ -483,19 +486,20 @@ export class CardBank {
     /* trades and gifts, by a link */
     if (path === '/trade/new') {
       const give = (Array.isArray(body.give) ? body.give : []).map(String), want = (Array.isArray(body.want) ? body.want : []).map(String);
-      if (!give.length || give.length > 5 || want.length > 5 || ![...give, ...want].every((k) => KEY.test(k))) return say({ error: 'bad' }, 400);
+      if (!give.length || give.length > GIVE_MAX || want.length > 5 || ![...give, ...want].every((k) => KEY.test(k))) return say({ error: 'bad' }, 400);
       const any = body.any ? String(body.any) : '';
       if (!fair(give, want, any)) return say({ error: 'rule' }, 400);
       const need = {}; give.forEach((k) => { need[k] = (need[k] || 0) + 1; });
       if (Object.entries(need).some(([k, n]) => (u.c[k] || 0) < n)) return say({ error: 'not-yours' }, 409);
       u.tn = u.tn && u.tn.d === day ? u.tn : { d: day, n: 0 };
-      const open = [], out = {}; for (const c of u.of || []) { const t = await this.state.storage.get('o:' + c); if (t && t.exp > Date.now()) { open.push(c); t.give.forEach((k, i) => { (out[k] = out[k] || []).push(t.gn[i]); }); } }
+      const gift = isGift({ want, any }); let same = 0;   // how many of its own kind are open
+      const open = [], out = {}; for (const c of u.of || []) { const t = await this.state.storage.get('o:' + c); if (t && t.exp > Date.now()) { open.push(c); same += isGift(t) === gift; t.give.forEach((k, i) => { (out[k] = out[k] || []).push(t.gn[i]); }); } }
       /* which one of several goes: the highest number not already in another open offer, so the low ones stay */
       const mineN = {}, gn = give.map((k) => { const own = [...u.s[k]].reverse().filter((x) => !(mineN[k] || []).includes(x)), n = own.find((x) => !(out[k] || []).includes(x)) || own[0]; (mineN[k] = mineN[k] || []).push(n); return n; });
-      if (open.length >= OPEN_MAX || u.tn.n >= NEW_PER_DAY) return say({ error: 'busy' }, 429);
+      if (gift ? same >= GIVE_OPEN : same >= OPEN_MAX || u.tn.n >= NEW_PER_DAY) return say({ error: 'busy' }, 429);
       const c = code8();
       await this.state.storage.put('o:' + c, { from: h, give, gn, want, any, exp: Date.now() + TRADE_TTL });
-      u.of = [...open, c]; u.tn.n++;
+      u.of = [...open, c]; if (!gift) u.tn.n++;
       await this.saveUser(h, u);
       return say({ code: c });
     }
@@ -512,7 +516,7 @@ export class CardBank {
       if (!t || t.exp < Date.now()) return say({ error: 'gone' }, 404);
       if (t.from === h) return say({ error: 'mine' }, 409);
       u.ta = u.ta && u.ta.d === day ? u.ta : { d: day, n: 0 };
-      if (u.ta.n >= TAKE_PER_DAY) return say({ error: 'busy' }, 429);
+      if (!isGift(t) && u.ta.n >= TAKE_PER_DAY) return say({ error: 'busy' }, 429);
       const from = await this.user(t.from);
       const count = (ks) => { const n = {}; ks.forEach((k) => { n[k] = (n[k] || 0) + 1; }); return n; };
       const want = t.any ? (Array.isArray(body.pay) ? body.pay : []).map(String) : t.want;
@@ -524,7 +528,7 @@ export class CardBank {
         for (const p of [a, b]) { p.c[k] = p.s[k].length; if (!p.c[k]) { delete p.c[k]; delete p.s[k]; } } };
       const wn = want.map((k, i) => { const at = want.slice(0, i).filter((x) => x === k).length; return u.s[k][u.s[k].length - 1 - at]; });
       t.give.forEach((k, i) => move(from, u, k, t.gn[i])); want.forEach((k, i) => move(u, from, k, wn[i]));
-      from.of = (from.of || []).filter((x) => x !== c); u.ta.n++;
+      from.of = (from.of || []).filter((x) => x !== c); if (!isGift(t)) u.ta.n++;
       await this.state.storage.delete('o:' + c);
       await this.state.storage.put({ ['m:' + t.from]: from, ['m:' + h]: u });
       return say({ ok: true, album: u.c, got: t.give, gave: want });

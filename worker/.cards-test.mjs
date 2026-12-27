@@ -78,13 +78,26 @@ const K = (id, f) => `kimi:${id}:${f}`, keep = new Map(mem);
 mem.set('m:S1', hand({ [K('bnk-fame', 'g')]: 1, [K('bnk-fame', 'h')]: 1, [K('bnk-fame', 'c')]: 2 })); mem.set('m:S2', hand({ [K('bnk-hoop', 'g')]: 1, [K('bnk-hoop', 'h')]: 3, [K('bnk-micha', 'h')]: 1, [K('bnk-hoop', 'c')]: 3 }));
 const offer = async (who, give, want, any) => call(who, '/trade/new', { give, want, ...(any ? { any } : {}) }), G = K('bnk-fame', 'g'), h3 = [K('bnk-hoop', 'h'), K('bnk-hoop', 'h'), K('bnk-micha', 'h')];
 for (const [what, who, ...o] of [['a Gold for one Holo', 'S1', [G], [h3[0]]], ['a Gold for any Common', 'S1', [G], [], 'c'], ['one Holo for a Gold', 'S2', [h3[0]], [G]],
-  ['two Holo for a Gold', 'S2', h3.slice(0, 2), [G]], ['three Common for a Gold', 'S2', Array(3).fill(K('bnk-hoop', 'c')), [G]], ['a mixed three for a Gold', 'S2', [h3[0], h3[1], K('bnk-hoop', 'c')], [G]], ['two Common for nothing', 'S1', [K('bnk-fame', 'c'), K('bnk-fame', 'c')], []], ['a Common for any Gold', 'S1', [K('bnk-fame', 'c')], [], 'g']]) {
+  ['two Holo for a Gold', 'S2', h3.slice(0, 2), [G]], ['three Common for a Gold', 'S2', Array(3).fill(K('bnk-hoop', 'c')), [G]], ['a mixed three for a Gold', 'S2', [h3[0], h3[1], K('bnk-hoop', 'c')], [G]], ['a Common for any Gold', 'S1', [K('bnk-fame', 'c')], [], 'g']]) {
   [s, r] = await offer(who, ...o); ok(s === 400 && r.error === 'rule', 'refused: ' + what); }
 for (const f of ['h', 'g']) {   // any finish can be given away (the owner, 27 Dec 2026)
   const k = K('bnk-fame', f), was = new Map(structuredClone([...mem])); [s, r] = await offer('S1', [k], []); ok(s === 200, 'a gift of finish ' + f); const c = r.code;
   [s, r] = await call('S2', '/trade?c=' + c); ok(r.can === true && !r.want.length && !r.any, 'the friend can take it for nothing');
   [s, r] = await call('S2', '/trade/accept', { c }); ok(s === 200 && r.album[k] === 1 && !r.gave.length && !(await call('S1', '/me'))[1].album[k], 'it moves: one side has it, the other no longer');
   [s, r] = await call('S3', '/trade/accept', { c }); ok(s === 404, 'and only once'); mem.clear(); was.forEach((v, x) => mem.set(x, v)); }
+{ // many at once, of any finish, and no limit on sending (the owner, 27 Dec 2026)
+  const was = new Map(structuredClone([...mem])), back = () => { mem.clear(); was.forEach((v, x) => mem.set(x, structuredClone(v))); }, c1 = K('bnk-fame', 'c'), h1 = K('bnk-fame', 'h'), all = [G, c1, h1, c1], nos = structuredClone(mem.get('m:S1').s);
+  [s, r] = await offer('S1', [...all, c1], []); ok(s === 409, 'not more copies than one has');
+  [s, r] = await offer('S1', all, []); ok(s === 200, 'four cards of three finishes in one link'); const c = r.code;
+  const p = await (await bank.fetch(new Request('https://bank/peek?c=' + c))).json(); ok(p.title === 'มีการ์ด 4 ใบ ให้คุณ', 'a chat says how many: ' + p.title);
+  [s, r] = await call('S2', '/trade?c=' + c); ok(r.can && r.still && r.give.length === 4, 'the friend sees them all');
+  const two = await Promise.all([call('S2', '/trade/accept', { c }), call('S3', '/trade/accept', { c })]); ok(two.filter((x) => x[0] === 200).length >= 1, 'taken');
+  const s1 = mem.get('m:S1'), s2 = mem.get('m:S2'); ok(!s1.c[G] && !s1.c[c1] && !s1.c[h1] && s2.c[c1] === 2 && s2.s[c1].join() === nos[c1].join() && s2.s[G].includes(nos[G][0]), 'all four moved, with their own numbers'); back();
+  mem.set('m:S1', hand({ [c1]: 60, [G]: 1 })); let made = []; for (let i = 0; i < 50; i++) { [s, r] = await offer('S1', [c1], []); if (s === 200) made.push(r.code); } ok(made.length === 50, 'fifty gift links in a day'); [s] = await offer('S1', [c1], []); ok(s === 429, 'what the storage can bear');
+  [s] = await offer('S1', [G], [K('bnk-hoop', 'g')]); ok(s === 200, 'gifts take no place from the swaps');
+  let got = 0; for (const x of made) { [s] = await call('S2', '/trade/accept', { c: x }); got += s === 200; } ok(got === 50 && mem.get('m:S2').c[c1] === 50 && mem.get('m:S1').c[c1] === 10, 'one friend may take them all the same day');
+  mem.set('m:S1', hand({ [c1]: 501 })); [s] = await offer('S1', Array(501).fill(c1), []); ok(s === 400, 'past 500 in one link: no'); [s, r] = await offer('S1', Array(500).fill(c1), []); ok(s === 200 && JSON.stringify(mem.get('o:' + r.code)).length < 100000, '500 fit'); back();
+  mem.set('m:S1', hand({ [c1]: 9 })); for (let i = 0; i < 6; i++) [s] = await offer('S1', [c1], [K('bnk-hoop', 'c')]); ok(s === 429, 'swaps keep their limit of five open'); back(); }
 [s, r] = await offer('S1', [G], [], 'h'); ok(s === 200, 'a Gold for any three Holo'); const dc = r.code;
 [s, r] = await call('S2', '/trade?c=' + dc); ok(r.can && r.any === 'h' && r.want.length === 0, 'the other sees it asks for three Holo'); [s, r] = await call('S1', '/me'); ok(r.offers[0].any === 'h', 'and so does the giver\'s list');
 for (const [what, pay] of [['nothing', undefined], ['two', h3.slice(0, 2)], ['a Common among them', [h3[0], h3[1], K('bnk-hoop', 'c')]], ['four', [...h3, h3[0]]]]) { [s, r] = await call('S2', '/trade/accept', { c: dc, pay }); ok(s === 400 && r.error === 'pay', 'not taken for ' + what); }

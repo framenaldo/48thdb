@@ -15,14 +15,18 @@ export function card(k, D) {
 /* the whole picture: the ground, then cards (`k`) and layers (`src`) where they stand */
 export function layers(o) {
   const give = o.give, any = o.any, one = give.length === 1, at = (k, x) => ({ k, left: x - PAD, top: TOP - PAD });
-  if (!o.want.length && !any) return [{ src: `${DIR}base-gift.jpg` }, at(give[0], 130)];
+  if (!o.want.length && !any) {   // several given at once: three of them, the highest finish in front
+    if (one) return [{ src: `${DIR}base-gift.jpg` }, at(give[0], 130)];
+    const top = [...new Set(give)].sort((a, b) => RANK[part(b).f] - RANK[part(a).f]).slice(0, 3).reverse(), gz = .72, gw = Math.round((CW + 2 * PAD) * gz), gh = Math.round((CH + 2 * PAD) * gz), step = 118, x0 = Math.round((640 - gw - step * (top.length - 1)) / 2);
+    return [{ src: `${DIR}base-gifts.jpg` }, ...top.map((k, i) => ({ k, left: x0 + i * step, top: Math.round((H - gh) / 2), w: gw, h: gh }))];
+  }
   const x2 = one ? 710 : 772, n = any && RANK[any] < RANK[part(give[0]).f] ? 3 : 1, z = .58, w = Math.round((CW + 2 * PAD) * z), h = Math.round((CH + 2 * PAD) * z);
   return [{ src: `${DIR}base-${one ? 'swap' : 'three'}.jpg` }, ...(one ? [at(give[0], 90)] : give.slice(0, 3).map((k, i) => ({ k, left: Math.round(28 - PAD * z) + i * 196, top: Math.round((H - h) / 2), w, h }))),
     any ? { src: `${DIR}any-${any}-${n}.webp`, left: x2, top: TOP } : at(o.want[0], x2)];
 }
 /* the words under the picture */
 export function words(o, D) {
-  const nm = (k) => { const p = part(k); return `${(D.members[p.id] || {}).n || ''} ${FIN[p.f]}`.trim(); }, give = o.give.length > 1 ? `${FIN[part(o.give[0]).f]} ${o.give.length} ใบ` : nm(o.give[0]);
+  const nm = (k) => { const p = part(k); return `${(D.members[p.id] || {}).n || ''} ${FIN[p.f]}`.trim(); }, one = o.give.every((k) => part(k).f === part(o.give[0]).f), give = o.give.length > 1 ? `${one ? FIN[part(o.give[0]).f] + ' ' : ''}${o.give.length} ใบ` : nm(o.give[0]);
   if (!o.want.length && !o.any) return { title: `มีการ์ด ${give} ให้คุณ`, desc: 'กดรับเข้าอัลบั้มของคุณได้เลย' };
   const n = o.any && RANK[o.any] < RANK[part(o.give[0]).f] ? 3 : 1, want = o.any ? `${FIN[o.any]} ใบไหนก็ได้${n > 1 ? ` ${n} ใบ` : ''}` : nm(o.want[0]);
   return { title: `แลกการ์ด ${give} ⇄ ${want}`, desc: 'กดดูการ์ดแล้วตกลงแลกได้เลย' };
