@@ -31,13 +31,13 @@ const data = JSON.parse(await run(`JSON.stringify((() => {
   const ids = new Set(CARD_SERIES.flatMap(s => s.members)), members = {};
   for(const id of ids){ const m = getMember(id); if(!m) continue;
     members[id] = { n:nickName(m), th:m.nameTh || '', g:m.groupId === 'cgm48' ? 'cgm' : 'bnk', gen:m.gen || null, bd:(m.birthday || '').slice(0, 10),
-      h:+m.height || null, home:m.hometown || '', ph:typeof m.photo === 'string' && !m.photo.startsWith('data:') ? m.photo : 'photos/' + id + '.jpg' }; }
+      h:+m.height || null, team:m.teamId || '', ...(m.graduated ? { out:1 } : {}), home:m.hometown || '', ph:typeof m.photo === 'string' && !m.photo.startsWith('data:') ? m.photo : 'photos/' + id + '.jpg' }; }
   const centres = [], seen = new Set();
   for(const t of allTracks(true)){ const c = (t.centers || []).filter(id => members[id]);
     if(!c.length || c.length > 2) continue;
     const song = trackShortName(t.track); if(seen.has(song)) continue; seen.add(song);
     centres.push({ song, ids:c }); }
-  return { series:CARD_SERIES.map(s => ({ id:s.id, name:s.name, en:s.en, cut:'photos/cardcut/' + (s.cut || s.id) + '/', members:s.members.filter(id => members[id]) })), members, centres };
+  return { series:CARD_SERIES.map(s => ({ id:s.id, name:s.name, en:s.en, cut:'photos/cardcut/' + (s.cut || s.id) + '/', members:s.members.filter(id => members[id]), ...(s.x ? { x:s.x } : {}) })), members, centres };
 })())`));
 ws.close(); chrome.kill();
 

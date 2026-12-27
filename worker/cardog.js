@@ -4,13 +4,13 @@
  * The layers are in og/cards-2/, cut out of the page's own cards by scripts/cards/make-og.mjs: run it after a new set or a new member,
  * and give the folder a new number when a layer that is already out changes. */
 export const DIR = 'og/cards-2/', W = 1200, H = 630, CW = 400, CH = 568, PAD = 30, TOP = 31, PH = { top: 15, h: 454 };
-const FIN = { c: 'Common', h: 'Holo', g: 'Gold' }, RANK = { c: 0, h: 1, g: 2 }, part = (k) => { const [set, id, f] = k.split(':'); return { set, id, f, g: /^cgm/.test(id) ? 'cgm' : 'bnk' }; };
+const FIN = { c: 'Common', h: 'Holo', g: 'Gold', x: 'Center' }, RANK = { c: 0, h: 1, g: 2, x: 3 }, part = (k) => { const [set, id, f] = k.split(':'); return { set, id, f, g: /^cgm/.test(id) ? 'cgm' : 'bnk' }; };
 
 /* one card, on a ground of its own with room for its shadow: what is behind her, her picture, the frame and pills over it, her name, the set's name */
 export function card(k, D) {
   const p = part(k), s = D.series.find((q) => q.id === p.set);
   return [{ src: `${DIR}under-${p.g}-${p.f}.webp` }, ...(s && s.cut ? [{ src: `${s.cut}${p.id}-s.webp`, left: PAD, top: PAD + PH.top, w: CW, h: PH.h }] : []),
-    ...[`over-${p.g}-${p.f}`, `name-${p.id}-${p.f}`, `set-${p.set}`].map((n) => ({ src: `${DIR}${n}.webp`, left: PAD, top: PAD }))];
+    ...[`over-${p.g}-${p.f}`, `name-${p.id}-${p.f}`, `set-${p.set}${p.f === 'x' ? '-x' : ''}`].map((n) => ({ src: `${DIR}${n}.webp`, left: PAD, top: PAD }))];
 }
 /* the whole picture: the ground, then cards (`k`) and layers (`src`) where they stand */
 export function layers(o) {

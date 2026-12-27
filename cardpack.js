@@ -5,8 +5,10 @@
  * nothing costs money. */
 (() => {
 'use strict';
-const FIN = { c: ['Common', '●'], h: ['Holo', '◆'], g: ['Gold', '★'] };
-const PACK_COLORS = { wk: ['#E4457E', '#B5206A'], ch: ['#3B4BE0', '#5B2BD0'], cat: ['#E8A23B', '#C9702A'], ck: ['#2E8C82', '#1A5F6A'], gift: ['#E8503F', '#A81F45'] };
+/* x is the card of a song's centre (the owner, 27 Dec 2026): a role, not a finish every member has, so it stands above Gold and is counted apart */
+const CROWN = 'M2 6.2l5.1 5.6L12 2.6l4.9 9.2L22 6.2l-2 13.2H4z', FIN = { c: ['Common', '●'], h: ['Holo', '◆'], g: ['Gold', '★'], x: ['Center', `<svg class="cp-crown" viewBox="0 0 24 22" aria-hidden="true"><path d="${CROWN}"/></svg>`] };   // a crown of our own: not every phone has the letter
+const HI = 'xghc', LO = 'chgx', byHi = (a, b) => HI.indexOf(a) - HI.indexOf(b), byLo = (a, b) => LO.indexOf(a) - LO.indexOf(b);
+const PACK_COLORS = { wk: ['#E4457E', '#B5206A'], ch: ['#3B4BE0', '#5B2BD0'], cat: ['#E8A23B', '#C9702A'], ck: ['#2E8C82', '#1A5F6A'], gift: ['#E8503F', '#A81F45'], bd: ['#5BA84A', '#23703F'] };
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let X = null, root = null, me = null, view = 'packs', albumTab = 'all', busy = false, ch = null, data = null, bound = false, albumSet = 'mine', just = [], albumQ = '', setTab = 'all', step = false;   /* albumSet 'mine': every card held, from every set; 'members': a pile for each member; 'songs': a pile for each set; 'm-<id>': hers; else a set; albumQ: what is typed in the search; step: the next draw is a page of its own to come back from; just: the cards that came last */
 
@@ -14,7 +16,7 @@ const T = (th, en) => (X && X.en ? en : th);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 async function api(path, body) {
   const tok = await X.token();
-  if (path === '/me') path += '?ck=' + encodeURIComponent(ckIds().join(','));   // the Worker says which stamps will open a pack
+  if (path === '/me') path += '?ck=' + encodeURIComponent(ckIds().join(',')) + '&o=' + encodeURIComponent(X.oshi().join(','));   // the Worker says which stamps will open a pack; two of the secret badges are about an oshi
   const r = await fetch(`${X.api}/cards${path}`, { method: body ? 'POST' : 'GET', cache: 'no-store',
     headers: { authorization: `Bearer ${tok}`, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
   const j = await r.json().catch(() => ({}));
@@ -78,7 +80,7 @@ const SND = (() => {
     /* the last of it: the rip itself, whole */
     rip: () => { const a = ctx(); if (a && tearBuf) piece(a, CUT, tearBuf.duration - CUT, 1, .94); },
     swish: () => hiss(.2, 500, 2600, .8, .16),
-    chime: (f) => f === 'g' ? notes([1047, 1319, 1568, 2093, 2637], .07, .11, 1.1) : notes([1319, 1760, 2637], .06, .09, .8),
+    chime: (f) => f === 'x' ? notes([784, 1047, 1319, 1568, 2093, 2637, 3136], .08, .1, 1.5) : f === 'g' ? notes([1047, 1319, 1568, 2093, 2637], .07, .11, 1.1) : notes([1319, 1760, 2637], .06, .09, .8),
   };
 })();
 const sndIcon = () => SND.on
@@ -88,6 +90,7 @@ const sndIcon = () => SND.on
 /* ---------- a picture of the cards, for the person to share if they like ---------- */
 const LOGO = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="3.43 32.73 153.43 90.06"><defs><path id="d" d="M15.09,105.82c1.3.66,2.29,1.6,2.98,2.83.69,1.23,1.04,2.67,1.04,4.33s-.35,3.1-1.04,4.32c-.69,1.22-1.69,2.15-2.98,2.8-1.3.64-2.83.97-4.6.97h-5.06v-16.24h5.06c1.77,0,3.3.33,4.6.99ZM15.29,117.66c1.1-1.11,1.65-2.67,1.65-4.67s-.56-3.6-1.67-4.73c-1.11-1.13-2.71-1.7-4.79-1.7h-2.94v12.77h2.94c2.1,0,3.7-.56,4.8-1.67ZM27.35,111.2c.53-.99,1.25-1.75,2.18-2.29.92-.54,1.95-.82,3.09-.82s2.09.24,2.91.72c.82.48,1.44,1.09,1.84,1.82v-2.33h2.14v12.77h-2.14v-2.38c-.42.75-1.04,1.36-1.88,1.85s-1.8.73-2.9.73-2.16-.28-3.08-.84c-.92-.56-1.64-1.34-2.17-2.35-.53-1.01-.79-2.16-.79-3.45s.26-2.45.79-3.44ZM36.79,112.15c-.39-.71-.91-1.26-1.57-1.64-.66-.38-1.39-.57-2.18-.57s-1.51.19-2.17.56c-.65.37-1.17.92-1.56,1.63-.39.71-.58,1.55-.58,2.52s.19,1.83.58,2.55c.39.72.91,1.27,1.56,1.65.65.38,1.38.57,2.17.57s1.52-.19,2.18-.57c.66-.38,1.18-.93,1.57-1.65.39-.72.58-1.57.58-2.53s-.19-1.8-.58-2.52ZM51.14,110.05v7.53c0,.62.13,1.06.4,1.32.26.26.72.38,1.37.38h1.56v1.79h-1.91c-1.18,0-2.07-.27-2.66-.82-.59-.54-.89-1.44-.89-2.68v-7.53h-1.65v-1.75h1.65v-3.22h2.12v3.22h3.33v1.75h-3.33ZM62.49,111.2c.53-.99,1.25-1.75,2.18-2.29.92-.54,1.95-.82,3.09-.82s2.09.24,2.91.72c.82.48,1.44,1.09,1.84,1.82v-2.33h2.14v12.77h-2.14v-2.38c-.42.75-1.04,1.36-1.88,1.85s-1.8.73-2.9.73-2.16-.28-3.08-.84c-.92-.56-1.64-1.34-2.17-2.35-.53-1.01-.79-2.16-.79-3.45s.26-2.45.79-3.44ZM71.93,112.15c-.39-.71-.91-1.26-1.57-1.64-.66-.38-1.39-.57-2.18-.57s-1.51.19-2.17.56c-.65.37-1.17.92-1.56,1.63-.39.71-.58,1.55-.58,2.52s.19,1.83.58,2.55c.39.72.91,1.27,1.56,1.65.65.38,1.38.57,2.17.57s1.52-.19,2.18-.57c.66-.38,1.18-.93,1.57-1.65.39-.72.58-1.57.58-2.53s-.19-1.8-.58-2.52ZM87.72,108.81c.84-.48,1.79-.72,2.87-.72,1.15,0,2.18.27,3.1.82.92.54,1.64,1.31,2.17,2.29s.79,2.13.79,3.44-.26,2.44-.79,3.45-1.25,1.79-2.18,2.35c-.92.56-1.95.84-3.09.84s-2.07-.24-2.9-.72-1.46-1.09-1.88-1.84v2.35h-2.12v-17.24h2.12v6.85c.43-.76,1.07-1.38,1.91-1.86ZM93.9,112.12c-.39-.71-.91-1.26-1.57-1.63-.66-.37-1.39-.56-2.18-.56s-1.5.19-2.16.57c-.66.38-1.19.93-1.58,1.65-.4.72-.59,1.56-.59,2.5s.2,1.81.59,2.53c.4.72.92,1.27,1.58,1.65.66.38,1.38.57,2.16.57s1.52-.19,2.18-.57c.66-.38,1.18-.93,1.57-1.65.39-.72.58-1.57.58-2.55s-.19-1.8-.58-2.52ZM104.89,111.2c.53-.99,1.25-1.75,2.18-2.29.92-.54,1.95-.82,3.09-.82s2.09.24,2.91.72c.82.48,1.44,1.09,1.84,1.82v-2.33h2.14v12.77h-2.14v-2.38c-.42.75-1.04,1.36-1.88,1.85-.83.49-1.8.73-2.9.73s-2.16-.28-3.08-.84c-.92-.56-1.64-1.34-2.17-2.35s-.79-2.16-.79-3.45.26-2.45.79-3.44ZM114.33,112.15c-.39-.71-.91-1.26-1.57-1.64-.66-.38-1.39-.57-2.18-.57s-1.51.19-2.17.56c-.65.37-1.17.92-1.56,1.63-.39.71-.58,1.55-.58,2.52s.19,1.83.58,2.55c.39.72.91,1.27,1.56,1.65.65.38,1.37.57,2.17.57s1.52-.19,2.18-.57c.66-.38,1.18-.93,1.57-1.65.39-.72.58-1.57.58-2.53s-.19-1.8-.58-2.52ZM127.98,120.78c-.78-.33-1.39-.8-1.84-1.4-.45-.6-.7-1.29-.75-2.06h2.19c.06.64.36,1.16.9,1.56.54.4,1.24.61,2.11.61.81,0,1.44-.18,1.91-.54s.7-.81.7-1.35-.25-.97-.75-1.25-1.27-.54-2.31-.8c-.95-.25-1.72-.5-2.32-.76-.6-.26-1.11-.64-1.54-1.14-.43-.5-.64-1.17-.64-1.99,0-.65.19-1.25.58-1.79s.94-.97,1.65-1.29,1.53-.48,2.45-.48c1.41,0,2.56.36,3.43,1.07.87.71,1.33,1.69,1.4,2.94h-2.12c-.05-.67-.31-1.2-.8-1.61-.49-.4-1.15-.61-1.97-.61-.76,0-1.37.16-1.82.49-.45.33-.68.75-.68,1.28,0,.42.14.77.41,1.04.27.27.61.49,1.03.65s.98.35,1.71.55c.92.25,1.66.49,2.24.73.57.24,1.07.6,1.48,1.08s.62,1.11.64,1.89c0,.7-.19,1.33-.58,1.89-.39.56-.94,1-1.64,1.32-.71.32-1.52.48-2.43.48-.98,0-1.86-.17-2.63-.5ZM155.29,115.48h-10.21c.08,1.26.51,2.24,1.29,2.95s1.74,1.06,2.85,1.06c.92,0,1.68-.21,2.29-.64.61-.43,1.04-1,1.29-1.71h2.28c-.34,1.23-1.03,2.22-2.05,2.99-1.02.77-2.3,1.15-3.82,1.15-1.21,0-2.29-.27-3.25-.82-.96-.54-1.7-1.32-2.25-2.32s-.82-2.16-.82-3.48.26-2.48.79-3.47,1.27-1.76,2.23-2.29c.96-.54,2.05-.8,3.3-.8s2.28.26,3.21.79,1.65,1.25,2.16,2.18.76,1.97.76,3.13c0,.4-.02.83-.07,1.28ZM152.63,111.67c-.36-.58-.84-1.03-1.46-1.33-.61-.3-1.29-.45-2.04-.45-1.07,0-1.98.34-2.74,1.03-.75.68-1.18,1.63-1.29,2.84h8.06c0-.81-.18-1.5-.54-2.08Z"/><path id="e" d="M39.39,86.48H6.5v-2.21l31.95-48.44h3.48v48.35h6.37v2.29h-6.37v12.24h-2.55v-12.24ZM39.39,84.19v-45.29l-29.91,45.29h29.91ZM51.03,49.43c0-7.82,6.8-14.7,15.13-14.7s15.13,6.54,15.13,14.79c0,5.86-3.82,11.3-9.18,13.6,7.56,2.38,13,9.35,13.17,17.85-.25,10.54-8.58,18.86-19.12,18.86s-18.86-8.33-19.12-18.86c.17-8.41,5.52-15.38,13.17-17.85-5.35-2.29-9.18-7.73-9.18-13.6v-.08ZM49.58,81.04c0,9.18,7.31,16.48,16.57,16.48s16.57-7.31,16.57-16.57-7.31-16.57-16.57-16.57-16.57,7.31-16.57,16.57v.08ZM53.58,49.69c0,6.88,5.52,12.41,12.58,12.41s12.58-5.52,12.58-12.49-5.52-12.58-12.58-12.58-12.58,5.52-12.58,12.58v.08Z"/></defs><use href="#d" xlink:href="#d" fill="#fff"/><use href="#d" xlink:href="#d" fill="none" stroke="#fff" stroke-width=".3"/><use href="#e" xlink:href="#e" fill="#fff"/><use href="#e" xlink:href="#e" fill="none" stroke="#fff" stroke-width="3"/><path fill="#fff" d="M111.61 52.52C103.86 53.42 96.26 55.36 96.53 58.47C96.74 60.68 99.09 62.00 100.20 62.00C98.40 60.96 102.48 57.64 109.05 56.33C106.49 59.71 104.49 62.76 102.62 65.59C94.11 78.73 91.00 85.51 91.00 87.59C91.00 88.35 91.14 88.48 91.21 88.62C91.62 89.66 93.14 91.11 93.70 91.39C94.32 91.73 95.01 92.01 95.91 91.67C100.06 90.14 112.09 77.56 115.48 73.68C115.69 73.48 115.41 72.92 115.00 73.27C110.92 77.00 99.44 88.28 96.46 87.93C98.12 83.50 103.31 74.72 109.33 65.59C112.09 61.51 114.38 58.05 116.94 54.87C128.48 53.14 141.14 53.07 154.83 54.25C155.66 54.32 155.39 54.18 154.83 54.04C144.94 51.97 130.35 51.41 119.22 51.97C122.26 48.03 126.34 42.49 128.55 43.53C129.87 44.29 127.10 40.28 123.23 40.49C122.61 40.49 121.71 41.04 120.67 41.87C118.94 43.25 117.00 45.47 111.61 52.52ZM139.14 47.68C141.76 44.71 143.84 43.25 145.22 43.95C146.54 44.71 143.84 40.63 139.97 40.63C139.41 40.63 138.44 41.04 137.34 41.87C134.36 44.36 130.84 48.58 128.97 51.14C122.47 59.78 113.06 73.34 109.40 81.71C107.32 86.27 107.18 88.48 107.39 89.04C107.88 90.14 109.40 91.60 109.88 91.80C110.57 92.22 111.33 92.50 112.16 92.15C110.57 91.94 110.43 90.97 111.06 89.59C111.75 87.93 113.27 85.86 115.34 83.64C115.34 83.64 118.11 80.74 118.80 80.12C123.78 75.41 129.66 71.19 133.74 69.33C130.14 72.58 122.74 83.64 122.74 87.59C122.74 88.83 124.34 91.25 125.72 91.73C126.20 91.87 126.48 91.80 126.76 91.73C127.52 91.53 128.55 91.04 129.11 90.70C134.29 87.65 142.52 79.01 147.50 73.68C147.71 73.48 147.37 72.92 146.88 73.27C142.52 77.35 132.70 86.96 128.42 88.14C128.62 84.89 139.20 70.30 141.00 68.91C141.83 68.15 139.62 64.42 138.03 64.42C135.68 64.42 123.78 72.72 115.90 81.08C121.50 69.95 132.36 55.36 139.14 47.68Z"/></svg>`;
 const LOGO_URL = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(LOGO.replace('<svg ', '<svg width="920" height="540" '));
+const loadGround = (k) => Promise.all([loadImg(ground(k)), front(k) ? loadImg(front(k)) : null]).then(([g, t]) => { if (g && t) g._ft = t; return g; });
 const loadImg = (src) => new Promise((ok) => { if (!src) return ok(null); const im = new Image(); im.decoding = 'async'; im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; });
 function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 /* how wide a line is. Safari once answered 0 for a Thai line whose font had only just come, and then drew the heading from the middle
@@ -105,14 +108,16 @@ function fitText(g, text, max, size, weight) { let fs = size; g.font = `${weight
   while (fs > 12 && wide(g, text) > max) { fs -= 2; g.font = `${weight} ${fs}px ${font3()}`; } return fs; }
 /* how each level is drawn in the picture: the same colours as the page's own cards */
 const LOOK = {
+  x: (cg) => ({ gilt: true, bg: cg ? ['#fbfff9', '#073f39'] : ['#fffaf4', '#5d0a36'], ac: cg ? '#0f7a6c' : '#c2185b', line: '#d3a963', lv: '#fff', fr: [['#fff1cf', 0], ['#c99c55', .2], ['#ffe9b8', .4], ['#96692c', .62], ['#fbdc9c', .8], ['#c99c55', 1]] }),
   g: () => ({ bg: ['#3a2a08', '#0b0803'], ac: '#f5d27a', line: 'rgba(245,210,122,.7)', lv: '#f5d27a', fr: [['#fff6c9', 0], ['#d9a83a', .2], ['#fff0b0', .38], ['#a8741c', .6], ['#ffe39a', .8], ['#c48f2a', 1]] }),
   h: (cg) => ({ bg: cg ? ['#123a4a', '#04121a'] : ['#2b1446', '#0c0618'], ac: cg ? '#86e6d6' : '#ff9cc2', line: 'rgba(233,215,255,.6)', lv: '#e9d7ff', fr: [['#ff7ab6', 0], ['#ffd66b', .18], ['#7dffb2', .36], ['#6bd8ff', .54], ['#b48cff', .72], ['#ff7ab6', 1]] }),
   c: (cg) => ({ bg: cg ? ['#0b3b35', '#031412'] : ['#3a0f2a', '#12040d'], ac: cg ? '#86e6d6' : '#ff9cc2', line: 'rgba(255,255,255,.35)', lv: 'rgba(255,255,255,.86)', fr: [['#fbfbfd', 0], ['#a7a9b0', .22], ['#eef0f4', .4], ['#7c7f87', .62], ['#e6e8ec', .8], ['#9a9ca4', 1]] }),
 };
 /* one card at 0,0, cw wide: the photo edge to edge, the level's frame and lettering */
 const ground = (k) => { const { id, f } = parse(k); return `/bg/card-${f === 'g' ? f : `${f}-${/^cgm/.test(id) ? 'cgm' : 'bnk'}`}-2.webp`; };   // what lies behind her, as on the page (.cp-gd)
+const front = (k) => { const { id, f } = parse(k); return f === 'x' ? `/bg/card-xf-${/^cgm/.test(id) ? 'cgm' : 'bnk'}-2.webp` : ''; };   // and what stands in front of her on a Center card (.cp-ft)
 function paintCard(g, k, m, im, cw, gd) {
-  const { id, f } = parse(k), cg = /^cgm/.test(id), L = LOOK[f](cg), ch = cw * 1.42, s = cw / 560, r0 = 40 * s, [b1, b2] = L.bg, rgb = hexRgb(b2).join(',');
+  const { id, f } = parse(k), cg = /^cgm/.test(id), L = LOOK[f](cg), gilt = !!L.gilt, ink = (a) => gilt ? `rgba(255,248,236,${a})` : `rgba(255,255,255,${a})`, plate = gilt ? 'rgba(255,255,255,.86)' : 'rgba(0,0,0,.6)', ch = cw * 1.42, s = cw / 560, r0 = 40 * s, [b1, b2] = L.bg, rgb = hexRgb(b2).join(',');
   const lin = (x1, y1, x2, y2, st) => { const q = g.createLinearGradient(x1, y1, x2, y2); st.forEach(([c, o]) => q.addColorStop(o, c)); return q; };
   g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 50 * s; g.shadowOffsetY = 24 * s;
   let q = g.createRadialGradient(cw / 2, ch * .18, 0, cw / 2, ch * .18, ch * .9); q.addColorStop(0, b1); q.addColorStop(.75, b2); q.addColorStop(1, b2);
@@ -128,30 +133,32 @@ function paintCard(g, k, m, im, cw, gd) {
       g.beginPath(); t.forEach(([a, b]) => g.lineTo(...pt[y + b][x + a])); g.closePath(); g.fill(); } } }
   const phH = ch * .8, off = cutOf(k) ? cw * .037 : 0;   /* a hat or a bow that ran off the photo ends under the frame, as on the page */
   if (im) { const sc = Math.max(cw / im.width, phH / im.height), iw = im.width * sc, ih = im.height * sc; g.drawImage(im, (cw - iw) / 2, off || (phH - ih) * .12, iw, ih); }
-  g.fillStyle = lin(0, 0, 0, ch, [[`rgba(${rgb},.35)`, 0], [`rgba(${rgb},0)`, .18], [`rgba(${rgb},0)`, .5], [`rgba(${rgb},1)`, .78], [`rgba(${rgb},1)`, 1]]); g.fillRect(0, 0, cw, ch);
+  if (gilt) { if (gd && gd._ft) g.drawImage(gd._ft, 0, 0, cw, ch); else { g.fillStyle = L.bg[1]; g.fillRect(0, ch * .665, cw, ch); g.fillStyle = lin(0, 0, cw, 0, L.fr); g.fillRect(0, ch * .662, cw, 6 * s); } }   /* Center: the enamel plate, the frame, the crown and the seal */
+  else { g.fillStyle = lin(0, 0, 0, ch, [[`rgba(${rgb},.35)`, 0], [`rgba(${rgb},0)`, .18], [`rgba(${rgb},0)`, .5], [`rgba(${rgb},1)`, .78], [`rgba(${rgb},1)`, 1]]); g.fillRect(0, 0, cw, ch); }
   if (f === 'h') { const e = document.createElement('canvas'), y = ch * .66, eh = ch - y; e.width = Math.ceil(cw); e.height = Math.ceil(eh); const x = e.getContext('2d');   /* the shimmer, below her face */
     q = x.createLinearGradient(0, eh, cw, eh * .4); L.fr.forEach(([c, o]) => q.addColorStop(o, c)); x.fillStyle = q; x.fillRect(0, 0, cw, eh);
     x.globalCompositeOperation = 'destination-in'; q = x.createLinearGradient(0, 0, 0, eh); q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(.6, '#000'); x.fillStyle = q; x.fillRect(0, 0, cw, eh);
     g.globalCompositeOperation = 'screen'; g.globalAlpha = .3; g.drawImage(e, 0, y); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
   g.restore();
-  const fi = 18 * s, fr = lin(0, 0, cw, ch, L.fr); g.strokeStyle = fr; g.lineWidth = 7 * s; rr(g, fi, fi, cw - fi * 2, ch - fi * 2, 28 * s); g.stroke();
+  const fi = 18 * s, fr = lin(0, 0, cw, ch, L.fr); g.strokeStyle = fr; g.lineWidth = 7 * s; rr(g, fi, fi, cw - fi * 2, ch - fi * 2, 28 * s); if (!(gd && gd._ft)) g.stroke();
   /* top: the group and the level */
-  const grp = cg ? 'CGM' : 'BNK', px = 42 * s, py = 40 * s, lvt = `${FIN[f][1]} ${FIN[f][0]}`.toUpperCase();
+  const grp = cg ? 'CGM' : 'BNK', px = 42 * s, py = 40 * s, lvt = f === 'x' ? 'CENTER' : `${FIN[f][1]} ${FIN[f][0]}`.toUpperCase(), cr = f === 'x' ? 30 * s : 0;
   g.font = `800 ${34 * s}px ${font3()}`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.strokeStyle = L.line; g.lineWidth = 2 * s;
-  const pw = g.measureText(grp + '48').width + 40 * s; g.fillStyle = 'rgba(0,0,0,.6)'; rr(g, px, py, pw, 52 * s, 26 * s); g.fill(); g.stroke();
-  g.fillStyle = '#fff'; g.fillText(grp, px + 20 * s, py + 27 * s); g.fillStyle = L.ac; g.fillText('48', px + 20 * s + g.measureText(grp).width, py + 27 * s);
-  g.font = `800 ${23 * s}px ${font3()}`; const lw = g.measureText(lvt).width + 40 * s; g.fillStyle = 'rgba(0,0,0,.6)'; rr(g, cw - px - lw, py, lw, 52 * s, 26 * s); g.fill(); g.stroke();
-  g.fillStyle = L.lv; g.fillText(lvt, cw - px - lw + 20 * s, py + 27 * s);
+  const pw = g.measureText(grp + '48').width + 40 * s; g.fillStyle = plate; rr(g, px, py, pw, 52 * s, 26 * s); g.fill(); g.stroke();
+  g.fillStyle = gilt ? '#2b1420' : '#fff'; g.fillText(grp, px + 20 * s, py + 27 * s); g.fillStyle = L.ac; g.fillText('48', px + 20 * s + g.measureText(grp).width, py + 27 * s);
+  g.font = `800 ${23 * s}px ${font3()}`; const lw = g.measureText(lvt).width + 40 * s + cr; g.fillStyle = gilt ? L.ac : plate; if (gilt) g.strokeStyle = '#e2bd78'; rr(g, cw - px - lw, py, lw, 52 * s, 26 * s); g.fill(); g.stroke();
+  g.fillStyle = L.lv; g.fillText(lvt, cw - px - lw + 20 * s + cr, py + 27 * s);
+  if (cr) { g.save(); g.translate(cw - px - lw + 16 * s, py + 15 * s); g.scale(s, s); g.fill(new Path2D(CROWN)); g.restore(); }
   /* the nameplate */
   g.textBaseline = 'alphabetic'; const nx = 46 * s, set = setOf(k), nm = X.nick(m).toUpperCase();
-  g.fillStyle = fr; g.fillRect(nx, ch - 246 * s, 150 * s, 4 * s);
+  if (!gilt) { g.fillStyle = fr; g.fillRect(nx, ch - 246 * s, 150 * s, 4 * s); }
   fitText(g, nm, cw - nx * 2, 84 * s, 800); g.font = g.font.replace('800 ', 'italic 800 ');
   g.fillStyle = '#fff';
   g.shadowColor = 'rgba(0,0,0,.7)'; g.shadowBlur = 12 * s; g.shadowOffsetY = 3 * s;
-  if (f === 'g') hueText(g, nm, nx, ch - 150 * s, ch - 220 * s, ch - 140 * s, [['#fff7d1', 0], ['#f1c75a', .45], ['#b9821f', .7], ['#ffe7a0', 1]]); else g.fillText(nm, nx, ch - 150 * s); g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetY = 0;
-  g.font = `600 ${34 * s}px ${font3()}`; g.fillStyle = 'rgba(255,255,255,.8)'; g.fillText(m.nameTh || '', nx, ch - 104 * s);
-  g.font = `700 ${27 * s}px ${font3()}`; g.fillStyle = L.ac; g.fillText(facts(id, m).join('  ·  '), nx, ch - 66 * s);
-  fitText(g, setName(set), cw - nx - px, 20 * s, 600); g.fillStyle = 'rgba(255,255,255,.7)'; g.fillText(setName(set), nx, ch - 35 * s);
+  if (f === 'g' || gilt) hueText(g, nm, nx, ch - 150 * s, ch - 220 * s, ch - 140 * s, [['#fff7d1', 0], ['#f1c75a', .45], ['#b9821f', .7], ['#ffe7a0', 1]]); else g.fillText(nm, nx, ch - 150 * s); g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetY = 0;
+  g.font = `600 ${34 * s}px ${font3()}`; g.fillStyle = ink(gilt ? .9 : .8); g.fillText(m.nameTh || '', nx, ch - 104 * s);
+  g.font = `700 ${27 * s}px ${font3()}`; g.fillStyle = gilt ? '#f3d49a' : L.ac; if (gilt) fitText(g, facts(id, m).join('  ·  '), cw * .69, 27 * s, 700); g.fillText(facts(id, m).join('  ·  '), nx, ch - 66 * s);
+  fitText(g, setName(set), cw - nx - px, 20 * s, 600); g.fillStyle = ink(gilt ? .8 : .7); g.fillText(setName(set), nx, ch - 35 * s);
 }
 /* the picture to share: every card of a pack, or the one held up (`own`); any level (the owner, 26 Dec 2026; only Gold before),
    or the reader's album (`alb`: its heading and the line under it; the owner, 26 Dec 2026): up to nine, the picture taller past six */
@@ -159,9 +166,9 @@ const ALB_MAX = 9;
 async function cardShot(keys, own, alb, bare) {
   const W = 1080, H = (alb && alb.h) || (alb && keys.length > 6 ? 1660 : 1350), c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
   try { if (document.fonts) await Promise.all(['800', '700', '600'].map((w) => document.fonts.load(`${w} 64px ${font3()}`, 'AAกขที่'))); } catch (e) { /* the fallback font will do */ }
-  const n = keys.length, golds = keys.filter((k) => parse(k).f === 'g').length, top = golds ? 'g' : keys.some((k) => parse(k).f === 'h') ? 'h' : 'c';
+  const n = keys.length, golds = keys.filter((k) => parse(k).f === 'g').length, top = [...HI].find((f) => keys.some((k) => parse(k).f === f)) || 'c';
   const ms = keys.map((k) => X.member(parse(k).id) || { nick: parse(k).id, nameTh: '' });
-  const [ims, gds, logo] = await Promise.all([Promise.all(keys.map((k, i) => loadImg(cutOf(k) || X.photo(ms[i])))), Promise.all(keys.map((k) => cutOf(k) ? loadImg(ground(k)) : null)), loadImg(LOGO_URL)]);
+  const [ims, gds, logo] = await Promise.all([Promise.all(keys.map((k, i) => loadImg(cutOf(k) || X.photo(ms[i])))), Promise.all(keys.map((k) => cutOf(k) ? loadGround(k) : null)), loadImg(LOGO_URL)]);
   /* the same night sky as the card backs: deep plum, pink from above, teal from below, a fine diamond weave */
   let gr = g.createLinearGradient(0, 0, W * .4, H); gr.addColorStop(0, '#3d2160'); gr.addColorStop(.55, '#1a1236'); gr.addColorStop(1, '#2b1548'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
   const glow = (x, y, r, col) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, col); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(0, 0, W, H); };
@@ -169,14 +176,14 @@ async function cardShot(keys, own, alb, bare) {
   g.strokeStyle = 'rgba(255,255,255,.05)'; g.lineWidth = 1.5; g.beginPath();
   for (let i = -H; i < W + H; i += 22) { g.moveTo(i, 0); g.lineTo(i + H, H); g.moveTo(i, H); g.lineTo(i + H, 0); } g.stroke();
   /* light behind the cards, in the colour of the best one */
-  const cy = alb ? (H + 80) / 2 : 700; glow(W / 2, cy, alb ? 700 : 560, { g: 'rgba(255,200,80,.42)', h: 'rgba(180,140,255,.42)', c: 'rgba(255,190,220,.22)' }[top]);
+  const cy = alb ? (H + 80) / 2 : 700; glow(W / 2, cy, alb ? 700 : 560, { x: 'rgba(255,205,225,.5)', g: 'rgba(255,200,80,.42)', h: 'rgba(180,140,255,.42)', c: 'rgba(255,190,220,.22)' }[top]);
   if (top !== 'c') { g.save(); g.translate(W / 2, cy); g.fillStyle = top === 'g' ? 'rgba(255,222,120,.08)' : 'rgba(215,200,255,.07)';
     for (let i = 0; i < 24; i++) { g.rotate(Math.PI / 12); g.beginPath(); g.moveTo(0, 0); g.lineTo(-34 * H / 1350, -H / 1.5); g.lineTo(34 * H / 1350, -H / 1.5); g.closePath(); g.fill(); } g.restore(); }
   /* the heading */
   g.textAlign = 'center'; g.textBaseline = 'alphabetic'; const fn = FIN[top][0];
-  const head = alb ? alb.head : own ? T(`การ์ด ${fn} ของฉัน`, `My ${fn} card`) : golds > 1 ? T(`ได้การ์ด Gold ${golds} ใบ!`, `${golds} Gold cards!`) : top === 'g' ? T('ได้การ์ด Gold!', 'I pulled a Gold!') : top === 'h' ? T('ได้การ์ด Holo!', 'I pulled a Holo!') : n > 1 ? T(`แกะซองได้ ${n} ใบ`, `My pack of ${n}`) : T('ได้การ์ดใหม่!', 'A new card!');
+  const head = alb ? alb.head : own ? T(`การ์ด ${fn} ของฉัน`, `My ${fn} card`) : top === 'x' ? T('ได้การ์ด Center!', 'I pulled a Center!') : golds > 1 ? T(`ได้การ์ด Gold ${golds} ใบ!`, `${golds} Gold cards!`) : top === 'g' ? T('ได้การ์ด Gold!', 'I pulled a Gold!') : top === 'h' ? T('ได้การ์ด Holo!', 'I pulled a Holo!') : n > 1 ? T(`แกะซองได้ ${n} ใบ`, `My pack of ${n}`) : T('ได้การ์ดใหม่!', 'A new card!');
   fitText(g, head, W - 160, 76, 800); g.shadowColor = 'rgba(0,0,0,.4)'; g.shadowBlur = 18;
-  hueText(g, head, W / 2 - wide(g, head) / 2, 150, 70, 160, top === 'g' ? [['#fff3c4', 0], ['#f2c862', .6], ['#d19a32', 1]] : [['#ffffff', 0], [top === 'h' ? '#dccbff' : '#ffd9e8', 1]]); g.shadowBlur = 0; g.shadowColor = 'transparent';
+  hueText(g, head, W / 2 - wide(g, head) / 2, 150, 70, 160, top === 'g' ? [['#fff3c4', 0], ['#f2c862', .6], ['#d19a32', 1]] : [['#ffffff', 0], [top === 'h' ? '#dccbff' : top === 'x' ? '#ffb8d2' : '#ffd9e8', 1]]); g.shadowBlur = 0; g.shadowColor = 'transparent';
   g.font = `600 30px ${font3()}`; g.fillStyle = top === 'g' ? 'rgba(233,201,122,.85)' : 'rgba(255,255,255,.7)'; if (alb) fitText(g, alb.sub, W - 160, 32, 600); midText(g, alb ? alb.sub : '★  MEMBER CARDS  ★', W / 2, 208);
   /* up to three side by side; a whole pack in two rows, the best of it last; an album in rows of two or three */
   const cut = alb && { 4: [2, 2], 5: [2, 3], 7: [2, 3, 2], 8: [3, 2, 3], 9: [3, 3, 3] }[n], rows = cut ? cut.map((w, y) => { const a = cut.slice(0, y).reduce((q, v) => q + v, 0); return keys.slice(a, a + w); }) : n > 3 ? [keys.slice(0, 3), keys.slice(3)] : [keys],
@@ -188,13 +195,14 @@ async function cardShot(keys, own, alb, bare) {
   /* sparkles round them, for a Holo or a Gold */
   const bw = cw * most + gap * (most - 1); let seed = 48; const rnd = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
   for (let j = 0; top !== 'c' && j < 26; j++) { const x = rnd() * W, y = 240 + rnd() * 900, r = 4 + rnd() * 12; if (Math.abs(x - W / 2) < bw / 2 + 10 && Math.abs(y - cy) < all / 2 + 10) continue;
-    g.fillStyle = j % 3 ? (top === 'g' ? 'rgba(255,224,138,.9)' : 'rgba(214,196,255,.9)') : 'rgba(255,255,255,.85)'; g.beginPath();
+    g.fillStyle = j % 3 ? (top === 'g' ? 'rgba(255,224,138,.9)' : top === 'x' ? 'rgba(255,196,218,.95)' : 'rgba(214,196,255,.9)') : 'rgba(255,255,255,.85)'; g.beginPath();
     for (let q = 0; q < 8; q++) { const a = q * Math.PI / 4, rad = q % 2 ? r * .28 : r; g.lineTo(x + Math.cos(a) * rad, y + Math.sin(a) * rad); } g.closePath(); g.fill(); }
   /* the site's mark and address */
   if (logo) g.drawImage(logo, 64, H - 150, 160, 94);
   g.textAlign = 'right'; g.textBaseline = 'middle'; g.font = `600 32px ${font3()}`; g.fillStyle = 'rgba(255,255,255,.8)';
   g.fillText('48thdb.com/cards', W - 64, H - 80);
   g.font = `700 36px ${font3()}`; g.fillStyle = '#fff'; g.fillText(TAG, W - 64, H - 126);
+  if (alb && alb.frame) await badgeLib.drawFrame(g, W, H, alb.frame, badgeCtx(), { loadImg, rr, fitText, midText, font: font3() });
   if (bare) return { bg: c, cy, h: ch };   // the ground of the clip: everything but the card
   return pngOf(c, alb ? '48thdb-album.png' : '48thdb-card.png');
 }
@@ -238,7 +246,7 @@ function cardHtml(k) {
   const { id, f } = parse(k), m = X.member(id) || { nick: id, nameTh: '' }, g = /^cgm/.test(id) ? 'cgm' : 'bnk';
   const set = setOf(k), cut = cutOf(k, '-s');
   return `<div class="cp-card is-${f} is-${g}${cut ? ' is-cut' : ''}" data-k="${esc(k)}"><div class="cp-in">${cut ? `<img class="cp-gd" src="${ground(k)}" alt="">` : ''}
-    <div class="cp-ph"><img src="${esc(cut || X.photo(m))}" alt="" decoding="async" loading="lazy"></div><i class="cp-fr"></i>
+    <div class="cp-ph"><img src="${esc(cut || X.photo(m))}" alt="" decoding="async" loading="lazy"></div><i class="cp-fr"></i>${f === 'x' ? `<img class="cp-ft" src="${front(k)}" alt="">` : ''}
     <div class="cp-top"><span class="cp-gp">${g === 'cgm' ? 'CGM' : 'BNK'}<b>48</b></span></div>
     <div class="cp-tx"><b class="cp-nm${X.nick(m).length > 9 ? ' is-long' : ''}" data-noloc>${esc(X.nick(m))}</b><span class="cp-th" data-noloc>${esc(m.nameTh || '')}</span>
     <span class="cp-mt">${facts(id, m).map((x) => `<span>${esc(x)}</span>`).join('')}</span></div>
@@ -260,14 +268,18 @@ function cardBack(id, k) {
 }
 
 /* ---------- the page ---------- */
+/* the Center cards that are out, and any the reader holds: counted by themselves, never among the rest */
+const ctrOut = (s) => ((me && me.packs.x) || []).includes(s.id), ctrKeys = () => mySets().flatMap((s) => (s.x || []).map((id) => `${s.id}:${id}:x`).filter((k) => ctrOut(s) || (me && me.album[k] > 0)));
 function totals() {
-  const al = (me && me.album) || {}, have = new Set(Object.keys(al).filter((k) => al[k] > 0).map((k) => k.slice(0, k.lastIndexOf(':')))), l = mySets();
-  return { n: have.size, of: l.reduce((a, s) => a + s.members.length, 0), name: l.length === 1 ? setName(l[0]) : l.length ? T(`${l.length} ชุด`, `${l.length} sets`) : '' };
+  const al = (me && me.album) || {}, have = new Set(Object.keys(al).filter((k) => al[k] > 0 && parse(k).f !== 'x').map((k) => k.slice(0, k.lastIndexOf(':')))), l = mySets(), cs = ctrKeys();
+  return { x: cs.filter((k) => al[k] > 0).length, xof: cs.length, n: have.size, of: l.reduce((a, s) => a + s.members.length, 0), name: l.length === 1 ? setName(l[0]) : l.length ? T(`${l.length} ชุด`, `${l.length} sets`) : '' };
 }
 function packList() {
   const p = me.packs, out = [], today = thDay();
   const gone = p.out === 'soon' ? T('ยังไม่เปิดให้แกะ เร็ว ๆ นี้', 'Not open yet: coming soon') : T('การ์ดหมดแล้ว', 'No cards are left');
   out.push({ kind: 'wk', on: p.wk, title: T('ซองประจำสัปดาห์', 'Weekly pack'), sub: p.wk ? T('เปิดได้ 1 ซอง มี 5 ใบ', '1 pack to open, five cards') : T('ซองใหม่มาทุกวันเสาร์', 'A new one every Saturday') });
+  if (p.bd !== undefined) { const n = (me.badges || {}).n || 0, less = 5 - n % 5;
+    out.push({ kind: 'bd', on: p.bdOn, n: p.bdOn ? p.bd : 0, book: !p.bdOn, title: T('ซองจากสมุดตรา', 'Badge pack'), sub: p.bdOn ? p.bd > 1 ? T(`มี ${p.bd} ซอง เปิดได้วันละ 1 ซอง`, `${p.bd} waiting: one a day`) : T('เปิดได้ 1 ซอง มี 1 ใบ', '1 pack to open, one card') : p.bd ? T(`วันนี้เปิดแล้ว เหลือ ${p.bd} ซอง เปิดได้อีกพรุ่งนี้`, `Opened today: ${p.bd} left, the next one tomorrow`) : T(`อีก ${less} ตรา ได้ 1 ซอง`, `${less} more badge${less === 1 ? '' : 's'} for a pack`) }); }
   (p.gift || []).forEach((g) => out.unshift({ kind: 'gift', on: true, c: g.c, each: g.each, title: g.name ? `<span data-noloc>${esc(g.name)}</span>` : T('ซองของขวัญ', 'Gift pack'), sub: T(`รับมาแล้ว ข้างในมีการ์ด ${g.each} ใบ`, `Yours to open: ${g.each} card${g.each > 1 ? 's' : ''}`) }));
   const chName = { quiz: T('แบบทดสอบ 48', '48 quiz'), photo: T('ทายจากรูป', 'Guess the photo'), order: T('เรียงลำดับ', 'Put in order') }[p.chType];
   out.push({ kind: 'ch', sum: p.chSum && p.ch !== 'passed', on: p.ch === 'passed', play: p.ch === 'ready' || p.ch === 'playing', title: `${T('ภารกิจวันนี้', "Today's challenge")} · <span class="cp-nw">${chName}</span>`,
@@ -283,7 +295,7 @@ function packList() {
   const cks = ckLeft(p);
   out.push({ kind: 'ck', on: cks.length > 0, d: cks[0] && cks[0].d, e: cks[0] && cks[0].e, n: cks.length, title: T('ซองเช็กอินงาน', 'Check-in pack'),
     sub: cks.length ? T(`เช็กอิน ${X.evTitle(cks[0].e) || ''}`, `Checked in at ${X.evTitle(cks[0].e) || ''}`) : T('เช็กอินด้วยรูปที่งานจริง ได้วันละ 1 ใบ สุ่มทุกระดับ', 'Check in with a photo at an event: a card a day, of any level') });
-  if (p.out) out.forEach((x) => { x.on = false; x.play = false; x.n = 0; x.sub = gone; });
+  if (p.out) out.forEach((x) => { x.on = false; x.play = false; x.n = 0; x.sub = x.kind === 'bd' && p.bd ? T(`การ์ดหมดแล้ว เก็บไว้ให้ ${p.bd} ซอง ไม่หายไปไหน`, `No cards are left: ${p.bd} kept for you`) : x.kind === 'bd' ? x.sub : gone; });
   return out;
 }
 /* the days checked in on whose pack is still to open: one a day (the owner, 24 Dec 2026) */
@@ -298,7 +310,7 @@ function catStreak(days) {
 }
 export_badge();
 function export_badge() { window.cardsAvail = (p, catDays) => p.out ? 0 : (p.wk ? 1 : 0) + (p.ch === 'passed' ? 1 : 0)
-  + (catStreak(catDays).length >= 5 && p.cat <= thDay() ? 1 : 0) + ckLeft(p).length + (p.gift || []).length; }
+  + (catStreak(catDays).length >= 5 && p.cat <= thDay() ? 1 : 0) + ckLeft(p).length + (p.gift || []).length + (p.bdOn ? 1 : 0); }
 
 /* what a reader who has not signed in sees, and Google with them (the owner, 27 Dec 2026): a card of each level, how it goes, and one card
  * of every set that is out, each a link to its plain page (card/<set>, scripts/make-card-pages.mjs, which also writes card/sets.json) */
@@ -324,14 +336,30 @@ function draw() {
   const t = totals();
   root.innerHTML = `<div class="cp-wrap is-in"><header class="cp-head">
     <div class="cp-hd"><h1 class="cp-h">${T('การ์ดเมมเบอร์', 'Member cards')}</h1>
-    <p class="cp-lead">${t.name ? `<span data-noloc>${esc(t.name)}</span> · ` : ''}${T('สะสมแล้ว', 'Collected')} <b>${t.n}</b> / ${t.of}</p></div>
+    <p class="cp-lead">${t.name ? `<span data-noloc>${esc(t.name)}</span> · ` : ''}${T('สะสมแล้ว', 'Collected')} <b>${t.n}</b> / ${t.of}${t.xof ? ` · <span class="cp-lead-x">${FIN.x[1]} Center <b>${t.x}</b> / ${t.xof}</span>` : ''}</p></div>
     <div class="cp-bar"><i style="width:${t.of ? (t.n / t.of * 100).toFixed(1) : 0}%"></i></div>
-    <div class="cp-tabs" role="tablist">${[['packs', T('ซอง', 'Packs')], ['album', T('อัลบั้ม', 'Album')], ['trade', T('แลกการ์ด', 'Trades')]].map(([k, l]) =>
-      `<button role="tab" aria-selected="${view === k}" class="${view === k ? 'is-on' : ''}" data-cp="tab" data-v="${k}">${l}</button>`).join('')}</div></header>
-    ${view === 'packs' ? drawPacks() : view === 'album' ? drawAlbum() : drawTrades()}
+    <div class="cp-tabs" role="tablist">${[['packs', T('ซอง', 'Packs')], ['album', T('อัลบั้ม', 'Album')], ['badges', T('ตรา', 'Badges')], ['trade', T('แลกการ์ด', 'Trades')]].map(([k, l]) =>
+      `<button role="tab" aria-selected="${view === k}" class="${view === k ? 'is-on' : ''}" data-cp="tab" data-v="${k}">${l}${k === 'badges' && view !== 'badges' && newBadges().length ? `<i class="cp-tab-n" aria-label="${T('มีตราใหม่', 'New badges')}"></i>` : ''}</button>`).join('')}</div></header>
+    ${view === 'packs' ? drawPacks() : view === 'album' ? drawAlbum() : view === 'badges' ? drawBadges() : drawTrades()}
   </div>`;
   lotWatch();
   const code = root.querySelector('.cp-code'); if (code) code.onsubmit = (e) => { e.preventDefault(); useCode(code); };
+}
+/* สมุดตรา (the owner, 27 Dec 2026): cardbadges.js draws it, badges.js says what each badge asks for */
+let badgeLib = null;
+const badgeCtx = () => ({ X, T, esc, D: data, cardHtml, setName, keys: mineKeys(), sets: mySets().map((s) => s.id), ctr: ((me && me.packs.x) || []).length > 0, did: [], bd: me && !me.packs.out ? me.packs.bd || 0 : 0, bdOn: !!(me && !me.packs.out && me.packs.bdOn), ...((me && me.badges) || {}), fresh: freshB });
+const badges = () => badgeLib && !badgeLib.page ? badgeLib : badgeLib ? Promise.resolve(badgeLib) : (badgeLib = import('/cardbadges.js?v=1').then((m) => (badgeLib = m)).catch(() => (badgeLib = null)));
+/* the badges come since the book was last open on this device: a dot on the tab, and NEW on each while the book is open */
+let freshB = []; const seenAt = () => '48thdb-badges-seen:' + X.uid;
+const newBadges = () => { const l = (me && me.badges && me.badges.got) || []; let seen = []; try { seen = JSON.parse(localStorage.getItem(seenAt()) || '[]'); } catch (e) { /* none seen, then */ } return l.filter((b) => !seen.includes(b)); };
+const seeBadges = () => { const l = newBadges(); if (!l.length) return; try { if (localStorage.getItem(seenAt())) freshB = [...new Set([...freshB, ...l])];   // the first look at the book marks none: they would all be new
+    localStorage.setItem(seenAt(), JSON.stringify(me.badges.got)); } catch (e) { /* the dot stays */ } };
+/* under the cards of a pack: the badges they brought */
+const freshHtml = (l) => l && l.length && badgeLib && badgeLib.page ? `<button class="mb-fresh" data-cp="to-badges"><span>${l.slice(0, 3).map((id) => badgeLib.mini(id, badgeCtx())).join('')}</span><b>${T(`ได้ตราใหม่ ${l.length} ตรา`, `${l.length} new badge${l.length > 1 ? 's' : ''}`)}</b><i aria-hidden="true">›</i></button>` : '';
+function drawBadges() {
+  if (badgeLib && badgeLib.page) { seeBadges(); return badgeLib.page(badgeCtx()); }
+  badges().then((m) => { if (m && view === 'badges') draw(); });
+  return `<p class="cp-empty">${T('กำลังโหลด…', 'Loading…')}</p>`;
 }
 /* the owner's own card: how many each lot has and has left. Nobody else is sent the figures (the owner, 24 Dec 2026), so
  * none may be written in this file. A released lot is never typed over; the next
@@ -355,6 +383,7 @@ function lotCard() {
     ${!on.length ? `${lotForm('*', T(`ปล่อยทุกชุด (${free.length} ชุด)`, `Release every set (${free.length})`))}
     <p>${T('จำนวนต่อเมมเบอร์ 1 คนในแต่ละชุด ปล่อยแล้วลดไม่ได้ และเป็นเพดานของทุกล็อตต่อไป', 'How many of each member in a set. Once released it cannot be cut, and it is the ceiling of every lot after.')}</p>` : ''}
     ${on.length ? `${lotRuns()}<button class="cp-btn is-quiet cp-more-b" data-cp="more">${T(`ปล่อยล็อต ${openLots()[0]}`, `Release lot ${openLots()[0]}`)}</button>` : ''}
+    ${on.length ? ctrLot() : ''}
     <details class="cp-lot-each" data-fold="lots"${folds.lots ? ' open' : ''}><summary>${T(`ดูทีละชุด (${me.lot.length})`, `One set at a time (${me.lot.length})`)}</summary>${me.lot.map(lotOne).join('')}</details></section>`;
 }
 /* the figures go down by themselves while the owner looks (their word, 27 Dec 2026): asked for every three seconds, only on this tab and
@@ -368,6 +397,37 @@ async function lotLook() {
     catch (e) { lotBad = Math.min(4, lotBad + 1); }
   }
   lotWatch();
+}
+/* the Center cards, let out a few songs at a time (the owner's word, 27 Dec 2026): how many of each is typed once and is theirs alone, as every
+   figure here is. Once out, a song's are never changed */
+const ctrSets = () => me.lot.filter((L) => L.each && L.x);
+function ctrLot() {
+  const l = ctrSets(), on = l.filter((L) => L.x.each), who = (q) => q.reduce((a, L) => a + L.x.who.length, 0); if (!l.length) return '';
+  return `<div class="cp-ctr"><div class="cp-lot-h"><b>${FIN.x[1]} ${T('การ์ด Center', 'Center cards')}</b><span>${on.length ? T(`ปล่อยแล้ว ${on.length}/${l.length} เพลง`, `${on.length} of ${l.length} songs`) : T('ยังไม่ปล่อย', 'not released yet')}</span></div>
+    ${on.length ? `<div class="cp-lot-g is-one"><div class="is-x"><strong>${num(on.reduce((a, L) => a + L.x.left, 0))}</strong><small>${T('ยังไม่มีใครเจอ จาก', 'not found yet, of')} ${num(on.reduce((a, L) => a + L.x.who.length * L.x.each, 0))}</small><i><u style="transform:scaleX(${(on.reduce((a, L) => a + L.x.left, 0) / on.reduce((a, L) => a + L.x.who.length * L.x.each, 0)).toFixed(4)})"></u></i></div></div>` : ''}
+    ${on.length < l.length ? `<button class="cp-btn is-quiet cp-more-b" data-cp="ctr">${T(`ปล่อยการ์ด Center (เหลือ ${who(l.filter((L) => !L.x.each))} แบบ)`, `Release Center cards (${who(l.filter((L) => !L.x.each))} to go)`)}</button>` : ''}</div>`;
+}
+let ctrAsk = null;
+function ctrForm(was) {
+  const l = ctrSets().filter((L) => !L.x.each), at = was || { ids: [], n: '' }, nm = (L) => setName(data.series.find((x) => x.id === L.id)) || L.id;
+  const el = sheet(`<h2 class="cp-sh">${T('ปล่อยการ์ด Center', 'Release Center cards')}</h2><form class="cp-gf cp-more is-some">
+    <div><em>${T('เพลงไหน', 'Which songs')}</em><div class="cp-more-l">${l.map((L) => `<label><input type="checkbox" name="set" value="${esc(L.id)}"${at.ids.includes(L.id) ? ' checked' : ''}><i></i><b data-noloc>${esc(nm(L))}</b><small data-noloc>${esc(L.x.who.map((id) => X.nick(X.member(id))).join(', '))}</small></label>`).join('')}</div></div>
+    <div><em>${T('แบบละกี่ใบ', 'How many of each')}</em><input class="cp-ctr-n" name="n" type="number" inputmode="numeric" min="1" max="99" step="1" value="${at.n}" aria-label="${T('แบบละกี่ใบ', 'How many of each')}"></div>
+    <p class="cp-hint"></p><button class="cp-btn is-big">${T('ต่อไป', 'Next')}</button></form>`, 'is-lots is-more'), f = el.querySelector('form');
+  const read = () => { const ids = [...f.querySelectorAll('[name="set"]:checked')].map((x) => x.value), n = Number(f.elements.n.value), k = l.filter((L) => ids.includes(L.id)).reduce((a, L) => a + L.x.who.length, 0); return { ids, n, k, ok: ids.length > 0 && Number.isInteger(n) && n > 0 && n < 100 }; };
+  const say = () => { const p = read(); f.querySelector('.is-big').disabled = !p.ok; f.querySelector('.cp-hint').textContent = !p.ids.length ? T('เลือกอย่างน้อย 1 เพลง', 'Pick at least one song') : !p.ok ? T('ใส่จำนวน', 'Type the number') : T(`รวม ${p.k * p.n} ใบ จาก ${p.ids.length} เพลง`, `${p.k * p.n} cards from ${p.ids.length} songs`); };
+  f.addEventListener('input', say); say(); f.onsubmit = (e) => { e.preventDefault(); const p = read(); if (p.ok) askCtr(p); };
+}
+function askCtr(p) {
+  ctrAsk = p; const l = ctrSets().filter((L) => p.ids.includes(L.id));
+  sheet(`<h2 class="cp-sh">${T(`ปล่อยการ์ด Center ${p.k} แบบเลยไหม?`, `Release ${p.k} Center cards?`)}</h2><div class="cp-ctr-p">${l.flatMap((L) => L.x.who.map((id) => `<div>${cardHtml(`${L.id}:${id}:x`)}</div>`)).join('')}</div>
+    <p class="cp-hint">${T(`แบบละ ${p.n} ใบ สุ่มเจอได้ในซองปกติ ยกเว้นซองจากสมุดตรา`, `${p.n} of each, found by chance in any pack but a badge pack.`)}<br><b>${T('ปล่อยแล้วแก้จำนวนหรือเอาคืนไม่ได้', 'Once released, the number cannot be changed or taken back.')}</b></p>
+    <div class="cp-acts"><button class="cp-btn" data-cp="ctr-go">${T('ปล่อยเลย', 'Release')}</button><button class="cp-btn is-quiet" data-cp="ctr-edit">${T('กลับไปแก้', 'Change it')}</button></div>`, 'is-lots');
+}
+async function saveCtr(b) {
+  const p = ctrAsk; b.disabled = true;
+  try { const r = await api('/ctr', { ids: p.ids, n: p.n }); ctrAsk = null; me.lot = r.lot; me.packs = { ...r.packs, ckOk: me.packs.ckOk }; X.badge(me.packs, me.album, me.badges); closeSheet(); draw(); X.toast(T(`ปล่อยแล้ว ${r.n} ใบ`, `${r.n} released`)); }
+  catch (e) { b.disabled = false; X.toast(e.message === 'fixed' ? T('มีเพลงที่ปล่อยไปแล้ว', 'One of them is out already') : T('บันทึกไม่ได้ ลองใหม่อีกครั้ง', 'Could not save, try again')); }
 }
 function lotPaint() {
   const old = root.querySelector('.cp-lot.is-all'), box = document.createElement('div'); if (!old) return;
@@ -441,7 +501,7 @@ function askMore(p) {
 }
 async function saveMore(b) {
   const p = moreAsk, made = p.l.reduce((a, L) => a + (L.of ? sum3(L.of) : 0), 0); b.disabled = true;
-  try { const r = await api('/lot/more', { lot: p.at.lot, ids: p.l.map((L) => L.id), ...p.v, made }); moreAsk = null; me.lot = r.lot; me.packs = { ...r.packs, ckOk: me.packs.ckOk }; X.badge(me.packs, me.album); closeSheet(); draw(); X.toast(T(`ปล่อยล็อต ${p.at.lot} แล้ว ${num(r.n)} ใบ`, `Lot ${p.at.lot}: ${num(r.n)} cards released`)); }
+  try { const r = await api('/lot/more', { lot: p.at.lot, ids: p.l.map((L) => L.id), ...p.v, made }); moreAsk = null; me.lot = r.lot; me.packs = { ...r.packs, ckOk: me.packs.ckOk }; X.badge(me.packs, me.album, me.badges); closeSheet(); draw(); X.toast(T(`ปล่อยล็อต ${p.at.lot} แล้ว ${num(r.n)} ใบ`, `Lot ${p.at.lot}: ${num(r.n)} cards released`)); }
   catch (e) { b.disabled = false;
     if (e.message !== 'changed') { X.toast(T('บันทึกไม่ได้ ลองใหม่อีกครั้ง', 'Could not save, try again')); return; }
     moreAsk = null; try { me = await api('/me'); } catch (x) { /* the old figures stay until the next look */ } closeSheet(); draw(); X.toast(T('ล็อตนี้เพิ่งเปลี่ยนไป ดูจำนวนล่าสุดก่อน', 'This lot has just changed: look at the new figures first')); }
@@ -455,7 +515,7 @@ function lotRuns() {
 const runLine = (L) => L.runs.map((r, i) => `<span>${lotName(i + 1)}${L.lot === i + 1 ? `: Gold ${r.g}/${L.cap.g} · Holo ${r.h}/${L.cap.h} · Common ${r.c}/${L.cap.c}` : ` ${T('ครบ', 'full')}`}</span>`).join('');
 async function saveLot(b) {
   const { id, v } = lotAsk; b.disabled = true;
-  try { const r = await api('/lot', { id, ...v }); lotAsk = null; me.lot = r.lot; me.packs = { ...r.packs, ckOk: me.packs.ckOk }; X.badge(me.packs, me.album); closeSheet(); draw(); X.toast(T(`ปล่อยแล้ว ${r.sets} ชุด`, `${r.sets} released`)); }
+  try { const r = await api('/lot', { id, ...v }); lotAsk = null; me.lot = r.lot; me.packs = { ...r.packs, ckOk: me.packs.ckOk }; X.badge(me.packs, me.album, me.badges); closeSheet(); draw(); X.toast(T(`ปล่อยแล้ว ${r.sets} ชุด`, `${r.sets} released`)); }
   catch (e) { b.disabled = false; X.toast(e.message === 'fixed' ? T('ปล่อยไปแล้ว แก้จำนวนไม่ได้', 'Already released: it is fixed') : T('บันทึกไม่ได้ ลองใหม่อีกครั้ง', 'Could not save, try again')); }
 }
 document.addEventListener('submit', (e) => { const f = e.target.closest && e.target.closest('.cp-lot-f'); if (!f) return; e.preventDefault(); askLots(f); });
@@ -467,25 +527,26 @@ function levels() {
   const sets = mySets(), all = [...new Set(sets.flatMap((s) => s.members))].sort(); if (!all.length) return '';
   const id = X.oshi().find((x) => all.includes(x)) || all[Math.floor(Date.parse(thDay()) / 864e5) * 17 % all.length], hers = sets.filter((s) => s.members.includes(id));
   let songs = hers.filter((s) => s.id !== 'debut'); if (songs.length > 3) songs = songs.slice(1);   // songs only, and not the card just shown above
-  const n = songs.length;
-  const L = { g: [T('สูงสุด', 'Highest'), T('หายากที่สุด', 'Rarest'), T('กรอบทอง ชื่อสีทอง', 'Gold frame, gold name')], h: [T('ระดับกลาง', 'Middle'), T('หายาก', 'Rare'), T('กรอบสีรุ้ง เหลือบแสง', 'Rainbow frame, a shimmer')], c: [T('ต่ำสุด', 'Lowest'), T('เจอบ่อยที่สุด', 'Easiest to find'), T('กรอบสีเงิน', 'Silver frame')] };
+  const n = songs.length, xs = sets.filter((s) => ctrOut(s) && (s.x || []).length), xk = xs.length ? xs.find((s) => s.x.includes(id)) || xs[0] : null, four = !!xk;   // hers when she has been a centre, else the newest song's that is out
+  const L = { x: [T('สูงสุด', 'Highest'), T('ของเซ็นเตอร์เท่านั้น', 'Centres only'), T('พื้นมุก แผ่นลงยา กรอบทอง', 'Pearl, enamel and gold')], g: [four ? T('หายาก', 'Rare') : T('สูงสุด', 'Highest'), four ? T('หายากมาก', 'Very rare') : T('หายากที่สุด', 'Rarest'), T('กรอบทอง ชื่อสีทอง', 'Gold frame, gold name')], h: [T('ระดับกลาง', 'Middle'), T('หายาก', 'Rare'), T('กรอบสีรุ้ง เหลือบแสง', 'Rainbow frame, a shimmer')], c: [T('ต่ำสุด', 'Lowest'), T('เจอบ่อยที่สุด', 'Easiest to find'), T('กรอบสีเงิน', 'Silver frame')] };
   const lines = (l) => l.map((x) => `<span>${x}</span>`).join('');
-  return `<div class="cp-tier"><div class="cp-tier-2"><div><h2>${T('การ์ดมี 3 ระดับ', 'Three levels of card')}</h2><p>${T('ดูระดับได้ที่มุมขวาบนของการ์ด', 'The level is at the top right of a card')}</p>
-    <div class="cp-tier-g">${['g', 'h', 'c'].map((f) => `<div class="is-${f}"><em>${L[f][0]}</em>${cardHtml(`${hers[0].id}:${id}:${f}`)}<b>${FIN[f][1]} ${FIN[f][0]}</b><strong>${L[f][1]}</strong><small>${L[f][2]}</small></div>`).join('')}</div></div>
+  return `<div class="cp-tier"><div class="cp-tier-2"><div><h2>${four ? T('การ์ดมี 4 ระดับ', 'Four levels of card') : T('การ์ดมี 3 ระดับ', 'Three levels of card')}</h2><p>${T('ดูระดับได้ที่มุมขวาบนของการ์ด', 'The level is at the top right of a card')}</p>
+    <div class="cp-tier-g${four ? ' is-4' : ''}">${[...(four ? HI : 'ghc')].map((f) => `<div class="is-${f}"><em>${L[f][0]}</em>${cardHtml(f === 'x' ? `${xk.id}:${xk.x.includes(id) ? id : xk.x[0]}:x` : `${hers[0].id}:${id}:${f}`)}<b>${FIN[f][1]} ${FIN[f][0]}</b><strong>${L[f][1]}</strong><small>${L[f][2]}</small></div>`).join('')}</div></div>
     ${n > 2 ? `<div class="is-sets"><h2>${T(`มีให้สะสม ${sets.length} ชุด`, `${sets.length} sets to collect`)}</h2><p>${lines([T('เพลงละชุด ใช้รูปโปรไฟล์ของเพลงนั้น', 'One set a song, with its profile photos'), T('มีเกือบทุกเพลงที่มีรูปโปรไฟล์', 'Nearly every song that has them is here')])}</p>
     <div class="cp-tier-g">${[songs[0], songs[n >> 1], songs[n - 1]].map((s) => `<div>${cardHtml(`${s.id}:${id}:c`)}<strong data-noloc>${esc(setName(s))}</strong></div>`).join('')}</div></div>` : ''}</div>
-    <p class="cp-tier-n">${lines([T('การ์ดในภาพเป็นตัวอย่าง', 'These cards are samples.'), T('เมมเบอร์ทุกคนมีครบ 3 ระดับ ผลิตเท่ากันทุกคน', 'Every member comes in all three, and none is rarer than another.'), T('ทุกซองสุ่มจากการ์ดที่เหลือในล็อต', 'Every pack draws from what is left of the lot.')])}</p></div>`;
+    <p class="cp-tier-n">${lines([T('การ์ดในภาพเป็นตัวอย่าง', 'These cards are samples.'), four ? T('เมมเบอร์ทุกคนมี Gold, Holo และ Common เท่ากันทุกคน', 'Every member comes in Gold, Holo and Common, and none is rarer than another.') : T('เมมเบอร์ทุกคนมีครบ 3 ระดับ ผลิตเท่ากันทุกคน', 'Every member comes in all three, and none is rarer than another.'), ...(four ? [T('Center มีเฉพาะเพลงที่น้องเป็นเซ็นเตอร์ นับแยกจากชุดปกติ', 'Center is only for the songs she led, and is counted apart.')] : []), T('ทุกซองสุ่มจากการ์ดที่เหลือในล็อต', 'Every pack draws from what is left of the lot.')])}</p></div>`;
 }
 function drawPacks() {
+  if (me.badges) badges();   // the badges a pack may bring are shown under its cards
   if (packList().some((p) => p.on)) SND.load();
   if (!RM && packList().some((p) => p.on)) setTimeout(lib3d, 600);   // on its way before a pack is picked up
   const own = lotCard() + giftCard() + alikeCard() + gaveCard();   // on a computer the owner's own figures stand in a column beside the packs
-  return `<div class="cp-cols is-packs${own ? ' has-own' : ''}">${own ? `<aside class="cp-aside">${own}</aside>` : ''}<div class="cp-main"><div class="cp-packs">${packList().map((p) => `<button class="cp-pk${p.on ? ' is-on' : ''}${p.play ? ' is-play' : ''}${p.sum ? ' is-sum' : ''}" data-cp="${p.play ? 'play' : p.on ? 'open' : p.sum ? 'sum' : 'nop'}" data-kind="${p.kind}"${p.d ? ` data-d="${esc(p.d)}" data-e="${esc(p.e)}"` : ''}${p.c ? ` data-c="${esc(p.c)}" data-n="${p.each}"` : ''}
+  return `<div class="cp-cols is-packs${own ? ' has-own' : ''}">${own ? `<aside class="cp-aside">${own}</aside>` : ''}<div class="cp-main"><div class="cp-packs">${packList().map((p) => `<button class="cp-pk${p.on ? ' is-on' : ''}${p.play ? ' is-play' : ''}${p.sum || p.book ? ' is-sum' : ''}" data-cp="${p.play ? 'play' : p.on ? 'open' : p.sum ? 'sum' : p.book ? 'tab' : 'nop'}"${p.book ? ' data-v="badges"' : ''} data-kind="${p.kind}"${p.d ? ` data-d="${esc(p.d)}" data-e="${esc(p.e)}"` : ''}${p.c ? ` data-c="${esc(p.c)}" data-n="${p.each}"` : ''}
       style="--p1:${PACK_COLORS[p.kind][0]};--p2:${PACK_COLORS[p.kind][1]}">
-      <span class="cp-pk-ic">${p.on ? '<i class="cp-dot"></i>' : ''}${{ wk: '✦', ch: '✎', cat: '🐾', ck: '📍', gift: '🎁' }[p.kind]}</span>
+      <span class="cp-pk-ic">${p.on ? '<i class="cp-dot"></i>' : ''}${{ wk: '✦', ch: '✎', cat: '🐾', ck: '📍', gift: '🎁', bd: '<img src="/bg/badges/pin-1.webp" width="110" height="110" alt="">' }[p.kind]}</span>
       <span class="cp-pk-t"><b>${p.title}${p.n > 1 ? ` ×${p.n}` : ''}</b><small>${esc(p.sub)}</small>
       ${p.kind === 'cat' ? `<span class="cp-days">${[0, 1, 2, 3, 4].map((i) => `<i class="${i < p.days ? 'is-on' : ''}"></i>`).join('')}</span>` : ''}</span>
-      <span class="cp-pk-go${p.sum ? ' is-sum' : ''}">${p.play ? T('เล่น', 'Play') : p.on ? T('เปิด', 'Open') : p.sum ? T('ดูสรุป', 'Summary') : ''}</span></button>`).join('')}</div>
+      <span class="cp-pk-go${p.sum || p.book ? ' is-sum' : ''}">${p.play ? T('เล่น', 'Play') : p.on ? T('เปิด', 'Open') : p.sum ? T('ดูสรุป', 'Summary') : p.book ? T('ดูตรา', 'Badges') : ''}</span></button>`).join('')}</div>
     ${levels() || `<p class="cp-note">${T('เมมเบอร์ทุกคนผลิตเท่ากัน ความหายากอยู่ที่ลายการ์ดเท่านั้น ทุกซองสุ่มจากการ์ดที่เหลือในล็อต', 'Every member in a set has the same number made; only the finish is rare. Every pack draws from what is left of the lot.')}</p>`}</div></div>`;
 }
 function bestOf(id, set) {
@@ -497,8 +558,8 @@ function bestOf(id, set) {
 /* every card the reader holds, in one place: the ones that just came first, then the rarest (the owner, 26 Dec 2026: going through the sets
    one by one, nobody knew what they had) */
 const mineKeys = () => { const l = mySets().map((s) => s.id), at = (k) => { const i = just.indexOf(k); return i < 0 ? 99 : i; };
-  return Object.keys(me.album).filter((k) => me.album[k] > 0 && l.includes(parse(k).s)).sort((a, b) => at(a) - at(b) || 'ghc'.indexOf(parse(a).f) - 'ghc'.indexOf(parse(b).f) || l.indexOf(parse(a).s) - l.indexOf(parse(b).s)); };
-const heldIn = (id) => new Set(Object.keys(me.album).filter((k) => me.album[k] > 0 && parse(k).s === id).map((k) => parse(k).id)).size;
+  return Object.keys(me.album).filter((k) => me.album[k] > 0 && l.includes(parse(k).s)).sort((a, b) => at(a) - at(b) || byHi(parse(a).f, parse(b).f) || l.indexOf(parse(a).s) - l.indexOf(parse(b).s)); };
+const heldIn = (id) => new Set(Object.keys(me.album).filter((k) => me.album[k] > 0 && parse(k).s === id && parse(k).f !== 'x').map((k) => parse(k).id)).size;
 /* the album by member, and a search in it (a reader's wish, 27 Dec 2026): `albMem` is whose page is open, `albSet` the set, if one is */
 const albMem = () => (/^m-/.test(albumSet) ? albumSet.slice(2) : ''), albSet = () => (/^(mine|members|songs|m-.*)$/.test(albumSet) ? null : curSet());
 const albumFind = () => `<label class="cp-q"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5L20 20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input type="search" enterkeyhint="search" autocomplete="off" value="${esc(albumQ)}" placeholder="${T('ค้นชื่อเมมเบอร์หรือเพลง', 'Find a member or a song')}" aria-label="${T('ค้นการ์ดที่มี', 'Find a card you have')}"></label>`;
@@ -539,10 +600,11 @@ const pageHead = (name, line, share) => `<div class="cp-one"><button class="back
     <div class="cp-one-h"><div><h2 data-noloc>${esc(name)}</h2><p>${line}</p></div>${albBar(share)}</div></div>`;
 /* one member's cards from every set, and the sets she is still to be found in, by name only */
 function drawHers(id) {
-  const ks = albKeys(), sets = mySets().filter((s) => s.members.includes(id)), has = new Set(ks.map((k) => parse(k).s)), miss = sets.filter((s) => !has.has(s.id)), n = ks.reduce((a, k) => a + me.album[k], 0), nick = `<span data-noloc>${esc(X.nick(X.member(id)))}</span>`;
+  const ks = albKeys(), sets = mySets().filter((s) => s.members.includes(id)), has = new Set(ks.filter((k) => parse(k).f !== 'x').map((k) => parse(k).s)), xs = ctrKeys().filter((k) => parse(k).id === id && !me.album[k]), miss = sets.filter((s) => !has.has(s.id)), n = ks.reduce((a, k) => a + me.album[k], 0), nick = `<span data-noloc>${esc(X.nick(X.member(id)))}</span>`;
   return `${pageHead(X.nick(X.member(id)), T(`มี ${n} ใบ จาก ${has.size}/${sets.length} ชุด`, `${n} card${n === 1 ? '' : 's'} from ${has.size} of ${sets.length} sets`), ks.length)}
     ${ks.length ? mineGrid(ks) : `<p class="cp-empty">${T(`ยังไม่มีการ์ดของ ${nick}`, `No cards of ${nick} yet`)}</p>`}
-    ${miss.length ? `<div class="cp-lack"><h3>${T(`ยังไม่มีอีก ${miss.length} ชุด`, `${miss.length} set${miss.length === 1 ? '' : 's'} still to find`)}</h3><p>${miss.map((s) => `<span data-noloc>${esc(setName(s))}</span>`).join(' ')}</p></div>` : ''}`;
+    ${miss.length ? `<div class="cp-lack"><h3>${T(`ยังไม่มีอีก ${miss.length} ชุด`, `${miss.length} set${miss.length === 1 ? '' : 's'} still to find`)}</h3><p>${miss.map((s) => `<span data-noloc>${esc(setName(s))}</span>`).join(' ')}</p></div>` : ''}
+    ${xs.length ? `<div class="cp-lack is-x"><h3>${FIN.x[1]} ${T('การ์ด Center ที่ยังไม่มี', 'Center cards still to find')}</h3><p>${xs.map((k) => `<span data-noloc>${esc(setName(setOf(k)))}</span>`).join(' ')}</p></div>` : ''}`;
 }
 /* what is typed looks among the cards held, in every set: her name in Thai or English, a song, or the two together */
 function drawFound() {
@@ -557,11 +619,13 @@ const albCols = (pick, body) => `<div class="cp-cols is-album${(albMem() || albS
 /* one song's cards: everyone in the set, those not found by name only, or the oshi in all three levels */
 function drawSet(set) {
   const oshi = X.oshi().filter((id) => set.members.includes(id)), h = heldIn(set.id), head = pageHead(setName(set), T(`มี ${h} จาก ${set.members.length} คน`, `${h} of ${set.members.length} members`), albKeys().length) + subTabs(TWO(), setTab, 'stab');
-  if (setTab === 'oshi') return head + (oshi.length ? oshi.map((id) => `<div class="cp-oshi"><h3 data-noloc>${esc(X.nick(X.member(id)))}</h3><div class="cp-grid is-three">${['c', 'h', 'g'].map((f) => { const k = `${set.id}:${id}:${f}`, n = me.album[k] || 0;
+  if (setTab === 'oshi') return head + (oshi.length ? oshi.map((id) => `<div class="cp-oshi"><h3 data-noloc>${esc(X.nick(X.member(id)))}</h3><div class="cp-grid is-three${ctrKeys().includes(`${set.id}:${id}:x`) ? ' is-four' : ''}">${[...(ctrKeys().includes(`${set.id}:${id}:x`) ? LO : 'chg')].map((f) => { const k = `${set.id}:${id}:${f}`, n = me.album[k] || 0;
     return n ? `<div class="cp-slot" data-cp="card" data-k="${k}">${cardHtml(k)}${n > 1 ? `<span class="cp-n">×${n}</span>` : ''}</div>`
       : `<div class="cp-slot is-miss"><div class="cp-ghost">${FIN[f][1]}<small>${FIN[f][0]}</small></div></div>`; }).join('')}</div></div>`).join('')
     : `<p class="cp-empty">${X.oshi().length ? T('โอชิของคุณไม่มีการ์ดในชุดนี้', 'Your oshi has no card in this set') : T('ยังไม่มีโอชิ กดดาว ☆ ที่หน้าเมมเบอร์เพื่อเพิ่ม', 'No oshi yet: star ☆ a member on her page')}</p>`);
-  return head + `<div class="cp-grid is-all">${set.members.map((id) => { const b = bestOf(id, set);
+  const xs = ctrKeys().filter((k) => parse(k).s === set.id);   // her Center card, in a row of its own over the rest
+  return head + (xs.length ? `<div class="cp-xrow"><h3>${FIN.x[1]} ${T('เซ็นเตอร์ของเพลงนี้', 'The centre of this song')}</h3><div class="cp-grid is-all">${xs.map((k) => me.album[k] ? `<div class="cp-slot" data-cp="card" data-k="${k}">${cardHtml(k)}${me.album[k] > 1 ? `<span class="cp-n">×${me.album[k]}</span>` : ''}</div>`
+    : `<div class="cp-slot is-miss"><div class="cp-ghost is-x">${FIN.x[1]}<span data-noloc>${esc(X.nick(X.member(parse(k).id)))}</span></div></div>`).join('')}</div></div>` : '') + `<div class="cp-grid is-all">${set.members.map((id) => { const b = bestOf(id, set);
     if (!b.best) return `<div class="cp-slot is-miss"><div class="cp-ghost"><span data-noloc>${esc(X.nick(X.member(id)))}</span></div></div>`;
     const k = `${set.id}:${id}:${b.best}`;
     return `<div class="cp-slot" data-cp="card" data-k="${k}">${cardHtml(k)}${b.n > 1 ? `<span class="cp-n">×${b.n}</span>` : ''}</div>`; }).join('')}</div>`;
@@ -576,22 +640,35 @@ function drawAlbum() {
  * Up to nine cards in one picture: drawn for the reader with the rarest first (chance picks among cards of a level, and another
  * draw is a tap away), or the ones they pick. The picture on show is the very file that goes out. */
 const mix = (l) => { const a = [...l]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const albDraw = (all) => 'ghc'.split('').flatMap((f) => mix(all.filter((k) => parse(k).f === f))).slice(0, ALB_MAX);
+const albDraw = (all) => HI.split('').flatMap((f) => mix(all.filter((k) => parse(k).f === f))).slice(0, ALB_MAX);
 function openAlb() {
   const all = albKeys(); if (!all.length) return;
-  const rare = [...all].sort((a, b) => 'ghc'.indexOf(parse(a).f) - 'ghc'.indexOf(parse(b).f)), set = albSet(), who = albMem(), oshi = !who && (set ? setTab : albumTab) === 'oshi', grp = !who && !set && /bnk|cgm/.test(albumTab) ? albumTab.toUpperCase() + '48' : '';
+  const rare = [...all].sort((a, b) => byHi(parse(a).f, parse(b).f)), set = albSet(), who = albMem(), oshi = !who && (set ? setTab : albumTab) === 'oshi', grp = !who && !set && /bnk|cgm/.test(albumTab) ? albumTab.toUpperCase() + '48' : '';
   const el = sheet(`<h2 class="cp-sh">${T('แชร์อัลบั้มของฉัน', 'Share my album')}</h2>
     <div class="cp-alb-pv"><img alt="${T('ตัวอย่างรูปที่จะแชร์', 'The picture to share')}" hidden><p hidden>${T('แตะการ์ดที่อยากโชว์', 'Tap the cards to show')}</p></div>
     ${all.length > 1 ? `<div class="cp-sub">${[['rnd', all.length > ALB_MAX ? T('สุ่มให้', 'Pick for me') : T('ทั้งหมด', 'All of them')], ['own', T('เลือกเอง', 'I choose')]].map(([k, l]) => `<button class="${k === 'rnd' ? 'is-on' : ''}" data-cp="alb-how" data-v="${k}">${l}</button>`).join('')}</div>` : ''}
     <div class="cp-alb-own" hidden><div class="cp-alb-h"><span aria-live="polite"></span><button class="cp-link" data-cp="alb-none">${T('ล้างที่เลือก', 'Clear')}</button></div>
       ${all.length > 24 ? `<input class="cp-find" type="search" placeholder="${T('ค้นชื่อเมมเบอร์', 'Find a member')}">` : ''}<div class="cp-found is-give"></div></div>
+    <div class="cp-alb-fr" hidden></div>
     ${tagBtn()}<div class="cp-acts cp-alb-go">${all.length > ALB_MAX ? `<button class="cp-btn is-quiet" data-cp="alb-again">${T('สุ่มใหม่', 'Draw again')}</button>` : ''}${shareBtns('', T('แชร์รูป', 'Share'), ' disabled')}</div>`, 'is-alb');
-  el._all = rare; el._how = 'rnd';
-  el._alb = (n) => ({ head: who ? T(`การ์ด ${X.nick(X.member(who))} ของฉัน`, `My ${X.nick(X.member(who))} cards`) : oshi ? T('การ์ดโอชิของฉัน', 'My oshi cards') : T('อัลบั้มการ์ดของฉัน', 'My card album'),
+  el._all = rare; el._how = 'rnd'; if ((me.badges || {}).got) badges().then((m) => m && el.isConnected && albFrames(el, who));
+  el._alb = (n) => ({ frame: el._fr || '', head: who ? T(`การ์ด ${X.nick(X.member(who))} ของฉัน`, `My ${X.nick(X.member(who))} cards`) : oshi ? T('การ์ดโอชิของฉัน', 'My oshi cards') : T('อัลบั้มการ์ดของฉัน', 'My card album'),
     sub: `${set || grp ? (grp || setName(set)) + '  ·  ' : ''}${n < all.length ? T(`โชว์ ${n} จาก ${all.length} ใบ`, `${n} of ${all.length} cards`) : T(`${n} ใบ`, `${n} card${n > 1 ? 's' : ''}`)}` });
   el._keys = albDraw(rare); albPaint(el, 380);
   const q = el.querySelector('.cp-find'); if (q) kbFit(el, q);
   if (q) findOwn(el, q);
+}
+/* what a whole generation, team or member's songs earned: a frame for the picture, in their colour (the owner, 27 Dec 2026) */
+function albFrames(el, who) {
+  const C = badgeCtx(), l = badgeLib.frames(C), box = el.querySelector('.cp-alb-fr'); if (!l.length) return;
+  if (who) l.sort((a, b) => (b.who === who) - (a.who === who));
+  box.innerHTML = `<b>${T('กรอบ', 'Frame')}</b><div><button class="is-on" aria-pressed="true" data-cp="alb-fr" data-v="">${T('ไม่ใส่', 'None')}</button>${l.map((b) => `<button aria-pressed="false" data-cp="alb-fr" data-v="${b.id}"><img src="${badgeLib.art(b.id, C)}" width="110" height="110" alt=""><span data-noloc>${esc(badgeLib.name(b, C))}</span></button>`).join('')}</div>`; box.hidden = false;
+}
+/* the badge book as a picture: the stickers themselves, on its own dotted page */
+function openBook() {
+  const el = sheet(`<h2 class="cp-sh">${T('แชร์สมุดตรา', 'Share my badges')}</h2><div class="cp-alb-pv"><img alt="${T('ตัวอย่างรูปที่จะแชร์', 'The picture to share')}" hidden><p hidden></p></div>
+    <div class="cp-acts cp-alb-go">${shareBtns('', T('แชร์รูป', 'Share'), ' disabled')}</div>`, 'is-alb');
+  el._keys = ['x']; el._draw = async () => pngOf(await badgeLib.poster(badgeCtx(), { loadImg, rr, fitText, midText, font: font3(), logo: LOGO_URL }), '48thdb-badges.png'); albPaint(el, 380);
 }
 /* a name typed leaves only her cards in a grid of the reader's own */
 function findOwn(el, q) {
@@ -623,20 +700,22 @@ function albTap(el, k) {
   albMarks(el); albPaint(el, 220);
 }
 /* what one card may be swapped for (the same rule as `fair` in worker/cards.js): like for like, or three for one a step apart */
-const DEALS = { g: ['g', 'h'], h: ['h', 'g', 'c'], c: ['c', 'h'] }, STEP = { c: 0, h: 1, g: 2 };
+const DEALS = { x: ['x', 'g'], g: ['g', 'h', 'x'], h: ['h', 'g', 'c'], c: ['c', 'h'] }, STEP = { c: 0, h: 1, g: 2, x: 3 };
+/* a Center card is spoken of once one is out, or in the reader's own hands */
+const anyCtr = () => ctrKeys().length > 0, deals = (f) => DEALS[f].filter((w) => w !== 'x' || anyCtr());
 const three = (f, w) => STEP[w] > STEP[f] ? 'give' : STEP[w] < STEP[f] ? 'any' : '';
 const lv = (f, n) => `<span class="cp-lv is-${f}"><b data-noloc>${FIN[f][1]} ${FIN[f][0]}</b> ${n}${T(' ใบ', '')}</span>`;
 /* how many the other puts up when no card is named (`payOf` in worker/cards.js) */
 const needOf = (give, any) => STEP[any] < STEP[parse(give[0]).f] ? 3 : 1;
 const anyHtml = (f, n = 3, cls = '') => n < 2 ? `<div class="cp-mini ${cls}"><div class="cp-ghost">${FIN[f][1]}<small>${FIN[f][0]}<br>${T('ใบไหนก็ได้', 'any one')}</small></div></div>` : `<div class="cp-stack">${[0, 1, 2].map((i) => `<div class="cp-mini"><div class="cp-ghost">${i < 2 ? '' : `${FIN[f][1]}<small>${FIN[f][0]} 3${T(' ใบ', '')}</small>`}</div></div>`).join('')}</div>`;
 const sideHtml = (ks, any, cls = '', n = 3) => any ? anyHtml(any, n, cls) : ks.length > 1 ? `<div class="cp-stack">${ks.map((k) => `<div class="cp-mini">${cardHtml(k)}</div>`).join('')}</div>` : ks.map((k) => `<div class="cp-mini ${cls}">${cardHtml(k)}</div>`).join('');
-const RULES = () => `<dl class="cp-rules"><div><dt>${lv('g', 1)}</dt><dd>${T('แลกกับ', 'for')} ${lv('g', 1)} ${T('หรือ', 'or')} ${lv('h', 3)} <span class="cp-lv">${T('หรือให้เพื่อนฟรี', 'or as a gift')}</span></dd></div>
+const RULES = () => `<dl class="cp-rules">${anyCtr() ? `<div><dt>${lv('x', 1)}</dt><dd>${T('แลกกับ', 'for')} ${lv('x', 1)} ${T('หรือ', 'or')} ${lv('g', 3)} <span class="cp-lv">${T('หรือให้เพื่อนฟรี', 'or as a gift')}</span></dd></div>` : ''}<div><dt>${lv('g', 1)}</dt><dd>${T('แลกกับ', 'for')} ${lv('g', 1)} ${T('หรือ', 'or')} ${lv('h', 3)} <span class="cp-lv">${T('หรือให้เพื่อนฟรี', 'or as a gift')}</span></dd></div>
   <div><dt>${lv('h', 1)}</dt><dd>${T('แลกกับ', 'for')} ${lv('h', 1)} ${T('หรือ', 'or')} ${lv('c', 3)} <span class="cp-lv">${T('หรือให้เพื่อนฟรี', 'or as a gift')}</span></dd></div>
   <div><dt>${lv('c', 1)}</dt><dd>${T('แลกกับ', 'for')} ${lv('c', 1)} <span class="cp-lv">${T('หรือให้เพื่อนฟรี', 'or as a gift')}</span></dd></div></dl>`;
 function drawTrades() {
   const offers = me.offers || [];
   return `<div class="cp-cols is-trade"><aside class="cp-aside"><form class="cp-code"><label for="cp-code">${T('มีโค้ดจากเพื่อน?', 'Got a code from a friend?')}</label><div><input id="cp-code" type="text" placeholder="${T('ใส่โค้ด 8 ตัว', '8 characters')}" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go"><button class="cp-btn">${T('ดูการ์ด', 'See it')}</button></div></form><section class="cp-give"><div><b>🎁 ${T('ให้การ์ดเพื่อน', 'Give cards to a friend')}</b><span>${T('เลือกหลายใบ ส่งในลิงก์เดียว', 'Pick many, send one link')}</span></div><button class="cp-btn" data-cp="gift">${T('เลือกการ์ด', 'Pick cards')}</button></section><section class="cp-tag"><h2>${T('หาคนแลก', 'Find someone to trade with')}</h2><b data-noloc>${TAG}</b><p>${T('ทำรูปการ์ดที่ตามหากับที่มีให้แลก แล้วโพสต์พร้อมแท็กนี้ <span class="cp-nw">แนบลิงก์แลกได้</span> <span class="cp-nw">ใครกดก่อนได้ก่อน</span>', 'Make a picture of what you want and what you have, and post it with this tag. You can add your trade link: the first to take it gets it.')}</p><button class="cp-btn cp-look-go" data-cp="look">${T('ทำรูปหาแลก', 'Make a trade picture')}</button><div><a class="cp-btn is-quiet" href="${TAG_URL}" target="_blank" rel="noopener">${T('ดูโพสต์ใน X', 'See posts on X')}</a><button class="cp-btn is-quiet" data-cp="tag">${T('คัดลอกแท็ก', 'Copy tag')}</button></div></section>${RULES()}<p class="cp-note is-top">${T('แตะการ์ดในอัลบั้มแล้วเลือก "แลก" ระบุใบที่อยากได้ หรือให้เพื่อนเลือกก็ได้ แล้วส่งโค้ดหรือลิงก์ให้เพื่อน ใช้ได้ครั้งเดียว ภายใน 7 วัน', 'Tap a card in your album and pick Trade: name the card you want or let your friend choose, then send the code or the link. One use, within 7 days.')}</p></aside><div class="cp-main">
-    ${offers.length ? offers.map((o) => `<div class="cp-offer"><div class="cp-offer-row"><span>${T('ให้', 'Give')}</span>${sideHtml(o.want.length || o.any ? o.give : [...new Set(o.give)].sort((a, b) => 'chg'.indexOf(parse(a).f) - 'chg'.indexOf(parse(b).f)).slice(-3))}
+    ${offers.length ? offers.map((o) => `<div class="cp-offer"><div class="cp-offer-row"><span>${T('ให้', 'Give')}</span>${sideHtml(o.want.length || o.any ? o.give : [...new Set(o.give)].sort((a, b) => byLo(parse(a).f, parse(b).f)).slice(-3))}
       ${o.want.length || o.any ? `<span>${T('แลกกับ', 'For')}</span>${sideHtml(o.want, o.any, '', o.any ? needOf(o.give, o.any) : 0)}` : `<span class="cp-gift">🎁 ${T('ให้ฟรี', 'A gift')}${o.give.length > 1 ? ` ${o.give.length}${T(' ใบ', ' cards')}` : ''}</span>`}</div>
       ${codeHtml(o.c)}<div class="cp-offer-go"><button class="cp-btn" data-cp="share" data-c="${o.c}" data-g="${o.want.length || o.any ? '' : o.give.length}">${T('ส่งลิงก์', 'Send link')}</button><button class="cp-btn is-quiet" data-cp="cancel" data-c="${o.c}">${T('ยกเลิก', 'Cancel')}</button></div></div>`).join('')
       : `<p class="cp-empty">${T('ยังไม่มีข้อเสนอที่เปิดอยู่', 'No open offers')}</p>`}</div></div>`;
@@ -645,7 +724,7 @@ function drawTrades() {
 /* ---------- the card as a real thing (lib/three/card3d.js, the owner's word, 23 Dec 2026) ----------
  * Fetched only when a card is held up or a pack opened. A phone without WebGL, or one that loses it, keeps the CSS card. */
 let _3d = null, _can = null;
-const lib3d = () => _3d || (_3d = import('/lib/three/card3d.js?v=6').then((m) => { if (_can === null) _can = m.can3d(); return _can ? m : null; }).catch(() => { _3d = null; return null; }));   // raise v with every change to that file
+const lib3d = () => _3d || (_3d = import('/lib/three/card3d.js?v=7').then((m) => { if (_can === null) _can = m.can3d(); return _can ? m : null; }).catch(() => { _3d = null; return null; }));   // raise v with every change to that file
 const font3 = () => X.font || '"Noto Sans Thai", sans-serif';
 function spec3(k) {
   const { id, f, s } = parse(k), m = X.member(id) || { nick: id, nameTh: '' }, d = (data && data.members[id]) || {}, set = data && data.series.find((x) => x.id === s);
@@ -762,7 +841,7 @@ function askBack(k) {
 }
 async function putBack(b) {
   document.querySelectorAll('[data-cp="back-go"]').forEach((x) => { x.disabled = true; });
-  try { const r = await api('/return', { k: b.dataset.k, n: +b.dataset.n }); me.album = r.album; me.lot = r.lot; me.packs = { ...r.packs, ckOk: me.packs.ckOk }; X.badge(me.packs, me.album); closeSheet(); draw(); X.toast(T(`คืนเข้าล็อตแล้ว ${r.n} ใบ`, `${r.n} put back`)); }
+  try { const r = await api('/return', { k: b.dataset.k, n: +b.dataset.n }); me.album = r.album; me.lot = r.lot; me.packs = { ...r.packs, ckOk: me.packs.ckOk }; X.badge(me.packs, me.album, me.badges); closeSheet(); draw(); X.toast(T(`คืนเข้าล็อตแล้ว ${r.n} ใบ`, `${r.n} put back`)); }
   catch (e) { document.querySelectorAll('[data-cp="back-go"]').forEach((x) => { x.disabled = false; }); X.toast(e.message === 'offer' ? T('การ์ดนี้อยู่ในข้อเสนอแลก ยกเลิกข้อเสนอก่อน', 'It is in an open offer: cancel that first') : T('คืนไม่ได้ ลองใหม่อีกครั้ง', "Couldn't put it back, try again")); }
 }
 function tiltOn(box) {
@@ -780,7 +859,7 @@ function tiltOn(box) {
 const folk = () => { const os = X.oshi(), ids = [...new Set(mySets().flatMap((x) => x.members))]; return [...ids.filter((id) => os.includes(id)), ...ids.filter((id) => !os.includes(id))]; };
 function findCards(v, who, f, not) {
   const ws = v.toLowerCase().split(/\s+/).filter(Boolean), out = []; if (!ws.length && !who) return out;
-  mySets().forEach((x, n) => { const sn = `${x.name} ${x.en || ''}`.toLowerCase(); x.members.forEach((id) => {
+  mySets().forEach((x, n) => { const sn = `${x.name} ${x.en || ''}`.toLowerCase(); (f === 'x' ? ctrOut(x) ? x.x || [] : [] : x.members).forEach((id) => {
     if (`${x.id}:${id}:${f}` === not) return; if (!ws.length) { if (id === who) out.push([0, n, x.id, id]); return; }
     const m = X.member(id) || {}, a = X.nick(m).toLowerCase(), b = (m.nameTh || '').toLowerCase(); let r = 0;
     for (const w of ws) { const q = a === w || b === w ? 0 : a.startsWith(w) || b.startsWith(w) ? 1 : a.includes(w) || b.includes(w) ? 2 : sn.includes(w) ? 3 : 9; if (q === 9) return; r += q; }
@@ -789,7 +868,7 @@ function findCards(v, who, f, not) {
 }
 function wantList(el) {
   const f = el.dataset.f, q = el.querySelector('.cp-find'), v = q.value.trim(), box = el.querySelector('.cp-found'), l = findCards(v, el._who, f, el._k), who = el.querySelector('.cp-who');
-  who.hidden = !!v; who.querySelectorAll('button').forEach((b) => b.classList.toggle('is-on', b.dataset.id === el._who));
+  who.hidden = !!v; who.querySelectorAll('button').forEach((b) => { b.classList.toggle('is-on', b.dataset.id === el._who); b.hidden = f === 'x' && !mySets().some((x) => ctrOut(x) && (x.x || []).includes(b.dataset.id)); });
   box.innerHTML = l.slice(0, 60).map((c) => { const on = el._want ? el._want.includes(`${c}:${f}`) : c === el._w; return `<button data-cp="want" data-v="${esc(c)}" aria-pressed="${on}" class="${on ? 'is-on' : ''}">${cardHtml(`${c}:${f}`)}<small data-noloc>${esc(setName(setOf(c)))}</small></button>`; }).join('')
     || `<p class="cp-hint">${v ? T('ไม่พบการ์ดชื่อนี้', 'No card by that name') : T('พิมพ์ชื่อ หรือแตะเมมเบอร์ แล้วการ์ดทุกชุดของคนนั้นจะขึ้นให้เลือก', 'Type a name or tap a member to see her cards from every set')}</p>`;
 }
@@ -806,7 +885,7 @@ function tollTap(ov, k, have) {
   ownMarks(ov); tollRow(ov);
 }
 function tollRow(ov) {
-  const go = ov.querySelector('[data-cp="accept"]'), all = sum3(ov._toll), rest = all - ov._pick.length; go.disabled = rest > 0;
+  const go = ov.querySelector('[data-cp="accept"]'), all = sum3(ov._toll) + (ov._toll.x || 0), rest = all - ov._pick.length; go.disabled = rest > 0;
   go.textContent = rest ? T(`เลือกอีก ${rest} ใบ`, `Pick ${rest} more`) : T(`คืน ${all} ใบ รับ${ov._n > 1 ? `ทั้ง ${ov._n} ใบ` : 'การ์ด'}`, `Put ${all} back, take ${ov._n > 1 ? `all ${ov._n}` : 'it'}`);
 }
 /* a tap puts one more of that card in, and past the last of them (or a full hand) takes it out again */
@@ -822,7 +901,7 @@ function ownMarks(ov) {
 function openTrade(k) {
   const f = parse(k).f;
   const el = sheet(`<h2 class="cp-sh">${T('แลกการ์ดใบนี้', 'Trade this card')}</h2><div class="cp-offer-row is-center cp-swap"></div>
-    <div class="cp-fins">${DEALS[f].map((w) => `<button data-cp="wfin" data-f="${w}">${FIN[w][1]} ${FIN[w][0]} ${three(f, w) === 'any' ? 3 : 1}${T(' ใบ', '')}</button>`).join('')}</div><div class="cp-swap-b"></div>
+    <div class="cp-fins">${deals(f).map((w) => `<button data-cp="wfin" data-f="${w}">${FIN[w][1]} ${FIN[w][0]} ${three(f, w) === 'any' ? 3 : 1}${T(' ใบ', '')}</button>`).join('')}</div><div class="cp-swap-b"></div>
     <div class="cp-acts cp-alb-go"><button class="cp-btn" data-cp="mktrade" disabled>${T('สร้างโค้ดแลก', 'Make the code')}</button></div>`, 'is-trade is-make');
   el._k = k; el._w = ''; el._who = X.oshi().find((id) => folk().includes(id)) || ''; tradeFor(el, f);
 }
@@ -855,20 +934,20 @@ const ownTile = (x, n, held, act = 'own') => `<button data-cp="${act}" data-k="$
 const LOOK_MAX = 6, LOOK_AT = '48thdb-card-look';
 function openLook() {
   const held = {}, sets = new Set(mySets().map((x) => x.id)); (me.offers || []).forEach((o) => o.give.forEach((x) => { held[x] = (held[x] || 0) + 1; }));
-  const own = Object.entries(me.album).map(([x, n]) => [x, n - (held[x] || 0)]).filter(([, n]) => n > 0).sort((a, b) => (b[1] > 1) - (a[1] > 1) || 'ghc'.indexOf(parse(a[0]).f) - 'ghc'.indexOf(parse(b[0]).f));
+  const own = Object.entries(me.album).map(([x, n]) => [x, n - (held[x] || 0)]).filter(([, n]) => n > 0).sort((a, b) => (b[1] > 1) - (a[1] > 1) || byHi(parse(a[0]).f, parse(b[0]).f));
   let kept = []; try { kept = JSON.parse(localStorage.getItem(LOOK_AT) || '[]'); } catch (e) { /* nothing remembered */ }
   const el = sheet(`<h2 class="cp-sh">${T('รูปหาแลก', 'Trade picture')}</h2>
     <div class="cp-alb-pv"><img alt="${T('ตัวอย่างรูปที่จะแชร์', 'The picture to share')}" hidden><p>${T('เลือกการ์ดที่ตามหา หรือการ์ดที่มีให้แลก', 'Pick the cards you want, or the ones you have to swap')}</p></div>
     ${tagBtn()}<div class="cp-look-b"><div class="cp-sub cp-look-t">${['want', 'have'].map((k) => `<button data-cp="look-t" data-v="${k}"></button>`).join('')}</div><div class="cp-look-on"></div><div class="cp-look-p"></div></div>
     <div class="cp-acts cp-alb-go">${shareBtns('', T('แชร์รูป', 'Share'), ' disabled')}</div>`, 'is-trade is-look');
   el._own = false; el._cards = own; el.dataset.f = 'c'; el._who = X.oshi().find((id) => folk().includes(id)) || '';
-  el._want = (Array.isArray(kept) ? kept : []).filter((k) => { const s = setOf(String(k)), p = parse(String(k)); return s && sets.has(s.id) && s.members.includes(p.id) && FIN[p.f]; }).slice(0, LOOK_MAX);
+  el._want = (Array.isArray(kept) ? kept : []).filter((k) => { const s = setOf(String(k)), p = parse(String(k)); return s && sets.has(s.id) && s.members.includes(p.id) && FIN[p.f] && (p.f !== 'x' || (ctrOut(s) && (s.x || []).includes(p.id))); }).slice(0, LOOK_MAX);
   el._have = own.filter(([, n]) => n > 1).map(([x]) => x).slice(0, LOOK_MAX);
   el._draw = () => lookShot(el._want, el._have); lookTab(el, 'want'); lookRow(el, 380);
 }
 function lookTab(el, tab) {
   el._tab = tab; const box = el.querySelector('.cp-look-p');
-  if (tab === 'want') { box.innerHTML = `<div class="cp-fins">${['c', 'h', 'g'].map((f) => `<button data-cp="look-f" data-f="${f}">${FIN[f][1]} ${FIN[f][0]}</button>`).join('')}</div>
+  if (tab === 'want') { box.innerHTML = `<div class="cp-fins">${[...(anyCtr() ? LO : 'chg')].map((f) => `<button data-cp="look-f" data-f="${f}">${FIN[f][1]} ${FIN[f][0]}</button>`).join('')}</div>
     <input class="cp-find" type="search" placeholder="${T('พิมพ์ชื่อเมมเบอร์', 'Type a name')}" autocomplete="off" autocorrect="off" enterkeyhint="search">
     <div class="cp-look-l"><div class="cp-who">${folk().map((id) => { const m = X.member(id) || {}; return `<button data-cp="who" data-id="${id}"><img src="${esc(X.photoSm(m))}" alt="" loading="lazy"><span data-noloc>${esc(X.nick(m))}</span></button>`; }).join('')}</div><div class="cp-found"></div></div>`; lookFin(el, el.dataset.f); }
   else box.innerHTML = el._cards.length ? `${el._cards.length > 12 ? `<input class="cp-find" type="search" placeholder="${T('ค้นชื่อเมมเบอร์', 'Find a member')}" autocomplete="off" autocorrect="off">` : ''}<div class="cp-found is-give">${el._cards.map(([x, n]) => ownTile(x, n)).join('')}</div>` : `<p class="cp-hint">${T('ยังไม่มีการ์ดให้แลกตอนนี้', 'No cards to swap right now')}</p>`;
@@ -896,7 +975,7 @@ async function lookShot(want, have) {
   /* a side with few cards has them larger, up to the height the other side needs */
   const grow = (n) => { const q = fit(n); if (q.cols > 1 || !two) return q; const cw = Math.max(q.cw, Math.min(420, ((ph - 126 - (q.rows - 1) * 16) / q.rows - CAP) / 1.42)); return { ...q, cw, ch: cw * 1.42 }; };
   const all = [...want, ...have], ms = all.map((k) => X.member(parse(k).id) || { nick: parse(k).id, nameTh: '' });
-  const [{ bg: c }, ims, gds] = await Promise.all([cardShot([], false, { h: H, head: T('มาแลกการ์ดกัน', "Let's trade cards"), sub: T('ทักมาได้เลย', 'Message me') }, true), Promise.all(all.map((k, i) => loadImg(cutOf(k) || X.photo(ms[i])))), Promise.all(all.map((k) => (cutOf(k) ? loadImg(ground(k)) : null)))]);
+  const [{ bg: c }, ims, gds] = await Promise.all([cardShot([], false, { h: H, head: T('มาแลกการ์ดกัน', "Let's trade cards"), sub: T('ทักมาได้เลย', 'Message me') }, true), Promise.all(all.map((k, i) => loadImg(cutOf(k) || X.photo(ms[i])))), Promise.all(all.map((k) => (cutOf(k) ? loadGround(k) : null)))]);
   const g = c.getContext('2d'), top = 236 + (H - 236 - 186 - ph) / 2; let i = 0;
   sides.forEach(([kind, l], y) => {
     const x0 = 44 + y * (pw + 28), q = grow(l.length), gap = 14, h = q.rows * (q.ch + CAP) + (q.rows - 1) * 16, mint = kind === 'have';
@@ -919,8 +998,8 @@ const GIVE_MAX = 500, GET_FREE = 10;   // the same in worker/cards.js
 const giveMax = () => (me.lot ? GIVE_MAX : GET_FREE);
 function openGive(k) {
   const held = {}; (me.offers || []).forEach((o) => o.give.forEach((x) => { held[x] = (held[x] || 0) + 1; }));
-  const l = Object.entries(me.album).map(([x, n]) => [x, n - (held[x] || 0)]).filter(([, n]) => n > 0).sort((a, b) => (b[0] === k) - (a[0] === k) || b[1] - a[1] || 'chg'.indexOf(parse(a[0]).f) - 'chg'.indexOf(parse(b[0]).f));
-  const total = l.reduce((a, [, n]) => a + n, 0), fs = ['c', 'h', 'g'].filter((f) => l.some(([x]) => parse(x).f === f)), dup = l.some(([x]) => me.album[x] - (held[x] || 0) > 1);
+  const l = Object.entries(me.album).map(([x, n]) => [x, n - (held[x] || 0)]).filter(([, n]) => n > 0).sort((a, b) => (b[0] === k) - (a[0] === k) || b[1] - a[1] || byLo(parse(a[0]).f, parse(b[0]).f));
+  const total = l.reduce((a, [, n]) => a + n, 0), fs = [...LO].filter((f) => l.some(([x]) => parse(x).f === f)), dup = l.some(([x]) => me.album[x] - (held[x] || 0) > 1);
   const el = sheet(`<h2 class="cp-sh">${T('ให้การ์ดเพื่อน', 'Give cards to a friend')}</h2>
     <p class="cp-hint">${total ? me.lot ? T('เลือกกี่ใบก็ได้ ส่งไปในลิงก์เดียว<br>แตะซ้ำถ้าอยากให้ใบเดิมหลายใบ', 'Pick as many as you like: one link carries them all.<br>Tap again to add another copy.') : T(`ลิงก์ละไม่เกิน ${GET_FREE} ใบ แตะซ้ำถ้าอยากให้ใบเดิมหลายใบ<br>แต่ละคนรับการ์ดฟรีได้สัปดาห์ละ ${GET_FREE} ใบ`, `Up to ${GET_FREE} in a link. Tap again to add another copy.<br>Each person can take ${GET_FREE} free cards a week.`) : T('ยังไม่มีการ์ดที่ให้ได้ตอนนี้', 'No cards to give right now')}</p>
     ${fs.length > 1 ? `<div class="cp-sub cp-give-f">${['', ...fs].map((f) => `<button data-cp="give-f" data-f="${f}">${f ? `${FIN[f][1]} ${FIN[f][0]}` : T('ทั้งหมด', 'All')}</button>`).join('')}</div>` : ''}
@@ -939,14 +1018,14 @@ function giveShow(el) {
   el.querySelectorAll('.cp-found button').forEach((b) => { const { id, f } = parse(b.dataset.k), m = X.member(id) || {}; b.hidden = !!(el._f && f !== el._f) || !!(v && !`${X.nick(m)} ${m.nameTh || ''}`.toLowerCase().includes(v)); });
 }
 function giveRow(el) {
-  const n = el._pick.length, go = el.querySelector('[data-cp="give-go"]'), by = ['g', 'h', 'c'].map((f) => [f, el._pick.filter((k) => parse(k).f === f).length]).filter((x) => x[1]);
-  el.querySelector('.cp-give-h span').textContent = n ? by.map(([f, x]) => `${FIN[f][1]} ${x}`).join('   ') : T('ยังไม่ได้เลือก', 'None picked');
+  const n = el._pick.length, go = el.querySelector('[data-cp="give-go"]'), by = [...HI].map((f) => [f, el._pick.filter((k) => parse(k).f === f).length]).filter((x) => x[1]);
+  el.querySelector('.cp-give-h span').innerHTML = n ? by.map(([f, x]) => `${FIN[f][1]} ${x}`).join('   ') : T('ยังไม่ได้เลือก', 'None picked');
   el.querySelector('[data-cp="give-none"]').disabled = !n; go.disabled = !n; go.textContent = n ? T(`สร้างลิงก์ให้ ${n} ใบ`, `Make a link for ${n} card${n > 1 ? 's' : ''}`) : T('สร้างลิงก์', 'Make the link');
 }
 /* many cards at once: each kind once with how many, the highest finish first */
 function pileHtml(ks) {
   const n = {}; ks.forEach((k) => { n[k] = (n[k] || 0) + 1; });
-  const l = Object.keys(n).sort((a, b) => 'ghc'.indexOf(parse(a).f) - 'ghc'.indexOf(parse(b).f)), on = l.slice(0, 60), rest = l.slice(60).reduce((a, k) => a + n[k], 0);
+  const l = Object.keys(n).sort((a, b) => byHi(parse(a).f, parse(b).f)), on = l.slice(0, 60), rest = l.slice(60).reduce((a, k) => a + n[k], 0);
   return `<div class="cp-pile">${on.map((k) => `<div class="cp-mini">${cardHtml(k)}${n[k] > 1 ? `<i>×${n[k]}</i>` : ''}</div>`).join('')}</div>${rest ? `<p class="cp-hint">${T(`และอีก ${rest} ใบ`, `and ${rest} more`)}</p>` : ''}`;
 }
 async function makeOffer(o) {
@@ -1060,7 +1139,7 @@ async function guestGift(turn) {
 async function takeGift(b) {
   const c = b.dataset.c; if (me.same) { boxSheet(); return; }
   b.disabled = true; SND.wake();
-  try { const r = await api('/gift/take', { c }); me.packs = { ...r.packs, ckOk: me.packs.ckOk }; if (r.gifts) me.gifts = r.gifts; X.badge(me.packs, me.album); draw(); X.clearTrade();
+  try { const r = await api('/gift/take', { c }); me.packs = { ...r.packs, ckOk: me.packs.ckOk }; if (r.gifts) me.gifts = r.gifts; X.badge(me.packs, me.album, me.badges); draw(); X.clearTrade();
     if (me.packs.out) { closeSheet(); X.toast(T('รับซองแล้ว เก็บไว้ในแท็บซอง', 'Yours: it waits in the Packs tab')); return; }
     const g = me.packs.gift.find((x) => x.c === c); closeSheet(); openPack('gift', { c, n: g.each }); }
   catch (e) { if (['out', 'ended', 'had', 'none'].includes(e.message)) openGift(c); else if (e.message === 'same-box') boxSheet(); else { b.disabled = false; X.toast(T('รับไม่ได้ ลองใหม่อีกครั้ง', "Couldn't take it, try again")); } }
@@ -1081,17 +1160,17 @@ let gave = null, gaveOpen = false;
 const gvDay = (t) => new Date(t).toLocaleDateString(X.en ? 'en-GB' : 'th-TH', { day: 'numeric', month: 'short', timeZone: 'Asia/Bangkok' });
 function gaveCard() {
   if (!me.lot) return '';
-  const who = (x) => `<span data-noloc>${esc(x.m || T('ไม่ทราบอีเมล', 'No address'))}</span>`, fins = (x) => ['g', 'h', 'c'].filter((f) => x[f]).map((f) => `${FIN[f][1]} ${num(x[f])}`).join('  ');
+  const who = (x) => `<span data-noloc>${esc(x.m || T('ไม่ทราบอีเมล', 'No address'))}</span>`, fins = (x) => [...HI].filter((f) => x[f]).map((f) => `${FIN[f][1]} ${num(x[f])}`).join('  ');
   return `<section class="cp-lot"><details class="cp-lot-each cp-al" data-al="gave"${gaveOpen ? ' open' : ''}><summary>${T('ให้การ์ดฝั่งเดียว', 'Cards given one way')}<span>🔒 ${T('เห็นเฉพาะคุณ', 'Only you see this')}</span></summary>${!gave ? `<p>${T('กำลังโหลด…', 'Loading…')}</p>` : gave.err ? `<p>${T('โหลดไม่ได้ ปิดแล้วเปิดใหม่อีกครั้ง', "Couldn't load it: fold and unfold to try again")}</p>`
     : `${gave.to.map((g) => `<div class="cp-al-g is-gave"><b>${who(g)}</b><div><small>${T(`ได้ฟรี ${num(g.sum)} ใบ จาก ${num(g.by || g.from.length)} บัญชี · แกะเอง ${num(g.n)} ซอง`, `Given ${num(g.sum)} by ${num(g.by || g.from.length)} account${(g.by || g.from.length) > 1 ? 's' : ''} · ${num(g.n)} packs of their own`)}</small></div>
-      ${g.from.map((x) => `<div class="cp-gvf"><span>← ${who(x)}${x.like ? ` <i>${T('อีเมลคล้ายกัน', 'looks alike')}</i>` : ''}</span><small>${fins(x)} · ${gvDay(x.at)}${x.back ? ` · ${T(`ให้กลับ ${num(x.back)}`, `${num(x.back)} back`)}` : ''}</small></div>`).join('')}${g.by > g.from.length ? `<div class="cp-gvf"><small>${T(`และอีก ${num(g.by - g.from.length)} บัญชี`, `and ${num(g.by - g.from.length)} more`)}</small></div>` : ''}${g.can && sum3(g.can) ? `<button class="cp-btn is-quiet cp-gvb" data-cp="gave-back" data-a="${esc(g.a)}">${T('ดึงการ์ดคืน', 'Take the cards back')}</button>` : ''}</div>`).join('') || `<p><b>${T('ยังไม่พบ', 'None so far')}</b></p>`}
+      ${g.from.map((x) => `<div class="cp-gvf"><span>← ${who(x)}${x.like ? ` <i>${T('อีเมลคล้ายกัน', 'looks alike')}</i>` : ''}</span><small>${fins(x)} · ${gvDay(x.at)}${x.back ? ` · ${T(`ให้กลับ ${num(x.back)}`, `${num(x.back)} back`)}` : ''}</small></div>`).join('')}${g.by > g.from.length ? `<div class="cp-gvf"><small>${T(`และอีก ${num(g.by - g.from.length)} บัญชี`, `and ${num(g.by - g.from.length)} more`)}</small></div>` : ''}${g.can && sum3(g.can) + (g.can.x || 0) ? `<button class="cp-btn is-quiet cp-gvb" data-cp="gave-back" data-a="${esc(g.a)}">${T('ดึงการ์ดคืน', 'Take the cards back')}</button>` : ''}</div>`).join('') || `<p><b>${T('ยังไม่พบ', 'None so far')}</b></p>`}
       <p>${T('เริ่มจดตั้งแต่ 27 ธ.ค. 2569 นับเฉพาะการ์ดที่ให้ฟรี ไม่นับการแลก แสดงเมื่อได้ตั้งแต่ 3 ใบโดยไม่เคยให้กลับ หรืออีเมลคล้ายกัน เพื่อนให้กันก็เป็นแบบนี้ได้ ระบบจึงไม่บล็อกให้ แต่ละบัญชีรับฟรีได้สัปดาห์ละ 10 ใบ', 'Counted since 27 Dec 2026: cards given for nothing, never swaps. Shown from 3 cards with none given back, or when the addresses look alike. Friends do this too, so nobody is stopped. An account can take 10 a week.')}</p>`}</details></section>`;
 }
 /* the owner takes back what an account was given one way (their word, 27 Dec 2026): asked once more, since it cannot be undone */
 function askGave(a) {
   const g = gave && gave.to && gave.to.find((x) => x.a === a); if (!g) return;
-  const n = sum3(g.can), rest = g.sum - n;
-  sheet(`<h2 class="cp-sh">${T(`ดึงการ์ดคืน ${num(n)} ใบไหม?`, `Take ${num(n)} card${n > 1 ? 's' : ''} back?`)}</h2><p class="cp-gvm" data-noloc>${esc(g.m)}</p><p class="cp-gvn">${['g', 'h', 'c'].filter((f) => g.can[f]).map((f) => `<span>${FIN[f][1]} ${FIN[f][0]} <b>${num(g.can[f])}</b></span>`).join('')}</p>
+  const n = sum3(g.can) + (g.can.x || 0), rest = g.sum - n;
+  sheet(`<h2 class="cp-sh">${T(`ดึงการ์ดคืน ${num(n)} ใบไหม?`, `Take ${num(n)} card${n > 1 ? 's' : ''} back?`)}</h2><p class="cp-gvm" data-noloc>${esc(g.m)}</p><p class="cp-gvn">${[...HI].filter((f) => g.can[f]).map((f) => `<span>${FIN[f][1]} ${FIN[f][0]} <b>${num(g.can[f])}</b></span>`).join('')}</p>
     <p class="cp-hint">${T('การ์ดจะออกจากอัลบั้มของบัญชีนี้ กลับเข้าล็อตให้คนอื่นสุ่มเจอได้<br>ทำแล้วย้อนกลับไม่ได้ และระบบไม่ได้แจ้งเจ้าของบัญชี', 'They leave this album for the lot, where anyone may draw them.<br>This cannot be undone, and the account is not told.')}${rest > 0 ? `<br>${T(`อีก ${num(rest)} ใบไม่อยู่กับบัญชีนี้แล้ว ดึงคืนไม่ได้`, `${num(rest)} more are no longer there`)}` : ''}</p>
     <div class="cp-acts"><button class="cp-btn" data-cp="gave-go" data-a="${esc(a)}" data-n="${g.sum}">${T(`ดึงคืน ${num(n)} ใบ`, `Take ${num(n)} back`)}</button><button class="cp-btn is-quiet" data-cp="close">${T('ยังก่อน', 'Not yet')}</button></div>`);
 }
@@ -1122,8 +1201,8 @@ async function openOffer(c) {
   catch (e) { sheet(`<h2 class="cp-sh">${T('โค้ดหรือลิงก์นี้ใช้ไม่ได้', 'This code or link does not work')}</h2><p class="cp-hint">${T('ลองเช็กตัวโค้ดอีกครั้ง ถ้าถูกแล้ว อาจมีคนรับไปแล้ว ถูกยกเลิก หรือเกิน 7 วัน', 'Check the code once more. If it is right, it was taken, cancelled, or is older than 7 days')}</p><div class="cp-acts"><button class="cp-btn" data-cp="close">${T('ปิด', 'Close')}</button></div>`); X.clearTrade(); return; }
   const gift = !o.want.length && !o.any, full = gift && !o.mine && o.still && o.free < o.give.length, tl = o.toll || {},
     /* past the week's free cards (the owner, 27 Dec 2026): one of theirs of the same finish back in the lot for each */
-    toll = full && ['g', 'h', 'c'].every((f) => !tl[f] || ownCount(f) >= tl[f]), dues = ['g', 'h', 'c'].filter((f) => tl[f]).map((f) => `${FIN[f][1]} ${FIN[f][0]} ${tl[f]}${T(' ใบ', '')}`).join(' · '),
-    tolls = toll ? Object.entries(me.album).filter(([k, n]) => n > 0 && tl[parse(k).f]).sort((x, y) => 'ghc'.indexOf(parse(x[0]).f) - 'ghc'.indexOf(parse(y[0]).f) || y[1] - x[1]) : [],
+    toll = full && [...HI].every((f) => !tl[f] || ownCount(f) >= tl[f]), dues = [...HI].filter((f) => tl[f]).map((f) => `${FIN[f][1]} ${FIN[f][0]} ${tl[f]}${T(' ใบ', '')}`).join(' · '),
+    tolls = toll ? Object.entries(me.album).filter(([k, n]) => n > 0 && tl[parse(k).f]).sort((x, y) => HI.indexOf(parse(x[0]).f) - HI.indexOf(parse(y[0]).f) || y[1] - x[1]) : [],
     pay = o.any && !o.mine && o.still && o.can, need = o.any ? needOf(o.give, o.any) : 0, many = pay && Object.keys(me.album).filter((k) => me.album[k] > 0 && parse(k).f === o.any).length > 6;
   const el = sheet(`<h2 class="cp-sh">${gift ? (o.give.length > 1 ? T(`มีคนให้การ์ดคุณ ${o.give.length} ใบ 🎁`, `${o.give.length} cards for you 🎁`) : T('มีคนให้การ์ดคุณ 🎁', 'A card for you 🎁')) : T('มีคนขอแลกการ์ด', 'A trade for you')}</h2>
     ${gift && o.give.length > 1 ? pileHtml(o.give) : `<div class="cp-offer-row is-center"><div><small>${T('คุณจะได้', 'You get')}</small>${sideHtml(o.give, '', 'is-l')}</div>
@@ -1180,8 +1259,11 @@ const crimp = (x0, x1) => [[x0, 0], [x1, 0]];   // cut straight, as a sachet is 
 const poly = (pts) => `polygon(${pts.map(([x, y]) => `${(+x).toFixed(1)}px ${(+y).toFixed(1)}px`).join(',')})`;
 let giftEach = 1;   // how many cards the gift pack in hand holds
 const inPack = (kind) => (kind === 'wk' || (kind === 'gift' && giftEach === 5) ? '5 CARDS' : '1 CARD');
+const packLabel = (kind) => ({ wk: T('ซองประจำสัปดาห์', 'WEEKLY'), ch: T('ภารกิจ', 'CHALLENGE'), cat: T('เลี้ยงแมว', 'CAT CARE'), ck: T('เช็กอิน', 'CHECK-IN'), gift: T('ของขวัญ', 'GIFT'), bd: T('สมุดตรา', 'BADGES') })[kind];
+/* from ten badges on, a reader's packs come printed with stickers of their own: the last six they earned (the ladder in badges.js) */
+const packStick = () => { const b = me && me.badges; return badgeLib && badgeLib.art && b && b.n >= 10 ? b.got.slice(-6).map((id) => badgeLib.art(id, badgeCtx())).filter(Boolean) : []; };
 function packHtml(kind) {
-  const [a, b] = PACK_COLORS[kind], label = { wk: T('ซองประจำสัปดาห์', 'WEEKLY'), ch: T('ภารกิจ', 'CHALLENGE'), cat: T('เลี้ยงแมว', 'CAT CARE'), ck: T('เช็กอิน', 'CHECK-IN'), gift: T('ของขวัญ', 'GIFT') }[kind];
+  const [a, b] = PACK_COLORS[kind], label = packLabel(kind);
   const line = tearLine(), foil = foilUrl(a, b);
   const y0 = line[0][1], y1 = line[line.length - 1][1], body = poly([[0, y0 + 6], [5, y0], ...line.slice(1, -1), [PW - 5, y1], [PW, y1 + 6], [PW, PH], [0, PH]]);   // a notch each side, where the tear starts
   const slices = [];
@@ -1197,7 +1279,7 @@ function packHtml(kind) {
       <div class="cp-pk3">
         <div class="cp-body" style="clip-path:${body}">
           <div class="cp-art"><em>${esc(label)}</em>
-            <div class="cp-emb"><img src="${LOGO_URL}" alt="48th Database" width="94" height="55"><span class="cp-spk is-a">✦</span><span class="cp-spk is-b">✦</span><span class="cp-spk is-c">✧</span></div>
+            <div class="cp-emb"><img src="${LOGO_URL}" alt="48th Database" width="94" height="55"><span class="cp-spk is-a">✦</span><span class="cp-spk is-b">✦</span><span class="cp-spk is-c">✧</span></div>${packStick().map((u, i) => `<img class="cp-stk is-${i}" src="${u}" alt="">`).join('')}
             <strong>MEMBER CARDS</strong><i>BNK48 &amp; CGM48 · ${inPack(kind)}</i></div>
           <i class="cp-glare"></i><i class="cp-holo"></i></div>
         <i class="cp-leak"></i>
@@ -1288,7 +1370,7 @@ async function openPack(kind, ck, flat) {
   SND.wake();   // an iPhone lets sound begin only from a tap, and a finger put down to tear is not one
   if (busy) return; busy = true;
   let res;
-  const body = { kind };
+  const body = { kind, o: X.oshi() };
   if (kind === 'gift') { body.c = ck.c; giftEach = +ck.n || 1; }
   if (kind === 'ck') { body.d = ck.d; body.e = ck.e; }
   if (kind === 'cat') body.days = catStreak(X.catDays()).slice(-5);
@@ -1360,29 +1442,29 @@ async function openPack(kind, ck, flat) {
 
 /* what the bank answered, kept: the album with the new cards in it */
 const toMine = () => { albumQ = ''; view = 'album'; albumSet = 'mine'; albumTab = 'all'; };
-function got(res) { just = [...new Set(pileOrder(res.cards).map((c) => c.k))].reverse(); me.album = res.album; me.lot = res.lot; me.packs = { ...res.packs, ckOk: me.packs.ckOk }; X.badge(me.packs, me.album); busy = false; }
+function got(res) { just = [...new Set(pileOrder(res.cards).map((c) => c.k))].reverse(); me.album = res.album; me.lot = res.lot; if (res.badges) me.badges = res.badges; me.packs = { ...res.packs, ckOk: me.packs.ckOk }; X.badge(me.packs, me.album, me.badges); busy = false; }
 /* the pile goes from the plainest to the rarest, so the best of a pack is the last one seen (the owner, 23 Dec 2026: face up,
    the first on top, one after another till they are gone; no blank backs, a card's back is her facts) */
-const pileOrder = (cards) => cards.map((c) => ({ ...c, f: parse(c.k).f })).sort((a, b) => 'chg'.indexOf(a.f) - 'chg'.indexOf(b.f));
-const pile = (cards) => cards.map((c) => ({ ...c, f: parse(c.k).f, fresh: (me.album[c.k] || 0) <= 1 })).sort((a, b) => 'chg'.indexOf(a.f) - 'chg'.indexOf(b.f));
+const pileOrder = (cards) => cards.map((c) => ({ ...c, f: parse(c.k).f })).sort((a, b) => byLo(a.f, b.f));
+const pile = (cards) => cards.map((c) => ({ ...c, f: parse(c.k).f, fresh: (me.album[c.k] || 0) <= 1 })).sort((a, b) => byLo(a.f, b.f));
 function counted(el, i, n) { if (n < 2) return; const h = el.querySelector('.cp-turn-hint'), all = el.querySelector('.cp-all'); if (h) { h.hidden = false; h.querySelector('.cp-count').textContent = `${i + 1} / ${n}`; } if (all) all.hidden = i >= n - 1; }
 function sparkle(el, f, r) {
-  if (navigator.vibrate) navigator.vibrate(f === 'g' ? [20, 40, 30] : 18);
+  if (navigator.vibrate) navigator.vibrate(f === 'x' ? [20, 40, 20, 40, 60] : f === 'g' ? [20, 40, 30] : 18);
   SND.chime(f); if (RM) return;
   const fx = fxOf(el), ps = [], cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-  for (let i = 0; i < (f === 'g' ? 40 : 32); i++) { const a = Math.random() * Math.PI * 2, v = 5 + Math.random() * 9;   // from round its edge, so nothing covers her
-    ps.push({ kind: 'spark', x: cx + Math.cos(a) * r.width * .52, y: cy + Math.sin(a) * r.height * .52, vx: Math.cos(a) * v, vy: Math.sin(a) * v, s: 4 + Math.random() * 7, c: f === 'g' ? (i % 3 ? '#ffd75e' : '#fff6d0') : `hsl(${Math.random() * 360},100%,75%)`, age: 0, life: 50 + Math.random() * 30 }); }
+  for (let i = 0; i < (f === 'x' ? 64 : f === 'g' ? 40 : 32); i++) { const a = Math.random() * Math.PI * 2, v = 5 + Math.random() * 9;   // from round its edge, so nothing covers her
+    ps.push({ kind: 'spark', x: cx + Math.cos(a) * r.width * .52, y: cy + Math.sin(a) * r.height * .52, vx: Math.cos(a) * v, vy: Math.sin(a) * v, s: 4 + Math.random() * 7, c: f === 'x' ? TW.x[i % 4] : f === 'g' ? (i % 3 ? '#ffd75e' : '#fff6d0') : `hsl(${Math.random() * 360},100%,75%)`, age: 0, life: 50 + Math.random() * 30 }); }
   fx.add(ps);
 }
-/* stars that twinkle round a Holo or a Gold for as long as it is up (the owner, 27 Dec 2026): along its edge and just outside it, never on
+/* stars that twinkle round a Holo, a Gold or a Center for as long as it is up (the owner, 27 Dec 2026): along its edge and just outside it, never on
    her face; each comes up somewhere else the next time. `list`: where the cards are on the screen, [{ f, left, top, width, height }] */
-const TW = { g: ['#ffd75e', '#ffe9a6', '#ffffff'], h: ['#ff9ed2', '#c9b3ff', '#8fe9ff', '#ffffff'] };
+const TW = { x: ['#ff8fb8', '#ffffff', '#8fe6d5', '#ffd1e2'], g: ['#ffd75e', '#ffe9a6', '#ffffff'], h: ['#ff9ed2', '#c9b3ff', '#8fe9ff', '#ffffff'] };
 const twStar = (c) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -50 100 100"><defs><radialGradient id="g"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".35" stop-color="${c}" stop-opacity=".22"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient></defs><circle r="50" fill="url(#g)"/><path d="M0-46Q4-4 46 0Q4 4 0 46Q-4 4-46 0Q-4-4 0-46Z" fill="${c}"/><circle r="6" fill="#fff"/></svg>`)}")`;
 function twinkle(el, list, wait = 0) {
   el.querySelectorAll('.cp-tw').forEach((o) => { o.classList.add('is-off'); setTimeout(() => o.remove(), 260); });
   const rare = (list || []).filter((r) => r.f !== 'c'); if (RM || !rare.length) return;
   const at = el.getBoundingClientRect(), box = document.createElement('div'); box.className = 'cp-tw'; box.setAttribute('aria-hidden', 'true');
-  for (const r of rare) { const big = r.width > 200, n = big ? (r.f === 'g' ? 24 : 15) : (r.f === 'g' ? 10 : 6), out = big ? 26 : 9;
+  for (const r of rare) { const big = r.width > 200, rich = r.f === 'g' || r.f === 'x', n = big ? (rich ? 24 : 15) : (rich ? 10 : 6), out = big ? 26 : 9;
     for (let i = 0; i < n; i++) { const s = document.createElement('i'), cols = TW[r.f], size = big ? (i % 5 ? 12 + Math.random() * 14 : 30 + Math.random() * 14) : 9 + Math.random() * 10;
       const put = () => { let q = Math.random() * (r.width + r.height) * 2, x, y; const d = Math.random() * (out + 4) - 4;   // a place along the edge, and how far out of it
         if (q < r.width) { x = q; y = -d; } else if ((q -= r.width) < r.height) { x = r.width + d; y = q; } else if ((q -= r.height) < r.width) { x = q; y = r.height + d; } else { x = -d; y = q - r.width; }
@@ -1396,7 +1478,7 @@ function twinkle(el, list, wait = 0) {
 }
 /* the pack and its cards in 3D (mountPack); false when this phone can't, or the files are slow, and the drawn pack takes over */
 async function pack3(el, kind, body) {
-  const label = { wk: T('ซองประจำสัปดาห์', 'WEEKLY'), ch: T('ภารกิจ', 'CHALLENGE'), cat: T('เลี้ยงแมว', 'CAT CARE'), ck: T('เช็กอิน', 'CHECK-IN'), gift: T('ของขวัญ', 'GIFT') }[kind];
+  const label = packLabel(kind);
   let g = null, list = null, late = false;
   const stageOf = () => el.querySelector('.cp-stage'), guide = document.createElement('i'); guide.className = 'cp-guide is-3d';
   const fail = async () => { closeSheet(); busy = false; X.toast(T('เปิดซองไม่ได้ ลองใหม่อีกครั้ง', "Couldn't open it, try again")); me = await api('/me').catch(() => me); draw(); };
@@ -1417,9 +1499,9 @@ async function pack3(el, kind, body) {
     grid: () => allUp(el, 500), look: (l, one) => { if (list.length > 1 || !el.querySelector('.cp-tw:not(.is-off)')) twinkle(el, l, one ? 250 : 750); },
     lost: (at) => { el._gl = null; if (at === 'pack') { busy = false; closeSheet(); openPack(kind, body, true); } else if (list) reveal(el, list, true); },
   };
-  const logo = await loadImg(LOGO_URL);
+  const [logo, stick] = await Promise.all([loadImg(LOGO_URL), Promise.race([Promise.all(packStick().map(loadImg)), new Promise((ok) => setTimeout(() => ok([]), 1200))])]);
   const m = await Promise.race([lib3d(), new Promise((ok) => setTimeout(() => ok(null), 2500))]);
-  if (m && el.isConnected) g = await Promise.race([m.mountPack(el, stageOf(), { colors: PACK_COLORS[kind], label, set: `BNK48 & CGM48 · ${inPack(kind)}`, logo, font: font3(), on }).then((x) => { if (late && x) { x.stop(); return null; } return x; }).catch(() => null), new Promise((ok) => setTimeout(() => { ok(null); }, 2500))]);
+  if (m && el.isConnected) g = await Promise.race([m.mountPack(el, stageOf(), { colors: PACK_COLORS[kind], label, set: `BNK48 & CGM48 · ${inPack(kind)}`, logo, stick: stick.filter(Boolean), font: font3(), on }).then((x) => { if (late && x) { x.stop(); return null; } return x; }).catch(() => null), new Promise((ok) => setTimeout(() => { ok(null); }, 2500))]);
   late = true; el.classList.remove('is-wait');
   if (!g) return false;
   if (!el.isConnected) { g.stop(); busy = false; return true; }
@@ -1457,7 +1539,8 @@ function allUp(el, wait) {
   const h = el.querySelector('.cp-turn-hint'), all = el.querySelector('.cp-all'); if (h) h.hidden = true; if (all) all.hidden = true;
   if (el._keys) setTimeout(() => { if (el.isConnected) shotReady(el, el._keys); }, wait + 300);
   setTimeout(() => { if (!el.isConnected) return; const a = el.querySelector('.cp-after'); if (!a) return; a.hidden = false;
-    if ((el._keys || []).some((k) => parse(k).f === 'g')) a.querySelector('[data-cp="share-cards"]').classList.replace('is-quiet', 'is-gold'); }, wait);
+    const fr = freshHtml((me.badges || {}).fresh); if (fr && !a.querySelector('.mb-fresh')) a.insertAdjacentHTML('afterbegin', fr);
+    const top = [...HI].find((f) => (el._keys || []).some((k) => parse(k).f === f)); if (top === 'g') a.querySelector('[data-cp="share-cards"]').classList.replace('is-quiet', 'is-gold'); else if (top === 'x') a.querySelector('[data-cp="share-cards"]').classList.remove('is-quiet'); }, wait);
 }
 /* ---------- the daily challenge ---------- */
 async function play() {
@@ -1492,12 +1575,12 @@ async function answer(a) {
   try { r = await api('/ch/answer', { a }); } catch (e) { r = { ok: false }; }
   if (r.ok && r.next) { const b = document.querySelector(`.cp-ov [data-a="${a}"]`); if (b) b.classList.add('is-good'); setTimeout(() => { ch.q = r.next; showQ(); }, 450); return; }
   if (r.ok && r.passed) {
-    if (r.sum) { sumSheet(r.sum, true); me = await api('/me').catch(() => me); X.badge(me.packs, me.album); draw(); return; }
+    if (r.sum) { sumSheet(r.sum, true); me = await api('/me').catch(() => me); X.badge(me.packs, me.album, me.badges); draw(); return; }
     sheet(`<h2 class="cp-sh">${T('ผ่านครบทุกข้อ! 🎉', 'Every one right! 🎉')}</h2><p class="cp-hint">${T('ได้การ์ด 1 ใบ เปิดซองได้เลย', 'You won a card: open the pack')}</p>
       <div class="cp-acts"><button class="cp-btn" data-cp="open" data-kind="ch">${T('เปิดซอง', 'Open it')}</button></div>`);
-    me = await api('/me').catch(() => me); X.badge(me.packs, me.album); draw(); return;
+    me = await api('/me').catch(() => me); X.badge(me.packs, me.album, me.badges); draw(); return;
   }
-  const q = ch.q, after = () => api('/me').then((m) => { me = m; X.badge(me.packs, me.album); draw(); }).catch(() => {});
+  const q = ch.q, after = () => api('/me').then((m) => { me = m; X.badge(me.packs, me.album, me.badges); draw(); }).catch(() => {});
   if (q.type !== 'order' && r.right != null) { const good = document.querySelector(`.cp-ov [data-a="${r.right}"]`), bad = document.querySelector(`.cp-ov [data-a="${a}"]`); if (good) good.classList.add('is-good'); if (bad && bad !== good) bad.classList.add('is-bad'); }
   setTimeout(() => {
     if (r.sum) { sumSheet(r.sum); after(); return; }
@@ -1544,6 +1627,8 @@ function onClick(e) {
   if (a === 'amem') { step = true; albumSet = 'm-' + b.dataset.v; draw(); return; }   // a page of its own, so going back lands on the piles where they were
   if (a === 'aback') { X.back(() => { albumSet = albMem() ? 'members' : 'songs'; draw(); }); return; }
   if (a === 'aset') { albumQ = ''; albumSet = b.dataset.v; if (albSet()) { step = true; setTab = 'all'; } draw(); return; }   // a song is a page of its own as well
+  if (a === 'bfam') { badgeLib.pick(b.dataset.v); draw(); const y = root.querySelector('.mb-fams').getBoundingClientRect().top; if (y < 60) scrollBy(0, y - 76); return; }
+  if (a === 'badge') { sheet(`<div class="mb-sheet">${badgeLib.sheet(b.dataset.v, badgeCtx())}</div>`, 'is-badge'); return; }
   if (a === 'stab') { setTab = b.dataset.v; draw(); return; }
   if (a === 'atab') { albumTab = b.dataset.v; draw(); return; }
   if (a === 'open') { closeSheet(); openPack(b.dataset.kind, b.dataset); return; }
@@ -1571,6 +1656,9 @@ function onClick(e) {
   if (a === 'share-cards') { const ov = b.closest('.cp-ov'); if (ov) shareCards(ov, b); return; }
   if (a === 'sound') { SND.set(!SND.on); b.innerHTML = sndIcon(); b.setAttribute('aria-pressed', SND.on); return; }
   if (a === 'close') { closeSheet(); X.clearTrade(); return; }
+  if (a === 'to-badges') { closeSheet(); view = 'badges'; draw(); scrollTo(0, 0); return; }
+  if (a === 'badges-share') { openBook(); return; }
+  if (a === 'alb-fr') { const ov = b.closest('.cp-ov'); ov._fr = b.dataset.v; ov.querySelectorAll('[data-cp="alb-fr"]').forEach((x) => { const on = x === b; x.classList.toggle('is-on', on); x.setAttribute('aria-pressed', on); }); albPaint(ov); return; }
   if (a === 'close-pack') { closeSheet(); toMine(); draw(); return; }
   if (a === 'album') { closeSheet(); view = 'album'; X.openCards(); return; }
   if (a === 'member') { closeSheet(); X.openMember(b.dataset.id); return; }
@@ -1606,12 +1694,15 @@ function onClick(e) {
   if (a === 'gave-go') { takeGave(b); return; }
   if (a === 'more') { moreForm(b.dataset.id); return; }
   if (a === 'more-edit') { moreForm('', moreAsk && moreAsk.at); return; }
+  if (a === 'ctr') { ctrForm(); return; }
+  if (a === 'ctr-edit') { ctrForm(ctrAsk); return; }
+  if (a === 'ctr-go') { if (ctrAsk) saveCtr(b); return; }
   if (a === 'more-go') { if (moreAsk) saveMore(b); return; }
   if (a === 'lots-go') { if (lotAsk) saveLot(b); return; }
   if (a === 'cancel') { api('/trade/cancel', { c: b.dataset.c }).then(() => api('/me')).then((m) => { me = m; draw(); }).catch(() => {}); return; }
   if (a === 'accept') {
     b.disabled = true;
-    api('/trade/accept', { c: b.dataset.c, ...(b.closest('.cp-ov')._any || b.closest('.cp-ov')._toll ? { pay: b.closest('.cp-ov')._pick } : {}) }).then(async (r) => { X.clearTrade(); me = await api('/me'); X.badge(me.packs, me.album); just = [...new Set(r.got)]; toMine(); draw();
+    api('/trade/accept', { c: b.dataset.c, ...(b.closest('.cp-ov')._any || b.closest('.cp-ov')._toll ? { pay: b.closest('.cp-ov')._pick } : {}) }).then(async (r) => { X.clearTrade(); me = await api('/me'); X.badge(me.packs, me.album, me.badges); just = [...new Set(r.got)]; toMine(); draw();
       sheet(`<h2 class="cp-sh">${T('ได้การ์ดแล้ว!', 'Done!')}</h2>${r.paid ? `<p class="cp-hint">${T(`คืนเข้าคลังแล้ว ${r.paid.length} ใบ`, `${r.paid.length} put back`)}</p>` : ''}${r.got.length > 3 ? pileHtml(r.got) : `<div class="cp-offer-row is-center">${r.got.map((k) => `<div class="cp-mini is-l">${cardHtml(k)}</div>`).join('')}</div>`}
         <div class="cp-acts"><button class="cp-btn" data-cp="close">${T('ดูอัลบั้ม', 'See the album')}</button></div>`); })
       .catch((err) => { if (err.message === 'free') { openOffer(b.dataset.c); return; } b.disabled = false; X.toast(err.message === 'busy' ? T('วันนี้รับแลกครบ 10 ครั้งแล้ว', '10 trades today already') : T('แลกไม่ได้ การ์ดอาจไม่อยู่แล้ว', "Couldn't trade: the cards may have moved")); });
@@ -1650,7 +1741,7 @@ async function mount(el, ctx) {
     for (let i = 0; i < 25 && !guestSure; i++) { await new Promise((ok) => setTimeout(ok, 200)); if (turn !== mounts || !root.isConnected) return; if (X.guest() || i === 24) { guestSure = true; draw(); } }
     return;
   }
-  try { me = await api('/me'); X.badge(me.packs, me.album); } catch (e) { root.innerHTML = `<div class="cp-wrap"><h1 class="cp-h">${T('การ์ดเมมเบอร์', 'Member cards')}</h1><p class="cp-lead">${T('ตอนนี้โหลดการ์ดไม่ได้ ลองใหม่อีกครั้ง', "Couldn't load the cards just now")}</p></div>`; return; }
+  try { me = await api('/me'); X.badge(me.packs, me.album, me.badges); } catch (e) { root.innerHTML = `<div class="cp-wrap"><h1 class="cp-h">${T('การ์ดเมมเบอร์', 'Member cards')}</h1><p class="cp-lead">${T('ตอนนี้โหลดการ์ดไม่ได้ ลองใหม่อีกครั้ง', "Couldn't load the cards just now")}</p></div>`; return; }
   draw();
   if (X.trade) openOffer(X.trade); else if (X.gift) openGift(X.gift);
 }
@@ -1659,7 +1750,7 @@ async function show(ctx, k) {
   X = ctx; if (!bound) { document.addEventListener('click', onClick); bound = true; }
   if (root && !root.isConnected) root = null;
   if (!data) data = await fetch('/data/cards.json', { cache: 'no-cache' }).then((r) => r.json());
-  me = await api('/me'); X.badge(me.packs, me.album); openCard(k);
+  me = await api('/me'); X.badge(me.packs, me.album, me.badges); openCard(k);
 }
 /* gone back or forward: the tab and the part of the album the address now names */
 function sync(tab, set) { const v = tab || 'packs', s = set || 'mine'; if (!root || !root.isConnected || !me || (v === view && (v !== 'album' || s === albumSet))) return; view = v; if (v === 'album') albumSet = s; albumQ = ''; draw(); }

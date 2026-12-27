@@ -6,7 +6,7 @@ import { writeFileSync, mkdirSync, existsSync, readFileSync } from 'node:fs';
 import { openChrome, device, prepare, load, sleep } from '../../.claude/tools/lib/chrome.mjs';
 import { DIR, W, H, CW, CH, PAD, TOP, PH, card, layers, words } from '../../worker/cardog.js';
 const [,, site = 'http://localhost:8824/', out = ''] = process.argv, D = JSON.parse(readFileSync('data/cards.json', 'utf8'));
-const gd = ['c-bnk', 'c-cgm', 'h-bnk', 'h-cgm', 'g'].map((n) => `/bg/card-${n}-2.webp`);   // the backdrops, in hand before a picture is taken: one layer has them as a background, which nothing waits for
+const gd = ['c-bnk', 'c-cgm', 'h-bnk', 'h-cgm', 'g', 'x-bnk', 'x-cgm', 'xf-bnk', 'xf-cgm'].map((n) => `/bg/card-${n}-2.webp`);   // the backdrops, in hand before a picture is taken: one layer has them as a background, which nothing waits for
 mkdirSync(DIR, { recursive: true });
 const c = await openChrome();
 try {
@@ -20,7 +20,7 @@ try {
     #og .o .cp-in{ background:none !important; box-shadow:none !important; } #og .o .cp-tx b, #og .o .cp-tx span, #og .o .cp-sn{ visibility:hidden !important; }
     #og .o .cp-ph{ inset:0 !important; height:100% !important; -webkit-mask-image:linear-gradient(to bottom, transparent ${PH.top + PH.h * .62}px, #000 ${PH.top + PH.h * .98}px) !important; mask-image:linear-gradient(to bottom, transparent ${PH.top + PH.h * .62}px, #000 ${PH.top + PH.h * .98}px) !important;
       background:var(--gd) 50% 50%/100% 100% no-repeat, radial-gradient(120% 80% at 50% 18%, var(--bg1), var(--bg2) 75%); } #og .o .cp-ph img{ display:none; }
-    #og .t .cp-in{ background:none !important; box-shadow:none !important; } #og .t .cp-in::before, #og .t .cp-in::after, #og .t .cp-ph, #og .t .cp-fr, #og .t .cp-top, #og .t .cp-rr{ display:none !important; } #og .t .cp-tx::before{ visibility:hidden; }
+    #og .t .cp-in{ background:none !important; box-shadow:none !important; } #og .t .cp-in::before, #og .t .cp-in::after, #og .t .cp-ph, #og .t .cp-fr, #og .t .cp-ft, #og .t .cp-top, #og .t .cp-rr{ display:none !important; } #og .t .cp-tx::before{ visibility:hidden; }
     #og .n .cp-sn{ display:none; } #og .s .cp-tx{ display:none; }
     #og .b{ position:relative; width:${W}px; height:${H}px; background:linear-gradient(120deg, #fdeaf2, #fff6fa 45%, #e6f5f2); color:#1d1d1f; } #og .b *{ position:absolute; }
     #og .ar{ width:92px; height:92px; border-radius:50%; background:#E4457E; display:grid; place-items:center; } #og .ar svg{ position:static; width:50px; height:50px; }
@@ -37,6 +37,11 @@ try {
     return `<div class="${cls}" style="position:absolute;left:${pad}px;top:${pad}px;--gd:url(${gd})">${cls === 'x' ? h : h.replace(/(<div class="cp-ph">)<img[^>]*>/, '$1')}</div>`; };
   const last = (id) => D.series.filter((s) => s.members.includes(id)).pop().id, some = { bnk: Object.keys(D.members).find((i) => /^bnk/.test(i)), cgm: Object.keys(D.members).find((i) => /^cgm/.test(i)) };
   for (const g of ['bnk', 'cgm']) for (const f of ['c', 'h', 'g']) { const k = `${last(some[g])}:${some[g]}:${f}`; await save(`under-${g}-${f}.webp`, await cardOf(k, 'u', PAD), CW + 2 * PAD, CH + 2 * PAD); await save(`over-${g}-${f}.webp`, await cardOf(k, 'o')); }
+  /* the Center cards: a ground and a front a group, a name for each who has been a centre, and the single in cream */
+  const xs = D.series.flatMap((s) => (s.x || []).map((id) => [s.id, id]));
+  for (const g of ['bnk', 'cgm']) { const [s, id] = xs.find((q) => q[1].startsWith(g)), k = `${s}:${id}:x`; await save(`under-${g}-x.webp`, await cardOf(k, 'u', PAD), CW + 2 * PAD, CH + 2 * PAD); await save(`over-${g}-x.webp`, await cardOf(k, 'o')); }
+  for (const id of new Set(xs.map((q) => q[1]))) await save(`name-${id}-x.webp`, await cardOf(`${xs.find((q) => q[1] === id)[0]}:${id}:x`, 't n'));
+  for (const [s, id] of xs) await save(`set-${s}-x.webp`, await cardOf(`${s}:${id}:x`, 't s'));
   for (const id of Object.keys(D.members)) for (const f of ['c', 'h', 'g']) await save(`name-${id}-${f}.webp`, await cardOf(`${last(id)}:${id}:${f}`, 't n'));
   for (const s of D.series) await save(`set-${s.id}.webp`, await cardOf(`${s.id}:${s.members[0]}:c`, 't s'));
   const arrow = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5h15M15 4.5l4 4-4 4M20 15.5H5M9 11.5l-4 4 4 4"/></svg>', heart = '<svg viewBox="0 0 24 24" fill="#fff"><path d="M12 20.5S3.5 15.6 3.5 9.4A4.6 4.6 0 0 1 12 6.9a4.6 4.6 0 0 1 8.5 2.5c0 6.2-8.5 11.1-8.5 11.1z"/></svg>';
@@ -44,10 +49,10 @@ try {
   await save('base-three.jpg', `<div class="b"><div class="ar" style="left:666px;top:269px">${arrow}</div></div>`, W, H);
   await save('base-gift.jpg', `<div class="b"><div class="ar" style="left:640px;top:176px">${heart}</div><div class="lb" style="left:640px;top:292px;width:500px;text-align:left;font-size:58px;line-height:1.3">การ์ดใบนี้<br>ให้คุณ</div></div>`, W, H);
   await save('base-gifts.jpg', `<div class="b"><div class="ar" style="left:690px;top:176px">${heart}</div><div class="lb" style="left:690px;top:292px;width:480px;text-align:left;font-size:58px;line-height:1.3">การ์ดพวกนี้<br>ให้คุณ</div></div>`, W, H);
-  for (const [f, i, t] of [['c', '●', 'Common'], ['h', '◆', 'Holo'], ['g', '★', 'Gold']]) for (const q of [1, 3]) await save(`any-${f}-${q}.webp`, `<div class="a ${f}"><i>${i}</i><b>${t}</b><span>ใบไหนก็ได้${q > 1 ? ' 3 ใบ' : ''}</span></div>`);
+  for (const [f, i, t] of [['c', '●', 'Common'], ['h', '◆', 'Holo'], ['g', '★', 'Gold'], ['x', '<svg width="104" height="96" viewBox="0 0 24 22"><path fill="#c2185b" d="M2 6.2l5.1 5.6L12 2.6l4.9 9.2L22 6.2l-2 13.2H4z"/></svg>', 'Center']]) for (const q of f === 'x' ? [1] : [1, 3]) await save(`any-${f}-${q}.webp`, `<div class="a ${f}"><i>${i}</i><b>${t}</b><span>ใบไหนก็ได้${q > 1 ? ' 3 ใบ' : ''}</span></div>`);
   console.log('wrote', n, 'files to', DIR);
   if (out) { mkdirSync(out, { recursive: true });
-    for (const [name, o] of Object.entries({ swap: { give: ['kimi:bnk-l:c'], want: ['pony:bnk-janry:c'], any: '' }, holo: { give: ['cnx:cgm-lookked:h'], want: ['rumor:bnk-hoop:h'], any: '' }, gold: { give: ['kimi:bnk-l:g'], want: [], any: 'h' }, any: { give: ['kimi:cgm-ploen:c'], want: [], any: 'c' }, three: { give: ['kimi:bnk-l:h', 'pony:bnk-janry:h', 'kimi:cgm-ploen:h'], want: ['rumor:bnk-hoop:g'], any: '' }, gift: { give: ['pony:bnk-janry:c'], want: [], any: '' }, gifts: { give: ['pony:bnk-janry:c', 'cnx:cgm-lookked:h', 'kimi:bnk-l:g', 'kimi:cgm-ploen:c'], want: [], any: '' } })) {
+    for (const [name, o] of Object.entries({ swap: { give: ['kimi:bnk-l:c'], want: ['pony:bnk-janry:c'], any: '' }, holo: { give: ['cnx:cgm-lookked:h'], want: ['rumor:bnk-hoop:h'], any: '' }, gold: { give: ['kimi:bnk-l:g'], want: [], any: 'h' }, center: { give: ['kimi:bnk-praew:x'], want: ['cnx:cgm-lookked:x'], any: '' }, centerany: { give: ['cnx:cgm-lookked:x'], want: [], any: 'x' }, centergold: { give: ['cnx:cgm-lookked:x'], want: [], any: 'g' }, any: { give: ['kimi:cgm-ploen:c'], want: [], any: 'c' }, three: { give: ['kimi:bnk-l:h', 'pony:bnk-janry:h', 'kimi:cgm-ploen:h'], want: ['rumor:bnk-hoop:g'], any: '' }, gift: { give: ['pony:bnk-janry:c'], want: [], any: '' }, gifts: { give: ['pony:bnk-janry:c', 'cnx:cgm-lookked:h', 'kimi:bnk-l:g', 'kimi:cgm-ploen:c'], want: [], any: '' } })) {
       const L = layers(o).map((l) => (l.k ? { ...l, parts: card(l.k, D) } : l)), b = await c.run(`(async () => { const lay = async (L, W, H) => { const v = document.createElement('canvas'); v.width = W; v.height = H; const g = v.getContext('2d');
         for (const l of L) { let i; if (l.parts) i = await lay(l.parts, ${CW + 2 * PAD}, ${CH + 2 * PAD}); else { i = new Image(); i.src = '/' + l.src; await i.decode(); }
           if (l.w) { const s = Math.max(l.w / i.width, l.h / i.height), w = l.w / s, h = l.h / s; g.drawImage(i, (i.width - w) / 2, (i.height - h) / 2, w, h, l.left, l.top, l.w, l.h); } else g.drawImage(i, l.left || 0, l.top || 0); } return v; };
