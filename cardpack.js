@@ -590,7 +590,29 @@ function sheet(html, cls = '') {
   const el = document.createElement('div'); el.className = 'cp-ov ' + cls; el.innerHTML = `<div class="cp-dim" data-cp="close"></div><div class="cp-sheet">${html}</div>`;
   document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('is-on'));
   document.documentElement.classList.add('cp-locked');
+  if (!/is-(pack|ch)\b/.test(cls)) pullShut(el);   // not a pack being opened, nor a game under way
   return el;
+}
+/* a sheet pulled down goes away (the owner, 27 Dec 2026): from the strip above it or its upper edge, or anywhere on it while it stands at its top. It follows the
+   finger, and shuts on a long pull or a quick one; a short one lets it back. The screen's sides are left to the phone's own back swipe */
+function pullShut(el) {
+  const sh = el.querySelector('.cp-sheet'), dim = el.querySelector('.cp-dim'); let y0 = null, x0 = 0, on = false, d = 0, v = 0, at = 0;
+  const free = (t, y) => { if (t === dim || y - sh.getBoundingClientRect().top < 32) return true; if (sh.scrollTop > 0 || t.closest('.cp-hold, input, textarea, select')) return false; for (let n = t; n && n !== sh; n = n.parentElement) if (n.scrollTop > 0) return false; return true; };
+  const back = () => { on = false; y0 = null; el.classList.remove('is-pull'); sh.style.translate = dim.style.opacity = ''; };
+  el.addEventListener('touchstart', (e) => { if (el._shut) return; const t = e.touches[0]; if (on) back(); y0 = e.touches.length === 1 && t.clientX > 28 && t.clientX < innerWidth - 28 && free(e.target, t.clientY) ? t.clientY : null; x0 = t.clientX; d = v = 0; at = e.timeStamp; }, { passive: true });
+  el.addEventListener('touchmove', (e) => {
+    if (y0 === null) return; const t = e.touches[0], dy = t.clientY - y0, dx = Math.abs(t.clientX - x0);
+    if (!on) { if (Math.abs(dy) < 4 && dx < 4) return; if (dy <= 0 || dy < dx * 1.2 || !e.cancelable) { y0 = null; return; } on = true; el.classList.add('is-pull'); if (sh.contains(document.activeElement)) document.activeElement.blur(); }
+    if (e.cancelable) e.preventDefault(); const n = Math.max(0, dy), dt = Math.max(1, e.timeStamp - at); v = v * .4 + (n - d) / dt * .6; d = n; at = e.timeStamp;
+    sh.style.translate = `0 ${n}px`; dim.style.opacity = Math.max(0, 1 - n / sh.offsetHeight).toFixed(3);
+  }, { passive: false });
+  el.addEventListener('touchend', (e) => {
+    if (!on) { y0 = null; return; } if (e.timeStamp - at > 90) v = 0;   // held still before letting go
+    if (!(d > Math.min(150, sh.offsetHeight * .3) || (v > .5 && d > 24))) { back(); return; }
+    el._shut = true; on = false; el.classList.remove('is-pull'); sh.style.opacity = 1; sh.style.translate = `0 ${el.offsetHeight - sh.offsetTop}px`; dim.style.opacity = 0;
+    setTimeout(() => { if (el.isConnected) dim.click(); }, RM ? 0 : 230);
+  });
+  el.addEventListener('touchcancel', () => { if (on) back(); y0 = null; });
 }
 function closeSheet() { document.querySelectorAll('.cp-ov').forEach((o) => { if (o._gl) o._gl.stop(); [o._url, o._curl].forEach((u) => { if (u) URL.revokeObjectURL(u); }); o.remove(); }); document.documentElement.classList.remove('cp-locked'); }
 
