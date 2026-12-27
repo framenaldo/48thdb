@@ -12,7 +12,9 @@ const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; }
 let s, r; const mk = { n: 3, each: 1, days: 7, name: 'ของขวัญ' };
 [s, r] = await call('A', '/gift/new', mk); ok(s === 403, 'a reader cannot make a link');
 [s, r] = await call('OWNER', '/gift/new', mk); ok(s === 409 && r.error === 'lot', 'no link before a lot is released');
+[s, r] = await call('', '/sets'); ok(s === 200 && !r.sets.length, 'no set is named before it is released');
 await call('OWNER', '/lot', { id: 'kimi', g: 1, h: 2, c: 3 });
+[s, r] = await call('', '/sets'); ok(s === 200 && JSON.stringify(r) === '{"sets":["kimi"]}', 'signed out: which sets are out, and not a figure more');
 for (const bad of [{ n: 0 }, { n: 1.5 }, { n: 1001 }, { each: 2 }, { days: 9 }, { n: 'x' }]) { [s] = await call('OWNER', '/gift/new', { ...mk, ...bad }); ok(s === 400, 'refused: ' + JSON.stringify(bad)); }
 [s, r] = await call('OWNER', '/gift/new', { ...mk, n: 1000, each: 5 }); ok(s === 409, 'never more than the lot has left');
 [s, r] = await call('OWNER', '/gift/new', mk); const c = r.code; ok(s === 200 && /^[A-Z0-9]{8}$/.test(c) && r.gifts[0].got === 0, 'the owner makes one');

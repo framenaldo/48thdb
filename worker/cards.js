@@ -43,6 +43,7 @@
  *   POST /cards/lot      { id, g, h, c }   -> { lot }     (the owner: how many of each member, once and for good; id '*' is every set not released yet)
  *   POST /cards/return   { k, n? }         -> { album, lot, packs, n }     (the owner only: cards of their own put back in the lot they came from)
  *   GET  /cards/alike                      -> { groups:[[{ m, t, n }]], seen }     (the owner: addresses that look alike; n: packs opened)
+ *   GET  /cards/sets -> { sets }         which sets are out, signed out too; never how many
  *   POST /cards/lot/more { lot, ids, g, h, c, made } -> { n, lot }         (the owner: the next lot, for the sets and the levels chosen, up to a lot's ceiling)
  *   POST /cards/gift/new { n, each, days, name? } -> { code, gifts }     (the owner: a link that hands out n packs of 1 or 5 cards, one an account)
  *   GET  /cards/gift?c=<code>              -> { name, each, st }     (st: ok, out, ended, or had: this account has taken its pack)
@@ -294,6 +295,9 @@ export class CardBank {
       if (!t || t.exp < Date.now()) return say({ error: 'gone' }, 404);
       const o = { give: t.give, want: t.want, any: t.any || '' };
       return say({ ...o, ...words(o, await this.site()), data: url.searchParams.has('d') ? await this.site() : undefined });
+    }
+    if (path === '/sets') {   // which sets are out, for the plain pages search engines read (scripts/make-card-pages.mjs): their names, never a figure
+      const D = await this.site(); return say({ sets: (await this.lot(D)).sets });
     }
     if (path === '/gift') {   // read signed out too, so nobody signs in for a link that has run out. How many are left is the owner's to know
       const g = await this.state.storage.get('g:' + String(url.searchParams.get('c') || ''));
@@ -596,6 +600,7 @@ export async function cardsRoute(request, env, url, o) {
     if (seen && sub.startsWith('/peek')) { const r = await bank.fetch(`https://bank/peek?c=${seen[1]}`); return say(await r.json(), r.status); }
     if (seen) return await offerPicture(request, env, url, bank, seen[1]);
     if (sub === '/' ) return say({ error: 'POST or GET a part' }, 405);   // the page asks this to know the bank is there
+    if (sub === '/sets') { const r = await bank.fetch('https://bank/sets'); return say(await r.json(), r.status); }
     const claims = await o.claims(request);
     if (!claims || (claims.firebase && claims.firebase.sign_in_provider === 'anonymous')) {
       if (sub !== '/gift') return say({ error: 'sign-in' }, 401);

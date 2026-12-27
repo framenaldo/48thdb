@@ -280,14 +280,25 @@ export_badge();
 function export_badge() { window.cardsAvail = (p, catDays) => p.out ? 0 : (p.wk ? 1 : 0) + (p.ch === 'passed' ? 1 : 0)
   + (catStreak(catDays).length >= 5 && p.cat <= thDay() ? 1 : 0) + ckLeft(p).length + (p.gift || []).length; }
 
+/* what a reader who has not signed in sees, and Google with them (the owner, 27 Dec 2026): a card of each level, how it goes, and one card
+ * of every set that is out, each a link to its plain page (card/<set>, scripts/make-card-pages.mjs, which also writes card/sets.json) */
+let outSets = null, guestSure = true;
+function drawGuest() {
+  if (!guestSure) { root.innerHTML = `<div class="cp-wrap"><h1 class="cp-h">${T('การ์ดเมมเบอร์', 'Member cards')}</h1><p class="cp-lead">${T('กำลังโหลด…', 'Loading…')}</p></div>`; return; }
+  const l = (data && outSets ? outSets.map((o) => ({ ...o, s: data.series.find((x) => x.id === o.id) })).filter((o) => o.s) : []), pick = l.slice(0, 3).map((o, i) => `${o.id}:${o.pic}:${'hgc'[i]}`);   /* the newest three sets' own faces, never another card: the rest are for the packs to show (the owner, 27 Dec 2026) */
+  const go = `<button class="cp-btn is-big" data-cp="signin">${T('เข้าสู่ระบบเพื่อเริ่มสะสม', 'Sign in to start')}</button>`;
+  root.innerHTML = `<div class="cp-wrap is-guest"><header class="cp-g-top"><div><h1 class="cp-h">${T('การ์ดเมมเบอร์', 'Member cards')}</h1>
+      <p class="cp-lead">${T('แกะซองสะสมการ์ดเมมเบอร์ BNK48 และ CGM48 แลกกับเพื่อนได้ ฟรีทุกซอง', 'Open packs, collect the members of BNK48 and CGM48, trade with friends. Every pack is free.')}</p>${go}</div>
+      <div class="cp-g-fan">${pick.length ? pick.map((k) => `<div>${cardHtml(k).replace('-s.webp', '.webp')}</div>`).join('') : ''}</div></header>
+    <ol class="cp-g-how">${[[T('แกะซอง', 'Open packs'), T('ซองใหม่ทุกวันเสาร์ ซองละ 5 ใบ และได้เพิ่มจากภารกิจประจำวัน เลี้ยงแมว และเช็กอินงาน', 'A new pack every Saturday, five cards in each. More from the daily challenge, caring for your cat and event check-ins.')],
+      [T('สะสมให้ครบ', 'Collect'), T('ทุกคนมี 3 ระดับ Common, Holo และ Gold แยกชุดตามซิงเกิล', 'Every member comes in Common, Holo and Gold, a set for each single.')],
+      [T('แลกกับเพื่อน', 'Trade'), T('ใบไหนซ้ำ ส่งลิงก์หรือโค้ดให้เพื่อนแลกได้เลย', 'Got a double? Send a friend a link or a code.')]].map(([a, b]) => `<li><b>${a}</b><span>${b}</span></li>`).join('')}</ol>
+    ${l.length ? `<h2 class="cp-g-h">${T('ชุดการ์ด', 'Sets')} <span>${T(`${l.length} ชุด`, l.length)}</span></h2>
+    <ul class="cp-g-sets">${l.map(({ s, pic }) => `<li><a href="/card/${s.id}"><img src="/photos/cards-1/${s.id}/${pic}.webp" width="480" height="682" alt="${T('การ์ด', 'Card:')} ${esc(data.members[pic].n)} ${esc(setName(s))}" loading="lazy" decoding="async"><b data-noloc>${esc(setName(s))}</b><span>${T(`${s.members.length} คน`, `${s.members.length} members`)}</span></a></li>`).join('')}</ul>` : ''}</div>`;
+}
 function draw() {
   if (!root) return;
-  if (!X.uid) {
-    root.innerHTML = `<div class="cp-wrap"><h1 class="cp-h">${T('การ์ดเมมเบอร์', 'Member cards')}</h1>
-      <p class="cp-lead">${T('แกะซองสะสมการ์ดเมมเบอร์ทุกคน แลกกับเพื่อนได้ ฟรีทุกซอง', 'Open packs, collect every member, trade with friends. Every pack is free.')}</p>
-      <button class="cp-btn is-big" data-cp="signin">${T('เข้าสู่ระบบเพื่อเริ่มสะสม', 'Sign in to start')}</button></div>`;
-    return;
-  }
+  if (!X.uid) { drawGuest(); return; }
   if (!me) { root.innerHTML = `<div class="cp-wrap"><h1 class="cp-h">${T('การ์ดเมมเบอร์', 'Member cards')}</h1><p class="cp-lead">${T('กำลังโหลด…', 'Loading…')}</p></div>`; return; }
   X.at(view, albumSet);
   const t = totals();
@@ -1317,10 +1328,18 @@ async function mount(el, ctx) {
   if (!bound) { document.addEventListener('click', onClick); bound = true;
     document.addEventListener('keydown', (e) => { const ov = document.querySelector('.cp-ov.is-pack'); if (!ov || e.target.closest('button') || ![' ', 'Enter', 'ArrowRight'].includes(e.key)) return; e.preventDefault();
       if (ov._gl && ov._gl.next) { ov._gl.tear(); ov._gl.next(); } else if (ov._next) ov._next(); }); }   // once for the visit: the page's own element is made anew on a redraw
+  /* a device that has held an album waits to hear nobody is signed in, or its reader would see the guests' page for a moment */
+  guestSure = !!X.uid || X.guest() || !(X.known && X.known());
   draw();
   if (!data) data = await fetch('/data/cards.json', { cache: 'no-cache' }).then((r) => r.json()).catch(() => null);
   const turn = ++mounts;
-  if (!X.uid) { draw(); if (X.gift) guestGift(turn); return; }
+  if (!X.uid) {
+    if (!outSets) outSets = await fetch('/card/sets.json', { cache: 'no-cache' }).then((r) => r.json()).catch(() => null);
+    if (turn !== mounts || !root.isConnected) return;
+    draw(); if (X.gift) guestGift(turn);
+    for (let i = 0; i < 25 && !guestSure; i++) { await new Promise((ok) => setTimeout(ok, 200)); if (turn !== mounts || !root.isConnected) return; if (X.guest() || i === 24) { guestSure = true; draw(); } }
+    return;
+  }
   try { me = await api('/me'); X.badge(me.packs, me.album); } catch (e) { root.innerHTML = `<div class="cp-wrap"><h1 class="cp-h">${T('การ์ดเมมเบอร์', 'Member cards')}</h1><p class="cp-lead">${T('ตอนนี้โหลดการ์ดไม่ได้ ลองใหม่อีกครั้ง', "Couldn't load the cards just now")}</p></div>`; return; }
   draw();
   if (X.trade) openOffer(X.trade); else if (X.gift) openGift(X.gift);
