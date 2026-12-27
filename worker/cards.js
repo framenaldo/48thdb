@@ -34,7 +34,7 @@
  *        the page: the cat lives on the reader's device, so this one can be fibbed; at most one in five days, which is why
  *        it is allowed)
  *   ch   one card for the daily challenge passed: the quiz (10 of 10), on Mondays the photo game (5 in a row), on Thursdays
- *        the ordering game (2 of 2). Same questions for everyone on a day, one try, answers checked and timed here.
+ *        the ordering game (2 of 2). Each reader has questions of their own, one try a day, answers checked and timed here.
  *
  *   gift one card or five, from a link the owner made (the owner, 27 Dec 2026): drawn as a weekly pack's are, from the same lots
  *
@@ -446,15 +446,15 @@ export class CardBank {
     }
 
     /* the daily challenge: one try a day, a question at a time, each timed */
-    if (path === '/ch/sum') { const s = u.ch && u.ch.day === day && summary(u.ch, D, await this.chQs(u.ch.type, D, day)); return s ? say(s) : say({ error: 'none' }, 404); }
+    if (path === '/ch/sum') { const s = u.ch && u.ch.day === day && summary(u.ch, D, await this.chQs(u.ch.type, D, day, h)); return s ? say(s) : say({ error: 'none' }, 404); }
     if (path === '/ch/start') {
       if (u.ch && u.ch.day === day && u.ch.st === 'playing') {   // back after a reload: the same question, its clock still running
         if (Date.now() - u.ch.t0 > (CH[u.ch.type].limit + 2) * 1000) { u.ch.log = [...(u.ch.log || []), [-1, CH[u.ch.type].limit * 1000, 0, 1]]; u.ch.st = 'failed'; await this.saveUser(h, u); return say({ error: 'tried', st: 'failed' }, 409); }
-        const t = u.ch.type, qq = await this.chQs(t, D, day);
+        const t = u.ch.type, qq = await this.chQs(t, D, day, h);
         return say({ ...(await this.ask(t, qq, u, u.ch.i)), left: Math.max(0, CH[t].limit * 1000 - (Date.now() - u.ch.t0)) });
       }
       if (u.ch && u.ch.day === day) return say({ error: 'tried', st: u.ch.st }, 409);
-      const type = chType(), qs = await this.chQs(type, D, day);
+      const type = chType(), qs = await this.chQs(type, D, day, h);
       const r = rng(day + ':' + h);
       const orders = qs.map((q) => (q.opts ? shuffle(q.opts.map((_, i) => i), r) : null));
       u.ch = { day, st: 'playing', type, i: 0, orders, t0: Date.now(), log: [] };
@@ -463,7 +463,7 @@ export class CardBank {
     }
     if (path === '/ch/answer') {
       if (!u.ch || u.ch.day !== day || u.ch.st !== 'playing') return say({ error: 'no' }, 409);
-      const type = u.ch.type, qs = await this.chQs(type, D, day);
+      const type = u.ch.type, qs = await this.chQs(type, D, day, h);
       const i = u.ch.i, q = qs[i], late = Date.now() - u.ch.t0 > (CH[type].limit + 2) * 1000;
       let right, good;
       if (type === 'order') {
@@ -542,13 +542,13 @@ export class CardBank {
     return say({ error: 'where' }, 404);
   }
 
-  /* the day's questions, the same for everyone: dealt when the first reader starts, then kept as they are till the next day's. `asked` remembers when
-     each was last asked, so none comes round again before the rest have (quiz.js) */
-  async chQs(type, D, day) {
+  /* a reader's questions of the day: dealt when they start, then kept as they are till their next. What they have been asked, and when, is remembered
+     for each reader (`aq:`), so none comes round to them again before the rest have (quiz.js) */
+  async chQs(type, D, day, h) {
     if (day < DEALT) return chOld(type, D, day);
-    const had = await this.state.storage.get('chq'); if (had && had.day === day && had.type === type) return had.qs;
-    const asked = (await this.state.storage.get('asked')) || {}, qs = (type === 'photo' ? dealPhoto : type === 'order' ? dealOrder : dealQuiz)(D, day, asked);
-    await this.state.storage.put({ chq: { day, type, qs }, asked });
+    const at = 'cq:' + h, had = await this.state.storage.get(at); if (had && had.day === day && had.type === type) return had.qs;
+    const asked = (await this.state.storage.get('aq:' + h)) || {}, qs = (type === 'photo' ? dealPhoto : type === 'order' ? dealOrder : dealQuiz)(D, day, asked);
+    await this.state.storage.put({ [at]: { day, type, qs }, ['aq:' + h]: asked });
     return qs;
   }
 

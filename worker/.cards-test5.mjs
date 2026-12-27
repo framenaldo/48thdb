@@ -19,6 +19,7 @@ for (let run = 0; run < 8; run++) { const asked = {}, seen = new Map(); let firs
       if (q.kd === 'home' && q.who && M[q.who].home !== good.t || q.kd === 'gen' && 'รุ่น ' + M[q.who].gen !== good.t) { bad++; console.log('fact'); } } }
   firstRep.push(first); gapMin.push(gap); big = Math.max(big, Buffer.byteLength(JSON.stringify(asked))); }
 console.log('problems in 8 years:', bad, '| first repeat after (days):', firstRep.join(' '), '| shortest gap (days):', gapMin.join(' '), '| memory', (big / 1024).toFixed(0), 'KB');
+{ let s = 0, n = 0; for (let i = 0; i < 400; i++) { const [a, b] = [{}, {}].map((m) => dealQuiz(D, '2026-12-29', m).map((q) => q.q)); s += a.filter((q) => !/สี่คน/.test(q) && b.includes(q)).length; n++; } console.log('two readers share', (s / n).toFixed(2), 'of 10 questions a day'); }
 if (bad || Math.min(...firstRep) < 40) { console.log('FAIL'); process.exitCode = 1; }
 const mem = new Map([['lots', { kimi: { g: 3, h: 9, c: 40 } }]]);   // made-up figures
 globalThis.fetch = async () => ({ ok: true, json: async () => D });
@@ -26,13 +27,13 @@ const storage = { get: async (k) => structuredClone(mem.get(k)), put: async (k, 
 let bank = new CardBank({ storage }); const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; } else console.log('ok  ', m); }, real = Date.now;
 const call = async (who, path, body) => { const r = await bank.fetch(new Request('https://bank' + path, { method: body ? 'POST' : 'GET', headers: { 'x-ev': '1', 'x-u': who }, body: body ? JSON.stringify(body) : undefined })); return [r.status, await r.json()]; };
 for (const [type, date] of [['quiz', '2026-12-29'], ['photo', '2027-01-04'], ['order', '2027-01-07'], ['quiz', '2027-01-08']]) {
-  Date.now = () => Date.parse(date + 'T03:00:00Z'); let [s, r] = await call('A', '/ch/start', {}), q = r, last; const qs = mem.get('chq').qs, first = JSON.stringify(qs);
+  Date.now = () => Date.parse(date + 'T03:00:00Z'); let [s, r] = await call('A', '/ch/start', {}), q = r, last; const qs = mem.get('cq:A').qs;
   bank = new CardBank({ storage });   // the Worker restarted in the middle of a game
   while (q) { const x = qs[q.i]; [s, r] = await call('A', '/ch/answer', { a: type === 'order' ? x.right : q.q.opts.findIndex((o) => JSON.stringify(o) === JSON.stringify(x.opts[0])) }); if (!r.ok) break; last = r; q = r.next; }
   ok(last && last.passed && last.sum.list.length === qs.length && last.sum.list.every((x) => x.ok), type + ' ' + date + ' passed, summary right');
   ok(!JSON.stringify(q || {}).includes('"who"'), 'who it is about is not sent while playing');
   [s, r] = await call('A', '/ch/sum'); ok(JSON.stringify(r) === JSON.stringify(last.sum), 'the same summary later in the day');
-  [s, r] = await call('B', '/ch/start', {}); ok(JSON.stringify(mem.get('chq').qs) === first && r.i === 0, 'another reader has the same questions');
+  [s, r] = await call('B', '/ch/start', {}); { const b = mem.get('cq:B').qs, two = (q) => q.photo || (q.right ? q.right.join() : q.q + q.opts.map((o) => o.m || o.t).sort()), same = b.filter((q) => qs.some((x) => two(x) === two(q))).length; ok(r.i === 0 && b.length === qs.length && same < qs.length / 2 && mem.get('aq:B') && JSON.stringify(mem.get('cq:A').qs) === JSON.stringify(qs), `another reader has others (${same} the same)`); }
   if (type === 'photo') ok(!JSON.stringify(r.q).includes(qs[0].photo), 'the photo does not name her');
 }
-Date.now = () => Date.parse('2026-12-27T03:00:00Z'); mem.delete('chq'); await call('C', '/ch/start', {}); ok(!mem.has('chq'), 'the day of the change keeps its old questions'); Date.now = real;
+Date.now = () => Date.parse('2026-12-27T03:00:00Z'); await call('C', '/ch/start', {}); ok(!mem.has('cq:C'), 'the day of the change keeps its old questions'); Date.now = real;
