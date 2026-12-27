@@ -1,10 +1,11 @@
 /* What lies behind her on a card, one picture a level (and a group), for the small cards of the page: drawn by the very shader of the card held up
  * (lib/three/card3d.js), so the two are the same (the owner, 27 Dec 2026: the small ones all had Common's slanted lines):
  *   node scripts/cards/make-grounds.mjs http://localhost:8824/ [folder]
- * Writes bg/card-<level>[-<group>]-1.webp. A changed picture needs a new file name (N here, cardpack.css and `ground` in cardpack.js). */
+ * Writes bg/card-<level>[-<group>]-<N>.webp. A changed picture needs a new file name (N here, `miniCard` in index.html, `ground` in cardpack.js, `gd` in make-og.mjs and
+ * make-shots.mjs). Keep W × H under 250,000: Safari paints a bigger picture late, and the cards flickered on the iPhone (27 Dec 2026). */
 import { writeFileSync } from 'node:fs';
 import { openChrome, device, load } from '../../.claude/tools/lib/chrome.mjs';
-const [,, site = 'http://localhost:8824/', out = 'bg/'] = process.argv, N = 1, W = 440, H = 625, c = await openChrome();
+const [,, site = 'http://localhost:8824/', out = 'bg/'] = process.argv, N = 2, W = 416, H = 591, c = await openChrome();
 try {
   await device(c, { width: 500, height: 700, scale: 1, mobile: false }); await load(c, site);
   const l = JSON.parse(await c.run(`(async () => {

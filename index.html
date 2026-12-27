@@ -5251,13 +5251,17 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
     font:700 11px/18px system-ui, sans-serif; text-align:center; box-shadow:0 0 0 2px var(--paper, #fff); pointer-events:none; }
   .set-go .cards-dot{ background:#ff3b30; color:#fff; }
   .cards-page{ min-height:70vh; }
-  /* การ์ดเมมเบอร์ outside its own page: a small card drawn in CSS (.mc) on the same backdrops as cardpack.css (--gd), the home page's tile and the row on her page */
-  .mc{ --gd:url(/bg/card-c-bnk-1.webp); --ac:#ff9cc2; --b1:#4d1638; --b2:#12040d; --fr:linear-gradient(150deg, #fbfbfd, #a7a9b0 30%, #eef0f4 50%, #7c7f87 75%, #d8dade); position:relative; display:block; aspect-ratio:1/1.42; border-radius:7%/5%; overflow:hidden; container-type:inline-size;
-    background:linear-gradient(transparent 50%, color-mix(in srgb, var(--b2) 66%, transparent) 78%), var(--gd) 50% 50%/100% 100% no-repeat, radial-gradient(120% 80% at 50% 18%, var(--b1), var(--b2) 78%); box-shadow:0 8px 18px -10px rgba(0,0,0,.6); }
-  .mc.is-cgm{ --gd:url(/bg/card-c-cgm-1.webp); --ac:#86e6d6; --b1:#0f4f47; --b2:#031412; }
-  .mc.is-h{ --gd:url(/bg/card-h-bnk-1.webp); --b1:#3c1d63; --b2:#0c0618; --fr:linear-gradient(120deg, #ff7ab6, #ffd66b 22%, #7dffb2 42%, #6bd8ff 62%, #b48cff 82%, #ff7ab6); } .mc.is-h.is-cgm{ --gd:url(/bg/card-h-cgm-1.webp); --b1:#164a5e; --b2:#04121a; }
-  .mc.is-g{ --gd:url(/bg/card-g-1.webp); --ac:#f5d27a; --b1:#4a350a; --b2:#0b0803; --fr:linear-gradient(150deg, #fff6c9, #d9a83a 25%, #fff0b0 45%, #a8741c 68%, #ffe39a); }
+  /* การ์ดเมมเบอร์ outside its own page: a small card drawn in CSS (.mc) on the same backdrops as cardpack.css (bg/card-*-2.webp), the home page's tile and the
+     row on her page. The backdrop is a picture (.mc-gd) under 250,000 px, never a CSS background: on the iPhone a background that size went out for a moment each
+     time the menu bar tucked away or came back, and the card flickered under the scroll (the owner's recording, 27 Dec 2026) */
+  .mc{ --ac:#ff9cc2; --b1:#4d1638; --b2:#12040d; --fr:linear-gradient(150deg, #fbfbfd, #a7a9b0 30%, #eef0f4 50%, #7c7f87 75%, #d8dade); position:relative; isolation:isolate; display:block; aspect-ratio:1/1.42; border-radius:7%/5%; overflow:hidden; container-type:inline-size;
+    background:radial-gradient(120% 80% at 50% 18%, var(--b1), var(--b2) 78%); box-shadow:0 8px 18px -10px rgba(0,0,0,.6); }
+  .mc.is-cgm{ --ac:#86e6d6; --b1:#0f4f47; --b2:#031412; }
+  .mc.is-h{ --b1:#3c1d63; --b2:#0c0618; --fr:linear-gradient(120deg, #ff7ab6, #ffd66b 22%, #7dffb2 42%, #6bd8ff 62%, #b48cff 82%, #ff7ab6); } .mc.is-h.is-cgm{ --b1:#164a5e; --b2:#04121a; }
+  .mc.is-g{ --ac:#f5d27a; --b1:#4a350a; --b2:#0b0803; --fr:linear-gradient(150deg, #fff6c9, #d9a83a 25%, #fff0b0 45%, #a8741c 68%, #ffe39a); }
   .mc > img{ position:absolute; inset:4cqw 0 auto 0; width:100%; height:80%; object-fit:cover; object-position:50% 0; -webkit-mask-image:linear-gradient(#000 66%, transparent 98%); mask-image:linear-gradient(#000 66%, transparent 98%); }
+  .mc > .mc-gd{ z-index:-1; inset:0; height:100%; object-fit:fill; -webkit-mask-image:none; mask-image:none; }
+  .mc::before{ content:""; position:absolute; inset:0; background:linear-gradient(transparent 50%, color-mix(in srgb, var(--b2) 66%, transparent) 78%); }
   .mc::after{ content:""; position:absolute; inset:3.2cqw; border-radius:5cqw; padding:1.6cqw; background:var(--fr); pointer-events:none; -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor; mask:linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
   .mc > b{ position:absolute; z-index:1; left:8cqw; right:8cqw; bottom:9cqw; font:italic 800 15cqw/1 var(--font); letter-spacing:-.01em; text-transform:uppercase; white-space:nowrap; overflow:hidden; color:#fff; text-shadow:0 1px 4px rgba(0,0,0,.6); }
   .mc > b.is-long{ font-size:11cqw; } .mc.is-g > b{ color:#f7d680; }
@@ -8913,9 +8917,11 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
   @keyframes nuFocus{ 0%, 100%{ opacity:.55; transform:scale(.93); } 38%, 62%{ opacity:1; transform:none; } }
   @keyframes nuPing{ to{ transform:scale(2.8); opacity:0; } }
   @keyframes nuTick{ from{ opacity:0; transform:translateY(.42em); } }
-  /* a whole number counts up as it comes into view; the figure itself stays in the page for screen readers and for browsers without it */
+  /* a whole number counts up as it comes into view; the figure itself stays in the page for screen readers and for browsers without it. Safari
+     (-apple-system-body is its own) never draws a counter anew as its property is animated: there it stood at 0 and jumped to the figure and back under the
+     scroll, so there the figure just stands (the owner's recording, 27 Dec 2026) */
   html[data-ui="new"] .nu-n{ position:relative; display:inline-block; counter-reset:nun var(--nu-n); }
-  @supports (animation-timeline: view()) and (content: "" / ""){
+  @supports (animation-timeline: view()) and (content: "" / "") and (not (font: -apple-system-body)){
     html[data-ui="new"] .nu-n::after{ content:counter(nun) / ""; }
     html[data-ui="new"] .nu-n-v{ position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
   }
@@ -41898,8 +41904,8 @@ function cardsPaint(p, album){
   _cardsN = n; render();
 }
 const cardSm = (set, id) => `/photos/cardcut/${set.cut || set.id}/${id}-s.webp`;
-function miniCard(set, id, f, name){ const m = getMember(id);
-  return `<span class="mc is-${f} is-${/^cgm/.test(id) ? 'cgm' : 'bnk'}"><img src="${cardSm(set, id)}" alt="" loading="lazy" decoding="async">${name && m ? `<b${nickName(m).length > 9 ? ' class="is-long"' : ''} data-noloc>${escapeHtml(nickName(m))}</b>` : ''}</span>`; }
+function miniCard(set, id, f, name){ const m = getMember(id), g = /^cgm/.test(id) ? 'cgm' : 'bnk';
+  return `<span class="mc is-${f} is-${g}"><img class="mc-gd" src="/bg/card-${f === 'g' ? f : f + '-' + g}-2.webp" alt=""><img src="${cardSm(set, id)}" alt="" loading="lazy" decoding="async">${name && m ? `<b${nickName(m).length > 9 ? ' class="is-long"' : ''} data-noloc>${escapeHtml(nickName(m))}</b>` : ''}</span>`; }
 /* the home page's tile: packs waiting, or how far the album has come; two of the reader's own cards behind the pack, or two of the day's */
 /* the cards shown to a reader with none of their own: faces of their sets (card/sets.json), never one a pack would have shown first (the owner, 27 Dec 2026) */
 const CARD_FACES = [['kimi', 'bnk-praew'], ['cnx', 'cgm-lookked'], ['pony', 'bnk-pancake'], ['koi', 'cgm-jingjing']];
@@ -41963,8 +41969,8 @@ function cardsCtx(){
 }
 function cardsLoad(){
   return _cardsLoad || (_cardsLoad = new Promise((ok, no) => {
-    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/cardpack.css?v=28'; document.head.appendChild(css);
-    const js = document.createElement('script'); js.src = '/cardpack.js?v=33'; js.onload = ok; js.onerror = no; document.head.appendChild(js);
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/cardpack.css?v=29'; document.head.appendChild(css);
+    const js = document.createElement('script'); js.src = '/cardpack.js?v=34'; js.onload = ok; js.onerror = no; document.head.appendChild(js);
   }));
 }
 /* one of her cards held up, from her page */

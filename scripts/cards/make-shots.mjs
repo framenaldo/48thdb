@@ -7,7 +7,7 @@ import { faces } from './faces.mjs';
 import { openChrome, device, prepare, load, sleep } from '../../.claude/tools/lib/chrome.mjs';
 const [,, site = 'http://localhost:8824/', ...only] = process.argv, D = JSON.parse(readFileSync('data/cards.json', 'utf8')), DIR = 'photos/cards-2/', FIN = 'h';
 const face = faces(D, existsSync('card/sets.json') ? JSON.parse(readFileSync('card/sets.json', 'utf8')) : []);
-const gd = ['c-bnk', 'c-cgm', 'h-bnk', 'h-cgm', 'g'].map((n) => `/bg/card-${n}-1.webp`);   // the backdrops, in hand before a picture is taken: they come from the stylesheet, which nothing waits for
+const gd = ['c-bnk', 'c-cgm', 'h-bnk', 'h-cgm', 'g'].map((n) => `/bg/card-${n}-2.webp`);   // the backdrops, in hand before a picture is taken
 const W = 480, H = Math.round(W * 1.42), c = await openChrome();
 try {
   await device(c, { width: W, height: H, scale: 1, mobile: false, reduced: true }); await prepare(c, { lang: 'mix' }); await load(c, site); await sleep(400);
@@ -17,7 +17,7 @@ try {
   let n = 0;
   for (const s of D.series) { if (only.length && !only.includes(s.id)) continue; mkdirSync(DIR + s.id, { recursive: true });
     for (const id of [face.get(s.id)]) { const file = `${DIR}${s.id}/${id}.webp`; if (existsSync(file)) continue;
-      const ok = await c.run(`(async () => { const o = document.getElementById('og'); o.innerHTML = window.CardPack.card(${JSON.stringify(`${s.id}:${id}:${FIN}`)}).replace('-s.webp', '.webp').replace('loading="lazy"', ''); const i = o.querySelector('img'); await i.decode().catch(() => {}); await Promise.all(${JSON.stringify(gd)}.map(async (u) => { const x = new Image(); x.src = u; await x.decode(); })); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); await document.fonts.ready; await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); return i.naturalWidth; })()`);
+      const ok = await c.run(`(async () => { const o = document.getElementById('og'); o.innerHTML = window.CardPack.card(${JSON.stringify(`${s.id}:${id}:${FIN}`)}).replace('-s.webp', '.webp').replace('loading="lazy"', ''); const i = o.querySelector('.cp-ph img'); await i.decode().catch(() => {}); await Promise.all(${JSON.stringify(gd)}.map(async (u) => { const x = new Image(); x.src = u; await x.decode(); })); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); await document.fonts.ready; await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); return i.naturalWidth; })()`);
       if (!ok) throw new Error('no picture for ' + file);
       const r = (await c.send('Page.captureScreenshot', { format: 'webp', quality: 82, clip: { x: 0, y: 0, width: W, height: H, scale: 1 } })).data;
       writeFileSync(file, Buffer.from(r, 'base64')); n++; } }

@@ -6,7 +6,7 @@ import { writeFileSync, mkdirSync, existsSync, readFileSync } from 'node:fs';
 import { openChrome, device, prepare, load, sleep } from '../../.claude/tools/lib/chrome.mjs';
 import { DIR, W, H, CW, CH, PAD, TOP, PH, card, layers, words } from '../../worker/cardog.js';
 const [,, site = 'http://localhost:8824/', out = ''] = process.argv, D = JSON.parse(readFileSync('data/cards.json', 'utf8'));
-const gd = ['c-bnk', 'c-cgm', 'h-bnk', 'h-cgm', 'g'].map((n) => `/bg/card-${n}-1.webp`);   // the backdrops, in hand before a picture is taken: they come from the stylesheet, which nothing waits for
+const gd = ['c-bnk', 'c-cgm', 'h-bnk', 'h-cgm', 'g'].map((n) => `/bg/card-${n}-2.webp`);   // the backdrops, in hand before a picture is taken: one layer has them as a background, which nothing waits for
 mkdirSync(DIR, { recursive: true });
 const c = await openChrome();
 try {
@@ -16,7 +16,7 @@ try {
   await c.run(`(() => { const f = getComputedStyle(document.body).fontFamily; document.body.innerHTML = '<div id="og"></div>'; document.head.insertAdjacentHTML('beforeend', ${JSON.stringify(`<style>
     html,body{ background:transparent !important; background-image:none !important; margin:0; padding:0; overflow:hidden; } body::before,body::after,html::before,html::after{ display:none !important; }
     #og{ position:fixed; left:0; top:0; z-index:99999; } #og .cp-card{ position:absolute; width:${CW}px !important; height:${CH}px !important; aspect-ratio:auto; } #og *{ animation:none !important; transition:none !important; }
-    #og .u .cp-in > *, #og .u .cp-in::before, #og .u .cp-in::after{ display:none !important; } #og .u .cp-in{ box-shadow:0 10px 24px -8px rgba(40,10,30,.5) !important; }
+    #og .u .cp-in > :not(.cp-gd), #og .o .cp-gd, #og .t .cp-gd, #og .u .cp-in::before, #og .u .cp-in::after{ display:none !important; } #og .u .cp-in{ box-shadow:0 10px 24px -8px rgba(40,10,30,.5) !important; }
     #og .o .cp-in{ background:none !important; box-shadow:none !important; } #og .o .cp-tx b, #og .o .cp-tx span, #og .o .cp-sn{ visibility:hidden !important; }
     #og .o .cp-ph{ inset:0 !important; height:100% !important; -webkit-mask-image:linear-gradient(to bottom, transparent ${PH.top + PH.h * .62}px, #000 ${PH.top + PH.h * .98}px) !important; mask-image:linear-gradient(to bottom, transparent ${PH.top + PH.h * .62}px, #000 ${PH.top + PH.h * .98}px) !important;
       background:var(--gd) 50% 50%/100% 100% no-repeat, radial-gradient(120% 80% at 50% 18%, var(--bg1), var(--bg2) 75%); } #og .o .cp-ph img{ display:none; }
@@ -33,7 +33,8 @@ try {
     const b = await c.run(`(async () => { const i = new Image(); i.src = 'data:image/png;base64,${data}'; await i.decode(); const v = document.createElement('canvas'); v.width = ${w}; v.height = ${h}; v.getContext('2d').drawImage(i, 0, 0); return v.toDataURL('${type}', .9).split(',')[1]; })()`);
     writeFileSync(file, Buffer.from(b, 'base64')); n++; };
   let n = 0;
-  const cardOf = async (k, cls, pad = 0) => { const h = await c.run(`window.CardPack.card(${JSON.stringify(k)})`); return `<div class="${cls}" style="position:absolute;left:${pad}px;top:${pad}px">${h.replace(/<img[^>]*>/, cls === 'x' ? '$&' : '')}</div>`; };
+  const cardOf = async (k, cls, pad = 0) => { const h = await c.run(`window.CardPack.card(${JSON.stringify(k)})`); const gd = (h.match(/class="cp-gd" src="([^"]+)"/) || [])[1];
+    return `<div class="${cls}" style="position:absolute;left:${pad}px;top:${pad}px;--gd:url(${gd})">${cls === 'x' ? h : h.replace(/(<div class="cp-ph">)<img[^>]*>/, '$1')}</div>`; };
   const last = (id) => D.series.filter((s) => s.members.includes(id)).pop().id, some = { bnk: Object.keys(D.members).find((i) => /^bnk/.test(i)), cgm: Object.keys(D.members).find((i) => /^cgm/.test(i)) };
   for (const g of ['bnk', 'cgm']) for (const f of ['c', 'h', 'g']) { const k = `${last(some[g])}:${some[g]}:${f}`; await save(`under-${g}-${f}.webp`, await cardOf(k, 'u', PAD), CW + 2 * PAD, CH + 2 * PAD); await save(`over-${g}-${f}.webp`, await cardOf(k, 'o')); }
   for (const id of Object.keys(D.members)) for (const f of ['c', 'h', 'g']) await save(`name-${id}-${f}.webp`, await cardOf(`${last(id)}:${id}:${f}`, 't n'));
