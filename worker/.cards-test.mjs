@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 const data = JSON.parse(readFileSync(new URL('../data/cards.json', import.meta.url)));
 globalThis.fetch = async (u) => ({ ok: true, json: async () => data, body: 'img' });
 const mem = new Map();
-const storage = { get: async (k) => structuredClone(mem.get(k)), put: async (k, v) => { if (typeof k === 'object') for (const [a, b] of Object.entries(k)) mem.set(a, structuredClone(b)); else mem.set(k, structuredClone(v)); }, delete: async (k) => mem.delete(k) };
+const storage = { get: async (k) => structuredClone(mem.get(k)), put: async (k, v) => { if (typeof k === 'object') for (const [a, b] of Object.entries(k)) mem.set(a, structuredClone(b)); else mem.set(k, structuredClone(v)); }, delete: async (k) => mem.delete(k), list: async ({ prefix }) => new Map([...mem].filter(([k]) => k.startsWith(prefix))) };
 const bank = new CardBank({ storage });
 const call = async (who, path, body, extra = {}) => { const r = await bank.fetch(new Request('https://bank' + path, { method: body ? 'POST' : 'GET', headers: { 'x-u': who, 'x-ev': '1', ...extra }, body: body ? JSON.stringify(body) : undefined })); return [r.status, await r.json()]; };
 const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; } else console.log('ok  ', m); };
@@ -95,8 +95,8 @@ for (const f of ['h', 'g']) {   // any finish can be given away (the owner, 27 D
   const s1 = mem.get('m:S1'), s2 = mem.get('m:S2'); ok(!s1.c[G] && !s1.c[c1] && !s1.c[h1] && s2.c[c1] === 2 && s2.s[c1].join() === nos[c1].join() && s2.s[G].includes(nos[G][0]), 'all four moved, with their own numbers'); back();
   mem.set('m:S1', hand({ [c1]: 60, [G]: 1 })); let made = []; for (let i = 0; i < 50; i++) { [s, r] = await offer('S1', [c1], []); if (s === 200) made.push(r.code); } ok(made.length === 50, 'fifty gift links in a day'); [s] = await offer('S1', [c1], []); ok(s === 429, 'what the storage can bear');
   [s] = await offer('S1', [G], [K('bnk-hoop', 'g')]); ok(s === 200, 'gifts take no place from the swaps');
-  let got = 0; for (const x of made) { [s] = await call('S2', '/trade/accept', { c: x }); got += s === 200; } ok(got === 50 && mem.get('m:S2').c[c1] === 50 && mem.get('m:S1').c[c1] === 10, 'one friend may take them all the same day');
-  mem.set('m:S1', hand({ [c1]: 501 })); [s] = await offer('S1', Array(501).fill(c1), []); ok(s === 400, 'past 500 in one link: no'); [s, r] = await offer('S1', Array(500).fill(c1), []); ok(s === 200 && JSON.stringify(mem.get('o:' + r.code)).length < 100000, '500 fit'); back();
+  let got = 0; for (const x of made) { [s] = await call('S2', '/trade/accept', { c: x }); got += s === 200; } ok(got === 10 && mem.get('m:S2').c[c1] === 10 && mem.get('m:S1').c[c1] === 50, 'one friend takes ten of them, the week\'s share');
+  mem.set('m:S1', hand({ [c1]: 501 })); [s] = await offer('S1', Array(501).fill(c1), []); ok(s === 400, 'past 500 in one link: no'); [s] = await offer('S1', Array(11).fill(c1), []); ok(s === 400, 'nor eleven, but for the owner'); [s] = await offer('S1', Array(10).fill(c1), []); ok(s === 200, 'ten fit'); back();
   mem.set('m:S1', hand({ [c1]: 9 })); for (let i = 0; i < 6; i++) [s] = await offer('S1', [c1], [K('bnk-hoop', 'c')]); ok(s === 429, 'swaps keep their limit of five open'); back(); }
 [s, r] = await offer('S1', [G], [], 'h'); ok(s === 200, 'a Gold for any three Holo'); const dc = r.code;
 [s, r] = await call('S2', '/trade?c=' + dc); ok(r.can && r.any === 'h' && r.want.length === 0, 'the other sees it asks for three Holo'); [s, r] = await call('S1', '/me'); ok(r.offers[0].any === 'h', 'and so does the giver\'s list');
