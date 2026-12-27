@@ -111,9 +111,8 @@ const CH = {
 };
 export const chType = (ms = Date.now()) => ({ 1: 'photo', 4: 'order' }[thWeekday(ms)] || 'quiz');
 
-/* These three made a day's questions from the day alone, with nothing remembered: only for days before DEALT, so a game begun or gone over on
-   the day of the change keeps its questions. From then on they are dealt by quiz.js. They can go once that day is past. */
-const DEALT = '2026-12-28';
+/* These three made a day's questions from the day alone, with nothing remembered. Kept only for a game begun before quiz.js took over (27 Dec 2026),
+   so it ends and is gone over on the questions it began with; they can go once that day is past. */
 export function quizQuestions(D, day) {
   const r = rng('quiz:' + day), ids = Object.keys(D.members), M = D.members, out = [], used = new Set();
   const name = (id) => M[id].n;
@@ -454,7 +453,7 @@ export class CardBank {
         return say({ ...(await this.ask(t, qq, u, u.ch.i)), left: Math.max(0, CH[t].limit * 1000 - (Date.now() - u.ch.t0)) });
       }
       if (u.ch && u.ch.day === day) return say({ error: 'tried', st: u.ch.st }, 409);
-      const type = chType(), qs = await this.chQs(type, D, day, h);
+      const type = chType(), qs = await this.chQs(type, D, day, h, true);
       const r = rng(day + ':' + h);
       const orders = qs.map((q) => (q.opts ? shuffle(q.opts.map((_, i) => i), r) : null));
       u.ch = { day, st: 'playing', type, i: 0, orders, t0: Date.now(), log: [] };
@@ -544,9 +543,9 @@ export class CardBank {
 
   /* a reader's questions of the day: dealt when they start, then kept as they are till their next. What they have been asked, and when, is remembered
      for each reader (`aq:`), so none comes round to them again before the rest have (quiz.js) */
-  async chQs(type, D, day, h) {
-    if (day < DEALT) return chOld(type, D, day);
+  async chQs(type, D, day, h, start) {
     const at = 'cq:' + h, had = await this.state.storage.get(at); if (had && had.day === day && had.type === type) return had.qs;
+    if (!start) return chOld(type, D, day);   // begun before the change
     const asked = (await this.state.storage.get('aq:' + h)) || {}, qs = (type === 'photo' ? dealPhoto : type === 'order' ? dealOrder : dealQuiz)(D, day, asked);
     await this.state.storage.put({ [at]: { day, type, qs }, ['aq:' + h]: asked });
     return qs;

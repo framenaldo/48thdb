@@ -30,8 +30,7 @@ const call = async (who, path, body) => { const r = await bank.fetch(new Request
 const realNow = Date.now;
 for (const [type, date] of [['quiz', '2026-12-19T03:00:00Z'], ['photo', '2026-12-21T03:00:00Z'], ['order', '2026-12-24T03:00:00Z']]) {
   Date.now = () => Date.parse(date); const day = date.slice(0, 10), who = 'P' + type;
-  const qs = type === 'quiz' ? quizQuestions(D, day) : type === 'photo' ? photoQuestions(D, day) : orderQuestions(D, day);
-  let [s, r] = await call(who, '/ch/start', {}); let q = r, passed = false;
+  let [s, r] = await call(who, '/ch/start', {}); let q = r, passed = false; const qs = mem.get('cq:' + who).qs;
   while (q) {
     const real = qs[q.i];
     const a = type === 'order' ? real.right : q.q.opts.findIndex((o) => JSON.stringify(o) === JSON.stringify(real.opts[0]));
@@ -49,7 +48,7 @@ Date.now = () => Date.parse('2026-12-25T03:00:00Z'); let [s, r] = await call('L'
 Date.now = () => Date.parse('2026-12-25T03:00:20Z'); [s, r] = await call('L', '/ch/answer', { a: 0 }); console.log('late answer:', r.ok === false && r.late ? 'refused' : 'NOT refused');
 Date.now = realNow;
 // the summary: nothing of it while playing, then what was said and what was right
-Date.now = () => Date.parse('2026-12-27T03:00:00Z'); { const qs = quizQuestions(D, '2026-12-27'); [s, r] = await call('W', '/ch/start', {}); const q0 = r; [s, r] = await call('W', '/ch/sum'); const hidden = s === 404;
+Date.now = () => Date.parse('2026-12-27T03:00:00Z'); { [s, r] = await call('W', '/ch/start', {}); const qs = mem.get('cq:W').qs; const q0 = r; [s, r] = await call('W', '/ch/sum'); const hidden = s === 404;
   const at = (q, o) => q.q.opts.findIndex((x) => JSON.stringify(x) === JSON.stringify(o)); Date.now = () => Date.parse('2026-12-27T03:00:03Z'); [s, r] = await call('W', '/ch/answer', { a: at(q0, qs[0].opts[0]) }); const q1 = r.next, none = !r.sum;
   Date.now = () => Date.parse('2026-12-27T03:00:06Z'); [s, r] = await call('W', '/ch/answer', { a: at(q1, qs[1].opts[2]) }); const l = r.sum.list;
   console.log('summary of a wrong one:', hidden && none && !r.sum.pass && l.length === 2 && l[0].ms === 3000 && l[1].ms === 2550 && !l[1].ok && JSON.stringify(l[1].opts[l[1].right]) === JSON.stringify(qs[1].opts[0]) && JSON.stringify(l[1].opts[l[1].a]) === JSON.stringify(qs[1].opts[2]) ? 'right' : 'WRONG'); }

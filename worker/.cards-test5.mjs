@@ -1,5 +1,5 @@
 // the daily challenge's questions: a year of them eight times over (what comes back, and when), then a day of each kind played through the bank
-import { CardBank } from './cards.js';
+import { CardBank, quizQuestions } from './cards.js';
 import { dealQuiz, dealPhoto, dealOrder } from './quiz.js'; import { readFileSync } from 'node:fs';
 const D = JSON.parse(readFileSync(new URL('../data/cards.json', import.meta.url))), M = D.members, nm = (o) => o.m ? M[o.m].n : o.t;
 let firstRep = [], gapMin = [], bad = 0, big = 0, ansNear = [];
@@ -36,4 +36,11 @@ for (const [type, date] of [['quiz', '2026-12-29'], ['photo', '2027-01-04'], ['o
   [s, r] = await call('B', '/ch/start', {}); { const b = mem.get('cq:B').qs, two = (q) => q.photo || (q.right ? q.right.join() : q.q + q.opts.map((o) => o.m || o.t).sort()), same = b.filter((q) => qs.some((x) => two(x) === two(q))).length; ok(r.i === 0 && b.length === qs.length && same < qs.length / 2 && mem.get('aq:B') && JSON.stringify(mem.get('cq:A').qs) === JSON.stringify(qs), `another reader has others (${same} the same)`); }
   if (type === 'photo') ok(!JSON.stringify(r.q).includes(qs[0].photo), 'the photo does not name her');
 }
-Date.now = () => Date.parse('2026-12-27T03:00:00Z'); await call('C', '/ch/start', {}); ok(!mem.has('cq:C'), 'the day of the change keeps its old questions'); Date.now = real;
+// a game begun before the change goes on, and is gone over, on the questions it began with; one not begun that day gets the new ones
+Date.now = () => Date.parse('2026-12-27T09:00:00Z'); { const old = quizQuestions(D, '2026-12-27');
+  mem.set('m:C', { c: {}, s: {}, ck: [], n: 0, ch: { day: '2026-12-27', st: 'playing', type: 'quiz', i: 1, orders: old.map(() => [2, 0, 1, 3]), t0: Date.now() - 2000, log: [[1, 2000, 1, 0]] } });
+  let [s, r] = await call('C', '/ch/start', {}); ok(r.i === 1 && r.q.q === old[1].q, 'back in a game begun before: the same question');
+  [s, r] = await call('C', '/ch/answer', { a: 1 }); ok(r.ok && r.next.q.q === old[2].q, 'and it goes on'); [s, r] = await call('C', '/ch/answer', { a: 0 }); ok(!r.ok && r.sum.list.length === 3 && r.sum.list.every((x, i) => x.q === old[i].q && x.right === 1), 'and ends on them');
+  [s, r] = await call('C', '/ch/start', {}); ok(s === 409 && !mem.has('cq:C'), 'one try a day still');
+  await call('E', '/ch/start', {}); ok(mem.has('cq:E'), 'who had not played that day gets the new ones'); }
+Date.now = real;
