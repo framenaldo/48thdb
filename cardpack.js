@@ -519,10 +519,15 @@ async function saveMore(b) {
     if (e.message !== 'changed') { X.toast(T('บันทึกไม่ได้ ลองใหม่อีกครั้ง', 'Could not save, try again')); return; }
     moreAsk = null; try { me = await api('/me'); } catch (x) { /* the old figures stay until the next look */ } closeSheet(); draw(); X.toast(T('ล็อตนี้เพิ่งเปลี่ยนไป ดูจำนวนล่าสุดก่อน', 'This lot has just changed: look at the new figures first')); }
 }
-/* every lot so far, and in how many of the sets it is out */
+/* every lot so far: how many cards of it are out and how many are still to go out, level by level (the owner, 28 Dec 2026). A lot all out is
+   one line; a set not begun yet counts as still to go out */
 function lotRuns() {
-  const most = Math.max(1, ...me.lot.map((L) => (L.runs || []).length)), row = (n) => { const l = me.lot.filter((L) => L.runs.length >= n), part = l.filter((L) => L.lot === n).length;
-    return `<div><b>${lotName(n)}</b><span>${T(`ปล่อยแล้ว ${l.length}/${me.lot.length} ชุด`, `${l.length} of ${me.lot.length} sets`)}${part ? T(` · บางส่วน ${part} ชุด`, ` · ${part} in part`) : ''}</span></div>`; };
+  const most = Math.max(1, ...me.lot.map((L) => (L.runs || []).length)), cap = (me.lot.find((L) => L.cap) || {}).cap; if (!cap) return '';
+  const row = (n) => { const l = me.lot.filter((L) => (L.runs || []).length >= n), out = {}, to = {};
+    for (const f of 'ghc') { out[f] = l.reduce((a, L) => a + Math.min(L.runs[n - 1][f], cap[f]) * L.n, 0); to[f] = me.lot.reduce((a, L) => a + cap[f] * L.n, 0) - out[f]; }
+    const o = sum3(out), r = sum3(to), line = (t, v, c, none) => `<tr class="${c}"><th scope="row">${t}</th>${[...'ghc'].map((f) => `<td${v[f] ? '' : ' class="is-0"'}>${v[f] ? num(v[f]) : none}</td>`).join('')}</tr>`;
+    return `<div><p><b>${lotName(n)}</b><span>${r ? T(`ปล่อยแล้ว ${num(o)} จาก ${num(o + r)} ใบ`, `${num(o)} of ${num(o + r)} cards out`) : T(`ปล่อยครบแล้ว ${num(o)} ใบ`, `all ${num(o)} cards out`)}</span></p>${r ? `<table><thead><tr><td></td>${[...'ghc'].map((f) => `<th scope="col" class="is-${f}">${FIN[f][1]} ${FIN[f][0]}</th>`).join('')}</tr></thead>
+      <tbody>${line(T('ปล่อยแล้ว', 'Released'), out, '', '0')}${line(T('ยังไม่ปล่อย', 'Not released'), to, 'is-to', T('ครบแล้ว', 'full'))}</tbody></table>${l.length < me.lot.length ? `<small>${T(`เริ่มปล่อยแล้ว ${l.length} จาก ${me.lot.length} ชุด`, `begun in ${l.length} of ${me.lot.length} sets`)}</small>` : ''}` : ''}</div>`; };
   return `<div class="cp-runs">${Array.from({ length: most }, (_, i) => row(i + 1)).join('')}</div>`;
 }
 const runLine = (L) => L.runs.map((r, i) => `<span>${lotName(i + 1)}${L.lot === i + 1 ? `: Gold ${r.g}/${L.cap.g} · Holo ${r.h}/${L.cap.h} · Common ${r.c}/${L.cap.c}` : ` ${T('ครบ', 'full')}`}</span>`).join('');
