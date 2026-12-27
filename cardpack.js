@@ -29,6 +29,8 @@ const mySets = () => (data ? data.series.filter((s) => ((me && me.packs.sets) ||
 const curSet = () => { const l = mySets(); return l.find((s) => s.id === albumSet) || l[0] || null; };
 const cutOf = (k, end = '') => { const s = setOf(k); return s && s.cut ? '/' + s.cut + k.split(':')[1] + end + '.webp' : ''; };
 const parse = (k) => { const [s, id, f] = k.split(':'); return { s, id, f }; };
+/* the one hashtag readers find each other by to swap cards (the owner, 27 Dec 2026): changed here, it changes everywhere */
+const TAG = '#48thDbCard', TAG_URL = `https://x.com/search?q=${encodeURIComponent(TAG)}&f=live`;
 const thDay = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
 
 /* ---------- sounds: made on the spot with WebAudio, no files; one switch on the pack screen turns them off, and the
@@ -191,7 +193,8 @@ async function cardShot(keys, own, alb, bare) {
   /* the site's mark and address */
   if (logo) g.drawImage(logo, 64, H - 150, 160, 94);
   g.textAlign = 'right'; g.textBaseline = 'middle'; g.font = `600 32px ${font3()}`; g.fillStyle = 'rgba(255,255,255,.8)';
-  g.fillText('48thdb.com/cards', W - 64, H - 103);
+  g.fillText('48thdb.com/cards', W - 64, H - 80);
+  g.font = `700 36px ${font3()}`; g.fillStyle = '#fff'; g.fillText(TAG, W - 64, H - 126);
   if (bare) return { bg: c, cy, h: ch };   // the ground of the clip: everything but the card
   /* toBlob waits for the page to be idle, up to 7 seconds on a computer busy drawing: past .7 s it is made on the spot */
   const blob = await new Promise((ok) => { const t = setTimeout(() => { try { const b = atob(c.toDataURL('image/png').split(',')[1]), u = new Uint8Array(b.length); for (let j = 0; j < b.length; j++) u[j] = b.charCodeAt(j); ok(new Blob([u], { type: 'image/png' })); } catch (e) { /* toBlob's own answer, then */ } }, 700);
@@ -509,7 +512,7 @@ function openAlb() {
     ${all.length > 1 ? `<div class="cp-sub">${[['rnd', all.length > ALB_MAX ? T('สุ่มให้', 'Pick for me') : T('ทั้งหมด', 'All of them')], ['own', T('เลือกเอง', 'I choose')]].map(([k, l]) => `<button class="${k === 'rnd' ? 'is-on' : ''}" data-cp="alb-how" data-v="${k}">${l}</button>`).join('')}</div>` : ''}
     <div class="cp-alb-own" hidden><div class="cp-alb-h"><span aria-live="polite"></span><button class="cp-link" data-cp="alb-none">${T('ล้างที่เลือก', 'Clear')}</button></div>
       ${all.length > 24 ? `<input class="cp-find" type="search" placeholder="${T('ค้นชื่อเมมเบอร์', 'Find a member')}">` : ''}<div class="cp-own is-grid"></div></div>
-    <div class="cp-acts cp-alb-go">${all.length > ALB_MAX ? `<button class="cp-btn is-quiet" data-cp="alb-again">${T('สุ่มใหม่', 'Draw again')}</button>` : ''}${shareBtns('', T('แชร์รูป', 'Share'), ' disabled')}</div>`, 'is-alb');
+    ${tagBtn()}<div class="cp-acts cp-alb-go">${all.length > ALB_MAX ? `<button class="cp-btn is-quiet" data-cp="alb-again">${T('สุ่มใหม่', 'Draw again')}</button>` : ''}${shareBtns('', T('แชร์รูป', 'Share'), ' disabled')}</div>`, 'is-alb');
   el._all = rare; el._how = 'rnd';
   el._alb = (n) => ({ head: oshi ? T('การ์ดโอชิของฉัน', 'My oshi cards') : T('อัลบั้มการ์ดของฉัน', 'My card album'),
     sub: `${set ? setName(set) + '  ·  ' : ''}${n < all.length ? T(`โชว์ ${n} จาก ${all.length} ใบ`, `${n} of ${all.length} cards`) : T(`${n} ใบ`, `${n} card${n > 1 ? 's' : ''}`)}` });
@@ -560,7 +563,7 @@ const RULES = () => `<dl class="cp-rules"><div><dt>${lv('g', 1)}</dt><dd>${T('�
   <div><dt>${lv('c', 1)}</dt><dd>${T('แลกกับ', 'for')} ${lv('c', 1)} <span class="cp-lv">${T('หรือให้เพื่อนฟรี', 'or as a gift')}</span></dd></div></dl>`;
 function drawTrades() {
   const offers = me.offers || [];
-  return `<div class="cp-cols is-trade"><aside class="cp-aside"><form class="cp-code"><label for="cp-code">${T('มีโค้ดจากเพื่อน?', 'Got a code from a friend?')}</label><div><input id="cp-code" type="text" placeholder="${T('ใส่โค้ด 8 ตัว', '8 characters')}" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go"><button class="cp-btn">${T('ดูการ์ด', 'See it')}</button></div></form>${RULES()}<p class="cp-note is-top">${T('แตะการ์ดในอัลบั้มแล้วเลือก "แลก" ระบุใบที่อยากได้ หรือให้เพื่อนเลือกก็ได้ แล้วส่งโค้ดหรือลิงก์ให้เพื่อน ใช้ได้ครั้งเดียว ภายใน 7 วัน', 'Tap a card in your album and pick Trade: name the card you want or let your friend choose, then send the code or the link. One use, within 7 days.')}</p></aside><div class="cp-main">
+  return `<div class="cp-cols is-trade"><aside class="cp-aside"><form class="cp-code"><label for="cp-code">${T('มีโค้ดจากเพื่อน?', 'Got a code from a friend?')}</label><div><input id="cp-code" type="text" placeholder="${T('ใส่โค้ด 8 ตัว', '8 characters')}" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go"><button class="cp-btn">${T('ดูการ์ด', 'See it')}</button></div></form><section class="cp-tag"><h2>${T('หาคนแลก', 'Find someone to trade with')}</h2><b data-noloc>${TAG}</b><p>${T('โพสต์การ์ดที่มีหรือที่ตามหา แล้วติดแท็กนี้ ใส่ลิงก์แลกไปด้วยได้ ใครกดก่อนได้ก่อน', 'Post what you have or want with this tag. You can add your trade link: the first to take it gets it.')}</p><div><a class="cp-btn" href="${TAG_URL}" target="_blank" rel="noopener">${T('ดูโพสต์ใน X', 'See posts on X')}</a><button class="cp-btn is-quiet" data-cp="tag">${T('คัดลอกแท็ก', 'Copy tag')}</button></div></section>${RULES()}<p class="cp-note is-top">${T('แตะการ์ดในอัลบั้มแล้วเลือก "แลก" ระบุใบที่อยากได้ หรือให้เพื่อนเลือกก็ได้ แล้วส่งโค้ดหรือลิงก์ให้เพื่อน ใช้ได้ครั้งเดียว ภายใน 7 วัน', 'Tap a card in your album and pick Trade: name the card you want or let your friend choose, then send the code or the link. One use, within 7 days.')}</p></aside><div class="cp-main">
     ${offers.length ? offers.map((o) => `<div class="cp-offer"><div class="cp-offer-row"><span>${T('ให้', 'Give')}</span>${sideHtml(o.give)}
       ${o.want.length || o.any ? `<span>${T('แลกกับ', 'For')}</span>${sideHtml(o.want, o.any, '', o.any ? needOf(o.give, o.any) : 0)}` : `<span class="cp-gift">🎁 ${T('ให้ฟรี', 'A gift')}</span>`}</div>
       ${codeHtml(o.c)}<div class="cp-offer-go"><button class="cp-btn" data-cp="share" data-c="${o.c}" data-g="${o.want.length || o.any ? '' : 1}">${T('ส่งลิงก์', 'Send link')}</button><button class="cp-btn is-quiet" data-cp="cancel" data-c="${o.c}">${T('ยกเลิก', 'Cancel')}</button></div></div>`).join('')
@@ -624,7 +627,7 @@ function openSend(k, pre) {
     <h2 class="cp-sh">${T('แชร์การ์ดใบนี้', 'Share this card')}</h2>
     <div class="cp-alb-pv is-wait"><img alt="${T('ตัวอย่างรูปที่จะแชร์', 'The picture to share')}" hidden><video muted loop playsinline ${RM ? 'controls' : 'autoplay'} hidden aria-label="${T('ตัวอย่างคลิปที่จะแชร์', 'The clip to share')}"></video><span class="cp-pv-t" aria-live="polite"></span></div>
     <div class="cp-sub">${[['pic', T('รูป', 'Picture')], ['clip', T('คลิป', 'Clip')]].map(([v, l]) => `<button class="${v === 'pic' ? 'is-on' : ''}" data-cp="send-as" data-v="${v}" aria-pressed="${v === 'pic'}">${l}</button>`).join('')}</div>
-    <div class="cp-acts cp-alb-go"></div>`, 'is-alb is-send');
+    ${tagBtn()}<div class="cp-acts cp-alb-go"></div>`, 'is-alb is-send');
   el.querySelector('video').muted = true; el._k = k; el._as = 'pic'; el._keys = [k]; el._own = true; if (pre) el._shot = pre; sendPaint(el);
   shotReady(el, el._keys, true).then((f) => { if (!el.isConnected) return; if (f) { el._file = f; el._url = el.querySelector('img').src = URL.createObjectURL(f); } else el._noPic = true; sendPaint(el); return sendClip(el); });
 }
@@ -749,10 +752,13 @@ async function makeOffer(o) {
   } catch (e) { X.toast(e.message === 'busy' ? T('เปิดข้อเสนอได้สูงสุด 5 อัน และวันละ 10 ครั้ง', 'At most 5 open offers, 10 a day') : T('สร้างไม่ได้ ลองใหม่อีกครั้ง', 'Could not make it, try again')); }
 }
 /* an offer goes by its code or by its link, whichever is easier to send (the owner, 26 Dec 2026): the code is typed in on the trades tab */
-const codeHtml = (c) => `<button class="cp-codeb" data-cp="copy" data-c="${esc(c)}" aria-label="${T('คัดลอกโค้ด', 'Copy the code')} ${esc([...c].join(' '))}"><b data-noloc>${esc(c.slice(0, 4))}<i></i>${esc(c.slice(4))}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h10v11H9zM15 9V4H5v11h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>`;
+const codeHtml = (c) => `<button class="cp-codeb" data-cp="copy" data-c="${esc(c)}" aria-label="${T('คัดลอกโค้ด', 'Copy the code')} ${esc([...c].join(' '))}"><b data-noloc>${esc(c.slice(0, 4))}<i></i>${esc(c.slice(4))}</b>${COPY_IC}</button>`;
+const COPY_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h10v11H9zM15 9V4H5v11h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
+const tagBtn = () => `<button class="cp-tagb" data-cp="tag" aria-label="${T('คัดลอกแท็ก', 'Copy the tag')} ${TAG}"><span>${T('อยากหาแลก ติดแท็ก', 'Looking to trade? Tag it')}</span> <b data-noloc>${TAG}</b>${COPY_IC}</button>`;
 function codeSheet(c, gift) {
   sheet(`<h2 class="cp-sh">${gift ? T('โค้ดรับการ์ดพร้อมแล้ว', 'Your gift code is ready') : T('โค้ดแลกพร้อมแล้ว', 'Your trade code is ready')}</h2>${codeHtml(c)}
     <p class="cp-hint">${T('เพื่อนใส่โค้ดนี้ในแท็บแลกการ์ด หรือกดลิงก์ที่คุณส่งให้<br>ใช้ได้ครั้งเดียว ภายใน 7 วัน', 'Your friend types this code in the Trades tab, or opens the link you send.<br>One use, within 7 days.')}</p>
+    ${gift ? '' : `<p class="cp-hint is-tag">${T(`ลิงก์มีแท็ก <b data-noloc>${TAG}</b> ติดไปให้<br>โพสต์สาธารณะได้ ใครกดแลกก่อนได้ก่อน`, `The link goes with the tag <b data-noloc>${TAG}</b><br>Post it in public if you like: the first to take it gets it`)}</p>`}
     <div class="cp-acts"><button class="cp-btn" data-cp="copy" data-c="${esc(c)}">${T('คัดลอกโค้ด', 'Copy the code')}</button><button class="cp-btn is-quiet" data-cp="share" data-c="${esc(c)}" data-g="${gift ? 1 : ''}">${T('ส่งลิงก์', 'Send link')}</button></div>`, 'is-code');
 }
 async function copyCode(c) { try { await navigator.clipboard.writeText(c); X.toast(T('คัดลอกโค้ดแล้ว', 'Code copied')); } catch (e) { prompt(T('คัดลอกโค้ดนี้', 'Copy this code'), c); } }
@@ -764,9 +770,9 @@ function useCode(f) {
 }
 function linkOf(c) { return `${location.origin}/cards/trade/${c}`; }
 async function shareLink(c, gift) {
-  const url = linkOf(c), text = gift ? T('ฉันมีการ์ดเมมเบอร์จะให้ 🎁 กดรับได้เลย', 'A member card for you 🎁') : T('มาแลกการ์ดเมมเบอร์กัน', "Let's trade member cards");
+  const url = linkOf(c), text = gift ? T('ฉันมีการ์ดเมมเบอร์จะให้ 🎁 กดรับได้เลย', 'A member card for you 🎁') : `${T('มาแลกการ์ดเมมเบอร์กัน', "Let's trade member cards")} ${TAG}`;   // a gift goes to one friend, so it carries no tag
   try { if (navigator.share) { await navigator.share({ title: '48thDb', text, url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
-  try { await navigator.clipboard.writeText(url); X.toast(T('คัดลอกลิงก์แล้ว', 'Link copied')); } catch (e) { prompt(T('คัดลอกลิงก์นี้', 'Copy this link'), url); }
+  if (gift) copyText(url, T('คัดลอกลิงก์แล้ว', 'Link copied')); else copyText(`${text} ${url}`, T('คัดลอกลิงก์กับแท็กแล้ว', 'Link and tag copied'));
 }
 
 /* ---------- packs handed out by a link (the owner, 27 Dec 2026) ----------
@@ -1345,6 +1351,7 @@ function onClick(e) {
     return;
   }
   if (a === 'mktrade') { b.disabled = true; makeOffer(b.closest('.cp-ov')._offer).then(() => { b.disabled = false; }); return; }
+  if (a === 'tag') { copyText(TAG, T('คัดลอกแท็กแล้ว', 'Tag copied')); return; }
   if (a === 'copy') { copyCode(b.dataset.c); return; }
   if (a === 'share') { shareLink(b.dataset.c, !!b.dataset.g); return; }
   if (a === 'back') { askBack(b.dataset.k); return; }
