@@ -188,6 +188,8 @@ function look(w){
   if(w.squash > .1 && /^(sit|stand|watch|walk|front|loaf|groom)$/.test(a)) return ['land'];
   switch(a){
     case 'walk': { const f = (w.spd || 1) > 1.9; return w.low ? ['stalk', Math.floor(w.trod / 2.6) & 3, 'wide'] : f ? ['run', Math.floor(w.trod / (6 * s)) & 3] : ['walk', Math.floor(w.trod / (1.2 * s)) & 7, e, tl, ear]; }
+    // on her wheel: a walk to get it going, then a run; she stays where she is and it turns under her
+    case 'wheel': return (w.wv || 0) < .45 ? ['walk', Math.floor(w.trod / (2 * s)) & 7, e, tl] : ['run', Math.floor(w.trod / (4.4 * s)) & 3];
     case 'jump': { const k = T / d; return k < .5 ? ['leap'] : k < .9 ? ['drop'] : ['land']; }
     case 'groom': return d > 2.8 && v > .45 && T > d * .5 ? ['cello', n(.34, 2)] : ['wash', WASH[n(.3, 8)]];
     case 'stretch': return T < d * .58 ? ['bow', 0, 'shut', tl] : ['reachback'];
