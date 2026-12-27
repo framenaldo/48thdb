@@ -157,7 +157,7 @@ function printFacts(o, W){                                                /* the
     g.textAlign = 'right'; g.fillStyle = ac; fit(g, v, 52, 5.6, '700', F); g.fillText(v, 88.6, y); g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(11.4, y + 3.9, 77.2, .2); });
   g.textAlign = 'center'; space(g, .6); shrink(g, o.foot.toUpperCase(), 82, 3.8, '600', F); g.fillStyle = 'rgba(255,255,255,.6)'; g.fillText(o.foot.toUpperCase(), 50, 129); return [ink, met]; }
 const pictures = new Map();
-const picture = src => { if(!src) return Promise.resolve(null); if(!pictures.has(src)) pictures.set(src, new Promise(ok => { const im = new Image(); im.decoding = 'async'; im.onload = () => ok(im); im.onerror = () => { pictures.delete(src); ok(null); }; im.src = src; })); return pictures.get(src); };
+const picture = src => { if(!src) return Promise.resolve(null); if(!pictures.has(src)) pictures.set(src, new Promise(ok => { const im = new Image(); im.decoding = 'async'; im.onload = () => ok(im); im.onerror = () => { pictures.delete(src); ok(null); }; im.src = self.IMGS[src] || src; })); return pictures.get(src); };
 
 /* ---------- one card ---------- */
 class Card {
