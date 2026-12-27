@@ -1287,7 +1287,7 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
   .app-version{ margin:26px 0 6px; text-align:center; font-size:11.5px; color:var(--ink-soft); }
 
   .toast{
-    position:fixed; left:50%; bottom:calc(var(--nav-h, 84px) + 18px);
+    position:fixed; left:50%; bottom:calc(var(--nav-h, 84px) + 18px - var(--vvp, 0px));
     transform:translate(-50%, 14px); z-index:200;
     padding:11px 18px; border-radius:var(--r-pill);
     background:var(--glass-card); border:1px solid var(--glass-edge);
@@ -7988,7 +7988,7 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
     box-shadow:0 3px 9px color-mix(in srgb, rgba(var(--shadow-rgb),.12) 60%, transparent); font-size:13px; font-weight:700; white-space:nowrap; pointer-events:none; opacity:0; transition:opacity .25s; }
   .meow-edge.on{ opacity:1; }
   .meow-edge i{ font-style:normal; color:var(--pink); margin:0 3px; font-size:11px; }
-  .meow-call{ position:fixed; right:12px; bottom:calc(var(--nav-h, 84px) + 14px); z-index:29; display:flex; align-items:center; gap:8px; padding:7px 14px 7px 9px;
+  .meow-call{ position:fixed; right:12px; bottom:calc(var(--nav-h, 84px) + 14px - var(--vvp, 0px)); z-index:29; display:flex; align-items:center; gap:8px; padding:7px 14px 7px 9px;
     border-radius:var(--r-pill); border:2px solid var(--pink); background:var(--card); color:var(--ink); box-shadow:0 3px 9px color-mix(in srgb, rgba(var(--shadow-rgb),.16) 60%, transparent); cursor:pointer; text-align:left;
     font:inherit; line-height:1.25; -webkit-tap-highlight-color:transparent; }
   .meow-call[hidden]{ display:none; }
@@ -8003,7 +8003,7 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
   .meow-toy canvas{ display:block; image-rendering:pixelated; }
   .meow-traits{ display:flex; flex-wrap:wrap; gap:4px 10px; margin:-4px 0 8px; font-size:12px; color:var(--ink-soft); }
   .meow-traits span{ white-space:nowrap; }
-  .meow-tray{ position:fixed; left:50%; transform:translateX(-50%); bottom:calc(var(--nav-h, 84px) + 12px); z-index:30; width:min(380px, calc(100% - 24px)); padding:12px 14px 12px;
+  .meow-tray{ position:fixed; left:50%; transform:translateX(-50%); bottom:calc(var(--nav-h, 84px) + 12px - var(--vvp, 0px)); z-index:30; width:min(380px, calc(100% - 24px)); padding:12px 14px 12px;
     border-radius:var(--r-card); border:1.5px solid var(--line); background:var(--card); color:var(--ink); box-shadow:0 4px 12px color-mix(in srgb, rgba(var(--shadow-rgb),.16) 60%, transparent); }
   .meow-tray-h{ display:flex; align-items:center; justify-content:space-between; gap:8px; } .meow-tray-h b{ font-size:15px; }
   .meow-tray-x{ width:30px; height:30px; border-radius:50%; border:1.5px solid var(--line); background:var(--card); color:var(--ink); font-size:18px; line-height:1; cursor:pointer; }
@@ -10104,6 +10104,24 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
     @media (hover:hover) and (pointer:fine){ .lvl-card:hover{ translate:0 -3px; } }
   }
   @media (prefers-reduced-motion:reduce){ .lvl-card, .lvo-who, .lvr-top, .lvn-m, .lvx-play{ transition:none; } }
+  /* the phone counts a keyboard that has gone (vvShift): what hangs on the screen's edges is moved back by as much as the frame is off */
+  html.vv-off #app > header.top{ top:var(--vvs) !important; }
+  html.vv-off .nu-ln{ top:calc(var(--head-h, 62px) + var(--vvs)) !important; }
+  html.vv-off .thead-sticky-outer{ top:calc(var(--head-h, 62px) + var(--vvs)) !important; }
+  html.vv-off:has(.nu-ln:not(.is-bare)) .thead-sticky-outer{ top:calc(var(--head-h, 62px) + 52px + var(--vvs)) !important; }
+  html.vv-off .tlx-node{ top:calc(var(--head-h, 62px) + var(--ln) + 12px + var(--vvs)) !important; }
+  html.vv-off :is(.share-sheet, .gal-room, .poster-viewer, .cp-ov, .b3-shot, .nu-dd-veil, .nu-ln-veil){ position:absolute !important; top:var(--vvt) !important; bottom:auto !important; height:var(--vvh) !important; }
+  html.vv-off .cp-ov > :is(.cp-fx, .cp-gl3, .cp-glass, .cp-x){ position:absolute !important; }
+  html.vv-off:has(.share-sheet){ overflow:hidden; }
+  html.vv-off .meow-call{ position:absolute; bottom:auto; top:calc(var(--vvf) - var(--nav-h, 84px) - 14px); translate:0 -100%; }
+  html.vv-off .meow-tray{ position:absolute; bottom:auto; top:calc(var(--vvf) - var(--nav-h, 84px) - 12px); translate:0 -100%; }
+  html.vv-off .toast{ position:absolute; bottom:auto; top:calc(var(--vvf) - var(--nav-h, 84px) - 18px); translate:0 -100%; }
+  html.vv-off.vv-move :is(.glass-nav, .meow-call, .meow-tray){ opacity:0 !important; }
+  html.vv-off.evp-page .rt-go{ position:absolute; bottom:auto; top:calc(var(--vvf) - 18px - env(safe-area-inset-bottom)); translate:0 -100%; }
+  html.vv-off.evp-page .evp-bar{ top:calc(var(--evp-head, 0px) + var(--vvs)) !important; }
+  html.vv-off .lay-bar{ top:var(--vvs) !important; }
+  html.vv-off .gec-alert{ top:calc(env(safe-area-inset-top, 0px) + 12px + var(--vvs)) !important; }
+  html.vv-off .back-btn-sticky{ top:calc(var(--head-h, 120px) + 12px + var(--vvs)) !important; }
 </style>
 <script>
   /* Runs before first paint: follow the OS. A tap on the switch holds only for this visit (sessionStorage). */
@@ -18014,10 +18032,12 @@ window.addEventListener('resize', () => placeNavBlob(document.querySelector('.gl
    pinned by its top to the visible viewport instead; where the two agree this puts it exactly where it was. */
 let _navPinGap = null, _navPinRaf = 0;
 function navPin(){
-  _navPinRaf = 0;
+  _navPinRaf = 0; const laid = vvShift();
   const nav = document.querySelector('.glass-nav'), vv = window.visualViewport;
   if(!nav || !vv) return;
   const unpin = () => { if(nav.style.top){ nav.style.top = ''; nav.style.bottom = ''; } };
+  if(laid && nav.offsetWidth > nav.offsetHeight){ navLay(nav); return; }
+  if(nav.style.position){ nav.style.position = ''; unpin(); }
   // The bar belongs at the foot of the whole screen, never on top of a keyboard: the phone can go on reporting a keyboard that has gone,
   // and nothing else it says tells the two apart. A box can keep the focus with no keyboard up (coming back from another app), and
   // innerHeight sometimes shrinks along with the visible height, so both tests of 17 Dec let the bar through to the middle of the
@@ -18028,7 +18048,7 @@ function navPin(){
   // frame made the phone lay the page out again each frame (4 Dec 2026)
   if(!_navPinGap){ if(document.documentElement.classList.contains('nav-tuck')) return; unpin(); const r0 = nav.getBoundingClientRect();
     if(getComputedStyle(nav).position !== 'fixed' || !r0.height || r0.height > r0.width) return;
-    _navPinGap = Math.min(48, Math.max(0, Math.max(innerHeight, full) - r0.bottom)); }
+    _navPinGap = Math.min(48, Math.max(0, parseFloat(getComputedStyle(nav).bottom) || 0)); }   // the stylesheet's own figure: measured off the screen while it was still settling, it came out 34px too much
   const cs = getComputedStyle(nav), r = nav.getBoundingClientRect();
   if(cs.position !== 'fixed' || !r.height || r.height > r.width){ unpin(); return; }   // hidden, or the rail down the side
   // where it stands without the tuck (navTuck moves it down by translate, which the box above includes)
@@ -18036,6 +18056,37 @@ function navPin(){
   const top = vv.offsetTop + tall - r.height - _navPinGap;
   if(Math.abs(top - (r.top - ty)) > 1){ nav.style.bottom = 'auto'; nav.style.top = Math.round(top) + 'px'; }
 }
+/* The same trouble moves everything else that hangs on the screen's edges: while the phone goes on counting a keyboard that has gone
+   (iOS 26 and 27), each scroll down pushes the frame they hang in up to 400px above the screen: the header went off the top and the cat's
+   button stood halfway up (the owner, 27 Dec 2026). The phone draws nothing fixed below that frame either: moved down to the foot of the
+   screen, a fixed bar is simply not there. So while it lasts (html.vv-off, visualViewport's offsetTop above 0) what sits at the top is let
+   down by as much (--vvs), and the bar, the cat's button and a sheet are laid on the page itself (--vvt the top of what is on screen,
+   --vvf its foot), out of sight while the page moves. Not while something is being typed, when the keyboard is really there, nor in the
+   moment it takes to go; the cat's button and the notes at the foot then go behind the keyboard (--vvp) */
+let _vvs = 0, _vvp = 0, _vvAt = 0, _vvMove = 0;
+function vvShift(){
+  const vv = window.visualViewport, root = document.documentElement, a = document.activeElement, full = root.clientHeight;
+  const off = vv && Math.abs((vv.scale || 1) - 1) < .01 && vv.height < full - 120 ? Math.max(0, Math.round(vv.offsetTop)) : -1;
+  const typing = !!a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
+  if(off < 0 || typing) _vvAt = 0;
+  else if(!_vvAt){ _vvAt = performance.now(); setTimeout(navPinSoon, 720); }
+  const p = Math.max(0, off), s = _vvAt && performance.now() - _vvAt > 700 ? p : 0, set = (k, v) => root.style.setProperty(k, v + 'px');
+  if(p !== _vvp){ _vvp = p; set('--vvp', p); }
+  if(s !== _vvs){ _vvs = s; set('--vvs', s); root.classList.toggle('vv-off', s > 0); if(!s) root.classList.remove('vv-move'); }
+  if(!s) return false;
+  const app = document.getElementById('app'), end = app ? app.getBoundingClientRect().bottom + scrollY : 1e9;   // never past the page's own end: that would lengthen it
+  set('--vvt', Math.round(vv.pageTop)); set('--vvh', full); set('--vvf', Math.round(Math.min(vv.pageTop + full, end)));
+  return true;
+}
+/* the bar while the frame is off: laid on the page, its place worked out from the box it stands in */
+function navLay(nav){
+  const at = nav.style;
+  if(at.position !== 'absolute'){ at.position = 'absolute'; at.bottom = 'auto'; }
+  const box = nav.offsetParent || document.documentElement, foot = parseFloat(document.documentElement.style.getPropertyValue('--vvf')) || 0;
+  const want = Math.round(foot - nav.offsetHeight - (_navPinGap || 14) - (box.getBoundingClientRect().top + scrollY)) + 'px';
+  if(at.top !== want) at.top = want;
+}
+addEventListener('scroll', () => { if(!_vvs) return; const c = document.documentElement.classList; c.add('vv-move'); clearTimeout(_vvMove); _vvMove = setTimeout(() => { navPin(); c.remove('vv-move'); }, 140); }, { passive:true });
 const navPinSoon = () => { if(!_navPinRaf) _navPinRaf = requestAnimationFrame(navPin); };
 // the phone settles its sizes a moment after the keyboard closes or the app comes back: look again as it does
 const navPinAgain = () => { navPinSoon(); [150, 500, 1200].forEach(t => setTimeout(navPinSoon, t)); };
@@ -41198,7 +41249,7 @@ let _meowCall = null;
 function meowNavGap(){
   const nav = document.querySelector('.glass-nav'), r = nav && nav.getBoundingClientRect();
   // on a wide screen the menu is a rail down the left side, not a bar along the foot: nothing sits above it
-  const rail = r && r.height > r.width, h = r && r.height && !rail && getComputedStyle(nav).display !== 'none' ? Math.max(0, innerHeight - r.top) : 0;
+  const rail = r && r.height > r.width, h = r && r.height && !rail && getComputedStyle(nav).display !== 'none' ? Math.max(0, Math.max(innerHeight, document.documentElement.clientHeight) - r.top) : 0;
   document.documentElement.style.setProperty('--nav-h', Math.round(h || 24) + 'px');
 }
 addEventListener('resize', () => meowNavGap());
