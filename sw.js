@@ -52,7 +52,9 @@ self.addEventListener('activate', (event) => {
  * next visit. No answer at all within LIVE_WAIT is the one exception, below. The stamp kept is read out of the page that was kept, never from
  * version.txt, so the two cannot disagree. */
 const STAMP = /^[0-9a-f]{16,64}$/;
-const appRoute = (path) => !/\.[a-z0-9]+$/i.test(path) && !/^\/(m|p)\//.test(path) && path !== '/privacy';
+// The plain pages (m, p, c, e, f, r, s, t and card, the folders of the site) are pages of their own, never the app: with only m and p
+// named here, /card/<set> opened the home page for anyone who had been here before (27 Dec 2026). A new such folder goes in this list.
+const appRoute = (path) => !/\.[a-z0-9]+$/i.test(path) && !/^\/(m|p|c|e|f|r|s|t|card)(\/|$)/.test(path) && path !== '/privacy';
 /* A slow or dead line (16 Dec 2026, the owner: the site felt slow): when version.txt has not answered in 1.2 s, the
  * copy kept on the phone is shown at once rather than downloading the whole page down that same slow line, which
  * used to mean a 3-second wait and then the slowest download of all. liveBuild says null for "no answer" and '' for
@@ -97,7 +99,7 @@ async function pageFirst(request, event) {
       fresh = await fetch(request).catch(() => fresh);
       if (fresh.status >= 500 && app) { const kept = await cache.match('./index.html'); if (kept) return kept; }
     }
-    // only the app itself is the offline copy — not /m/<id> or /p/<id>, which are pages of their own
+    // only the app itself is the offline copy — not /m/<id>, /card/<set> and the like, which are pages of their own
     if (fresh && fresh.ok && !fresh.redirected && app && /text\/html/.test(fresh.headers.get('content-type') || '')) await keepPage(cache, fresh).catch(() => {});
     return fresh;
   } catch (err) {
