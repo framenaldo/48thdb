@@ -157,7 +157,7 @@ function paintCard(g, k, m, im, cw, gd) {
    or the reader's album (`alb`: its heading and the line under it; the owner, 26 Dec 2026): up to nine, the picture taller past six */
 const ALB_MAX = 9;
 async function cardShot(keys, own, alb, bare) {
-  const W = 1080, H = alb && keys.length > 6 ? 1660 : 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  const W = 1080, H = (alb && alb.h) || (alb && keys.length > 6 ? 1660 : 1350), c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
   try { if (document.fonts) await Promise.all(['800', '700', '600'].map((w) => document.fonts.load(`${w} 64px ${font3()}`, 'AAกขที่'))); } catch (e) { /* the fallback font will do */ }
   const n = keys.length, golds = keys.filter((k) => parse(k).f === 'g').length, top = golds ? 'g' : keys.some((k) => parse(k).f === 'h') ? 'h' : 'c';
   const ms = keys.map((k) => X.member(parse(k).id) || { nick: parse(k).id, nameTh: '' });
@@ -196,10 +196,13 @@ async function cardShot(keys, own, alb, bare) {
   g.fillText('48thdb.com/cards', W - 64, H - 80);
   g.font = `700 36px ${font3()}`; g.fillStyle = '#fff'; g.fillText(TAG, W - 64, H - 126);
   if (bare) return { bg: c, cy, h: ch };   // the ground of the clip: everything but the card
-  /* toBlob waits for the page to be idle, up to 7 seconds on a computer busy drawing: past .7 s it is made on the spot */
+  return pngOf(c, alb ? '48thdb-album.png' : '48thdb-card.png');
+}
+/* toBlob waits for the page to be idle, up to 7 seconds on a computer busy drawing: past .7 s it is made on the spot */
+async function pngOf(c, name) {
   const blob = await new Promise((ok) => { const t = setTimeout(() => { try { const b = atob(c.toDataURL('image/png').split(',')[1]), u = new Uint8Array(b.length); for (let j = 0; j < b.length; j++) u[j] = b.charCodeAt(j); ok(new Blob([u], { type: 'image/png' })); } catch (e) { /* toBlob's own answer, then */ } }, 700);
     c.toBlob((b) => { clearTimeout(t); ok(b); }, 'image/png'); });
-  return blob ? new File([blob], alb ? '48thdb-album.png' : '48thdb-card.png', { type: 'image/png' }) : null;
+  return blob ? new File([blob], name, { type: 'image/png' }) : null;
 }
 /* made ready beforehand, so the share menu opens at once on a tap */
 const shotReady = (el, keys, own) => { if (!el._shot) el._shot = cardShot(keys, own).then((f) => (el._file = f)).catch(() => { el._shot = null; return null; }); return el._shot; };
@@ -522,7 +525,7 @@ function openAlb() {
 }
 /* a name typed leaves only her cards in a grid of the reader's own */
 function findOwn(el, q) {
-  q.addEventListener('input', () => { const v = q.value.trim().toLowerCase(); el.querySelectorAll('.cp-own button').forEach((b) => { const m = X.member(parse(b.dataset.k).id) || {}; b.hidden = !!v && !`${X.nick(m)} ${m.nameTh || ''}`.toLowerCase().includes(v); }); });
+  q.addEventListener('input', () => { const v = q.value.trim().toLowerCase(); el.querySelectorAll('.cp-own button, .cp-found.is-give button').forEach((b) => { const m = X.member(parse(b.dataset.k).id) || {}; b.hidden = !!v && !`${X.nick(m)} ${m.nameTh || ''}`.toLowerCase().includes(v); }); });
 }
 /* draws the picture for the cards now chosen; one asked for since makes an older one count for nothing */
 function albPaint(el, wait = 60) {
@@ -530,7 +533,7 @@ function albPaint(el, wait = 60) {
   el._file = null; go.disabled = true; pv.querySelector('p').hidden = keys.length > 0; pv.classList.toggle('is-wait', keys.length > 0); if (!keys.length) { im.hidden = true; return; }
   setTimeout(async () => {
     if (el._seq !== my || !el.isConnected) return;
-    const f = await cardShot(keys, false, el._alb(keys.length)).catch(() => null); if (el._seq !== my || !el.isConnected) return;
+    const f = await (el._draw ? el._draw() : cardShot(keys, false, el._alb(keys.length))).catch(() => null); if (el._seq !== my || !el.isConnected) return;
     pv.classList.remove('is-wait'); if (!f) { X.toast(T('ทำรูปไม่สำเร็จ', "Couldn't make the picture")); return; }
     el._file = f; go.disabled = false; if (el._url) URL.revokeObjectURL(el._url); el._url = im.src = URL.createObjectURL(f); im.hidden = false;
   }, wait);
@@ -563,7 +566,7 @@ const RULES = () => `<dl class="cp-rules"><div><dt>${lv('g', 1)}</dt><dd>${T('�
   <div><dt>${lv('c', 1)}</dt><dd>${T('แลกกับ', 'for')} ${lv('c', 1)} <span class="cp-lv">${T('หรือให้เพื่อนฟรี', 'or as a gift')}</span></dd></div></dl>`;
 function drawTrades() {
   const offers = me.offers || [];
-  return `<div class="cp-cols is-trade"><aside class="cp-aside"><form class="cp-code"><label for="cp-code">${T('มีโค้ดจากเพื่อน?', 'Got a code from a friend?')}</label><div><input id="cp-code" type="text" placeholder="${T('ใส่โค้ด 8 ตัว', '8 characters')}" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go"><button class="cp-btn">${T('ดูการ์ด', 'See it')}</button></div></form><section class="cp-give"><div><b>🎁 ${T('ให้การ์ดเพื่อน', 'Give cards to a friend')}</b><span>${T('เลือกหลายใบ ส่งในลิงก์เดียว', 'Pick many, send one link')}</span></div><button class="cp-btn" data-cp="gift">${T('เลือกการ์ด', 'Pick cards')}</button></section><section class="cp-tag"><h2>${T('หาคนแลก', 'Find someone to trade with')}</h2><b data-noloc>${TAG}</b><p>${T('โพสต์การ์ดที่มีหรือที่ตามหา แล้วติดแท็กนี้ <span class="cp-nw">แนบลิงก์แลกได้</span> <span class="cp-nw">ใครกดก่อนได้ก่อน</span>', 'Post what you have or want with this tag. You can add your trade link: the first to take it gets it.')}</p><div><a class="cp-btn" href="${TAG_URL}" target="_blank" rel="noopener">${T('ดูโพสต์ใน X', 'See posts on X')}</a><button class="cp-btn is-quiet" data-cp="tag">${T('คัดลอกแท็ก', 'Copy tag')}</button></div></section>${RULES()}<p class="cp-note is-top">${T('แตะการ์ดในอัลบั้มแล้วเลือก "แลก" ระบุใบที่อยากได้ หรือให้เพื่อนเลือกก็ได้ แล้วส่งโค้ดหรือลิงก์ให้เพื่อน ใช้ได้ครั้งเดียว ภายใน 7 วัน', 'Tap a card in your album and pick Trade: name the card you want or let your friend choose, then send the code or the link. One use, within 7 days.')}</p></aside><div class="cp-main">
+  return `<div class="cp-cols is-trade"><aside class="cp-aside"><form class="cp-code"><label for="cp-code">${T('มีโค้ดจากเพื่อน?', 'Got a code from a friend?')}</label><div><input id="cp-code" type="text" placeholder="${T('ใส่โค้ด 8 ตัว', '8 characters')}" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go"><button class="cp-btn">${T('ดูการ์ด', 'See it')}</button></div></form><section class="cp-give"><div><b>🎁 ${T('ให้การ์ดเพื่อน', 'Give cards to a friend')}</b><span>${T('เลือกหลายใบ ส่งในลิงก์เดียว', 'Pick many, send one link')}</span></div><button class="cp-btn" data-cp="gift">${T('เลือกการ์ด', 'Pick cards')}</button></section><section class="cp-tag"><h2>${T('หาคนแลก', 'Find someone to trade with')}</h2><b data-noloc>${TAG}</b><p>${T('ทำรูปการ์ดที่ตามหากับที่มีให้แลก แล้วโพสต์พร้อมแท็กนี้ <span class="cp-nw">แนบลิงก์แลกได้</span> <span class="cp-nw">ใครกดก่อนได้ก่อน</span>', 'Make a picture of what you want and what you have, and post it with this tag. You can add your trade link: the first to take it gets it.')}</p><button class="cp-btn cp-look-go" data-cp="look">${T('ทำรูปหาแลก', 'Make a trade picture')}</button><div><a class="cp-btn is-quiet" href="${TAG_URL}" target="_blank" rel="noopener">${T('ดูโพสต์ใน X', 'See posts on X')}</a><button class="cp-btn is-quiet" data-cp="tag">${T('คัดลอกแท็ก', 'Copy tag')}</button></div></section>${RULES()}<p class="cp-note is-top">${T('แตะการ์ดในอัลบั้มแล้วเลือก "แลก" ระบุใบที่อยากได้ หรือให้เพื่อนเลือกก็ได้ แล้วส่งโค้ดหรือลิงก์ให้เพื่อน ใช้ได้ครั้งเดียว ภายใน 7 วัน', 'Tap a card in your album and pick Trade: name the card you want or let your friend choose, then send the code or the link. One use, within 7 days.')}</p></aside><div class="cp-main">
     ${offers.length ? offers.map((o) => `<div class="cp-offer"><div class="cp-offer-row"><span>${T('ให้', 'Give')}</span>${sideHtml(o.want.length || o.any ? o.give : [...new Set(o.give)].sort((a, b) => 'chg'.indexOf(parse(a).f) - 'chg'.indexOf(parse(b).f)).slice(-3))}
       ${o.want.length || o.any ? `<span>${T('แลกกับ', 'For')}</span>${sideHtml(o.want, o.any, '', o.any ? needOf(o.give, o.any) : 0)}` : `<span class="cp-gift">🎁 ${T('ให้ฟรี', 'A gift')}${o.give.length > 1 ? ` ${o.give.length}${T(' ใบ', ' cards')}` : ''}</span>`}</div>
       ${codeHtml(o.c)}<div class="cp-offer-go"><button class="cp-btn" data-cp="share" data-c="${o.c}" data-g="${o.want.length || o.any ? '' : o.give.length}">${T('ส่งลิงก์', 'Send link')}</button><button class="cp-btn is-quiet" data-cp="cancel" data-c="${o.c}">${T('ยกเลิก', 'Cancel')}</button></div></div>`).join('')
@@ -696,7 +699,7 @@ function findCards(v, who, f, not) {
 function wantList(el) {
   const f = el.dataset.f, q = el.querySelector('.cp-find'), v = q.value.trim(), box = el.querySelector('.cp-found'), l = findCards(v, el._who, f, el._k), who = el.querySelector('.cp-who');
   who.hidden = !!v; who.querySelectorAll('button').forEach((b) => b.classList.toggle('is-on', b.dataset.id === el._who));
-  box.innerHTML = l.slice(0, 60).map((c) => `<button data-cp="want" data-v="${esc(c)}" aria-pressed="${c === el._w}" class="${c === el._w ? 'is-on' : ''}">${cardHtml(`${c}:${f}`)}<small data-noloc>${esc(setName(setOf(c)))}</small></button>`).join('')
+  box.innerHTML = l.slice(0, 60).map((c) => { const on = el._want ? el._want.includes(`${c}:${f}`) : c === el._w; return `<button data-cp="want" data-v="${esc(c)}" aria-pressed="${on}" class="${on ? 'is-on' : ''}">${cardHtml(`${c}:${f}`)}<small data-noloc>${esc(setName(setOf(c)))}</small></button>`; }).join('')
     || `<p class="cp-hint">${v ? T('ไม่พบการ์ดชื่อนี้', 'No card by that name') : T('พิมพ์ชื่อ หรือแตะเมมเบอร์ แล้วการ์ดทุกชุดของคนนั้นจะขึ้นให้เลือก', 'Type a name or tap a member to see her cards from every set')}</p>`;
 }
 /* the reader's own cards of one finish, to put up three of them: the ones held more than once first. `less` is a card already in */
@@ -744,6 +747,71 @@ function tradeRow(el) {
   el._offer = how === 'any' || el._open ? { give, want: [], any: w } : { give, want: [want] };
   el.querySelector('[data-cp="mktrade"]').disabled = !(how === 'any' || ((want || el._open) && give.length === (how === 'give' ? 3 : 1)));
 }
+/* one of the reader's own cards to pick, as the card itself */
+const ownTile = (x, n, held) => `<button data-cp="own" data-k="${esc(x)}" data-n="${n}" data-held="${held || 0}" aria-pressed="false"><span class="cp-gw">${cardHtml(x)}${n > 1 ? `<span class="cp-n">×${n}</span>` : ''}<em></em></span><small data-noloc>${esc(setName(setOf(x)))}</small></button>`;
+/* ---------- a picture to find a swap with (the owner, 27 Dec 2026) ----------
+ * What is looked for on one side, what there is to swap on the other, up to six each, with the tag on it. The reader's doubles are put in
+ * to begin with; what they look for is remembered on the device. Nothing is sent anywhere, and no name is on it. */
+const LOOK_MAX = 6, LOOK_AT = '48thdb-card-look';
+function openLook() {
+  const held = {}, sets = new Set(mySets().map((x) => x.id)); (me.offers || []).forEach((o) => o.give.forEach((x) => { held[x] = (held[x] || 0) + 1; }));
+  const own = Object.entries(me.album).map(([x, n]) => [x, n - (held[x] || 0)]).filter(([, n]) => n > 0).sort((a, b) => (b[1] > 1) - (a[1] > 1) || 'ghc'.indexOf(parse(a[0]).f) - 'ghc'.indexOf(parse(b[0]).f));
+  let kept = []; try { kept = JSON.parse(localStorage.getItem(LOOK_AT) || '[]'); } catch (e) { /* nothing remembered */ }
+  const el = sheet(`<h2 class="cp-sh">${T('รูปหาแลก', 'Trade picture')}</h2>
+    <div class="cp-alb-pv"><img alt="${T('ตัวอย่างรูปที่จะแชร์', 'The picture to share')}" hidden><p>${T('เลือกการ์ดที่ตามหา หรือการ์ดที่มีให้แลก', 'Pick the cards you want, or the ones you have to swap')}</p></div>
+    ${tagBtn()}<div class="cp-look-b"><div class="cp-sub cp-look-t">${['want', 'have'].map((k) => `<button data-cp="look-t" data-v="${k}"></button>`).join('')}</div><div class="cp-look-on"></div><div class="cp-look-p"></div></div>
+    <div class="cp-acts cp-alb-go">${shareBtns('', T('แชร์รูป', 'Share'), ' disabled')}</div>`, 'is-trade is-look');
+  el._own = false; el._cards = own; el.dataset.f = 'c'; el._who = X.oshi().find((id) => folk().includes(id)) || '';
+  el._want = (Array.isArray(kept) ? kept : []).filter((k) => { const s = setOf(String(k)), p = parse(String(k)); return s && sets.has(s.id) && s.members.includes(p.id) && FIN[p.f]; }).slice(0, LOOK_MAX);
+  el._have = own.filter(([, n]) => n > 1).map(([x]) => x).slice(0, LOOK_MAX);
+  el._draw = () => lookShot(el._want, el._have); lookTab(el, 'want'); lookRow(el, 380);
+}
+function lookTab(el, tab) {
+  el._tab = tab; const box = el.querySelector('.cp-look-p');
+  if (tab === 'want') { box.innerHTML = `<div class="cp-fins">${['c', 'h', 'g'].map((f) => `<button data-cp="look-f" data-f="${f}">${FIN[f][1]} ${FIN[f][0]}</button>`).join('')}</div>
+    <input class="cp-find" type="search" placeholder="${T('พิมพ์ชื่อเมมเบอร์', 'Type a name')}" autocomplete="off" autocorrect="off" enterkeyhint="search">
+    <div class="cp-look-l"><div class="cp-who">${folk().map((id) => { const m = X.member(id) || {}; return `<button data-cp="who" data-id="${id}"><img src="${esc(X.photoSm(m))}" alt="" loading="lazy"><span data-noloc>${esc(X.nick(m))}</span></button>`; }).join('')}</div><div class="cp-found"></div></div>`; lookFin(el, el.dataset.f); }
+  else box.innerHTML = el._cards.length ? `${el._cards.length > 12 ? `<input class="cp-find" type="search" placeholder="${T('ค้นชื่อเมมเบอร์', 'Find a member')}" autocomplete="off" autocorrect="off">` : ''}<div class="cp-found is-give">${el._cards.map(([x, n]) => ownTile(x, n)).join('')}</div>` : `<p class="cp-hint">${T('ยังไม่มีการ์ดให้แลกตอนนี้', 'No cards to swap right now')}</p>`;
+  const q = box.querySelector('.cp-find'); if (q) { kbFit(el, q); if (tab === 'want') q.addEventListener('input', () => wantList(el)); else findOwn(el, q); }
+  lookMarks(el);
+}
+function lookFin(el, f) { el.dataset.f = f; el.querySelectorAll('[data-cp="look-f"]').forEach((b) => { const on = b.dataset.f === f; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on); }); wantList(el); }
+function lookMarks(el) {
+  const l = el['_' + el._tab];
+  el.querySelectorAll('[data-cp="look-t"]').forEach((b) => { const k = b.dataset.v, n = el['_' + k].length, on = k === el._tab; b.textContent = `${k === 'want' ? T('ตามหา', 'Looking for') : T('มีให้แลก', 'Have to swap')}${n ? ` ${n}` : ''}`; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on); });
+  el.querySelectorAll('.cp-look-p [data-cp="want"], .cp-look-p [data-cp="own"]').forEach((b) => { const on = l.includes(b.dataset.k || `${b.dataset.v}:${el.dataset.f}`), em = b.querySelector('em'); b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on); if (em) em.textContent = on ? '✓' : ''; });
+  el.querySelector('.cp-look-on').innerHTML = l.map((k) => { const { id, f } = parse(k), m = X.member(id) || {}; return `<button data-cp="look-x" data-k="${esc(k)}" aria-label="${T('เอาออก', 'Take out')} ${esc(X.nick(m))} ${FIN[f][0]}">${cardHtml(k)}<i aria-hidden="true">✕</i></button>`; }).join('');
+}
+function lookTap(el, k) {
+  const l = el['_' + el._tab], i = l.indexOf(k); if (i >= 0) l.splice(i, 1); else if (l.length < LOOK_MAX) l.push(k); else { X.toast(T(`ใส่ได้ฝั่งละ ${LOOK_MAX} ใบ เอาใบอื่นออกก่อน`, `Up to ${LOOK_MAX} a side: take one out first`)); return; }
+  if (el._tab === 'want') try { localStorage.setItem(LOOK_AT, JSON.stringify(l)); } catch (e) { /* kept for this visit only */ }
+  lookMarks(el); lookRow(el, 220);
+}
+const lookRow = (el, wait) => { el._keys = [...el._want, ...el._have]; albPaint(el, wait); };
+/* the picture: the two sides next to each other, or the one there is across the whole width; the single's name under every card */
+async function lookShot(want, have) {
+  const W = 1080, CAP = 64, sides = [['want', want], ['have', have]].filter((x) => x[1].length), two = sides.length > 1, pw = two ? 482 : 992;
+  const fit = (n) => { const cols = two ? (n > 2 ? 2 : 1) : n > 4 ? 3 : n === 4 ? 2 : n, cw = two ? { 1: 380, 2: 290 }[n] || 212 : { 1: 480, 2: 400, 4: 300 }[n] || 300; return { cols, cw, ch: cw * 1.42, rows: Math.ceil(n / cols) }; };
+  const tall = (n) => { const q = fit(n); return q.rows * (q.ch + CAP) + (q.rows - 1) * 16; }, ph = 108 + Math.max(...sides.map((x) => tall(x[1].length))) + 18, H = Math.max(1350, Math.round(ph + 236 + 186));
+  /* a side with few cards has them larger, up to the height the other side needs */
+  const grow = (n) => { const q = fit(n); if (q.cols > 1 || !two) return q; const cw = Math.max(q.cw, Math.min(420, ((ph - 126 - (q.rows - 1) * 16) / q.rows - CAP) / 1.42)); return { ...q, cw, ch: cw * 1.42 }; };
+  const all = [...want, ...have], ms = all.map((k) => X.member(parse(k).id) || { nick: parse(k).id, nameTh: '' });
+  const [{ bg: c }, ims, gds] = await Promise.all([cardShot([], false, { h: H, head: T('มาแลกการ์ดกัน', "Let's trade cards"), sub: T('ทักมาได้เลย', 'Message me') }, true), Promise.all(all.map((k, i) => loadImg(cutOf(k) || X.photo(ms[i])))), Promise.all(all.map((k) => (cutOf(k) ? loadImg(ground(k)) : null)))]);
+  const g = c.getContext('2d'), top = 236 + (H - 236 - 186 - ph) / 2; let i = 0;
+  sides.forEach(([kind, l], y) => {
+    const x0 = 44 + y * (pw + 28), q = grow(l.length), gap = 14, h = q.rows * (q.ch + CAP) + (q.rows - 1) * 16, mint = kind === 'have';
+    g.fillStyle = 'rgba(255,255,255,.08)'; rr(g, x0, top, pw, ph, 40); g.fill(); g.strokeStyle = mint ? 'rgba(140,232,216,.45)' : 'rgba(255,160,196,.45)'; g.lineWidth = 2; g.stroke();
+    g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = mint ? '#a5efe2' : '#ffb3cd'; const t = mint ? T('มีให้แลก', 'Have') : T('ตามหา', 'Looking for'); fitText(g, t, pw - 90, 52, 800); midText(g, t, x0 + pw / 2, top + 72);
+    l.forEach((k, j) => { const r = Math.floor(j / q.cols), in_ = Math.min(q.cols, l.length - r * q.cols), wd = in_ * q.cw + (in_ - 1) * gap, x = x0 + (pw - wd) / 2 + (j % q.cols) * (q.cw + gap), cy = top + 108 + (ph - 126 - h) / 2 + r * (q.ch + CAP + 16);
+      g.save(); g.translate(x, cy); paintCard(g, k, ms[i], ims[i], q.cw, gds[i]); g.restore();
+      /* the single, in two lines when it is long */
+      const nm = setName(setOf(k)); g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = 'rgba(255,255,255,.88)'; g.font = `600 22px ${font3()}`;
+      let ls = [nm]; if (wide(g, nm) > q.cw + 6 && nm.includes(' ')) { const ws = nm.split(' '), cut = ws.map((_, z) => [ws.slice(0, z).join(' '), ws.slice(z).join(' ')]).slice(1).sort((a, b) => Math.max(...a.map((v) => wide(g, v))) - Math.max(...b.map((v) => wide(g, v)))); ls = cut[0]; }
+      const long = ls.reduce((a, b) => (wide(g, a) > wide(g, b) ? a : b)); fitText(g, long, q.cw + 6, 22, 600); ls.forEach((v, z) => midText(g, v, x + q.cw / 2, cy + q.ch + 30 + z * 25)); i++; });
+  });
+  if (two) { const x = W / 2, y = top + 56; g.fillStyle = '#fff'; g.shadowColor = 'rgba(0,0,0,.4)'; g.shadowBlur = 16; g.beginPath(); g.arc(x, y, 34, 0, 7); g.fill(); g.shadowColor = 'transparent'; g.shadowBlur = 0; g.strokeStyle = '#E4457E'; g.lineWidth = 5; g.lineCap = g.lineJoin = 'round'; g.beginPath(); [[1, -8], [-1, 8]].forEach(([d, v]) => { g.moveTo(x - 15 * d, y + v); g.lineTo(x + 15 * d, y + v); g.moveTo(x + 7 * d, y + v - 8); g.lineTo(x + 15 * d, y + v); g.lineTo(x + 7 * d, y + v + 8); }); g.stroke(); }
+  return pngOf(c, '48thdb-trade.png');
+}
 /* cards for a friend, as many as one likes and of any finish, all in one link (the owner, 27 Dec 2026, from a reader's wish). What is already in
    an open offer is not shown: a link whose card has gone elsewhere would not open */
 const GIVE_MAX = 500;   // the same in worker/cards.js
@@ -756,7 +824,7 @@ function openGive(k) {
     ${fs.length > 1 ? `<div class="cp-sub cp-give-f">${['', ...fs].map((f) => `<button data-cp="give-f" data-f="${f}">${f ? `${FIN[f][1]} ${FIN[f][0]}` : T('ทั้งหมด', 'All')}</button>`).join('')}</div>` : ''}
     ${l.length > 12 ? `<input class="cp-find" type="search" placeholder="${T('ค้นชื่อเมมเบอร์', 'Find a member')}" autocomplete="off" autocorrect="off">` : ''}
     <div class="cp-alb-h cp-give-h"><span aria-live="polite"></span>${dup ? `<button class="cp-link" data-cp="give-dup">${T('เลือกใบซ้ำทั้งหมด', 'All my doubles')}</button>` : ''}<button class="cp-link" data-cp="give-none">${T('ล้างที่เลือก', 'Clear')}</button></div>
-    <div class="cp-found is-give">${l.map(([x, n]) => `<button data-cp="own" data-k="${esc(x)}" data-n="${n}" data-held="${held[x] || 0}" aria-pressed="false"><span class="cp-gw">${cardHtml(x)}${n > 1 ? `<span class="cp-n">×${n}</span>` : ''}<em></em></span><small data-noloc>${esc(setName(setOf(x)))}</small></button>`).join('')}</div>
+    <div class="cp-found is-give">${l.map(([x, n]) => ownTile(x, n, held[x])).join('')}</div>
     <div class="cp-acts cp-alb-go"><button class="cp-btn is-big" data-cp="give-go" disabled></button></div>`, 'is-trade is-give-many');
   el._give = true; el._room = GIVE_MAX; el._f = ''; el._pick = l.some(([x]) => x === k) ? [k] : [];
   const q = el.querySelector('.cp-find'); if (q) { kbFit(el, q); q.addEventListener('input', () => giveShow(el)); }
@@ -923,16 +991,16 @@ async function openOffer(c) {
   let o;
   try { o = await api('/trade?c=' + encodeURIComponent(c)); }
   catch (e) { sheet(`<h2 class="cp-sh">${T('โค้ดหรือลิงก์นี้ใช้ไม่ได้', 'This code or link does not work')}</h2><p class="cp-hint">${T('ลองเช็กตัวโค้ดอีกครั้ง ถ้าถูกแล้ว อาจมีคนรับไปแล้ว ถูกยกเลิก หรือเกิน 7 วัน', 'Check the code once more. If it is right, it was taken, cancelled, or is older than 7 days')}</p><div class="cp-acts"><button class="cp-btn" data-cp="close">${T('ปิด', 'Close')}</button></div>`); X.clearTrade(); return; }
-  const gift = !o.want.length && !o.any, pay = o.any && !o.mine && o.still && o.can, need = o.any ? needOf(o.give, o.any) : 0, many = pay && Object.keys(me.album).filter((k) => me.album[k] > 0 && parse(k).f === o.any).length > 6;
+  const gift = !o.want.length && !o.any, pay = o.any && !o.mine && o.still && o.can, need = o.any ? needOf(o.give, o.any) : 0, many = pay && Object.keys(me.album).filter((k) => me.album[k] > 0 && parse(k).f === o.any).length > 6, big = pay && matchMedia('(min-width:1024px)').matches;   // a computer has the room for the cards themselves
   const el = sheet(`<h2 class="cp-sh">${gift ? (o.give.length > 1 ? T(`มีคนให้การ์ดคุณ ${o.give.length} ใบ 🎁`, `${o.give.length} cards for you 🎁`) : T('มีคนให้การ์ดคุณ 🎁', 'A card for you 🎁')) : T('มีคนขอแลกการ์ด', 'A trade for you')}</h2>
     ${gift && o.give.length > 1 ? pileHtml(o.give) : `<div class="cp-offer-row is-center"><div><small>${T('คุณจะได้', 'You get')}</small>${sideHtml(o.give, '', 'is-l')}</div>
     ${gift ? '' : `<span>⇄</span><div class="cp-pay"><small>${T('คุณให้', 'You give')}</small>${sideHtml(o.want, o.any, 'is-l', need)}</div>`}</div>`}
-    ${pay ? `<p class="cp-step">${need < 2 ? T(`เลือก ${FIN[o.any][0]} ของคุณใบไหนก็ได้ 1 ใบ`, `Pick any one of your ${FIN[o.any][0]} cards`) : T(`เลือก ${FIN[o.any][0]} ของคุณ 3 ใบ`, `Pick three of your ${FIN[o.any][0]} cards`)}</p>${many ? `<input class="cp-find" type="search" placeholder="${T('พิมพ์ชื่อเมมเบอร์', 'Type a name')}" autocomplete="off" autocorrect="off">` : ''}${many ? ownHtml(o.any).replace('cp-own', 'cp-own is-grid') : ownHtml(o.any)}` : ''}
+    ${pay ? `<p class="cp-step">${need < 2 ? T(`เลือก ${FIN[o.any][0]} ของคุณใบไหนก็ได้ 1 ใบ`, `Pick any one of your ${FIN[o.any][0]} cards`) : T(`เลือก ${FIN[o.any][0]} ของคุณ 3 ใบ`, `Pick three of your ${FIN[o.any][0]} cards`)}</p>${many ? `<input class="cp-find" type="search" placeholder="${T('พิมพ์ชื่อเมมเบอร์', 'Type a name')}" autocomplete="off" autocorrect="off">` : ''}${big ? `<div class="cp-found is-give">${Object.entries(me.album).filter(([k, n]) => n > 0 && parse(k).f === o.any).sort((a, b) => b[1] - a[1]).map(([k, n]) => ownTile(k, n)).join('')}</div>` : many ? ownHtml(o.any).replace('cp-own', 'cp-own is-grid') : ownHtml(o.any)}` : ''}
     ${o.mine ? `<p class="cp-hint">${T('นี่คือโค้ดของคุณเอง ส่งให้เพื่อนเพื่อให้เขากดรับ', 'This is your own offer: send it to a friend')}</p>`
       : !o.still ? `<p class="cp-hint">${o.give.length > 1 ? T('เจ้าของลิงก์มีการ์ดไม่ครบแล้ว', 'They no longer have all of these cards') : T('เจ้าของลิงก์ไม่มีการ์ดใบนี้แล้ว', 'They no longer have this card')}</p>`
       : !o.can ? `<p class="cp-hint">${o.any ? T(`ต้องใช้ ${FIN[o.any][0]} ${need} ใบ ตอนนี้คุณมี ${ownCount(o.any)} ใบ`, `It takes ${need} ${FIN[o.any][0]}: you have ${ownCount(o.any)}`) : T('คุณยังไม่มีการ์ดที่เขาขอ', "You don't have the card they asked for")}</p>` : ''}
     <div class="cp-acts cp-alb-go">${!o.mine && o.still && o.can ? `<button class="cp-btn" data-cp="accept" data-c="${esc(c)}"${pay ? ' disabled' : ''}>${gift ? (o.give.length > 1 ? T(`รับทั้ง ${o.give.length} ใบ`, `Take all ${o.give.length}`) : T('รับการ์ด', 'Take it')) : T('ตกลงแลก', 'Trade')}</button>` : ''}
-    <button class="cp-btn is-quiet" data-cp="close">${T('ปิด', 'Close')}</button></div>`, 'is-trade');
+    <button class="cp-btn is-quiet" data-cp="close">${T('ปิด', 'Close')}</button></div>`, `is-trade is-take${pay ? ` is-pay${many ? '' : ' is-few'}` : ''}`);
   if (pay) { el._pick = []; el._room = need; el._any = o.any; }
   const q = el.querySelector('.cp-find'); if (q) { kbFit(el, q); findOwn(el, q); }
 }
@@ -1373,6 +1441,10 @@ function onClick(e) {
   if (a === 'album') { closeSheet(); view = 'album'; X.openCards(); return; }
   if (a === 'member') { closeSheet(); X.openMember(b.dataset.id); return; }
   if (a === 'gift') { openGive(b.dataset.k); return; }
+  if (a === 'look') { openLook(); return; }
+  if (a === 'look-t') { const ov = b.closest('.cp-ov'); if (ov._tab !== b.dataset.v) lookTab(ov, b.dataset.v); return; }
+  if (a === 'look-f') { lookFin(b.closest('.cp-ov'), b.dataset.f); return; }
+  if (a === 'look-x') { lookTap(b.closest('.cp-ov'), b.dataset.k); return; }
   if (a === 'give-f') { const ov = b.closest('.cp-ov'); ov._f = b.dataset.f; giveShow(ov); return; }
   if (a === 'give-dup') { const ov = b.closest('.cp-ov'); ov._pick = [...ov.querySelectorAll('[data-cp="own"]')].flatMap((x) => Array(Math.max(0, me.album[x.dataset.k] - 1 - (+x.dataset.held || 0))).fill(x.dataset.k)).slice(0, GIVE_MAX); ownMarks(ov); giveRow(ov); return; }
   if (a === 'give-none') { const ov = b.closest('.cp-ov'); ov._pick = []; ownMarks(ov); giveRow(ov); return; }
@@ -1381,10 +1453,10 @@ function onClick(e) {
   if (a === 'wfin') { tradeFor(b.closest('.cp-ov'), b.dataset.f); return; }
   if (a === 'wopen') { const ov = b.closest('.cp-ov'); if (!!ov._open === !!b.dataset.v) return; const l = ov._pick, y = ov.querySelector('.cp-sheet').scrollTop; ov._open = !!b.dataset.v; tradeFor(ov, ov.dataset.f); if (l.length) { ov._pick = l; ownMarks(ov); tradeRow(ov); } ov.querySelector('.cp-sheet').scrollTop = y; return; }
   if (a === 'who') { const ov = b.closest('.cp-ov'); ov._who = b.dataset.id; wantList(ov); return; }
-  if (a === 'want') { const ov = b.closest('.cp-ov'); ov._w = ov._w === b.dataset.v ? '' : b.dataset.v; ov.querySelectorAll('[data-cp="want"]').forEach((x) => { const on = x.dataset.v === ov._w; x.classList.toggle('is-on', on); x.setAttribute('aria-pressed', on); });
+  if (a === 'want') { const ov = b.closest('.cp-ov'); if (ov._want) { lookTap(ov, `${b.dataset.v}:${ov.dataset.f}`); return; } ov._w = ov._w === b.dataset.v ? '' : b.dataset.v; ov.querySelectorAll('[data-cp="want"]').forEach((x) => { const on = x.dataset.v === ov._w; x.classList.toggle('is-on', on); x.setAttribute('aria-pressed', on); });
     const q = ov.querySelector('.cp-find'); if (document.activeElement === q) q.blur(); tradeRow(ov); if (ov._w) ov.querySelector('.cp-sheet').scrollTo({ top: 0, behavior: RM ? 'auto' : 'smooth' }); return; }
   if (a === 'own') {
-    const ov = b.closest('.cp-ov'); ownTap(ov, b);
+    const ov = b.closest('.cp-ov'); if (ov._want) { lookTap(ov, b.dataset.k); return; } ownTap(ov, b);
     if (ov._give) giveRow(ov);
     else if (ov._k) tradeRow(ov);
     else { const l = ov._pick; (ov.querySelector('.cp-pay .cp-stack') || ov.querySelector('.cp-pay > div')).outerHTML = ov._room < 2 ? (l[0] ? `<div class="cp-mini is-l">${cardHtml(l[0])}</div>` : anyHtml(ov._any, 1, 'is-l')) : `<div class="cp-stack">${[0, 1, 2].map((i) => `<div class="cp-mini">${l[i] ? cardHtml(l[i]) : `<div class="cp-ghost">${i < 2 ? '' : FIN[ov._any][1]}</div>`}</div>`).join('')}</div>`; ov.querySelector('[data-cp="accept"]').disabled = l.length !== ov._room; }
