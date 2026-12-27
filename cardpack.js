@@ -727,8 +727,7 @@ function wantList(el) {
 const ownCount = (f) => Object.entries(me.album).reduce((a, [k, n]) => a + (parse(k).f === f ? n : 0), 0);
 function ownHtml(f, less) {
   const l = Object.entries(me.album).map(([k, n]) => [k, n - (k === less ? 1 : 0)]).filter(([k, n]) => n > 0 && parse(k).f === f).sort((a, b) => b[1] - a[1]);
-  return `<div class="cp-own">${l.map(([k, n]) => { const { id } = parse(k), m = X.member(id) || {};
-    return `<button data-cp="own" data-k="${esc(k)}" data-n="${n}" aria-pressed="false"><img src="${esc(cutOf(k, '-s') || X.photoSm(m))}" alt="" loading="lazy"><span data-noloc>${esc(X.nick(m))}</span><small data-noloc>${esc(setName(setOf(k)))}</small>${n > 1 ? `<i>×${n}</i>` : ''}<em></em></button>`; }).join('')}</div>`;
+  return `<div class="cp-own">${l.map(([k, n]) => ownTile(k, n)).join('')}</div>`;
 }
 /* a tap puts one more of that card in, and past the last of them (or a full hand) takes it out again */
 function ownTap(ov, b) {
@@ -1012,11 +1011,11 @@ async function openOffer(c) {
   let o;
   try { o = await api('/trade?c=' + encodeURIComponent(c)); }
   catch (e) { sheet(`<h2 class="cp-sh">${T('โค้ดหรือลิงก์นี้ใช้ไม่ได้', 'This code or link does not work')}</h2><p class="cp-hint">${T('ลองเช็กตัวโค้ดอีกครั้ง ถ้าถูกแล้ว อาจมีคนรับไปแล้ว ถูกยกเลิก หรือเกิน 7 วัน', 'Check the code once more. If it is right, it was taken, cancelled, or is older than 7 days')}</p><div class="cp-acts"><button class="cp-btn" data-cp="close">${T('ปิด', 'Close')}</button></div>`); X.clearTrade(); return; }
-  const gift = !o.want.length && !o.any, pay = o.any && !o.mine && o.still && o.can, need = o.any ? needOf(o.give, o.any) : 0, many = pay && Object.keys(me.album).filter((k) => me.album[k] > 0 && parse(k).f === o.any).length > 6, big = pay && matchMedia('(min-width:1024px)').matches;   // a computer has the room for the cards themselves
+  const gift = !o.want.length && !o.any, pay = o.any && !o.mine && o.still && o.can, need = o.any ? needOf(o.give, o.any) : 0, many = pay && Object.keys(me.album).filter((k) => me.album[k] > 0 && parse(k).f === o.any).length > 6;
   const el = sheet(`<h2 class="cp-sh">${gift ? (o.give.length > 1 ? T(`มีคนให้การ์ดคุณ ${o.give.length} ใบ 🎁`, `${o.give.length} cards for you 🎁`) : T('มีคนให้การ์ดคุณ 🎁', 'A card for you 🎁')) : T('มีคนขอแลกการ์ด', 'A trade for you')}</h2>
     ${gift && o.give.length > 1 ? pileHtml(o.give) : `<div class="cp-offer-row is-center"><div><small>${T('คุณจะได้', 'You get')}</small>${sideHtml(o.give, '', 'is-l')}</div>
     ${gift ? '' : `<span>⇄</span><div class="cp-pay"><small>${T('คุณให้', 'You give')}</small>${sideHtml(o.want, o.any, 'is-l', need)}</div>`}</div>`}
-    ${pay ? `<p class="cp-step">${need < 2 ? T(`เลือก ${FIN[o.any][0]} ของคุณใบไหนก็ได้ 1 ใบ`, `Pick any one of your ${FIN[o.any][0]} cards`) : T(`เลือก ${FIN[o.any][0]} ของคุณ 3 ใบ`, `Pick three of your ${FIN[o.any][0]} cards`)}</p>${many ? `<input class="cp-find" type="search" placeholder="${T('พิมพ์ชื่อเมมเบอร์', 'Type a name')}" autocomplete="off" autocorrect="off">` : ''}${big ? `<div class="cp-found is-give">${Object.entries(me.album).filter(([k, n]) => n > 0 && parse(k).f === o.any).sort((a, b) => b[1] - a[1]).map(([k, n]) => ownTile(k, n)).join('')}</div>` : many ? ownHtml(o.any).replace('cp-own', 'cp-own is-grid') : ownHtml(o.any)}` : ''}
+    ${pay ? `<p class="cp-step">${need < 2 ? T(`เลือก ${FIN[o.any][0]} ของคุณใบไหนก็ได้ 1 ใบ`, `Pick any one of your ${FIN[o.any][0]} cards`) : T(`เลือก ${FIN[o.any][0]} ของคุณ 3 ใบ`, `Pick three of your ${FIN[o.any][0]} cards`)}</p>${many ? `<input class="cp-find" type="search" placeholder="${T('พิมพ์ชื่อเมมเบอร์', 'Type a name')}" autocomplete="off" autocorrect="off">` : ''}<div class="cp-found is-give">${Object.entries(me.album).filter(([k, n]) => n > 0 && parse(k).f === o.any).sort((a, b) => b[1] - a[1]).map(([k, n]) => ownTile(k, n)).join('')}</div>` : ''}
     ${o.mine ? `<p class="cp-hint">${T('นี่คือโค้ดของคุณเอง ส่งให้เพื่อนเพื่อให้เขากดรับ', 'This is your own offer: send it to a friend')}</p>`
       : !o.still ? `<p class="cp-hint">${o.give.length > 1 ? T('เจ้าของลิงก์มีการ์ดไม่ครบแล้ว', 'They no longer have all of these cards') : T('เจ้าของลิงก์ไม่มีการ์ดใบนี้แล้ว', 'They no longer have this card')}</p>`
       : !o.can ? `<p class="cp-hint">${o.any ? T(`ต้องใช้ ${FIN[o.any][0]} ${need} ใบ ตอนนี้คุณมี ${ownCount(o.any)} ใบ`, `It takes ${need} ${FIN[o.any][0]}: you have ${ownCount(o.any)}`) : T('คุณยังไม่มีการ์ดที่เขาขอ', "You don't have the card they asked for")}</p>` : ''}
