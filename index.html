@@ -7998,6 +7998,7 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
   .meow-poked{ animation:meowPoke .6s ease-out; transform-origin:50% 100%; }
   @keyframes meowPoke{ 0%{ transform:none; } 20%{ transform:rotate(-7deg) translateX(-2px); } 45%{ transform:rotate(5deg) translateX(2px); } 70%{ transform:rotate(-2deg); } 100%{ transform:none; } }
   .meow-toy{ position:absolute; left:0; top:0; padding:0; border:0; background:none; cursor:grab; pointer-events:auto; touch-action:none; -webkit-tap-highlight-color:transparent; }
+  .meow-toy.is-wheel{ touch-action:pan-y; }   /* it is big: a finger put down on it still scrolls the page; drawn sideways first, it is picked up */
   .meow-toy.is-drag{ cursor:grabbing; z-index:2; filter:drop-shadow(0 6px 4px rgba(0,0,0,.35)); }
   .meow-toy canvas{ display:block; image-rendering:pixelated; }
   .meow-traits{ display:flex; flex-wrap:wrap; gap:4px 10px; margin:-4px 0 8px; font-size:12px; color:var(--ink-soft); }
@@ -8007,7 +8008,7 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
   .meow-tray-h{ display:flex; align-items:center; justify-content:space-between; gap:8px; } .meow-tray-h b{ font-size:15px; }
   .meow-tray-x{ width:30px; height:30px; border-radius:50%; border:1.5px solid var(--line); background:var(--card); color:var(--ink); font-size:18px; line-height:1; cursor:pointer; }
   .meow-tray-row{ display:flex; gap:6px; margin:10px 0 6px; overflow-x:auto; }
-  .meow-tray-b{ flex:1 0 58px; display:flex; flex-direction:column; align-items:center; gap:4px; padding:8px 4px 6px; border-radius:var(--r-card); border:1.5px solid var(--line);
+  .meow-tray-b{ flex:1 0 48px; min-width:0; display:flex; flex-direction:column; align-items:center; gap:4px; padding:8px 4px 6px; border-radius:var(--r-card); border:1.5px solid var(--line);
     background:var(--card); color:var(--ink); font:inherit; font-size:11px; font-weight:700; cursor:pointer; box-shadow:0 2px 6px color-mix(in srgb, rgba(var(--shadow-rgb),.1) 60%, transparent); }
   .meow-tray-b:active{ transform:translateY(2px); box-shadow:none; } .meow-tray-b.on{ border-color:var(--pink); background:color-mix(in srgb, var(--pink) 12%, var(--card)); }
   .meow-tray-b canvas{ width:30px; height:30px; }
@@ -8038,6 +8039,14 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
   .meow-bar i{ display:block; height:100%; width:var(--v); background:var(--c);
     background-image:repeating-linear-gradient(90deg, transparent 0 6px, rgba(255,255,255,.35) 6px 8px); transition:width .5s; }
   .meow-stat.is-low em{ color:#D2364F; }
+  .meow-wt{ margin:0 0 12px; padding:12px 14px; border-radius:var(--r-card); border:1px solid var(--line); background:var(--card); }
+  .meow-wt-h{ display:flex; align-items:baseline; justify-content:space-between; gap:8px; } .meow-wt-h b{ font-size:20px; font-variant-numeric:tabular-nums; } .meow-wt-h span{ font-size:13px; font-weight:700; }
+  .meow-wt-bar{ position:relative; display:flex; gap:2px; height:8px; margin:12px 0 10px; } .meow-wt-bar i{ background:#9FC6E8; } .meow-wt-bar i:nth-child(2){ background:#2E8C82; } .meow-wt-bar i:nth-child(3){ background:#F2C04B; } .meow-wt-bar i:nth-child(4){ background:#F0915A; } .meow-wt-bar i:nth-child(5){ background:#DE5470; }
+  .meow-wt-bar u{ position:absolute; top:-5px; width:6px; height:18px; margin-left:-3px; background:var(--ink); box-shadow:0 0 0 2px var(--card); }
+  .meow-wt p{ margin:0 0 4px; font-size:13px; line-height:1.5; } .meow-wt p.is-soft{ color:var(--ink-soft); font-size:12.5px; } .meow-wt p.is-ran{ color:#2E8C82; font-weight:700; } :root[data-theme="dark"] .meow-wt p.is-ran{ color:#7FD4CA; }
+  .meow-wt-go{ display:flex; align-items:center; justify-content:center; gap:8px; width:100%; min-height:44px; margin-top:8px; border:0; border-radius:var(--r-pill); background:var(--pink); color:#fff; font:inherit; font-size:14px; font-weight:700; cursor:pointer; transition:transform .12s; }
+  .meow-wt-go:active{ transform:scale(.98); } .meow-wt-go:disabled{ background:var(--line); color:var(--ink-soft); pointer-events:none; } .meow-wt-go canvas{ width:24px; height:24px; padding:2px; border-radius:6px; background:#fff; box-sizing:content-box; }
+  .meow-fx.g{ padding:4px 9px; border-radius:var(--r-pill); background:var(--card); font-size:13px; font-weight:700; white-space:nowrap; color:#2E8C82; } :root[data-theme="dark"] .meow-fx.g{ color:#7FD4CA; }
   .meow-acts{ display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:7px; margin:0 0 10px; }
   .meow-act{ display:flex; flex-direction:column; align-items:center; gap:4px; padding:8px 2px 7px; border-radius:var(--r-card); border:1px solid var(--line); background:var(--card);
     color:var(--ink); font:inherit; font-size:12px; font-weight:700; cursor:pointer; box-shadow:0 3px 9px color-mix(in srgb, rgba(var(--shadow-rgb),.1) 60%, transparent); transition:transform .12s, box-shadow .12s; }
@@ -39569,6 +39578,8 @@ const meowBuild = p => { if(!p || !p.born || p.fat == null) return 0; const r = 
 const MEOW_SHAPES = [[.88, 'ผอม', 'Thin'], [1.1, 'หุ่นดี', 'Ideal'], [1.25, 'ท้วม', 'A bit heavy'], [1.45, 'อ้วน', 'Overweight'], [9, 'อ้วนมาก', 'Obese']];
 const meowShape = p => MEOW_SHAPES.find(x => meowKg(p) / meowIdeal(p) < x[0]);
 function meowGain(p, kcal){ const i = meowIdeal(p); p.fat = Math.max(-.25 * i, Math.min(.8 * i, (p.fat || 0) + kcal / 7700)); }
+// play and running take off what she has put on, never more: a trim cat may play all day and stay trim
+function meowBurn(p, kcal){ if(!p || !(p.fat > 0)) return 0; const k = Math.min(kcal, p.fat * 7700); meowGain(p, -k); return k; }
 /* her nature: each cat its own (act, play, love, food, cur, bite, vocal, 0..1), drawn once at adoption with her breed's leanings:
    orange cats lean greedy and nibbly, Siamese talk, Ragdolls and Persians laze, Bengals and Abyssinians never stop.
    Sex: calico and tortoiseshell are female (a male is about 1 in 3,000), orange ones mostly male. */
@@ -39618,7 +39629,7 @@ function meowSprite(pet, pose, eyes = 'open', tail = 0){
 let _catLoad = null;
 function catLoad(){
   if(_catLoad) return _catLoad;
-  return _catLoad = new Promise(ok => { const el = document.createElement('script'); el.src = '/catposes.js?v=1'; el.onload = () => ok(!!window.catPoses); el.onerror = () => { _catLoad = null; el.remove(); ok(false); }; document.head.appendChild(el); })
+  return _catLoad = new Promise(ok => { const el = document.createElement('script'); el.src = '/catposes.js?v=2'; el.onload = () => ok(!!window.catPoses); el.onerror = () => { _catLoad = null; el.remove(); ok(false); }; document.head.appendChild(el); })
     .then(ok => { if(ok) catCame(); return ok; });
 }
 // it has come: every picture of her on the screen is drawn again
@@ -39638,6 +39649,7 @@ const MEOW_PIX = {
   wand:['.........aa.', '........abba', '.........aa.', '........q...', '.......q....', '......q.....', '.....q......', '....q.......', '...q........', '..q.........'],
   nip: ['....g..g....', '...ggggggg..', '..ggGggGgg..', '...gggggg...', '.gg..gg..gg.', 'gGgg.gg.gGgg', '.ggg.gg.ggg.', '.....gg.....', '.....gg.....'],
   bath:['..pppppppp..', '.pqqqqqqqqp.', '.pqqqqqqqqp.', '..pppppppp..', '...w.w.w.w..', '...w.w.w.w..', '....bbbb....', '....bbbb....', '....bbbb....'],
+  wheel:['...kkpppk...', '..p......k..', '.p........p.', 'k....qq....p', 'k...qqqq...p', 'p...qqqq...k', 'p....qq....k', 'k..........p', '.k........p.', '..p......k..', '..skkppkks..', '.ssssssssss.'],
   box: ['.y........y.', '..yyyyyyyy..', 'oooooooooooo', 'oyyyyyyyyyyo', 'oxxxxxxxxxxo', 'oxxxxkkxxxxo', 'oxxxxxkxxxxo', 'oxxxxxxxxxxo', 'oooooooooooo'],
   pet: ['............', '..pp....pp..', '.pppp..pppp.', 'pppppppppppp', 'pppppppppppp', '.pppppppppp.', '..pppppppp..', '...pppppp...', '....pppp....', '.....pp.....'],
   sleep:['...uuuu.....', '..uu........', '.uu.........', '.uu.........', '.uu.........', '.uuu.....u..', '..uuuu.uuu..', '....uuuu....'],
@@ -39798,7 +39810,9 @@ function meowAdvance(to = meowNow()){
     p.full = meowClamp(p.full - 3 * h); p.fun = meowClamp(p.fun - 2.5 * h); p.clean = meowClamp(p.clean - 1.5 * h);
     p.water = meowClamp(p.water - (sl ? 1.2 : 3) * h);
     p.energy = meowClamp(p.energy + (sl ? 12 : -5) * h);
-    if(p.fat != null){ if(p.fat > 0) meowGain(p, -meowT(p, 'act') * 25 * h / 24); if(p.full <= 0) meowGain(p, -60 * h / 24); }
+    if(p.fat != null){ meowBurn(p, meowT(p, 'act') * 25 * h / 24); if(p.full <= 0) meowGain(p, -60 * h / 24); }
+    // a wheel left out for her she runs on by herself, a few minutes at a time, more the livelier she is
+    if(away && !p.asleep && p.energy > 30 && meowHasWheel()){ p.energy = meowClamp(p.energy - 2 * h); meowRan(p, h * (6 + meowT(p, 'act') * 12), t); }
     if(away){
       // she goes to her bowl by herself when thirsty; water a day old she drinks only when really thirsty
       const fb = _meow.food;
@@ -39866,8 +39880,9 @@ class MeowWalker {
     const N = window.catPoses, l = this.lk(), at = this.mode ? this.rx : this.x;
     if(this.act === 'walk' && this._at != null) this.trod = (this.trod || 0) + Math.min(6, Math.abs(at - this._at) / this.s); this._at = at;
     if(this.act !== this._va || this.T < this._vT) this.v = Math.random(); this._va = this.act; this._vT = this.T; if(!this.trod) this.trod = 0;
-    const L = N ? N.look(this) : this.look(), key = this._lkk + L.join();
-    if(key === this.key) return; this.key = key; const g = this.cv.getContext('2d'); g.clearRect(0, 0, 40, 34); if(N) g.drawImage(N.sprite(l, ...L), 0, 0); else g.drawImage(meowSprite(this.pet, ...L), 8, 11);
+    const on = this.act === 'wheel', up = on ? MEOW_WHEEL.up * this.s : 0; if(up !== this._up){ this._up = up; this.cv.style.translate = up ? `0 ${-up}px` : ''; }
+    const L = N ? N.look(this) : this.look(), key = this._lkk + L.join() + (on ? 'w' + Math.floor(_meowWheelA) : '');
+    if(key === this.key) return; this.key = key; const g = this.cv.getContext('2d'); g.clearRect(0, 0, 40, 34); if(N) g.drawImage(N.sprite(l, ...L), 0, 0); else g.drawImage(meowSprite(this.pet, ...L), 8, 11); if(on) meowWheelLip(g);
   }
   // how far below the top of her box her head is: a kitten's is lower
   top(){ return window.catPoses && this.pet ? (1 - catPoses.lookOf(this.lk()).s) * 15 * this.s : 0; }
@@ -39911,6 +39926,7 @@ class MeowWalker {
     const T = this.T, a = this.act, blink = (T % 3.4) > 3.25;
     const tail = Math.floor(T / .9) % 2;
     if(a === 'walk') return ['walk' + (1 + Math.floor(T / .2) % 2), 'open', tail];
+    if(a === 'wheel') return ['walk' + (1 + Math.floor(T / .12) % 2), 'open', tail];
     if(a === 'jump') return ['walk1', 'open', 1];
     if(a === 'eat') return ['eat' + (1 + Math.floor(T / .35) % 2), 'shut', 0];
     if(a === 'drink') return ['eat' + (1 + Math.floor(T / .22) % 2), 'shut', 0];
@@ -40441,7 +40457,7 @@ class MeowRoamer extends MeowWalker {
         const L = Math.random() < .5 ? this.ledge : cards.length ? meowWeighted(cards.map(c => [c, this.favScore(c)])) : this.ledge;
         return [{ act:'go', L, rx:rxOn(L), spd:.8 }, { act:'knead', dur:meowRand(2, 4) }, { act:'loaf', dur:2 }, { act:'sleep', dur:meowRand(90, 420) * (p.lazy ? 1.6 : 1) }, { act:'stretch', dur:1.8 }, { act:'yawn', dur:1.3 }, { act:'shake', dur:.4 }];
       }
-      case 'toy': { const tf = M.toyFav || {}; return meowToyPlan(this, meowWeighted(toys.map(el => [el, 1 + Math.min(5, (tf[el.toy.k] || 0) / 2)]))); }
+      case 'toy': { const tf = M.toyFav || {}; return meowToyPlan(this, meowWeighted(toys.map(el => [el, (el.toy.k === 'wheel' ? .6 + A * 1.8 : 1) * (1 + Math.min(5, (tf[el.toy.k] || 0) / 2))]))); }
       case 'poke': {
         const things = meowThings(); if(!things.length) return [{ act:'watch', dur:3 }];
         const T2 = meowPick(things), el = T2.el, r = el.getBoundingClientRect(), cx = r.left + r.width / 2 + scrollX;
@@ -40474,7 +40490,7 @@ class MeowRoamer extends MeowWalker {
         for(let i = 0; i < 3; i++){ const L = meowPick(others); out.push({ act:'go', L, rx:rxOn(L), spd:2.4 }); }
         out.push({ act:'stand', dur:1 }, { act:'groom', dur:2 });
         if(owl && Math.random() < .5) out.splice(1, 0, { act:'say', text:meowPick(en ? ['Mrrrow!', 'Brrp!'] : ['แง้วววว!', 'บรึ๋ม!']), soft:true });
-        p.fun = meowClamp(p.fun + 3); meowGain(p, -10);
+        p.fun = meowClamp(p.fun + 3); meowBurn(p, 10);
         return out;
       }
       case 'user': {
@@ -40584,6 +40600,7 @@ class MeowRoamer extends MeowWalker {
       }
       if(a === 'watch' && this.fxT > 2.2){ this.fxT = 0; if(!(_meowPtr.fine && now - _meowPtr.t < 1.5) && Math.random() < .6) this.dir *= -1; }
     }
+    if(a === 'wheel') meowWheelTick(this, dt);
     if(a === 'sleep' && this.fxT > 2.8){ this.fxT = 0; meowFx(_meowLayer, this, 'z', 'z'); if(Math.random() < .15) this.squash = .08; }
     if(a === 'spin' && Math.floor(this.T / .16) !== this.spinK){ this.spinK = Math.floor(this.T / .16); this.dir *= -1; }
     if(a === 'sneeze' && this.T > .6 && !this.sneezed){ this.sneezed = true; this.squash = .3; meowFx(_meowLayer, this, '✲'); }
@@ -41260,9 +41277,11 @@ function meowWontEat(p, f){
   return p.lastMeal && now - p.lastMeal < (g > .75 ? 8 : 20) * 60e3 && !(fav && Math.random() < .6) ? 'soon' : '';   // what she likes best she takes even a little soon
 }
 function meowEats(p, f){
-  const wet = (f.cost || 0) > 0, hungry = p.full < 40;
-  // food beyond what she needs is what puts weight on, wet treats most of all
-  meowGain(p, hungry ? (wet ? 25 : 0) : (wet ? 90 + 30 * f.cost : 60));
+  const wet = (f.cost || 0) > 0, hungry = p.full < 55;
+  /* food beyond what she needs is what puts weight on, wet treats most of all. Hungry is under 55, where she goes to her bowl by herself:
+     it was 40, so every meal she took of her own accord counted as one too many, and a cat left with a full bowl and no treats put on
+     nearly a kilo in two months (the owner's fat cat, 27 Dec 2026). A thin one puts it back on with her meals. */
+  meowGain(p, hungry ? (wet ? 25 : p.fat < 0 ? 40 : 0) : (wet ? 90 + 30 * f.cost : 60));
   p.full = meowClamp(p.full + f.full); p.fun = meowClamp(p.fun + (f.fun || 0)); p.zeroAt = null; p.lastMeal = meowNow();
   p.water = meowClamp((p.water == null ? 80 : p.water) + (wet ? 15 : -4));
   const m = meowMem(p), ff = m.foodFav || (m.foodFav = {}), fav = meowFavOf(ff) === f.k; ff[f.k] = Math.min(99, (ff[f.k] || 0) + 1);
@@ -41364,8 +41383,8 @@ function meowDo(a, w){
     meowEats(p, f); w.plan([{ act:'eat', dur:3.6 }, { act:'groom', dur:2 }]); w.say(t('ง่ำ ง่ำ', 'Nom nom'));
   }
   if(a === 'pet'){ meowPurr(_meowLayer, w); w.say(meowNeed(p) || [t('เกาคางหน่อยสิ', 'Scratch my chin'), t('ครืด… ครืด…', 'Purr… purr…'), t('เมี้ยว~', 'Meow~')][Math.floor(Math.random() * 3)]); return; }
-  if(a === 'ball'){ const tf = meowMem(p).toyFav || (meowMem(p).toyFav = {}); tf.ball = Math.min(99, (tf.ball || 0) + 1); p.fun = meowClamp(p.fun + 18); meowGain(p, -15); w.plan([{ act:'bat', dur:3 }, { act:'sit', dur:1.5 }]); w.say(t('ตะปบ! ตะปบ!', 'Pounce!')); }
-  if(a === 'wand'){ p.fun = meowClamp(p.fun + 20); meowGain(p, -20); w.plan([{ act:'wand', dur:3.6 }, { act:'sit', dur:1.5 }]); w.say(t('จับให้ได้!', 'Got it!')); }
+  if(a === 'ball'){ const tf = meowMem(p).toyFav || (meowMem(p).toyFav = {}); tf.ball = Math.min(99, (tf.ball || 0) + 1); p.fun = meowClamp(p.fun + 18); meowBurn(p, 15); w.plan([{ act:'bat', dur:3 }, { act:'sit', dur:1.5 }]); w.say(t('ตะปบ! ตะปบ!', 'Pounce!')); }
+  if(a === 'wand'){ p.fun = meowClamp(p.fun + 20); meowBurn(p, 20); w.plan([{ act:'wand', dur:3.6 }, { act:'sit', dur:1.5 }]); w.say(t('จับให้ได้!', 'Got it!')); }
   if(a === 'toys'){ meowToyTray(); return; }
   if(a === 'bath'){ p.clean = 100; w.plan([{ act:'brush', dur:2.6 }]); fx('✦', 6); w.say(t('ขนฟูนุ่มแล้ว', 'All fluffy now')); }
   p.bond = Math.min(100, (p.bond || 0) + 1); meowSave();
@@ -41373,8 +41392,70 @@ function meowDo(a, w){
 /* toys the reader leaves on the page for her (up to four a page): kept with her as where on the page they were put
    (shares of its width and height), drawn on the top of the nearest card there; she goes to them when she likes,
    and at once when one is tapped: bats the ball, stalks the mouse, sits in the box, sleeps on the cushion, rolls in the catnip */
-const MEOW_TOYS = [['ball', 'บอล', 'Ball'], ['mouse', 'หนูของเล่น', 'Toy mouse'], ['box', 'กล่อง', 'Box'], ['bed', 'เบาะนอน', 'Cushion'], ['nip', 'กัญชาแมว', 'Catnip']];
+const MEOW_TOYS = [['wheel', 'วงล้อวิ่ง', 'Running wheel'], ['ball', 'บอล', 'Ball'], ['mouse', 'หนูของเล่น', 'Toy mouse'], ['box', 'กล่อง', 'Box'], ['bed', 'เบาะนอน', 'Cushion'], ['nip', 'กัญชาแมว', 'Catnip']];
 let _meowToyEls = [], _meowPlacing = '', _meowTray = null;
+/* The running wheel (the owner's word, 27 Dec 2026: somewhere for a cat grown fat to exercise). As big as she needs, in her own dots:
+   40 × 41 of them, turned a dot at a time (eight pictures make a turn's sixth, each drawn once), its near edge drawn over her paws on her
+   own canvas so she stands inside it. She gets on when she likes, or when it is tapped; each second burns MEOW_RUN kcal of what she has
+   put on and a little energy, so a tired cat says no. */
+const MEOW_WHEEL = { w:40, h:41, up:5, r:19.4, cx:20, cy:19.6 }, MEOW_RUN = 1.6;
+const _meowWheelC = new Map();
+let _meowWheelA = 0;
+function meowWheelPic(k){
+  const n = ((Math.floor(k) % 8) + 8) % 8, dark = document.documentElement.dataset.theme === 'dark', key = n + (dark ? 'd' : 'l'); if(_meowWheelC.has(key)) return _meowWheelC.get(key);
+  const W = MEOW_WHEEL, c = document.createElement('canvas'); c.width = W.w; c.height = W.h; const g = c.getContext('2d'), a0 = n / 8 * Math.PI / 3, put = (x, y, q) => { g.fillStyle = q; g.fillRect(x, y, 1, 1); };
+  for(let y = 0; y < W.h; y++) for(let x = 0; x < W.w; x++){
+    const dx = x + .5 - W.cx, dy = y + .5 - W.cy, r = Math.hypot(dx, dy), an = Math.atan2(dy, dx) - a0;
+    if(r > W.r) continue;
+    if(r > W.r - 1) put(x, y, MEOW_INK);
+    else if(r > W.r - 3.1){ const s = ((an / (Math.PI / 12)) % 2 + 2) % 2; put(x, y, s < 1 ? '#FF9EBE' : '#E4457E'); }
+    else if(r > W.r - 4) put(x, y, '#B4486F');
+    else if(r < 2.6) put(x, y, r < 1.5 ? '#FFFFFF' : '#B4486F');
+    else if([0, 1, 2].some(i => Math.abs(Math.sin(an - i * Math.PI / 3) * r) < .62)) put(x, y, dark ? '#7D6590' : '#E9B9CD');
+  }
+  // the stand: two feet and a bar on the floor
+  for(let y = 33; y < W.h; y++){ const o = Math.round((y - 33) * .55) + 13; for(const sx of [-1, 1]) for(let q = 0; q < 3; q++){ const x = Math.round(W.cx - .5 + sx * (o + q)); if(Math.hypot(x + .5 - W.cx, y + .5 - W.cy) > W.r) put(x, y, q === 1 ? '#9FB4C8' : MEOW_INK); } }
+  for(let x = 1; x < W.w - 1; x++){ put(x, W.h - 1, MEOW_INK); if(x > 1 && x < W.w - 2) put(x, W.h - 2, '#9FB4C8'); }
+  _meowWheelC.set(key, c); return c;
+}
+function meowWheelDraw(cv){ const g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height); g.drawImage(meowWheelPic(_meowWheelA), 0, 0); }
+// its near edge, over her paws (on her own 40 × 34 canvas, the wheel's middle at hers)
+function meowWheelLip(g){ const W = MEOW_WHEEL, oy = 28 + W.up - (W.h - 1), src = meowWheelPic(_meowWheelA); g.drawImage(src, 0, W.h - 8, W.w, 6, 0, oy + W.h - 8, W.w, 6); }
+const meowHasWheel = () => ((_meow && _meow.toys) || []).some(o => o.k === 'wheel');
+// `sec` seconds of running: off what she has put on, and into the day's tally her home shows
+function meowRan(p, sec, at = meowNow()){
+  const k = meowBurn(p, sec * MEOW_RUN), d = meowDay(at); if(!p.ran || p.ran.d !== d) p.ran = { d, s:0, g:0 };
+  p.ran.s += sec; p.ran.g += k / 7.7; return k;
+}
+// she runs: slow to start, slow to stop; the wheel goes round under her
+function meowWheelTick(w, dt){
+  const p = w.pet, T = w.T, d = w.dur, v = Math.min(1, T / 2.2, Math.max(0, (d - T) / 1.6)); w.wv = v;
+  // taken away or carried off while she is on it: she gets off, and looks where it went
+  const el = _meowToyEls.find(z => z.toy.k === 'wheel' && z !== _meowToyDragging && meowSame(z.L, w.ledge) && Math.abs(z.xOn - w.cw / 2 - w.rx) < 8);
+  if(!el){ w.queue = [{ act:'lookback', dur:1.2 }, { act:'sit', dur:2 }]; w.T = w.dur; return; }
+  const was = Math.floor(_meowWheelA); _meowWheelA = (_meowWheelA + dt * (3 + v * 17) * (w.dir > 0 ? 1 : -1)) % 48;
+  if(Math.floor(_meowWheelA) !== was) meowWheelDraw(el.firstChild);
+  w.trod = (w.trod || 0) + dt * (10 + v * 34);
+  if(!p) return;
+  meowRan(p, dt); p.energy = meowClamp(p.energy - dt * .38); if(p.water != null) p.water = meowClamp(p.water - dt * .12);
+  if(p.energy < 12 && d - T > 1.6) w.dur = T + 1.6;   // spent: she slows down and gets off
+  w.ranT = (w.ranT || 0) + dt; if(w.ranT > 6){ w.ranT = 0; meowSave(); }
+}
+// a wheel on this page for her, put down where she can be seen on it if there is none, and she gets on
+function meowWheelGo(){
+  const p = _meow && _meow.pet, w = _meowWalk; if(!p || !w || w.mode === 'away' || w.gone) return;
+  let el = _meowToyEls.find(z => z.toy.k === 'wheel' && z.isConnected);
+  if(!el){
+    const need = MEOW_WHEEL.w * w.s, tall = MEOW_WHEEL.h * w.s, band = meowBand(), t = scrollY + band.top + tall + 6, b = scrollY + band.bottom - 12;
+    const L = _meowLedges.map(x => [x, x.el && meowLedgeBox(x)]).filter(([, B]) => B && B.r - B.l >= need + 8), mid = scrollY + band.top + (band.bottom - band.top) * .6;
+    const best = L.sort((x, y) => (x[1].y > t && x[1].y < b ? 0 : 1e5) + Math.abs(x[1].y - mid) - ((y[1].y > t && y[1].y < b ? 0 : 1e5) + Math.abs(y[1].y - mid)))[0]; if(!best) return;
+    const B = best[1], o = { k:'wheel', page:state.view, fx:(B.l + (B.r - B.l) * .5) / innerWidth, fy:B.y / meowDocH(), at:meowNow() }, here = meowToysHere();
+    _meow.toys = (_meow.toys || []).filter(x => x.page !== state.view || here.slice(-3).includes(x)); _meow.toys.push(o); meowSave(); meowToysPaint();
+    el = _meowToyEls.find(z => z.toy === o); if(!el) return;
+  }
+  const B = meowLedgeBox(el.L), band = meowBand(); if(B && (B.y - MEOW_WHEEL.h * w.s < scrollY + band.top || B.y > scrollY + band.bottom)) scrollTo({ top:Math.max(0, B.y - (band.top + band.bottom) * .62), behavior:MEOW_STILL ? 'auto' : 'smooth' });
+  if(w.mode === 'ledge' && w.awake()){ w.queue = meowToyPlan(w, el); w.next(); }
+}
 function meowToysHere(){ return ((_meow && _meow.toys) || []).filter(o => o.page === state.view); }
 let _meowToyDragging = null;
 function meowToysPaint(){
@@ -41387,11 +41468,11 @@ function meowToysPaint(){
     const x = o.fx * innerWidth, y = o.fy * docH; let best = null, bd = 1e9;
     for(const L of _meowLedges){ if(!L.el) continue; const B = meowLedgeBox(L); if(!B || x < B.l - 4 || x > B.r + 4) continue; const d = Math.abs(B.y - y); if(d < bd){ bd = d; best = L; } }
     if(!best) continue;
-    const B = meowLedgeBox(best), size = 12 * s, c = meowPix(o.k === 'water' ? (bw.lvl > 0 ? 'water' : 'waterE') : o.k === 'food' ? (fb.lvl > 0 ? 'kibble' : 'foodE') : o.k, 12); if(!c) continue;
+    const wheel = o.k === 'wheel', B = meowLedgeBox(best), size = (wheel ? MEOW_WHEEL.w : 12) * s, c = wheel ? Object.assign(document.createElement('canvas'), { width:MEOW_WHEEL.w, height:MEOW_WHEEL.h, className:'meow-px' }) : meowPix(o.k === 'water' ? (bw.lvl > 0 ? 'water' : 'waterE') : o.k === 'food' ? (fb.lvl > 0 ? 'kibble' : 'foodE') : o.k, 12); if(!c) continue;
     const el = document.createElement('button'); el.type = 'button'; el.className = 'meow-toy'; el.setAttribute('aria-label', o.k === 'water' ? (isEN() ? 'Water bowl' : 'ชามน้ำ') : o.k === 'food' ? (isEN() ? 'Food bowl' : 'ชามข้าว') : (MEOW_TOYS.find(t => t[0] === o.k) || [, ''])[isEN() ? 2 : 1]);
-    c.style.width = c.style.height = size + 'px'; el.appendChild(c);
+    c.style.width = size + 'px'; c.style.height = (wheel ? MEOW_WHEEL.h * s : size) + 'px'; el.appendChild(c); if(wheel){ meowWheelDraw(c); el.classList.add('is-wheel'); }
     const xx = Math.max(B.l, Math.min(B.r - size, x - size / 2));
-    el.style.transform = `translate(${xx.toFixed(0)}px, ${(B.y - size + s * 2).toFixed(0)}px)`;
+    el.style.transform = `translate(${xx.toFixed(0)}px, ${(wheel ? B.y - (MEOW_WHEEL.h - 1) * s : B.y - size + s * 2).toFixed(0)}px)`;
     el.toy = o; el.L = best; el.xOn = xx - B.l + size / 2;
     meowToyDrag(el);
     el.addEventListener('click', e => { e.stopPropagation(); if(el._dragT && performance.now() - el._dragT < 400) return; const w = _meowWalk;
@@ -41406,7 +41487,7 @@ function meowToyDrag(el){
   el.addEventListener('pointerdown', e => {
     if(e.button > 0) return;
     const m = /translate\(([-\d.]+)px, ([-\d.]+)px\)/.exec(el.style.transform); if(!m) return;
-    const sx = e.clientX, sy = e.clientY, ox = +m[1], oy = +m[2], size = el.offsetWidth || 36; let drag = false;
+    const sx = e.clientX, sy = e.clientY, ox = +m[1], oy = +m[2], size = el.offsetWidth || 36, tall = el.offsetHeight || size; let drag = false;
     try{ el.setPointerCapture(e.pointerId); }catch(x){}
     const move = ev => {
       if(!drag && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 6) return;
@@ -41417,7 +41498,7 @@ function meowToyDrag(el){
       el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up);
       if(!drag) return;
       _meowToyDragging = null; el._dragT = performance.now(); el.classList.remove('is-drag');
-      const w = _meowWalk, x = ox + ev.clientX - sx + size / 2, y = oy + ev.clientY - sy + size, L = w && w.ledgeUnder(x, y + 20), B = L && meowLedgeBox(L);
+      const w = _meowWalk, x = ox + ev.clientX - sx + size / 2, y = oy + ev.clientY - sy + tall, L = w && w.ledgeUnder(x, y + 20), B = L && meowLedgeBox(L);
       if(B && ev.type === 'pointerup'){
         const o = el.toy.k === 'water' ? _meow.bowl : el.toy.k === 'food' ? _meow.food : el.toy, docH = meowDocH();
         if(o){ o.fx = x / innerWidth; o.fy = B.y / docH; meowSave(); }
@@ -41432,7 +41513,19 @@ function meowToyDrag(el){
 }
 function meowToyPlan(w, el){
   const p = w.pet, o = el.toy, en = isEN(), t = (a, b) => en ? b : a, rx = el.xOn - w.cw / 2, go = { act:'go', L:el.L, rx, spd:1.15 };
-  const fun = n => ({ act:'fn', fn:() => { p.fun = meowClamp(p.fun + n); meowGain(p, -n * 1.5); const tf = meowMem(p).toyFav || (meowMem(p).toyFav = {}); tf[o.k] = Math.min(99, (tf[o.k] || 0) + 1); meowSave(); } });
+  const fun = n => ({ act:'fn', fn:() => { p.fun = meowClamp(p.fun + n); meowBurn(p, n * 1.5); const tf = meowMem(p).toyFav || (meowMem(p).toyFav = {}); tf[o.k] = Math.min(99, (tf[o.k] || 0) + 1); meowSave(); } });
+  if(o.k === 'wheel'){
+    if(MEOW_STILL) return [go, { act:'sit', dur:4 }];
+    if(p.energy < 20) return [{ act:'go', L:el.L, rx:rx - w.cw * .8, spd:.9 }, { act:'sniff', dur:1.2 }, { act:'yawn', dur:1.4 }, { act:'say', text:t('เหนื่อยแล้ว ขอนอนก่อน~', 'Too tired. Nap first~') }, { act:'loaf', dur:meowRand(20, 40) }];
+    // on it exactly, whichever way she came: a jump that landed a little off, or a card that moved, and she walks the rest; never running beside it
+    let g0 = 0, tries = 0; const on = { act:'fn', fn:() => { const z = _meowToyEls.find(q => q.toy === o) || _meowToyEls.find(q => q.toy.k === 'wheel'); if(!z || tries++ > 3){ w.queue = [{ act:'sit', dur:3 }]; return; }
+      const x = z.xOn - w.cw / 2; if(!meowSame(w.ledge, z.L)) w.queue.unshift({ act:'go', L:z.L, rx:x, spd:1.15 }, on); else if(Math.abs(x - w.rx) >= 3) w.queue.unshift({ act:'walk', x, spd:1.1 }, on); else { w.rx = x; g0 = p.fat || 0; } } };
+    const face = Math.random() < .5 ? 1 : -1;
+    return [go, { act:'sniff', dur:.8 }, on, { act:'wheel', dur:meowRand(22, 34), face },
+      { act:'fn', fn:() => { const g = Math.round((g0 - (p.fat || 0)) * 1000); p.fun = meowClamp(p.fun + 10); p.bond = Math.min(100, (p.bond || 0) + 1); const tf = meowMem(p).toyFav || (meowMem(p).toyFav = {}); tf.wheel = Math.min(99, (tf.wheel || 0) + 1); meowSave();
+        if(g > 0) meowFx(_meowLayer, w, t(`−${g} กรัม`, `−${g} g`), 'g'); } },
+      { act:'walk', x:Math.max(0, rx + (Math.random() < .5 ? -1 : 1) * w.cw * 1.3) }, { act:'stretch', dur:1.8 }, { act:'loaf', dur:meowRand(8, 16) }];
+  }
   if(o.k === 'ball') return [{ ...go, rx:rx - w.cw * .35 }, { act:'stalk', dur:.7 }, { act:'bat', dur:meowRand(2.5, 4) }, fun(10), { act:'sit', dur:2 }, { act:'groom', dur:2 }];
   if(o.k === 'mouse') return [{ ...go, rx:rx - w.cw * .4 }, { act:'stalk', dur:1.2 }, { act:'bat', dur:2 }, { act:'say', text:t('จับได้แล้ว!', 'Got it!'), soft:true }, fun(8), { act:'front', dur:2 }];
   if(o.k === 'box') return [go, { act:'fn', fn:() => { el.style.visibility = 'hidden'; } }, { act:'box', dur:meowRand(12, 45) }, { act:'fn', fn:() => { el.style.visibility = ''; } }, fun(6), { act:'sit', dur:1.5 }];
@@ -41578,11 +41671,12 @@ function meowSheetPaint(){
   el.innerHTML = head(t('บ้านของเหมียว', 'Her home')) + `
     <div class="meow-head" data-noloc><b>${escapeHtml(p.name)}</b><span>${en ? B.en : B.th} · ${en ? st[2] : st[1]} · ${t(`อายุ ${meowAge(p)} วัน`, `${meowAge(p)} days old`)}</span>
       <span class="meow-snack" title="${t('ขนม', 'Snacks')}">🍪 ${_meow.snacks || 0}</span></div>
-    <div class="meow-traits" data-noloc><span>${p.sex === 'm' ? t('ตัวผู้', 'Male') : t('ตัวเมีย', 'Female')}</span><span>${meowKg(p).toFixed(1)} ${t('กก.', 'kg')} · ${meowShape(p)[en ? 2 : 1]}</span>${meowTraits(p).length ? `<span>${t('นิสัย', 'Nature')}: ${meowTraits(p).map(x => x[en ? 1 : 0]).join(' · ')}</span>` : ''}</div>
+    <div class="meow-traits" data-noloc><span>${p.sex === 'm' ? t('ตัวผู้', 'Male') : t('ตัวเมีย', 'Female')}</span>${meowTraits(p).length ? `<span>${t('นิสัย', 'Nature')}: ${meowTraits(p).map(x => x[en ? 1 : 0]).join(' · ')}</span>` : ''}</div>
     ${(() => { const L = window.catPoses ? catPoses.markNames(meowLook(p), en) : []; return L.length ? `<div class="meow-traits" data-noloc><span>${t('ตำหนิ', 'Marks')}: ${L.join(' · ')}</span></div>` : ''; })()}
     ${(() => { const L = meowLearned(p); return L.length ? `<div class="meow-traits" data-noloc>${L.map(x => `<span>${x[en ? 1 : 0]}</span>`).join('')}</div>` : ''; })()}
     <div class="meow-room${sleeping || meowNight(meowNow()) ? ' is-night' : ''}"><span class="meow-win"></span><span class="meow-prop" data-meow-prop="bowl" style="left:8px"></span><span class="meow-prop" data-meow-prop="water" style="left:48px"></span><div class="meow-stage"></div></div>
     <div class="meow-stats">${bars.map(([k, th, v, c]) => `<div class="meow-stat${v < 25 ? ' is-low' : ''}"><span>${th}</span><em>${Math.round(v)}</em><span class="meow-bar"><i style="--v:${v}%;--c:${c}"></i></span></div>`).join('')}</div>
+    ${meowWeightCard(p, sleeping, t)}
     <div class="meow-acts">${A.map(([k, th]) => `<button class="meow-act" data-meow-a="${k}"${sleeping && k !== 'pet' ? ' disabled' : ''}${k === 'feed' && S.tray ? ' aria-pressed="true"' : ''}><span data-meow-ic="${k}"></span>${th}</button>`).join('')}</div>
     ${S.tray && !sleeping ? `<div class="meow-foods">${MEOW_FOODS.map(f => `<button class="meow-act" data-meow-food="${f.k}"><span data-meow-ic="${f.k}"></span>${f.k === 'kibble' && MEOW_BOWL ? t('เติมชามข้าว', 'Fill her bowl') : en ? f.en : f.th}<small>${f.k === 'kibble' && MEOW_BOWL ? t('น้องมากินเองตอนหิว', 'she eats when hungry') : f.any ? t('ให้ได้ตลอด', 'any time') : f.cost ? t(`ขนม ${f.cost}`, `${f.cost} snack${f.cost > 1 ? 's' : ''}`) : t('ฟรี', 'free')}</small></button>`).join('')}</div>` : ''}
     <p class="lay-sheet-note">${t('ได้ขนมวันละ 3 ชิ้นเมื่อกลับมาเข้าเว็บ และอีกชิ้นทุกครั้งที่เปิดดูงานหรือเมมเบอร์ (วันละ 3) · น้องนอนเมื่ออยากนอน วันละราว 12–16 ชั่วโมงเป็นช่วง ๆ กลางวันหลับเยอะ พลบค่ำกับเช้ามืดตื่นตัวที่สุด กลางคืนชอบลุกมาวิ่งเล่น ลูบตอนหลับอาจตื่นหรือไม่ก็ได้ · ชามน้ำ: น้องไปกินเองเมื่อหิวน้ำ เติมน้ำใหม่ทุกวัน น้ำค้างคืนน้องไม่ค่อยกิน', 'Three snacks a day for coming back, one more for each event or member you open (three a day). She sleeps when she likes, 12–16 hours a day in bouts: much of the day, wide awake at dusk and dawn, and often up at night to run about; a stroke while she sleeps may or may not wake her. Water bowl: she drinks by herself when thirsty; fill it fresh each day, she hardly touches day-old water.')}${MEOW_BOWL ? t(' · ชามข้าว: เติมอาหารเม็ดไว้ น้องมากินเองตอนหิว ชามเต็มกินได้ราว 3 มื้อ · ขนมแมวเลียให้ได้ตลอด', ' Food bowl: fill it with kibble and she eats by herself when hungry; a full bowl is about three meals. The lickable treat can be given any time.') : ''}</p>
@@ -41595,6 +41689,17 @@ function meowSheetPaint(){
   const wb = el.querySelector('[data-meow-prop="water"]'); if(wb){ const c = meowPix(_meow.bowl && _meow.bowl.lvl > 0 ? 'water' : 'waterE'); c.style.width = '36px'; c.style.height = '36px'; wb.appendChild(c); }
   meowSheetStage(sleeping ? [{ act:'sleep', dur:1e9 }] : null);
   const need = !S.quiet && meowNeed(p); clearTimeout(S.needT); if(need) S.needT = setTimeout(() => meowSheetSay(need, true), 300);   // not over what she has just said about her food
+}
+/* her weight, against what is right for her: a scale with where she stands on it, what is left to lose, what helps, and today's running */
+function meowWeightCard(p, sleeping, t){
+  const id = meowIdeal(p), kg = meowKg(p), r = kg / id, top = id * 1.1, over = kg - top, sh = meowShape(p), at = v => Math.max(2, Math.min(98, (v - .7) / 1.1 * 100)), R = p.ran && p.ran.d === meowDay(meowNow()) ? p.ran : null;
+  const what = over > .04 ? t(`หุ่นดีของน้องคือไม่เกิน ${top.toFixed(1)} กก. ต้องลดอีก ${over.toFixed(1)} กก.`, `Ideal for her is up to ${top.toFixed(1)} kg: ${over.toFixed(1)} kg to go`) : r < .88 ? t('ผอมไปนิด เติมชามข้าวไว้ให้น้องนะ', 'A little thin: keep her food bowl filled') : t(`กำลังดี หุ่นดีของน้องคือไม่เกิน ${top.toFixed(1)} กก.`, `Just right: ideal for her is up to ${top.toFixed(1)} kg`);
+  const how = over > .04 ? t('ให้วิ่งวงล้อ เล่นบอลกับไม้ตกแมว และงดขนมตอนน้องอิ่ม ข้าวในชามกินได้ตามปกติ ไม่ทำให้อ้วน', 'Let her run, play ball and wand, and skip treats while she is full. Kibble from her bowl is fine') : '';
+  const min = R ? R.s / 60 : 0, ran = R && R.s >= 5 ? t(`วันนี้วิ่งไป ${min < 1 ? Math.round(R.s) + ' วินาที' : Math.round(min) + ' นาที'}${R.g >= 1 ? ` ลดไป ${Math.round(R.g)} กรัม` : ''}`, `Ran ${min < 1 ? Math.round(R.s) + ' s' : Math.round(min) + ' min'} today${R.g >= 1 ? `, ${Math.round(R.g)} g off` : ''}`) : '';
+  return `<div class="meow-wt"><div class="meow-wt-h"><b>${kg.toFixed(1)} ${t('กก.', 'kg')}</b><span>${sh[isEN() ? 2 : 1]}</span></div>
+    <div class="meow-wt-bar" aria-hidden="true"><i style="flex:18"></i><i style="flex:22"></i><i style="flex:15"></i><i style="flex:20"></i><i style="flex:35"></i><u style="left:${at(r).toFixed(1)}%"></u></div>
+    <p>${what}</p>${how ? `<p class="is-soft">${how}</p>` : ''}${ran ? `<p class="is-ran">${ran}</p>` : ''}
+    ${_meow.home ? '' : `<button type="button" class="meow-wt-go" data-meow="wheel"${sleeping || p.energy < 20 ? ' disabled' : ''}><span data-meow-ic="wheel"></span>${sleeping ? t('น้องหลับอยู่ ตื่นแล้วค่อยวิ่ง', 'Asleep: she can run when she wakes') : p.energy < 20 ? t('น้องเหนื่อยแล้ว พักก่อนค่อยวิ่ง', 'Tired: a rest first, then a run') : t('พาไปวิ่งวงล้อ', 'To the running wheel')}</button>`}</div>`;
 }
 function meowSheetStage(plan, pet){
   const S = _meowSheet, stage = S && S.el.querySelector('.meow-stage'); if(!stage) return;
@@ -41640,8 +41745,8 @@ function meowSheetAct(a){
   }
   const fx = (ch, n = 3) => { for(let i = 0; i < n; i++) setTimeout(() => meowFx(room.querySelector('.meow-stage'), w, ch), i * 150); };
   if(a === 'pet'){ p.bond = Math.min(100, (p.bond || 0) + 1); w.plan([{ act:'purr', dur:2.4 }]); fx('♥'); meowSheetSay(meowNeed(p) || [t('เกาคางหน่อยสิ', 'Scratch my chin'), t('ครืด… ครืด…', 'Purr… purr…'), t('เมี้ยว~', 'Meow~')][Math.floor(Math.random() * 3)]); }
-  if(a === 'ball'){ p.fun = meowClamp(p.fun + 18); w.plan([{ act:'bat', dur:3 }]); meowSheetSay(t('ตะปบ! ตะปบ!', 'Pounce!')); }
-  if(a === 'wand'){ p.fun = meowClamp(p.fun + 20); w.plan([{ act:'wand', dur:3.6 }]); meowSheetSay(t('จับให้ได้!', 'Got it!')); }
+  if(a === 'ball'){ p.fun = meowClamp(p.fun + 18); meowBurn(p, 15); w.plan([{ act:'bat', dur:3 }]); meowSheetSay(t('ตะปบ! ตะปบ!', 'Pounce!')); }
+  if(a === 'wand'){ p.fun = meowClamp(p.fun + 20); meowBurn(p, 20); w.plan([{ act:'wand', dur:3.6 }]); meowSheetSay(t('จับให้ได้!', 'Got it!')); }
   if(a === 'nip'){ p.fun = meowClamp(p.fun + 25); w.plan([{ act:'nip', dur:5 }]); fx('✿', 4); meowSheetSay(t('กลิ่นอะไรเนี่ย… ฟิน~', 'What is that smell… bliss~')); }
   if(a === 'box'){ p.fun = meowClamp(p.fun + 12); w.plan([{ act:'box', dur:6 }]); meowSheetSay(t('กล่องคือบ้านของแมว', 'A box is a cat’s home')); }
   if(a === 'bath'){ p.clean = 100; w.plan([{ act:'brush', dur:2.6 }]); fx('✦', 6); meowSheetSay(t('ขนฟูนุ่มแล้ว', 'All fluffy now')); }
@@ -41708,6 +41813,7 @@ function meowSheetClick(e){
     return;
   }
   if(k === 'home'){ _meow.home = !_meow.home; meowSave(); meowMount(); meowSheetPaint(); return; }
+  if(k === 'wheel'){ closeMeowSheet(); if(!meowHere() || !_meowWalk || _meowWalk.gone || _meowWalk.mode === 'away'){ setTimeout(() => meowBringHere(t('มาแล้ว~ ไปวิ่งกัน', 'Here I am~ let’s run')), 250); setTimeout(meowWheelGo, 2600); } else setTimeout(meowWheelGo, 350); return; }
   if(k === 'call'){ closeMeowSheet(); setTimeout(() => meowBringHere(t('มาแล้ว~ เรียกหนูเหรอ', 'Here I am~')), 250); return; }
 }
 document.addEventListener('keydown', e => { if(e.key === 'Escape' && _meowSheet) closeMeowSheet(); });
