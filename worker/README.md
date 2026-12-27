@@ -223,6 +223,13 @@ a reminder about 30 minutes before an event starts, from `data/push-schedule.jso
 
 then deploy as usual. Until both are there `/push/key` answers 503 and the page hides the button.
 
+## นาฬิกาของงานเช็กโพสต์ iAM48 (checkClock)
+
+cron `0 2,8,14 * * *` (09:00, 15:00, 21:00 เวลาไทย) สั่งให้งาน "Check iAM48 timeline" บน GitHub ทำงาน ต้องมี secret `GH_DISPATCH`:
+GitHub fine-grained token เฉพาะ repo `48thdb` สิทธิ์ Actions: Read and write อย่างเดียว ไม่มี secret นี้ก็ข้ามไปเฉย ๆ
+
+    cd worker && npx wrangler secret put GH_DISPATCH
+
 ## Check-in by photo (checkin.js)
 
 `GET /checkin` answers 405 (the page shows its check-in button only when it does); `POST /checkin` takes `{ e: <event id>, img: <base64 JPEG> }`

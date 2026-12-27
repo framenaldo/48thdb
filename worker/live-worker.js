@@ -276,7 +276,7 @@ async function iamRecent(env) {
  * characters of the text, up to three picture links, whether it is a clip, and
  * whether it is locked to the app ("Exclusive on iAM48"), whose content is not
  * asked for. The gift senders' pictures on the page are fans' — never kept. */
-const TL_KEY = 'tl-v1', TL_CACHE = 'https://live.state/tl-v1', MAIN_CRON = '*/5 * * * *', PUSH_CRON = '4-59/5 * * * *';
+const TL_KEY = 'tl-v1', TL_CACHE = 'https://live.state/tl-v1', MAIN_CRON = '*/5 * * * *', PUSH_CRON = '4-59/5 * * * *', CHECK_CRON = '0 2,8,14 * * *';
 // Workers Paid (10 Nov 2026): the walk runs every minute instead of every five, so a post shows about a minute after it goes up
 const TL_STEP = 16, TL_FAR = [30, 60, 100, 200], TL_KEEP = 120, TL_KEEP_MS = 7 * 86400000;
 // far behind (the cron stopped firing for most of a day once, 3–4 Nov 2026): twice the step a run until caught up,
@@ -337,6 +337,23 @@ async function tlProbe(n, now, ty) {
   const post = tlParse(n, await res.text(), now);
   if (post && ty) post.ty = 1;
   return { n, post };
+}
+/* 09:00, 15:00 and 21:00 in Thailand: start the job that compares the site's posts with the app's (check-timeline.yml). GitHub's own
+   clock ran it hours late and skipped a turn most days (27 Dec 2026); the job itself stays there, so a missing post still ends in an
+   e-mail from GitHub. GH_DISPATCH is a fine-grained token for this one repo with Actions: read and write, nothing else. */
+const CHECK_JOB = 'https://api.github.com/repos/framenaldo/48thdb/actions/workflows/check-timeline.yml/dispatches';
+export async function checkClock(env, wait = 20000) {
+  if (!env.GH_DISPATCH) return { skipped: 'not-configured' };
+  let status = 0;
+  for (let i = 0; i < 3; i++) {
+    if (i) await new Promise((r) => setTimeout(r, wait));
+    status = await fetch(CHECK_JOB, { method: 'POST', body: '{"ref":"main"}', headers: { authorization: `Bearer ${env.GH_DISPATCH.trim()}`, accept: 'application/vnd.github+json',
+      'content-type': 'application/json', 'user-agent': '48thdb-live', 'x-github-api-version': '2022-11-28' } }).then((r) => r.status, () => 0);
+    if (status >= 200 && status < 300) return { ok: true, status };
+    if (status >= 400 && status < 500 && status !== 429) break;      // the token is wrong or has run out: asking again changes nothing
+  }
+  console.error(`check-timeline was not started: ${status}`);
+  return { ok: false, status };
 }
 export async function tlScan(env, nowMs) {
   const st = (await env.IAM.get(TL_KEY, 'json')) || { max: 0, posts: [] };
@@ -1118,6 +1135,7 @@ export default {
     // schedule but the main one is the walk's: after a change of schedule Cloudflare kept firing
     // the old one for over half an hour, under its old name
     if (event.cron === PUSH_CRON) { ctx.waitUntil(pushTick(env, event.scheduledTime).catch(() => {})); return; }
+    if (event.cron === CHECK_CRON) { ctx.waitUntil(checkClock(env)); return; }
     if (event.cron !== MAIN_CRON) { ctx.waitUntil(tlScan(env).catch(() => {})); return; }
     const at = new Date(event.scheduledTime);
     const h = at.getUTCHours();
