@@ -27,7 +27,8 @@ const setName = (s) => (s ? (X.en && s.en) || s.name : '');
 /* the sets a reader knows of: those whose lot the owner has opened, and any they hold a card of */
 const mySets = () => (data ? data.series.filter((s) => ((me && me.packs.sets) || []).includes(s.id) || Object.keys((me && me.album) || {}).some((k) => k.startsWith(s.id + ':'))).reverse() : []);   // the newest first
 const curSet = () => { const l = mySets(); return l.find((s) => s.id === albumSet) || l[0] || null; };
-const cutOf = (k, end = '') => { const s = setOf(k); return s && s.cut ? s.cut + k.split(':')[1] + end + '.webp' : ''; };
+const cutOf = (...a) => { const p = cutOf0(...a); return IMGS[p] || p; };
+const cutOf0 = (k, end = '') => { const s = setOf(k); return s && s.cut ? s.cut + k.split(':')[1] + end + '.webp' : ''; };
 const parse = (k) => { const [s, id, f] = k.split(':'); return { s, id, f }; };
 /* the one hashtag readers find each other by to swap cards (the owner, 27 Dec 2026): changed here, it changes everywhere */
 const TAG = '#48thDbCard', TAG_URL = `https://x.com/search?q=${encodeURIComponent(TAG)}&f=live`;
@@ -110,7 +111,8 @@ const LOOK = {
   c: (cg) => ({ bg: cg ? ['#0b3b35', '#031412'] : ['#3a0f2a', '#12040d'], ac: cg ? '#86e6d6' : '#ff9cc2', line: 'rgba(255,255,255,.35)', lv: 'rgba(255,255,255,.86)', fr: [['#fbfbfd', 0], ['#a7a9b0', .22], ['#eef0f4', .4], ['#7c7f87', .62], ['#e6e8ec', .8], ['#9a9ca4', 1]] }),
 };
 /* one card at 0,0, cw wide: the photo edge to edge, the level's frame and lettering */
-const ground = (k) => { const { id, f } = parse(k); return `bg/card-${f === 'g' ? f : `${f}-${/^cgm/.test(id) ? 'cgm' : 'bnk'}`}-2.webp`; };   // what lies behind her, as on the page (.cp-gd)
+const ground = (...a) => { const p = ground0(...a); return IMGS[p] || p; };
+const ground0 = (k) => { const { id, f } = parse(k); return `bg/card-${f === 'g' ? f : `${f}-${/^cgm/.test(id) ? 'cgm' : 'bnk'}`}-2.webp`; };   // what lies behind her, as on the page (.cp-gd)
 function paintCard(g, k, m, im, cw, gd) {
   const { id, f } = parse(k), cg = /^cgm/.test(id), L = LOOK[f](cg), ch = cw * 1.42, s = cw / 560, r0 = 40 * s, [b1, b2] = L.bg, rgb = hexRgb(b2).join(',');
   const lin = (x1, y1, x2, y2, st) => { const q = g.createLinearGradient(x1, y1, x2, y2); st.forEach(([c, o]) => q.addColorStop(o, c)); return q; };
