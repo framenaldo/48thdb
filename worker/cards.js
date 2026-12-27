@@ -82,6 +82,8 @@
  *        (a gift: free, how many more may be taken for nothing this week, and toll { g, h, c }, what the rest of them cost)
  *   POST /cards/trade/accept { c, pay? }   -> { ok, album }     (pay: the cards picked, when the offer asks for any, or for the toll)
  *   POST /cards/trade/cancel { c }         -> { ok }
+ *   GET  /cards/find?k=<card>              -> { out, held, miss:[{ k, n }], twice, card? }     (the owner, when a reader says a card is lost: every card given
+ *        out counted against the albums; `card`: who holds this one, whose open offers it is in, what is noted of it given for nothing. Only reads)
  */
 
 const SITE = 'https://48thdb.com';
@@ -434,6 +436,26 @@ export class CardBank {
     if (path === '/left') {
       if (!own) return say({ error: 'owner' }, 403);
       const s = await this.leftNow(D); return say(s.v === url.searchParams.get('v') ? { v: s.v } : s);
+    }
+    if (path === '/find') {
+      if (!own) return say({ error: 'owner' }, 403);
+      const k = String(url.searchParams.get('k') || ''), L = await this.lot(D), out = {}, held = {}, at = []; let twice = 0;
+      for (const x of L.all) for (const [q, n] of Object.entries(x.out)) if (n > 0) out[q] = n;
+      const mask = async (id) => ((await this.state.storage.get('em:' + id)) || {}).m || '';
+      for (let last = ''; ;) {   // a few hundred readers at a time: all of them at once would be too much to hold
+        const l = await this.state.storage.list({ prefix: 'm:', limit: 400, ...(last ? { startAfter: last } : {}) });
+        for (const [id, x] of l) { for (const [q, a] of Object.entries(x.s || {})) { held[q] = (held[q] || 0) + a.length; twice += a.length - new Set(a).size; } if (KEY.test(k) && ((x.s || {})[k] || []).length) at.push({ h: id.slice(2), n: x.s[k].length }); }
+        if (l.size < 400) break; last = [...l.keys()].pop();
+      }
+      const sum = (o) => Object.values(o).reduce((a, n) => a + n, 0), miss = [...new Set([...Object.keys(out), ...Object.keys(held)])].map((q) => ({ k: q, n: (out[q] || 0) - (held[q] || 0) })).filter((x) => x.n);
+      let card = null;
+      if (KEY.test(k)) {
+        const offers = [], given = [];
+        for (const [, t] of await this.state.storage.list({ prefix: 'o:' })) if (t.exp > Date.now() && t.give.includes(k)) offers.push({ m: await mask(t.from), gift: isGift(t), n: t.give.length, exp: t.exp });
+        for (const [id, x] of await this.state.storage.list({ prefix: 'gv:' })) { const n = (x.k || []).filter((y) => y[0] === k).length; if (n) { const [, to, from] = id.split(':'); given.push({ from: await mask(from), to: await mask(to), n, at: x.at }); } }
+        card = { out: out[k] || 0, at: await Promise.all(at.map(async (x) => ({ m: await mask(x.h), n: x.n }))), offers, given: given.sort((a, b) => b.at - a.at) };
+      }
+      return say({ out: sum(out), held: sum(held), miss, twice, card });
     }
     if (path === '/gave') {
       if (!own) return say({ error: 'owner' }, 403);
