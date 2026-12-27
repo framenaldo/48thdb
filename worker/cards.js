@@ -126,7 +126,7 @@ function fair(give, want, any) {
   if (want.length !== 1) return false;
   return fin(want[0]) === f ? give.length === 1 : ABOVE[f] === fin(want[0]) && give.length === FOR;
 }
-const KEY = /^[a-z][a-z0-9]{0,15}:[a-z]+-[\w-]{1,40}:[chgx]$/;
+const KEY = /^[a-z][a-z0-9-]{0,31}:[a-z]+-[\w-]{1,40}:[chgx]$/;
 const M_TH = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
 
 /* a small seeded generator, so a day's questions are the same for everyone */
