@@ -330,6 +330,7 @@ function draw() {
       `<button role="tab" aria-selected="${view === k}" class="${view === k ? 'is-on' : ''}" data-cp="tab" data-v="${k}">${l}</button>`).join('')}</div></header>
     ${view === 'packs' ? drawPacks() : view === 'album' ? drawAlbum() : drawTrades()}
   </div>`;
+  lotWatch();
   const code = root.querySelector('.cp-code'); if (code) code.onsubmit = (e) => { e.preventDefault(); useCode(code); };
 }
 /* the owner's own card: how many each lot has and has left. Nobody else is sent the figures (the owner, 24 Dec 2026), so
@@ -355,6 +356,33 @@ function lotCard() {
     <p>${T('จำนวนต่อเมมเบอร์ 1 คนในแต่ละชุด ปล่อยแล้วลดไม่ได้ และเป็นเพดานของทุกล็อตต่อไป', 'How many of each member in a set. Once released it cannot be cut, and it is the ceiling of every lot after.')}</p>` : ''}
     ${on.length ? `${lotRuns()}<button class="cp-btn is-quiet cp-more-b" data-cp="more">${T(`ปล่อยล็อต ${openLots()[0]}`, `Release lot ${openLots()[0]}`)}</button>` : ''}
     <details class="cp-lot-each" data-fold="lots"${folds.lots ? ' open' : ''}><summary>${T(`ดูทีละชุด (${me.lot.length})`, `One set at a time (${me.lot.length})`)}</summary>${me.lot.map(lotOne).join('')}</details></section>`;
+}
+/* the figures go down by themselves while the owner looks (their word, 27 Dec 2026): asked for every three seconds, only on this tab and
+   while the page is in front, and written in where they stand, so nothing folded open or typed is lost */
+let lotT = 0, lotV = '', lotBad = 0;
+const lotOn = () => !!(root && root.isConnected && !document.hidden && view === 'packs' && me && Array.isArray(me.lot) && me.lot.some((L) => L.each));
+function lotWatch() { clearTimeout(lotT); lotT = lotOn() ? setTimeout(lotLook, 3000 * 2 ** lotBad) : 0; }
+async function lotLook() {
+  if (lotOn() && !busy) {
+    try { const r = await api('/left?v=' + encodeURIComponent(lotV)); lotBad = 0; if (!busy && lotOn()) { if (r.lot) { me.lot = r.lot; lotPaint(); } lotV = r.v; } }
+    catch (e) { lotBad = Math.min(4, lotBad + 1); }
+  }
+  lotWatch();
+}
+function lotPaint() {
+  const old = root.querySelector('.cp-lot.is-all'), box = document.createElement('div'); if (!old) return;
+  box.innerHTML = lotCard();
+  const now = box.firstElementChild, words = (el) => { const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), l = []; while (w.nextNode()) l.push(w.currentNode); return l; };
+  const a = words(old), b = words(now), bars = old.querySelectorAll('u'), to = now.querySelectorAll('u');
+  if (a.length !== b.length || bars.length !== to.length) { old.replaceWith(now); return; }   // a lot was released: other rows
+  b.forEach((n, i) => { const p = a[i].parentNode; if (p.tagName === 'STRONG') roll(p, Number(n.data.replace(/,/g, ''))); else if (a[i].data !== n.data) a[i].data = n.data; });
+  to.forEach((u, i) => { if (bars[i].style.transform !== u.style.transform) bars[i].style.transform = u.style.transform; });
+}
+function roll(el, n) {
+  const from = Number(el.textContent.replace(/,/g, '')); if ((el._to === undefined ? from : el._to) === n) return;
+  el._to = n; if (RM || !el.offsetWidth) { el.textContent = num(n); return; }
+  const t0 = performance.now(), step = (t) => { if (el._to !== n || !el.isConnected) return; const k = Math.min(1, Math.max(0, (t - t0) / 900)); el.textContent = num(Math.round(from + (n - from) * (1 - (1 - k) ** 3))); if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
 }
 function lotOne(L) {
   const set = data.series.find((x) => x.id === L.id), name = esc(set ? setName(set) : L.id);
@@ -1529,6 +1557,7 @@ function onClick(e) {
 async function mount(el, ctx) {
   X = ctx; root = el; view = X.tab || 'packs'; albumSet = X.set || 'mine';
   if (!bound) { document.addEventListener('click', onClick); bound = true;
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && lotOn()) { clearTimeout(lotT); lotLook(); } });
     document.addEventListener('keydown', (e) => { const ov = document.querySelector('.cp-ov.is-pack'); if (!ov || e.target.closest('button') || ![' ', 'Enter', 'ArrowRight'].includes(e.key)) return; e.preventDefault();
       if (ov._gl && ov._gl.next) { ov._gl.tear(); ov._gl.next(); } else if (ov._next) ov._next(); }); }   // once for the visit: the page's own element is made anew on a redraw
   /* a device that has held an album waits to hear nobody is signed in, or its reader would see the guests' page for a moment */
