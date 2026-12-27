@@ -88,8 +88,19 @@ const LOGO = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3
 const LOGO_URL = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(LOGO.replace('<svg ', '<svg width="920" height="540" '));
 const loadImg = (src) => new Promise((ok) => { if (!src) return ok(null); const im = new Image(); im.decoding = 'async'; im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; });
 function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+/* how wide a line is. Safari once answered 0 for a Thai line whose font had only just come, and then drew the heading from the middle
+   and cut it after a letter (a reader's picture, 27 Dec 2026): an answer that small is asked of the page itself */
+function wide(g, text) { const w = g.measureText(text).width, fs = parseFloat((/([\d.]+)px/.exec(g.font) || [0, 16])[1]); if (w > fs * text.length * .15 || !text) return w;
+  const e = document.createElement('span'); e.textContent = text; e.style.cssText = 'position:fixed;left:0;top:0;visibility:hidden;white-space:pre;letter-spacing:0'; e.style.font = g.font; document.body.append(e); const d = e.getBoundingClientRect().width; e.remove(); return Math.max(w || 0, d); }
+/* a line in the middle, placed by that width; and a line in a run of colours, coloured on a sheet of its own: Safari cuts a line filled
+   with a gradient to the width it believes in */
+const midText = (g, text, x, y) => { g.textAlign = 'left'; g.fillText(text, x - wide(g, text) / 2, y); g.textAlign = 'center'; };
+function hueText(g, text, x, y, y0, y1, stops) { const fs = parseFloat(/([\d.]+)px/.exec(g.font)[1]), p = Math.ceil(fs), e = document.createElement('canvas'), k = 2;
+  e.width = Math.ceil(wide(g, text) + p * 2) * k; e.height = p * 3 * k; const q = e.getContext('2d'); q.scale(k, k); q.font = g.font; q.fillStyle = '#fff'; q.fillText(text, p, p * 2);
+  const c = q.createLinearGradient(0, y0 - y + p * 2, 0, y1 - y + p * 2); stops.forEach(([a, o]) => c.addColorStop(o, a)); q.globalCompositeOperation = 'source-in'; q.fillStyle = c; q.fillRect(0, 0, e.width, e.height);
+  g.drawImage(e, x - p, y - p * 2, e.width / k, e.height / k); }
 function fitText(g, text, max, size, weight) { let fs = size; g.font = `${weight} ${fs}px ${font3()}`;
-  while (fs > 12 && g.measureText(text).width > max) { fs -= 2; g.font = `${weight} ${fs}px ${font3()}`; } return fs; }
+  while (fs > 12 && wide(g, text) > max) { fs -= 2; g.font = `${weight} ${fs}px ${font3()}`; } return fs; }
 /* how each level is drawn in the picture: the same colours as the page's own cards */
 const LOOK = {
   g: () => ({ bg: ['#3a2a08', '#0b0803'], ac: '#f5d27a', line: 'rgba(245,210,122,.7)', lv: '#f5d27a', fr: [['#fff6c9', 0], ['#d9a83a', .2], ['#fff0b0', .38], ['#a8741c', .6], ['#ffe39a', .8], ['#c48f2a', 1]] }),
@@ -133,8 +144,9 @@ function paintCard(g, k, m, im, cw, gd) {
   g.textBaseline = 'alphabetic'; const nx = 46 * s, set = setOf(k), nm = X.nick(m).toUpperCase();
   g.fillStyle = fr; g.fillRect(nx, ch - 246 * s, 150 * s, 4 * s);
   fitText(g, nm, cw - nx * 2, 84 * s, 800); g.font = g.font.replace('800 ', 'italic 800 ');
-  g.fillStyle = f === 'g' ? lin(0, ch - 220 * s, 0, ch - 140 * s, [['#fff7d1', 0], ['#f1c75a', .45], ['#b9821f', .7], ['#ffe7a0', 1]]) : '#fff';
-  g.shadowColor = 'rgba(0,0,0,.7)'; g.shadowBlur = 12 * s; g.shadowOffsetY = 3 * s; g.fillText(nm, nx, ch - 150 * s); g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetY = 0;
+  g.fillStyle = '#fff';
+  g.shadowColor = 'rgba(0,0,0,.7)'; g.shadowBlur = 12 * s; g.shadowOffsetY = 3 * s;
+  if (f === 'g') hueText(g, nm, nx, ch - 150 * s, ch - 220 * s, ch - 140 * s, [['#fff7d1', 0], ['#f1c75a', .45], ['#b9821f', .7], ['#ffe7a0', 1]]); else g.fillText(nm, nx, ch - 150 * s); g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetY = 0;
   g.font = `600 ${34 * s}px ${font3()}`; g.fillStyle = 'rgba(255,255,255,.8)'; g.fillText(m.nameTh || '', nx, ch - 104 * s);
   g.font = `700 ${27 * s}px ${font3()}`; g.fillStyle = L.ac; g.fillText(facts(id, m).join('  ·  '), nx, ch - 66 * s);
   fitText(g, setName(set), cw - nx - px, 20 * s, 600); g.fillStyle = 'rgba(255,255,255,.7)'; g.fillText(setName(set), nx, ch - 35 * s);
@@ -144,7 +156,7 @@ function paintCard(g, k, m, im, cw, gd) {
 const ALB_MAX = 9;
 async function cardShot(keys, own, alb, bare) {
   const W = 1080, H = alb && keys.length > 6 ? 1660 : 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
-  try { if (document.fonts) await Promise.all([`800 64px ${font3()}`, `600 30px ${font3()}`].map((f) => document.fonts.load(f))); } catch (e) { /* the fallback font will do */ }
+  try { if (document.fonts) await Promise.all(['800', '700', '600'].map((w) => document.fonts.load(`${w} 64px ${font3()}`, 'AAกขที่'))); } catch (e) { /* the fallback font will do */ }
   const n = keys.length, golds = keys.filter((k) => parse(k).f === 'g').length, top = golds ? 'g' : keys.some((k) => parse(k).f === 'h') ? 'h' : 'c';
   const ms = keys.map((k) => X.member(parse(k).id) || { nick: parse(k).id, nameTh: '' });
   const [ims, gds, logo] = await Promise.all([Promise.all(keys.map((k, i) => loadImg(cutOf(k) || X.photo(ms[i])))), Promise.all(keys.map((k) => cutOf(k) ? loadImg(ground(k)) : null)), loadImg(LOGO_URL)]);
@@ -161,9 +173,9 @@ async function cardShot(keys, own, alb, bare) {
   /* the heading */
   g.textAlign = 'center'; g.textBaseline = 'alphabetic'; const fn = FIN[top][0];
   const head = alb ? alb.head : own ? T(`การ์ด ${fn} ของฉัน`, `My ${fn} card`) : golds > 1 ? T(`ได้การ์ด Gold ${golds} ใบ!`, `${golds} Gold cards!`) : top === 'g' ? T('ได้การ์ด Gold!', 'I pulled a Gold!') : top === 'h' ? T('ได้การ์ด Holo!', 'I pulled a Holo!') : n > 1 ? T(`แกะซองได้ ${n} ใบ`, `My pack of ${n}`) : T('ได้การ์ดใหม่!', 'A new card!');
-  fitText(g, head, W - 160, 76, 800); gr = g.createLinearGradient(0, 70, 0, 160); (top === 'g' ? [['#fff3c4', 0], ['#f2c862', .6], ['#d19a32', 1]] : [['#ffffff', 0], [top === 'h' ? '#dccbff' : '#ffd9e8', 1]]).forEach(([x, o]) => gr.addColorStop(o, x));
-  g.fillStyle = gr; g.shadowColor = 'rgba(0,0,0,.4)'; g.shadowBlur = 18; g.fillText(head, W / 2, 150); g.shadowBlur = 0;
-  g.font = `600 30px ${font3()}`; g.fillStyle = top === 'g' ? 'rgba(233,201,122,.85)' : 'rgba(255,255,255,.7)'; if (alb) fitText(g, alb.sub, W - 160, 32, 600); g.fillText(alb ? alb.sub : '★  MEMBER CARDS  ★', W / 2, 208);
+  fitText(g, head, W - 160, 76, 800); g.shadowColor = 'rgba(0,0,0,.4)'; g.shadowBlur = 18;
+  hueText(g, head, W / 2 - wide(g, head) / 2, 150, 70, 160, top === 'g' ? [['#fff3c4', 0], ['#f2c862', .6], ['#d19a32', 1]] : [['#ffffff', 0], [top === 'h' ? '#dccbff' : '#ffd9e8', 1]]); g.shadowBlur = 0; g.shadowColor = 'transparent';
+  g.font = `600 30px ${font3()}`; g.fillStyle = top === 'g' ? 'rgba(233,201,122,.85)' : 'rgba(255,255,255,.7)'; if (alb) fitText(g, alb.sub, W - 160, 32, 600); midText(g, alb ? alb.sub : '★  MEMBER CARDS  ★', W / 2, 208);
   /* up to three side by side; a whole pack in two rows, the best of it last; an album in rows of two or three */
   const cut = alb && { 4: [2, 2], 5: [2, 3], 7: [2, 3, 2], 8: [3, 2, 3], 9: [3, 3, 3] }[n], rows = cut ? cut.map((w, y) => { const a = cut.slice(0, y).reduce((q, v) => q + v, 0); return keys.slice(a, a + w); }) : n > 3 ? [keys.slice(0, 3), keys.slice(3)] : [keys],
     most = Math.max(...rows.map((l) => l.length)), gap = n > 3 ? 26 : 34, cw = Math.min(560, n > 6 ? 276 : n > 4 ? 300 : n > 3 ? 318 : 999, (W - 120 - gap * (most - 1)) / most), ch = cw * 1.42, all = ch * rows.length + gap * (rows.length - 1);
