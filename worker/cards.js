@@ -73,7 +73,7 @@ const thDay = (ms = Date.now()) => new Date(ms + 7 * 3600e3).toISOString().slice
 const thWeekday = (ms = Date.now()) => new Date(ms + 7 * 3600e3).getUTCDay();
 const addDays = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * DAY).toISOString().slice(0, 10);
 /* The rule for swaps (the owner's word, 26 Dec 2026): like for like, one for one; three of a finish for one of the finish above it.
-   Only a Common can be given away, so a Holo or a Gold never leaves for nothing: that is what keeps it from being sold by a gift link. */
+   Any one card can be given away, whatever its finish (the owner, 27 Dec 2026; before, only a Common could, so that a Holo or a Gold was not sold by a gift link). */
 const FOR = 3, ABOVE = { c: 'h', h: 'g' }, BELOW = { g: 'h', h: 'c' }, fin = (k) => k.slice(-1);
 /* an offer that asks for no card by name (`any`, a finish): how many the other reader puts up, of their own choosing. One of the same finish
    (the owner, 26 Dec 2026), or of the one above for three; three of the one below for one. 0: not a fair swap */
@@ -82,7 +82,7 @@ function fair(give, want, any) {
   const f = fin(give[0]);
   if (give.some((k) => fin(k) !== f)) return false;
   if (any) return !want.length && payOf(give, any) > 0;
-  if (!want.length) return f === 'c' && give.length === 1;
+  if (!want.length) return give.length === 1;
   if (want.length !== 1) return false;
   return fin(want[0]) === f ? give.length === 1 : ABOVE[f] === fin(want[0]) && give.length === FOR;
 }
