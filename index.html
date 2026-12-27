@@ -41996,6 +41996,7 @@ function isSameScreen(a, b){
     && a.editingId===b.editingId && a.favoritesOnly===b.favoritesOnly && a.oshiOnly===b.oshiOnly
     && a.showGraduated===b.showGraduated && a.selectedSingle===b.selectedSingle
     && (a.view !== 'elections' || !a.geYear===!b.geYear)   // a year's results is a page over the list of elections
+    && /^m-/.test(a.cardSet || '') === /^m-/.test(b.cardSet || '')   // one member's cards is a page over the album (27 Dec 2026)
     && !a.lvMonth===!b.lvMonth   // past lives is a page of its own over the lives tab; its months are not (the owner, 22 Dec 2026: back went to the home page)
     && (a.bioOf || null)===(b.bioOf || null) && (a.tagOf || null)===(b.tagOf || null);
 }
@@ -42201,8 +42202,9 @@ function cardsCtx(){
     oshi:() => state.oshi || [], stamps:() => ckStamps(), evTitle:id => { const e = SEED_SCHEDULE.find(x => x.id === id); return e ? eventShortName(e) : ''; },
     catDays:cardCatDays, hasCat:!!(typeof _meow !== 'undefined' && _meow && _meow.pet),
     // the tab and the album's set are in the address, so a reload lands on them (the owner, 27 Dec 2026)
-    tab:state.cardTab, set:state.cardSet, at:(tab, set) => { if(state.view !== 'cards' || state.selectedId || state.selectedEvent) return; const t = tab === 'packs' ? null : tab, s = tab === 'album' && set !== 'mine' ? set : '';
-      if((state.cardTab || null) === t && (state.cardSet || '') === s) return; state.cardTab = t; state.cardSet = s; replaceHistory(); },
+    tab:state.cardTab, set:state.cardSet, at:(tab, set, push) => { if(state.view !== 'cards' || state.selectedId || state.selectedEvent) return; const t = tab === 'packs' ? null : tab, s = tab === 'album' && set !== 'mine' ? set : '';
+      if((state.cardTab || null) === t && (state.cardSet || '') === s) return; state.cardTab = t; state.cardSet = s; if(push) pushHistory(); else replaceHistory(); },
+    back:no => { if(canGoBack()) history.back(); else no(); },
     trade:state.cardTrade, gift:state.cardGift, clearTrade:() => { if(state.cardTrade || state.cardGift){ state.cardTrade = state.cardGift = null; replaceHistory(); } },
     known:() => { try{ return Object.keys(localStorage).some(k => k.startsWith('48thdb-cards:')); }catch(e){ return false; } },   // an album has been open on this device
     guest:() => !!(fbAuth.currentUser && (fbAuth.currentUser.isAnonymous || halfIn(fbAuth.currentUser))),
@@ -42214,8 +42216,8 @@ function cardsCtx(){
 }
 function cardsLoad(){
   return _cardsLoad || (_cardsLoad = new Promise((ok, no) => {
-    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/cardpack.css?v=39'; document.head.appendChild(css);
-    const js = document.createElement('script'); js.src = '/cardpack.js?v=45'; js.onload = ok; js.onerror = no; document.head.appendChild(js);
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/cardpack.css?v=40'; document.head.appendChild(css);
+    const js = document.createElement('script'); js.src = '/cardpack.js?v=46'; js.onload = ok; js.onerror = no; document.head.appendChild(js);
   }));
 }
 /* one of her cards held up, from her page */
@@ -42223,7 +42225,7 @@ function openCardHere(k){ cardsLoad().then(() => window.CardPack.show(cardsCtx()
 function cardsMount(){
   const el = document.getElementById('cards-page'); if(!el) return;
   const key = (ckUid() || 'guest') + ':' + state.lang + ':' + (state.cardTrade || state.cardGift || '');
-  if(el.dataset.at === key) return;
+  if(el.dataset.at === key){ if(window.CardPack) window.CardPack.sync(state.cardTab, state.cardSet); return; }
   el.dataset.at = key;
   cardsLoad();
   _cardsLoad.then(() => { if(el.isConnected) window.CardPack.mount(el, cardsCtx()); }).catch(() => { _cardsLoad = null; el.dataset.at = ''; });
