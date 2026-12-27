@@ -7998,9 +7998,16 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
   .meow-poked{ animation:meowPoke .6s ease-out; transform-origin:50% 100%; }
   @keyframes meowPoke{ 0%{ transform:none; } 20%{ transform:rotate(-7deg) translateX(-2px); } 45%{ transform:rotate(5deg) translateX(2px); } 70%{ transform:rotate(-2deg); } 100%{ transform:none; } }
   .meow-toy{ position:absolute; left:0; top:0; padding:0; border:0; background:none; cursor:grab; pointer-events:auto; touch-action:none; -webkit-tap-highlight-color:transparent; }
-  .meow-toy.is-wheel{ touch-action:pan-y; }   /* it is big: a finger put down on it still scrolls the page; drawn sideways first, it is picked up */
+  .meow-toy.is-wheel{ touch-action:pan-y; }   /* it is big: a finger put down on it still scrolls the page; held for a moment or drawn sideways, it is picked up */
+  .meow-toy{ -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
   .meow-toy.is-drag{ cursor:grabbing; z-index:2; filter:drop-shadow(0 6px 4px rgba(0,0,0,.35)); }
   .meow-toy canvas{ display:block; image-rendering:pixelated; }
+  /* the toy box that comes up while a toy is in hand: let go over it and that one is put away */
+  .meow-bin{ position:fixed; left:50%; bottom:calc(var(--nav-h, 84px) + 14px); z-index:31; display:flex; align-items:center; gap:10px; padding:10px 20px 10px 14px; border-radius:var(--r-pill); border:2px dashed color-mix(in srgb, var(--pink) 55%, var(--line));
+    background:var(--card); color:var(--ink); font-size:15px; font-weight:600; line-height:1.3; white-space:nowrap; box-shadow:0 8px 24px -8px rgba(var(--shadow-rgb),.35); pointer-events:none; translate:-50% 24px; opacity:0; transition:translate .25s cubic-bezier(.2,.9,.3,1), opacity .18s, scale .18s; }
+  .meow-bin canvas{ width:34px; height:34px; image-rendering:pixelated; }
+  .meow-bin.is-on{ translate:-50% 0; opacity:1; } .meow-bin.is-over{ scale:1.08; border-style:solid; border-color:#E4457E; background:#E4457E !important; color:#fff; }
+  @media (prefers-reduced-motion:reduce){ .meow-bin{ transition:none; } }
   .meow-traits{ display:flex; flex-wrap:wrap; gap:4px 10px; margin:-4px 0 8px; font-size:12px; color:var(--ink-soft); }
   .meow-traits span{ white-space:nowrap; }
   .meow-tray{ position:fixed; left:50%; transform:translateX(-50%); bottom:calc(var(--nav-h, 84px) + 12px - var(--vvp, 0px)); z-index:30; width:min(380px, calc(100% - 24px)); padding:12px 14px 12px;
@@ -18464,6 +18471,7 @@ function bindPullToRefresh(){
   };
   const armed = target => (window.scrollY || window.pageYOffset || 0) <= 0
     && !document.body.classList.contains('modal-locked')
+    && !document.querySelector('.meow-toy.is-drag')   // a toy carried down the page is not a pull
     && !document.documentElement.classList.contains('cp-locked')   // a sheet of the cards page: pulled down, it shuts
     && !document.querySelector('.poster-viewer')
     && !scrolledFrame(target);
@@ -41534,22 +41542,41 @@ function meowToysPaint(){
     _meowPage.insertBefore(el, _meowPage.firstChild); _meowToyEls.push(el);
   }
 }
-/* a toy or her water bowl can be picked up and put down somewhere else, like her: drag it to the top of another card */
+/* a toy or her water bowl can be picked up and put down somewhere else, like her: drag it to the top of another card.
+   While a toy is in hand a toy box stands at the foot of the screen; let go over it, that toy alone is put away (the owner, 27 Dec 2026,
+   who could not find how to put the wheel away). A finger held on it for a moment picks it up too: the wheel lets a finger scroll past */
+function meowToyBin(show){
+  let b = document.querySelector('.meow-bin'); if(!show){ if(b){ b.classList.remove('is-on', 'is-over'); setTimeout(() => { if(!b.classList.contains('is-on')) b.remove(); }, 260); } return; }
+  if(!b){ meowNavGap(); b = document.createElement('div'); b.className = 'meow-bin'; b.innerHTML = '<span></span>'; const c = meowPix('box', 12); if(c) b.prepend(c); document.body.appendChild(b); b.getBoundingClientRect(); }
+  b.classList.add('is-on'); meowToyOver(b, false); return b;
+}
+function meowToyOver(b, on){ b.classList.toggle('is-over', on); b.lastChild.textContent = on ? (isEN() ? 'Let go to put it away' : 'ปล่อยเพื่อเก็บ') : (isEN() ? 'Drag here to put away' : 'ลากมาเก็บตรงนี้'); }
 function meowToyDrag(el){
+  const toy = el.toy.k !== 'water' && el.toy.k !== 'food'; let held = false;
+  el.addEventListener('touchmove', e => { if((held || el.classList.contains('is-drag')) && e.cancelable) e.preventDefault(); }, { passive:false });   // in hand, it does not scroll the page
+  el.addEventListener('contextmenu', e => e.preventDefault());
   el.addEventListener('pointerdown', e => {
     if(e.button > 0) return;
     const m = /translate\(([-\d.]+)px, ([-\d.]+)px\)/.exec(el.style.transform); if(!m) return;
-    const sx = e.clientX, sy = e.clientY, ox = +m[1], oy = +m[2], size = el.offsetWidth || 36, tall = el.offsetHeight || size; let drag = false;
+    const sx = e.clientX, sy = e.clientY, ox = +m[1], oy = +m[2], size = el.offsetWidth || 36, tall = el.offsetHeight || size; let drag = false, bin = null, over = false, pass = false;
+    const lift = () => { drag = true; _meowToyDragging = el; el.classList.add('is-drag'); if(toy) bin = meowToyBin(true); };
+    const hold = e.pointerType === 'mouse' ? 0 : setTimeout(() => { if(!el.isConnected) return; held = true; if(!drag) lift(); el.style.transform = `translate(${ox}px, ${oy}px) scale(1.15)`; }, 320);
     try{ el.setPointerCapture(e.pointerId); }catch(x){}
     const move = ev => {
       if(!drag && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 6) return;
-      if(!drag){ drag = true; _meowToyDragging = el; el.classList.add('is-drag'); }
-      el.style.transform = `translate(${(ox + ev.clientX - sx).toFixed(0)}px, ${(oy + ev.clientY - sy).toFixed(0)}px) scale(1.15)`;
+      if(!drag){ clearTimeout(hold); if(pass) return;
+        if(hold && el.classList.contains('is-wheel') && Math.abs(ev.clientY - sy) > Math.abs(ev.clientX - sx)){ pass = true; return; }   // a finger scrolling the page past the wheel
+        lift(); }
+      if(bin){ const r = bin.getBoundingClientRect(), on = ev.clientX > r.left - 20 && ev.clientX < r.right + 20 && ev.clientY > r.top - 26; if(on !== over){ over = on; meowToyOver(bin, on); } }
+      el.style.transform = `translate(${(ox + ev.clientX - sx).toFixed(0)}px, ${(oy + ev.clientY - sy).toFixed(0)}px) scale(${over ? .6 : 1.15})`;
     };
     const up = ev => {
       el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up);
+      clearTimeout(hold); held = false; if(bin) meowToyBin(false);
       if(!drag) return;
       _meowToyDragging = null; el._dragT = performance.now(); el.classList.remove('is-drag');
+      if(over && ev.type === 'pointerup'){ const o = el.toy, same = z => z === o || (z.page === o.page && z.k === o.k && z.fx === o.fx && z.fy === o.fy);
+        _meow.toys = (_meow.toys || []).filter(z => !same(z)); meowSave(); meowToysPaint(); const n = MEOW_TOYS.find(z => z[0] === o.k) || []; toast(isEN() ? `${n[2]} put away` : `เก็บ${n[1]}แล้ว`); return; }
       const w = _meowWalk, x = ox + ev.clientX - sx + size / 2, y = oy + ev.clientY - sy + tall, L = w && w.ledgeUnder(x, y + 20), B = L && meowLedgeBox(L);
       if(B && ev.type === 'pointerup'){
         const o = el.toy.k === 'water' ? _meow.bowl : el.toy.k === 'food' ? _meow.food : el.toy, docH = meowDocH();
@@ -41588,7 +41615,7 @@ function meowToyTray(){ meowNavGap();
   meowToyTrayClose();
   const en = isEN(), el = document.createElement('div'); el.className = 'meow-tray'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', en ? 'Leave a toy for her' : 'วางของเล่นให้น้อง');
   el.innerHTML = `<div class="meow-tray-h"><b>${en ? 'Leave a toy on this page' : 'วางของเล่นไว้ในหน้านี้'}</b><button type="button" class="meow-tray-x" data-t="x" aria-label="${en ? 'Close' : 'ปิด'}">×</button></div><div class="meow-tray-row"></div>
-    <p class="meow-tray-n">${en ? 'Pick one, then tap the top of a card to put it there. She plays with them when she likes; tap one to call her to it.' : 'เลือกหนึ่งอย่าง แล้วแตะบนการ์ดที่อยากวาง น้องจะไปเล่นเองตามใจ แตะของเล่นเพื่อเรียกน้องไปเล่น'}</p>
+    <p class="meow-tray-n">${en ? 'Pick one, then tap the top of a card to put it there. She plays with them when she likes; tap one to call her to it; hold and drag it to move it or put it away.' : 'เลือกหนึ่งอย่าง แล้วแตะบนการ์ดที่อยากวาง น้องจะไปเล่นเองตามใจ แตะของเล่นเพื่อเรียกน้องไปเล่น กดค้างแล้วลากเพื่อย้ายหรือเก็บ'}</p>
     ${meowToysHere().length ? `<button type="button" class="meow-tray-clear" data-t="clear">${en ? 'Put away the toys on this page' : 'เก็บของเล่นในหน้านี้'}</button>` : ''}`;
   const row = el.querySelector('.meow-tray-row');
   for(const [k, th, e] of MEOW_TOYS){ const b = document.createElement('button'); b.type = 'button'; b.className = 'meow-tray-b'; b.dataset.t = k; const c = meowPix(k, 12); if(c) b.appendChild(c); b.insertAdjacentHTML('beforeend', `<span>${en ? e : th}</span>`); row.appendChild(b); }
