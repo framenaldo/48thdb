@@ -13,6 +13,9 @@
  * a pack with it goes on opening them (`box:<hash>`; else error `same-box`). Accounts whose addresses only look alike (fan01, fan02) may be
  * different people, so they are never stopped, only listed for the owner (GET /cards/alike). Kept under `em:`: two hashes and the address
  * with its middle hidden, never the address.
+ * Cards given for nothing are counted between two accounts (`gv:<who got>:<who gave>`, how many of each finish and when last), since that is what
+ * a spare account is for: the owner sees who gathers cards from others and never gives any back (GET /cards/gave). Nobody is stopped by it,
+ * and a count is dropped 120 days after the last card. What the owner gives, or is given, is not counted.
  *
  * The sets and the members' facts come from the site's own data/cards.json (scripts/make-cards-data.mjs).
  * A card is "<set>:<member id>:<finish>", the finish c (Common), h (Holo) or g (Gold); only the finish is rare.
@@ -43,6 +46,7 @@
  *   POST /cards/lot      { id, g, h, c }   -> { lot }     (the owner: how many of each member, once and for good; id '*' is every set not released yet)
  *   POST /cards/return   { k, n? }         -> { album, lot, packs, n }     (the owner only: cards of their own put back in the lot they came from)
  *   GET  /cards/alike                      -> { groups:[[{ m, t, n }]], seen }     (the owner: addresses that look alike; n: packs opened)
+ *   GET  /cards/gave                       -> { to:[{ m, n, sum, from:[{ m, n, g, h, c, back, like, at }] }], pairs }     (the owner: cards given one way)
  *   GET  /cards/sets -> { sets }         which sets are out, signed out too; never how many
  *   POST /cards/lot/more { lot, ids, g, h, c, made } -> { n, lot }         (the owner: the next lot, for the sets and the levels chosen, up to a lot's ceiling)
  *   POST /cards/gift/new { n, each, days, name? } -> { code, gifts }     (the owner: a link that hands out n packs of 1 or 5 cards, one an account)
@@ -69,6 +73,7 @@ import { dealQuiz, dealPhoto, dealOrder } from './quiz.js';
 const DAY = 86400e3, TRADE_TTL = 7 * DAY, OPEN_MAX = 5, NEW_PER_DAY = 10, TAKE_PER_DAY = 10, CAT_EVERY = 5, GIFT_MAX = 1000, GIFT_KEEP = 30;
 /* cards given to a friend (the owner, 27 Dec 2026, from a reader's wish: many at once, and no limit on sending): they count neither towards the open
    offers nor towards the day's. These two are only what the storage can bear, far past what anyone gives */
+const GAVE_KEEP = 120 * DAY, GAVE_MIN = 3;   // one-way giving is shown to the owner from three cards on, or any at all between addresses that look alike
 const GIVE_MAX = 500, GIVE_OPEN = 50, isGift = (t) => !t.want.length && !t.any;
 const weekOf = (d) => addDays(d, -((new Date(d + 'T00:00:00Z').getUTCDay() + 1) % 7));   // its Saturday
 const hadWeek = (u, day) => u.wk === weekOf(day) || (u.wk === '2026-12-21' && weekOf(day) === '2026-12-26');   // the first packs, opened on 26 and 27 Dec, were noted under that week's Monday
@@ -333,6 +338,22 @@ export class CardBank {
       const groups = Object.values(by).filter((l) => l.length > 1).sort((a, b) => b.length - a.length).slice(0, 100);
       return say({ seen: all.size, groups: await Promise.all(groups.map((l) => Promise.all(l.sort((a, b) => a.t - b.t).map(async (x) => ({ m: x.m, t: x.t, n: ((await this.state.storage.get('m:' + x.h)) || {}).n || 0 })))) ) });
     }
+    if (path === '/gave') {
+      if (!own) return say({ error: 'owner' }, 403);
+      const all = await this.state.storage.list({ prefix: 'gv:' }), old = [], sum = (x) => (x ? x.g + x.h + x.c : 0), to = {};
+      for (const [k, x] of all) { if (x.at < Date.now() - GAVE_KEEP) { old.push(k); all.delete(k); } }
+      for (const k of old) await this.state.storage.delete(k);
+      const ems = new Map(), em1 = async (id) => { if (!ems.has(id)) ems.set(id, (await this.state.storage.get('em:' + id)) || { m: '', s: '' }); return ems.get(id); };
+      for (const [k, x] of all) {
+        const [, a, b] = k.split(':'); if (b === h) continue;
+        const A = await em1(a), B = await em1(b), like = !!A.s && A.s === B.s, back = sum(all.get(`gv:${b}:${a}`));
+        if (like || !back) (to[a] = to[a] || []).push({ id: b, m: B.m, g: x.g, h: x.h, c: x.c, back, like, at: x.at });
+      }
+      const n = async (id) => ((await this.state.storage.get('m:' + id)) || {}).n || 0;
+      const l = Object.entries(to).map(([a, from]) => ({ a, from, like: from.some((x) => x.like), sum: from.reduce((q, x) => q + sum(x), 0) })).filter((x) => x.like || x.sum >= GAVE_MIN)
+        .sort((x, y) => y.like - x.like || y.from.length - x.from.length || y.sum - x.sum).slice(0, 50);
+      return say({ pairs: all.size, to: await Promise.all(l.map(async (x) => ({ m: (await em1(x.a)).m, n: await n(x.a), sum: x.sum, from: await Promise.all(x.from.sort((p, q) => q.like - p.like || sum(q) - sum(p)).slice(0, 30).map(async ({ id, ...y }) => ({ ...y, n: await n(id) }))) }))) });
+    }
     if (path === '/me') { const r = await me(); await this.saveUser(h, u); return say(r); }
 
     if (path === '/lot') {
@@ -529,7 +550,9 @@ export class CardBank {
       t.give.forEach((k, i) => move(from, u, k, t.gn[i])); want.forEach((k, i) => move(u, from, k, wn[i]));
       from.of = (from.of || []).filter((x) => x !== c); if (!isGift(t)) u.ta.n++;
       await this.state.storage.delete('o:' + c);
-      await this.state.storage.put({ ['m:' + t.from]: from, ['m:' + h]: u });
+      const log = {};
+      if (isGift(t) && !own) { const at = `gv:${h}:${t.from}`, x = (await this.state.storage.get(at)) || { g: 0, h: 0, c: 0 }; t.give.forEach((k) => { x[fin(k)]++; }); x.at = Date.now(); log[at] = x; }
+      await this.state.storage.put({ ['m:' + t.from]: from, ['m:' + h]: u, ...log });
       return say({ ok: true, album: u.c, got: t.give, gave: want });
     }
     if (path === '/trade/cancel') {

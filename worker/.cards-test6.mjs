@@ -1,0 +1,31 @@
+// cards given one way between accounts, counted for the owner: the bank and its route with a storage in memory (every figure here is made up for the test)
+import { CardBank, cardsRoute } from './cards.js';
+import { readFileSync } from 'node:fs';
+const data = JSON.parse(readFileSync(new URL('../data/cards.json', import.meta.url))), real = globalThis.fetch;
+globalThis.fetch = async (u) => ({ ok: true, json: async () => (/accounts:lookup/.test(u) ? { users: [{ createdAt: String(Date.parse('2027-06-01')), emailVerified: false }] } : data), body: 'img' });
+const mem = new Map();
+const storage = { get: async (k) => structuredClone(mem.get(k)), put: async (k, v) => { if (typeof k === 'object') for (const [a, b] of Object.entries(k)) mem.set(a, structuredClone(b)); else mem.set(k, structuredClone(v)); }, delete: async (k) => mem.delete(k), list: async ({ prefix }) => new Map([...mem].filter(([k]) => k.startsWith(prefix))) };
+const bank = new CardBank({ storage }), env = { CARDS: { idFromName: () => 1, get: () => ({ fetch: (u, o) => bank.fetch(new Request(u, o)) }) }, IAM: { get: async () => null, list: async () => ({ keys: [] }) } };
+const o = { headers: {}, claims: async (r) => { const t = (r.headers.get('authorization') || '').slice(7); return !t ? null : t.startsWith('NV') ? { sub: t, email_verified: false, firebase: { sign_in_provider: 'password', identities: { email: ['x'] } } } : t.startsWith('GG') ? { sub: t, firebase: { sign_in_provider: 'password', identities: { 'google.com': ['1'] } } } : t === 'anon' ? { sub: 'x', firebase: { sign_in_provider: 'anonymous' } } : { sub: t, email_verified: true, ...(t.includes('@') ? { email: t } : {}) }; }, owner: async (r) => r.headers.get('authorization') === 'Bearer OWNER' };
+const call = async (who, path, body) => { const url = new URL('https://api.test/cards' + path), r = await cardsRoute(new Request(url, { method: body ? 'POST' : 'GET', headers: who ? { authorization: 'Bearer ' + who } : {}, body: body ? JSON.stringify(body) : undefined }), env, url, o); return [r.status, await r.json()]; };
+const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; } else console.log('ok  ', m); };
+let s, r;
+await call('OWNER', '/lot', { id: 'kimi', g: 1, h: 2, c: 3 });
+const hash = async (t) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('48thdb-cards:' + t)))].slice(0, 12).map((x) => x.toString(16).padStart(2, '0')).join('');
+const K = ['kimi:bnk-hoop:c', 'kimi:bnk-hoop:h', 'kimi:bnk-hoop:g']; let no = 500;
+const fill = async (w) => { await call(w, '/me'); await call(w, '/open', { kind: 'wk' }); const x = mem.get('m:' + await hash(w)); for (const k of K) for (let i = 0; i < 6; i++) { x.s[k] = [...(x.s[k] || []), ++no]; x.c[k] = x.s[k].length; } };
+const give = async (a, b, ks) => { const [q, x] = await call(a, '/trade/new', { give: ks, want: [] }); if (q !== 200) return [q, x]; return call(b, '/trade/accept', { c: x.code }); };
+const main = 'oshifan01@gmail.com', sp1 = 'oshifan02@gmail.com', sp2 = 'oshifan03@gmail.com', p1 = 'peach@x.com', p2 = 'mango@x.com', q1 = 'lemon@x.com', q2 = 'grape@x.com';
+for (const w of [main, sp1, sp2, p1, p2, q1, q2, 'OWNER']) await fill(w);
+[s, r] = await call('OWNER', '/gave'); ok(s === 200 && !r.to.length && r.pairs === 0, 'nothing given yet'); [s] = await call(p1, '/gave'); ok(s === 403, 'nobody but the owner sees it');
+[s, r] = await give(sp1, main, [K[0], K[2]]); ok(s === 200, 'a gift goes through as before'); await give(sp1, main, [K[1]]); await give(sp2, main, [K[0]]);
+await give(p1, p2, [K[0], K[0]]); [s, r] = await call('OWNER', '/gave'); ok(r.to.length === 1 && !JSON.stringify(r).includes('mang'), 'two cards between strangers: not shown');
+await give(p1, p2, [K[1]]); await give(q1, q2, [K[0], K[0], K[0], K[0]]); await give(q2, q1, [K[0]]); await give('OWNER', q1, [K[0], K[0], K[0]]); await give(q1, 'OWNER', [K[0], K[0], K[0]]);
+{ const [, x] = await call(p2, '/trade/new', { give: [K[2]], want: [], any: 'g' }); [s, r] = await call(p1, '/trade/accept', { c: x.code, pay: [K[2]] }); ok(s === 200, 'a swap'); }
+[s, r] = await call('OWNER', '/gave'); console.log('    ', JSON.stringify(r));
+ok(r.to.length === 2 && r.to[0].m.startsWith('oshi') && r.to[0].sum === 4 && r.to[0].from.length === 2 && r.to[0].from.every((x) => x.like && !x.back), 'the account two that look alike give to comes first');
+ok(r.to[0].from[0].g === 1 && r.to[0].from[0].h === 1 && r.to[0].from[0].c === 1, 'by finish'); ok(r.to[1].sum === 3 && !r.to[1].from[0].like && r.to[1].m.startsWith('man'), 'three one way between strangers; a swap is not counted');
+ok(!JSON.stringify(r).match(/grap|lem|"id"/), 'given both ways, or to and from the owner: not shown, and no account is named'); ok(![...mem].some(([k, v]) => /oshifan0|peach@|mango@/.test(k + JSON.stringify(v))), 'no address is kept whole');
+[s, r] = await call(main, '/me'); ok(!/gave|"to"/.test(JSON.stringify(r)), 'a reader is sent nothing of it');
+await give(main, sp1, [K[0]]); [s, r] = await call('OWNER', '/gave'); ok(r.to.find((x) => x.sum === 4).from.some((x) => x.back === 1), 'between addresses that look alike one given back is told');
+for (const [k, v] of mem) if (k.startsWith('gv:')) v.at -= 121 * 864e5; [s, r] = await call('OWNER', '/gave'); ok(!r.to.length && ![...mem.keys()].some((k) => k.startsWith('gv:')), 'dropped after 120 days');
