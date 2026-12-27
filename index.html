@@ -18018,21 +18018,22 @@ function navPin(){
   const nav = document.querySelector('.glass-nav'), vv = window.visualViewport;
   if(!nav || !vv) return;
   const unpin = () => { if(nav.style.top){ nav.style.top = ''; nav.style.bottom = ''; } };
-  // a visible screen a keyboard shorter than the window while nothing takes typing is the phone still reporting a
-  // keyboard that has gone (or a return from another app): it put the bar halfway up the home page (owner, 17 Dec 2026)
-  const a = document.activeElement, typing = a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
-  if(!typing && Math.abs((vv.scale || 1) - 1) < .01 && innerHeight - vv.height > 150){ unpin(); return; }
+  // The bar belongs at the foot of the whole screen, never on top of a keyboard: the phone can go on reporting a keyboard that has gone,
+  // and nothing else it says tells the two apart. A box can keep the focus with no keyboard up (coming back from another app), and
+  // innerHeight sometimes shrinks along with the visible height, so both tests of 17 Dec let the bar through to the middle of the
+  // screen (the owner, 27 Dec 2026). The page's own height (clientHeight) does not follow the keyboard
+  const full = document.documentElement.clientHeight, tall = Math.abs((vv.scale || 1) - 1) < .01 ? Math.max(vv.height, full) : vv.height;
   // its own gap above the home bar is measured with the bar where the stylesheet puts it (a stuck bar must not set it);
   // after that a scroll only reads where the bar is and moves it when it is off: clearing it first on every scrolled
   // frame made the phone lay the page out again each frame (4 Dec 2026)
   if(!_navPinGap){ if(document.documentElement.classList.contains('nav-tuck')) return; unpin(); const r0 = nav.getBoundingClientRect();
     if(getComputedStyle(nav).position !== 'fixed' || !r0.height || r0.height > r0.width) return;
-    _navPinGap = Math.min(48, Math.max(0, innerHeight - r0.bottom)); }
+    _navPinGap = Math.min(48, Math.max(0, Math.max(innerHeight, full) - r0.bottom)); }
   const cs = getComputedStyle(nav), r = nav.getBoundingClientRect();
   if(cs.position !== 'fixed' || !r.height || r.height > r.width){ unpin(); return; }   // hidden, or the rail down the side
   // where it stands without the tuck (navTuck moves it down by translate, which the box above includes)
   const ty = cs.translate && cs.translate !== 'none' ? parseFloat(cs.translate.split(' ')[1]) || 0 : 0;
-  const top = vv.offsetTop + vv.height - r.height - _navPinGap;
+  const top = vv.offsetTop + tall - r.height - _navPinGap;
   if(Math.abs(top - (r.top - ty)) > 1){ nav.style.bottom = 'auto'; nav.style.top = Math.round(top) + 'px'; }
 }
 const navPinSoon = () => { if(!_navPinRaf) _navPinRaf = requestAnimationFrame(navPin); };
