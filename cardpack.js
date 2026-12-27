@@ -451,7 +451,7 @@ function levels() {
 function drawPacks() {
   if (packList().some((p) => p.on)) SND.load();
   if (!RM && packList().some((p) => p.on)) setTimeout(lib3d, 600);   // on its way before a pack is picked up
-  const own = lotCard() + giftCard() + alikeCard();   // on a computer the owner's own figures stand in a column beside the packs
+  const own = lotCard() + giftCard() + alikeCard() + gaveCard();   // on a computer the owner's own figures stand in a column beside the packs
   return `<div class="cp-cols is-packs${own ? ' has-own' : ''}">${own ? `<aside class="cp-aside">${own}</aside>` : ''}<div class="cp-main"><div class="cp-packs">${packList().map((p) => `<button class="cp-pk${p.on ? ' is-on' : ''}${p.play ? ' is-play' : ''}${p.sum ? ' is-sum' : ''}" data-cp="${p.play ? 'play' : p.on ? 'open' : p.sum ? 'sum' : 'nop'}" data-kind="${p.kind}"${p.d ? ` data-d="${esc(p.d)}" data-e="${esc(p.e)}"` : ''}${p.c ? ` data-c="${esc(p.c)}" data-n="${p.each}"` : ''}
       style="--p1:${PACK_COLORS[p.kind][0]};--p2:${PACK_COLORS[p.kind][1]}">
       <span class="cp-pk-ic">${p.on ? '<i class="cp-dot"></i>' : ''}${{ wk: '✦', ch: '✎', cat: '🐾', ck: '📍', gift: '🎁' }[p.kind]}</span>
@@ -994,15 +994,28 @@ function boxSheet() {
 }
 /* the owner's: accounts whose addresses look alike. Asked for only when it is unfolded; the Worker sends them with the middle hidden */
 let alike = null, alikeOpen = false;
+/* and who gets cards for nothing from others and never gives any back (the owner, 27 Dec 2026): counted since that day */
+let gave = null, gaveOpen = false;
+const gvDay = (t) => new Date(t).toLocaleDateString(X.en ? 'en-GB' : 'th-TH', { day: 'numeric', month: 'short', timeZone: 'Asia/Bangkok' });
+function gaveCard() {
+  if (!me.lot) return '';
+  const who = (x) => `<span data-noloc>${esc(x.m || T('ไม่ทราบอีเมล', 'No address'))}</span>`, fins = (x) => ['g', 'h', 'c'].filter((f) => x[f]).map((f) => `${FIN[f][1]} ${num(x[f])}`).join('  ');
+  return `<section class="cp-lot"><details class="cp-lot-each cp-al" data-al="gave"${gaveOpen ? ' open' : ''}><summary>${T('ให้การ์ดฝั่งเดียว', 'Cards given one way')}<span>🔒 ${T('เห็นเฉพาะคุณ', 'Only you see this')}</span></summary>${!gave ? `<p>${T('กำลังโหลด…', 'Loading…')}</p>` : gave.err ? `<p>${T('โหลดไม่ได้ ปิดแล้วเปิดใหม่อีกครั้ง', "Couldn't load it: fold and unfold to try again")}</p>`
+    : `${gave.to.map((g) => `<div class="cp-al-g is-gave"><b>${who(g)}</b><div><small>${T(`ได้ฟรี ${num(g.sum)} ใบ จาก ${num(g.from.length)} บัญชี · แกะเอง ${num(g.n)} ซอง`, `Given ${num(g.sum)} by ${num(g.from.length)} account${g.from.length > 1 ? 's' : ''} · ${num(g.n)} packs of their own`)}</small></div>
+      ${g.from.map((x) => `<div class="cp-gvf"><span>← ${who(x)}${x.like ? ` <i>${T('อีเมลคล้ายกัน', 'looks alike')}</i>` : ''}</span><small>${fins(x)} · ${gvDay(x.at)}${x.back ? ` · ${T(`ให้กลับ ${num(x.back)}`, `${num(x.back)} back`)}` : ''}</small></div>`).join('')}</div>`).join('') || `<p><b>${T('ยังไม่พบ', 'None so far')}</b></p>`}
+      <p>${T('เริ่มจดตั้งแต่ 27 ธ.ค. 2569 นับเฉพาะการ์ดที่ให้ฟรี ไม่นับการแลก แสดงเมื่อได้ตั้งแต่ 3 ใบโดยไม่เคยให้กลับ หรืออีเมลคล้ายกัน เพื่อนให้กันก็เป็นแบบนี้ได้ ระบบจึงไม่บล็อกให้', 'Counted since 27 Dec 2026: cards given for nothing, never swaps. Shown from 3 cards with none given back, or when the addresses look alike. Friends do this too, so nobody is stopped.')}</p>`}</details></section>`;
+}
 function alikeCard() {
   if (!me.lot) return '';
   const l = alike && alike.groups;
-  return `<section class="cp-lot"><details class="cp-lot-each cp-al"${alikeOpen ? ' open' : ''}><summary>${T('อีเมลที่คล้ายกัน', 'Addresses that look alike')}<span>🔒 ${T('เห็นเฉพาะคุณ', 'Only you see this')}</span></summary>${!alike ? `<p>${T('กำลังโหลด…', 'Loading…')}</p>` : alike.err ? `<p>${T('โหลดไม่ได้ ปิดแล้วเปิดใหม่อีกครั้ง', "Couldn't load it: fold and unfold to try again")}</p>`
+  return `<section class="cp-lot"><details class="cp-lot-each cp-al" data-al="alike"${alikeOpen ? ' open' : ''}><summary>${T('อีเมลที่คล้ายกัน', 'Addresses that look alike')}<span>🔒 ${T('เห็นเฉพาะคุณ', 'Only you see this')}</span></summary>${!alike ? `<p>${T('กำลังโหลด…', 'Loading…')}</p>` : alike.err ? `<p>${T('โหลดไม่ได้ ปิดแล้วเปิดใหม่อีกครั้ง', "Couldn't load it: fold and unfold to try again")}</p>`
     : `${l.map((g) => `<div class="cp-al-g"><b>${T(`${g.length} บัญชี`, `${g.length} accounts`)}</b>${g.map((x) => `<div><span data-noloc>${esc(x.m)}</span><small>${T(`แกะแล้ว ${num(x.n)} ซอง`, `${num(x.n)} opened`)} · ${T('มา', 'since')} ${new Date(x.t).toLocaleDateString(X.en ? 'en-GB' : 'th-TH', { day: 'numeric', month: 'short', timeZone: 'Asia/Bangkok' })}</small></div>`).join('')}</div>`).join('') || `<p><b>${T('ยังไม่พบ', 'None so far')}</b></p>`}
       <p>${T(`ดูจาก ${num(alike.seen)} บัญชีที่เข้ามาในระบบการ์ด ชื่ออีเมลเหมือนกันเมื่อตัดตัวเลข จุด และขีดออก อาจเป็นคนละคนก็ได้ ระบบจึงไม่บล็อกให้`, `From ${num(alike.seen)} accounts seen here. The names match once digits, dots and dashes are left out. They may be different people, so nobody is stopped.`)}</p>`}</details></section>`;
 }
 document.addEventListener('toggle', (e) => {
-  if (!e.target.classList || !e.target.classList.contains('cp-al') || e.target.open === alikeOpen) return;
+  if (!e.target.classList || !e.target.classList.contains('cp-al')) return;
+  if (e.target.dataset.al === 'gave') { if (e.target.open === gaveOpen) return; gaveOpen = e.target.open; if (gaveOpen && (!gave || gave.err)) api('/gave').then((r) => { gave = r; }, () => { gave = { err: 1 }; }).then(() => { if (view === 'packs') draw(); }); return; }
+  if (e.target.open === alikeOpen) return;
   alikeOpen = e.target.open; if (!alikeOpen || (alike && !alike.err)) return;
   api('/alike').then((r) => { alike = r; }, () => { alike = { err: 1 }; }).then(() => { if (view === 'packs') draw(); });
 }, true);
