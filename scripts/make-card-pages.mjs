@@ -14,7 +14,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { faces } from './cards/faces.mjs';
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..'), ORIGIN = 'https://48thdb.com', API = 'https://api.48thdb.com', DIR = 'photos/cards-1';
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..'), ORIGIN = 'https://48thdb.com', API = 'https://api.48thdb.com', DIR = 'photos/cards-2';
 const D = JSON.parse(readFileSync(join(ROOT, 'data/cards.json'), 'utf8'));
 const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 let wrote = 0;
@@ -101,7 +101,7 @@ const LEVELS = `<h2>การ์ดมี 3 ระดับ</h2>
 const tiles = l => `<ul class="sets">${l.map(s => `<li><a href="/card/${s.id}"><img src="/${pic(s, face.get(s.id))}" width="480" height="682" alt="การ์ด ${esc(D.members[face.get(s.id)].n)} ชุด ${esc(s.name)}" loading="lazy" decoding="async"><b>${esc(s.name)}</b><span>${s.members.length} คน · ${both(s).map(x => x[0]).join(' · ')}</span></a></li>`).join('')}</ul>`;
 const shut = m => `<i class="shut is-${m.g}" aria-hidden="true"><em${m.n.length > 9 ? ' class="is-long"' : ''}>${esc(m.n)}</em></i>`;   // a card not seen yet: her name and no more
 const alt = (s, id) => { const m = D.members[id]; return `การ์ด ${m.n}${m.th ? ` (${m.th})` : ''} ${GRP[m.g]} ชุด ${s.name}`; };
-const ogOf = s => (existsSync(join(ROOT, `og/card/${s.id}.jpg`)) ? { img:`og/card/${s.id}.jpg`, w:1200, h:630 } : { img:'og-image2.jpg', w:1200, h:630 });
+const ogOf = s => (existsSync(join(ROOT, `og/card-2/${s.id}.jpg`)) ? { img:`og/card-2/${s.id}.jpg`, w:1200, h:630 } : { img:'og-image2.jpg', w:1200, h:630 });
 
 for(const s of sets){
   const song = songOf(s.id), n = s.members.length, name = s.name, names = s.members.map(id => D.members[id].n), other = song && song.title && !song.title.startsWith(esc(name) + ' —') && song.title !== esc(name) ? song.title : '';

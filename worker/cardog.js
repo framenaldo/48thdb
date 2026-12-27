@@ -1,9 +1,9 @@
 /* The picture a chat shows for a swap's link: the cards themselves, side by side (the owner, 26 Dec 2026). It is put together here, on
  * the server, from the offer and the site's own files, so nobody can put a picture of their own under this address: Cloudflare Images
  * (binding IMAGES, free up to 5,000 different pictures a month; past that, or on any trouble, the site's usual picture goes out instead).
- * The layers are in og/cards-1/, cut out of the page's own cards by scripts/cards/make-og.mjs: run it after a new set or a new member,
+ * The layers are in og/cards-2/, cut out of the page's own cards by scripts/cards/make-og.mjs: run it after a new set or a new member,
  * and give the folder a new number when a layer that is already out changes. */
-export const DIR = 'og/cards-1/', W = 1200, H = 630, CW = 400, CH = 568, PAD = 30, TOP = 31, PH = { top: 15, h: 454 };
+export const DIR = 'og/cards-2/', W = 1200, H = 630, CW = 400, CH = 568, PAD = 30, TOP = 31, PH = { top: 15, h: 454 };
 const FIN = { c: 'Common', h: 'Holo', g: 'Gold' }, RANK = { c: 0, h: 1, g: 2 }, part = (k) => { const [set, id, f] = k.split(':'); return { set, id, f, g: /^cgm/.test(id) ? 'cgm' : 'bnk' }; };
 
 /* one card, on a ground of its own with room for its shadow: what is behind her, her picture, the frame and pills over it, her name, the set's name */

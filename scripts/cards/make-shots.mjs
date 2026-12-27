@@ -1,12 +1,13 @@
 /* A finished picture of one card a set, its face (faces.mjs; the owner, 27 Dec 2026: all of them would spoil the packs), for the plain pages search engines read (scripts/make-card-pages.mjs), taken off the page's own cards:
  *   node scripts/cards/make-shots.mjs http://localhost:8824/ [set …]
- * Writes photos/cards-1/<set>/<member>.webp and og/card/<set>.jpg, the picture a chat shows for card/<set>. Files already there are kept, so a new set costs only its own;
+ * Writes photos/cards-2/<set>/<member>.webp and og/card-2/<set>.jpg, the picture a chat shows for card/<set>. Files already there are kept, so a new set costs only its own;
  * a picture that has to change needs a new folder name (DIR here and in make-card-pages.mjs). Run it by hand after a new set. */
 import { writeFileSync, mkdirSync, existsSync, readFileSync } from 'node:fs';
 import { faces } from './faces.mjs';
 import { openChrome, device, prepare, load, sleep } from '../../.claude/tools/lib/chrome.mjs';
-const [,, site = 'http://localhost:8824/', ...only] = process.argv, D = JSON.parse(readFileSync('data/cards.json', 'utf8')), DIR = 'photos/cards-1/', FIN = 'h';
+const [,, site = 'http://localhost:8824/', ...only] = process.argv, D = JSON.parse(readFileSync('data/cards.json', 'utf8')), DIR = 'photos/cards-2/', FIN = 'h';
 const face = faces(D, existsSync('card/sets.json') ? JSON.parse(readFileSync('card/sets.json', 'utf8')) : []);
+const gd = ['c-bnk', 'c-cgm', 'h-bnk', 'h-cgm', 'g'].map((n) => `/bg/card-${n}-1.webp`);   // the backdrops, in hand before a picture is taken: they come from the stylesheet, which nothing waits for
 const W = 480, H = Math.round(W * 1.42), c = await openChrome();
 try {
   await device(c, { width: W, height: H, scale: 1, mobile: false, reduced: true }); await prepare(c, { lang: 'mix' }); await load(c, site); await sleep(400);
@@ -16,13 +17,13 @@ try {
   let n = 0;
   for (const s of D.series) { if (only.length && !only.includes(s.id)) continue; mkdirSync(DIR + s.id, { recursive: true });
     for (const id of [face.get(s.id)]) { const file = `${DIR}${s.id}/${id}.webp`; if (existsSync(file)) continue;
-      const ok = await c.run(`(async () => { const o = document.getElementById('og'); o.innerHTML = window.CardPack.card(${JSON.stringify(`${s.id}:${id}:${FIN}`)}).replace('-s.webp', '.webp').replace('loading="lazy"', ''); const i = o.querySelector('img'); await i.decode().catch(() => {}); await document.fonts.ready; await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); return i.naturalWidth; })()`);
+      const ok = await c.run(`(async () => { const o = document.getElementById('og'); o.innerHTML = window.CardPack.card(${JSON.stringify(`${s.id}:${id}:${FIN}`)}).replace('-s.webp', '.webp').replace('loading="lazy"', ''); const i = o.querySelector('img'); await i.decode().catch(() => {}); await Promise.all(${JSON.stringify(gd)}.map(async (u) => { const x = new Image(); x.src = u; await x.decode(); })); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); await document.fonts.ready; await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); return i.naturalWidth; })()`);
       if (!ok) throw new Error('no picture for ' + file);
       const r = (await c.send('Page.captureScreenshot', { format: 'webp', quality: 82, clip: { x: 0, y: 0, width: W, height: H, scale: 1 } })).data;
       writeFileSync(file, Buffer.from(r, 'base64')); n++; } }
-  let m = 0; mkdirSync('og/card', { recursive: true });
+  let m = 0; mkdirSync('og/card-2', { recursive: true });
   await device(c, { width: 1200, height: 630, scale: 1, mobile: false, reduced: true });
-  for (const s of D.series) { const file = `og/card/${s.id}.jpg`, f = face.get(s.id); if (!f || existsSync(file) || (only.length && !only.includes(s.id))) continue;
+  for (const s of D.series) { const file = `og/card-2/${s.id}.jpg`, f = face.get(s.id); if (!f || existsSync(file) || (only.length && !only.includes(s.id))) continue;
     const g = new Set(s.members.map((i) => D.members[i].g)), side = [D.members[f].g, g.size > 1 ? (D.members[f].g === 'bnk' ? 'cgm' : 'bnk') : D.members[f].g], tone = { bnk: ['#8a2c58', '#1d0814'], cgm: ['#1d6f64', '#04201c'] };
     const shut = (k, x, y, r, w) => `<div style="position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${Math.round(w * 1.42)}px;rotate:${r}deg;border-radius:7%/5%;overflow:hidden;box-shadow:0 26px 46px -18px rgba(60,10,40,.6);background:url(/logos/48thdb-white.svg) 50% 45%/44% auto no-repeat,repeating-linear-gradient(125deg,rgba(255,255,255,.05) 0 .6%,transparent .6% 3.2%),radial-gradient(75% 48% at 50% 45%,${tone[k][0]},transparent 72%),${tone[k][1]}"><i style="position:absolute;inset:${w * .032}px;border:${w * .0115}px solid rgba(255,255,255,.34);border-radius:${w * .05}px"></i></div>`;
     const src = (i) => `/${DIR}${s.id}/${i}.webp`;

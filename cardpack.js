@@ -296,7 +296,7 @@ function drawGuest() {
       [T('สะสมให้ครบ', 'Collect'), T('ทุกคนมี 3 ระดับ Common, Holo และ Gold แยกชุดตามซิงเกิล', 'Every member comes in Common, Holo and Gold, a set for each single.')],
       [T('แลกกับเพื่อน', 'Trade'), T('ใบไหนซ้ำ ส่งลิงก์หรือโค้ดให้เพื่อนแลกได้เลย', 'Got a double? Send a friend a link or a code.')]].map(([a, b]) => `<li><b>${a}</b><span>${b}</span></li>`).join('')}</ol>
     ${l.length ? `<h2 class="cp-g-h">${T('ชุดการ์ด', 'Sets')} <span>${T(`${l.length} ชุด`, l.length)}</span></h2>
-    <ul class="cp-g-sets">${l.map(({ s, pic }) => `<li><a href="/card/${s.id}"><img src="/photos/cards-1/${s.id}/${pic}.webp" width="480" height="682" alt="${T('การ์ด', 'Card:')} ${esc(data.members[pic].n)} ${esc(setName(s))}" loading="lazy" decoding="async"><b data-noloc>${esc(setName(s))}</b><span>${T(`${s.members.length} คน`, `${s.members.length} members`)}</span></a></li>`).join('')}</ul>` : ''}</div>`;
+    <ul class="cp-g-sets">${l.map(({ s, pic }) => `<li><a href="/card/${s.id}"><img src="/photos/cards-2/${s.id}/${pic}.webp" width="480" height="682" alt="${T('การ์ด', 'Card:')} ${esc(data.members[pic].n)} ${esc(setName(s))}" loading="lazy" decoding="async"><b data-noloc>${esc(setName(s))}</b><span>${T(`${s.members.length} คน`, `${s.members.length} members`)}</span></a></li>`).join('')}</ul>` : ''}</div>`;
 }
 function draw() {
   if (!root) return;

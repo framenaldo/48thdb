@@ -1,11 +1,12 @@
 /* The layers of the picture a swap's link shows in a chat (worker/cardog.js puts them together), taken off the page's own cards:
  *   node scripts/cards/make-og.mjs http://localhost:8824/ [preview folder]
- * Writes og/cards-1/. With a folder it also draws a few whole pictures there, the way the Worker does. Files already there are kept,
+ * Writes og/cards-2/. With a folder it also draws a few whole pictures there, the way the Worker does. Files already there are kept,
  * so a new set or member costs only its own; a layer that has to change needs a new folder name (DIR in worker/cardog.js). */
 import { writeFileSync, mkdirSync, existsSync, readFileSync } from 'node:fs';
 import { openChrome, device, prepare, load, sleep } from '../../.claude/tools/lib/chrome.mjs';
 import { DIR, W, H, CW, CH, PAD, TOP, PH, card, layers, words } from '../../worker/cardog.js';
 const [,, site = 'http://localhost:8824/', out = ''] = process.argv, D = JSON.parse(readFileSync('data/cards.json', 'utf8'));
+const gd = ['c-bnk', 'c-cgm', 'h-bnk', 'h-cgm', 'g'].map((n) => `/bg/card-${n}-1.webp`);   // the backdrops, in hand before a picture is taken: they come from the stylesheet, which nothing waits for
 mkdirSync(DIR, { recursive: true });
 const c = await openChrome();
 try {
@@ -18,7 +19,7 @@ try {
     #og .u .cp-in > *, #og .u .cp-in::before, #og .u .cp-in::after{ display:none !important; } #og .u .cp-in{ box-shadow:0 10px 24px -8px rgba(40,10,30,.5) !important; }
     #og .o .cp-in{ background:none !important; box-shadow:none !important; } #og .o .cp-tx b, #og .o .cp-tx span, #og .o .cp-sn{ visibility:hidden !important; }
     #og .o .cp-ph{ inset:0 !important; height:100% !important; -webkit-mask-image:linear-gradient(to bottom, transparent ${PH.top + PH.h * .62}px, #000 ${PH.top + PH.h * .98}px) !important; mask-image:linear-gradient(to bottom, transparent ${PH.top + PH.h * .62}px, #000 ${PH.top + PH.h * .98}px) !important;
-      background:radial-gradient(60% 42% at 50% 34%, color-mix(in srgb, var(--ac) 38%, transparent), transparent 70%), repeating-linear-gradient(125deg, rgba(255,255,255,.05) 0 .6cqw, transparent .6cqw 3.2cqw), radial-gradient(120% 80% at 50% 18%, var(--bg1), var(--bg2) 75%); } #og .o .cp-ph img{ display:none; }
+      background:var(--gd) 50% 50%/100% 100% no-repeat, radial-gradient(120% 80% at 50% 18%, var(--bg1), var(--bg2) 75%); } #og .o .cp-ph img{ display:none; }
     #og .t .cp-in{ background:none !important; box-shadow:none !important; } #og .t .cp-in::before, #og .t .cp-in::after, #og .t .cp-ph, #og .t .cp-fr, #og .t .cp-top, #og .t .cp-rr{ display:none !important; } #og .t .cp-tx::before{ visibility:hidden; }
     #og .n .cp-sn{ display:none; } #og .s .cp-tx{ display:none; }
     #og .b{ position:relative; width:${W}px; height:${H}px; background:linear-gradient(120deg, #fdeaf2, #fff6fa 45%, #e6f5f2); color:#1d1d1f; } #og .b *{ position:absolute; }
@@ -26,7 +27,7 @@ try {
     #og .lb{ width:220px; text-align:center; font-weight:600; font-size:34px; letter-spacing:-.01em; }
     #og .a{ position:relative; box-sizing:border-box; width:${CW}px; height:${CH}px; border-radius:28px; border:4px dashed #c9a9b8; background:rgba(255,255,255,.72); display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; color:#1d1d1f; }
     #og .a i{ font:400 92px/1 sans-serif; } #og .a b{ font-size:52px; font-weight:600; margin-top:18px; } #og .a span{ font-size:34px; color:#6e6e73; margin-top:6px; } #og .a.g i{ color:#b9821f; } #og .a.h i{ color:#8a5fe0; }</style>`)}); })()`);
-  const png = async (html, w, h) => { await c.run(`document.getElementById('og').innerHTML = ${JSON.stringify(html)}; Promise.all([...document.images].map(i => i.decode().catch(() => {})))`);
+  const png = async (html, w, h) => { await c.run(`document.getElementById('og').innerHTML = ${JSON.stringify(html)}; Promise.all([...[...document.images].map(i => i.decode().catch(() => {})), ...${JSON.stringify(gd)}.map(async u => { const i = new Image(); i.src = u; await i.decode(); })]).then(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))))`);
     await c.send('Emulation.setDefaultBackgroundColorOverride', { color: { r: 0, g: 0, b: 0, a: 0 } }); return (await c.send('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width: w, height: h, scale: 1 } })).data; };
   const save = async (name, html, w = CW, h = CH) => { const file = DIR + name; if (existsSync(file)) return; const type = /jpg$/.test(name) ? 'image/jpeg' : 'image/webp', data = await png(html, w, h);
     const b = await c.run(`(async () => { const i = new Image(); i.src = 'data:image/png;base64,${data}'; await i.decode(); const v = document.createElement('canvas'); v.width = ${w}; v.height = ${h}; v.getContext('2d').drawImage(i, 0, 0); return v.toDataURL('${type}', .9).split(',')[1]; })()`);
