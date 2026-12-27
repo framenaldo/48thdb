@@ -412,6 +412,17 @@ async function saveLot(b) {
 }
 document.addEventListener('submit', (e) => { const f = e.target.closest && e.target.closest('.cp-lot-f'); if (!f) return; e.preventDefault(); askLots(f); });
 document.addEventListener('toggle', (e) => { const k = e.target.dataset && e.target.dataset.fold; if (k) folds[k] = e.target.open; }, true);
+/* which finish is the highest (the owner, 27 Dec 2026): one member's card in all three side by side, the highest first, so the finish is the only
+   thing that differs. The reader's oshi when she is in the newest set, else a different member each day: nobody stands for a level.
+   They are samples, not cards held, so they open nothing, and how many are made is never said. */
+function levels() {
+  const set = mySets()[0]; if (!set) return '';
+  const os = X.oshi(), id = os.find((x) => set.members.includes(x)) || set.members[Math.floor(Date.parse(thDay()) / 864e5) % set.members.length];
+  const L = { g: [T('สูงสุด', 'Highest'), T('หายากที่สุด', 'Rarest'), T('กรอบทอง ชื่อสีทอง', 'Gold frame, gold name')], h: [T('ระดับกลาง', 'Middle'), T('หายาก', 'Rare'), T('กรอบสีรุ้ง เหลือบแสง', 'Rainbow frame, a shimmer')], c: [T('ต่ำสุด', 'Lowest'), T('เจอบ่อยที่สุด', 'Easiest to find'), T('กรอบสีเงิน', 'Silver frame')] };
+  return `<div class="cp-tier"><h2>${T('การ์ดมี 3 ระดับ', 'Three levels of card')}</h2><p>${T('ดูระดับได้ที่มุมขวาบนของการ์ด', 'The level is at the top right of a card')}</p>
+    <div class="cp-tier-g">${['g', 'h', 'c'].map((f) => `<div class="is-${f}"><em>${L[f][0]}</em>${cardHtml(`${set.id}:${id}:${f}`)}<b>${FIN[f][1]} ${FIN[f][0]}</b><strong>${L[f][1]}</strong><small>${L[f][2]}</small></div>`).join('')}</div>
+    <p class="cp-tier-n">${[T('การ์ดในภาพเป็นตัวอย่าง', 'These cards are samples.'), T('เมมเบอร์ทุกคนมีครบ 3 ระดับ ผลิตเท่ากันทุกคน', 'Every member comes in all three, and none is rarer than another.'), T('ทุกซองสุ่มจากการ์ดที่เหลือในล็อต', 'Every pack draws from what is left of the lot.')].map((x) => `<span>${x}</span>`).join('')}</p></div>`;
+}
 function drawPacks() {
   if (packList().some((p) => p.on)) SND.load();
   if (!RM && packList().some((p) => p.on)) setTimeout(lib3d, 600);   // on its way before a pack is picked up
@@ -422,7 +433,7 @@ function drawPacks() {
       <span class="cp-pk-t"><b>${p.title}${p.n > 1 ? ` ×${p.n}` : ''}</b><small>${esc(p.sub)}</small>
       ${p.kind === 'cat' ? `<span class="cp-days">${[0, 1, 2, 3, 4].map((i) => `<i class="${i < p.days ? 'is-on' : ''}"></i>`).join('')}</span>` : ''}</span>
       <span class="cp-pk-go${p.sum ? ' is-sum' : ''}">${p.play ? T('เล่น', 'Play') : p.on ? T('เปิด', 'Open') : p.sum ? T('ดูสรุป', 'Summary') : ''}</span></button>`).join('')}</div>
-    <p class="cp-note">${T('เมมเบอร์ทุกคนผลิตเท่ากัน ความหายากอยู่ที่ลายการ์ดเท่านั้น ทุกซองสุ่มจากการ์ดที่เหลือในล็อต', 'Every member in a set has the same number made; only the finish is rare. Every pack draws from what is left of the lot.')}</p></div></div>`;
+    ${levels() || `<p class="cp-note">${T('เมมเบอร์ทุกคนผลิตเท่ากัน ความหายากอยู่ที่ลายการ์ดเท่านั้น ทุกซองสุ่มจากการ์ดที่เหลือในล็อต', 'Every member in a set has the same number made; only the finish is rare. Every pack draws from what is left of the lot.')}</p>`}</div></div>`;
 }
 function bestOf(id, set) {
   const al = me.album;
