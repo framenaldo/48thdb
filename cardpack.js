@@ -23,6 +23,19 @@ async function api(path, body) {
   if (!r.ok) { const e = new Error(j.error || r.status); e.status = r.status; e.body = j; throw e; }
   return j;
 }
+/* a friend may take an offer while this page stands open: what they put up is in the album already, but the page went on showing the old card and
+   the old offer, and a reader thought both were lost (27 Dec 2026). Asked again when the page comes back to the front, never over a sheet or typing */
+const more = (was, now) => Object.keys(now).filter((k) => now[k] > (was[k] || 0));
+let freshAt = 0;
+const still = () => !!(me && X && X.uid && root && root.isConnected && !busy && !document.hidden && !document.querySelector('.cp-ov') && !(document.activeElement && root.contains(document.activeElement) && document.activeElement.matches('input')));
+async function freshen() {
+  if (!still() || Date.now() - freshAt < 4000) return; freshAt = Date.now();
+  const was = me, m = await api('/me').catch(() => null); if (!m || me !== was || !still()) return;
+  const open = (l) => (l || []).map((o) => o.c).join(), got = more(was.album, m.album); if (open(was.offers) === open(m.offers) && JSON.stringify(was.album) === JSON.stringify(m.album)) return;
+  const taken = (was.offers || []).filter((o) => o.exp > Date.now() && !(m.offers || []).some((x) => x.c === o.c)), swap = taken.some((o) => o.want.length || o.any) && got.length;
+  me = m; if (got.length) just = got; X.badge(me.packs, me.album, me.badges); draw();
+  if (swap) X.toast(T('เพื่อนรับแลกแล้ว การ์ดใหม่อยู่ในอัลบั้ม', 'Your friend took the trade: the new card is in your album')); else if (taken.length && more(m.album, was.album).length) X.toast(T('เพื่อนรับการ์ดที่คุณให้แล้ว', 'Your friend took your gift'));
+}
 const ckIds = () => Object.keys(X.stamps()).filter((e) => /^ev-[\w-]{1,100}$/.test(e)).slice(-40);
 const setOf = (k) => data && data.series.find((x) => x.id === k.split(':')[0]);
 const setName = (s) => (s ? (X.en && s.en) || s.name : '');
@@ -1702,10 +1715,14 @@ function onClick(e) {
   if (a === 'cancel') { api('/trade/cancel', { c: b.dataset.c }).then(() => api('/me')).then((m) => { me = m; draw(); }).catch(() => {}); return; }
   if (a === 'accept') {
     b.disabled = true;
-    api('/trade/accept', { c: b.dataset.c, ...(b.closest('.cp-ov')._any || b.closest('.cp-ov')._toll ? { pay: b.closest('.cp-ov')._pick } : {}) }).then(async (r) => { X.clearTrade(); me = await api('/me'); X.badge(me.packs, me.album, me.badges); just = [...new Set(r.got)]; toMine(); draw();
+    api('/trade/accept', { c: b.dataset.c, ...(b.closest('.cp-ov')._any || b.closest('.cp-ov')._toll ? { pay: b.closest('.cp-ov')._pick } : {}) }).catch(async (err) => {   // the line dropped: the trade may have gone through all the same, so the album is asked before anything is said
+      if (err.status && err.status < 500) throw err;
+      const was = me.album, m = await api('/me').catch(() => null); if (!m) throw new Error('line');
+      const g = more(was, m.album); me = m; if (!g.length) throw err; return { got: g, album: m.album, packs: m.packs, badges: m.badges };
+    }).then(async (r) => { X.clearTrade(); me = await api('/me').catch(() => ({ ...me, album: r.album, packs: r.packs, badges: r.badges })); X.badge(me.packs, me.album, me.badges); just = [...new Set(r.got)]; toMine(); draw();
       sheet(`<h2 class="cp-sh">${T('ได้การ์ดแล้ว!', 'Done!')}</h2>${r.paid ? `<p class="cp-hint">${T(`คืนเข้าคลังแล้ว ${r.paid.length} ใบ`, `${r.paid.length} put back`)}</p>` : ''}${r.got.length > 3 ? pileHtml(r.got) : `<div class="cp-offer-row is-center">${r.got.map((k) => `<div class="cp-mini is-l">${cardHtml(k)}</div>`).join('')}</div>`}
         <div class="cp-acts"><button class="cp-btn" data-cp="close">${T('ดูอัลบั้ม', 'See the album')}</button></div>`); })
-      .catch((err) => { if (err.message === 'free') { openOffer(b.dataset.c); return; } b.disabled = false; X.toast(err.message === 'busy' ? T('วันนี้รับแลกครบ 10 ครั้งแล้ว', '10 trades today already') : T('แลกไม่ได้ การ์ดอาจไม่อยู่แล้ว', "Couldn't trade: the cards may have moved")); });
+      .catch((err) => { if (err.message === 'free') { openOffer(b.dataset.c); return; } b.disabled = false; X.toast(err.message === 'busy' ? T('วันนี้รับแลกครบ 10 ครั้งแล้ว', '10 trades today already') : err.message === 'line' ? T('เน็ตหลุด ดูในอัลบั้มก่อนว่าได้การ์ดหรือยัง', 'The line dropped: look in your album before trying again') : !err.status || err.status > 499 ? T('ยังไม่ได้แลก ลองใหม่อีกครั้ง', 'Not traded yet: try again') : T('แลกไม่ได้ การ์ดอาจไม่อยู่แล้ว', "Couldn't trade: the cards may have moved")); });
     return;
   }
   if (a === 'ans') { answer(+b.dataset.a); return; }
@@ -1726,6 +1743,7 @@ async function mount(el, ctx) {
     document.addEventListener('input', (e) => { if (!e.target.closest || !e.target.closest('.cp-q') || !root) return; const was = !!albumQ.trim(); albumQ = e.target.value;   // only the cards are drawn anew: the keyboard stays up
       if (!was && !albumQ.trim()) return; const box = document.createElement('div'); box.innerHTML = drawAlbum(); const a = root.querySelector('.cp-cols'), b = box.firstElementChild; a.className = b.className; root.querySelector('.cp-main').replaceWith(b.querySelector('.cp-main')); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.closest('.cp-q')) e.target.blur(); });
+    document.addEventListener('visibilitychange', freshen); window.addEventListener('focus', freshen); window.addEventListener('pageshow', freshen);
     document.addEventListener('visibilitychange', () => { if (!document.hidden && lotOn()) { clearTimeout(lotT); lotLook(); } });
     document.addEventListener('keydown', (e) => { const ov = document.querySelector('.cp-ov.is-pack'); if (!ov || e.target.closest('button') || ![' ', 'Enter', 'ArrowRight'].includes(e.key)) return; e.preventDefault();
       if (ov._gl && ov._gl.next) { ov._gl.tear(); ov._gl.next(); } else if (ov._next) ov._next(); }); }   // once for the visit: the page's own element is made anew on a redraw
