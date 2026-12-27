@@ -514,7 +514,7 @@ function openAlb() {
     <div class="cp-alb-pv"><img alt="${T('ตัวอย่างรูปที่จะแชร์', 'The picture to share')}" hidden><p hidden>${T('แตะการ์ดที่อยากโชว์', 'Tap the cards to show')}</p></div>
     ${all.length > 1 ? `<div class="cp-sub">${[['rnd', all.length > ALB_MAX ? T('สุ่มให้', 'Pick for me') : T('ทั้งหมด', 'All of them')], ['own', T('เลือกเอง', 'I choose')]].map(([k, l]) => `<button class="${k === 'rnd' ? 'is-on' : ''}" data-cp="alb-how" data-v="${k}">${l}</button>`).join('')}</div>` : ''}
     <div class="cp-alb-own" hidden><div class="cp-alb-h"><span aria-live="polite"></span><button class="cp-link" data-cp="alb-none">${T('ล้างที่เลือก', 'Clear')}</button></div>
-      ${all.length > 24 ? `<input class="cp-find" type="search" placeholder="${T('ค้นชื่อเมมเบอร์', 'Find a member')}">` : ''}<div class="cp-own is-grid"></div></div>
+      ${all.length > 24 ? `<input class="cp-find" type="search" placeholder="${T('ค้นชื่อเมมเบอร์', 'Find a member')}">` : ''}<div class="cp-found is-give"></div></div>
     ${tagBtn()}<div class="cp-acts cp-alb-go">${all.length > ALB_MAX ? `<button class="cp-btn is-quiet" data-cp="alb-again">${T('สุ่มใหม่', 'Draw again')}</button>` : ''}${shareBtns('', T('แชร์รูป', 'Share'), ' disabled')}</div>`, 'is-alb');
   el._all = rare; el._how = 'rnd';
   el._alb = (n) => ({ head: oshi ? T('การ์ดโอชิของฉัน', 'My oshi cards') : T('อัลบั้มการ์ดของฉัน', 'My card album'),
@@ -539,14 +539,13 @@ function albPaint(el, wait = 60) {
   }, wait);
 }
 function albMarks(el) {
-  el.querySelectorAll('.cp-own button').forEach((b) => { const i = el._keys.indexOf(b.dataset.k); b.classList.toggle('is-on', i >= 0); b.setAttribute('aria-pressed', i >= 0); b.querySelector('em').textContent = i >= 0 ? i + 1 : ''; });
+  el.querySelectorAll('.cp-alb-own [data-cp="alb-own"]').forEach((b) => { const i = el._keys.indexOf(b.dataset.k); b.classList.toggle('is-on', i >= 0); b.setAttribute('aria-pressed', i >= 0); b.querySelector('em').textContent = i >= 0 ? i + 1 : ''; });
   el.querySelector('.cp-alb-h span').textContent = T(`เลือกแล้ว ${el._keys.length} ใบ (ได้ไม่เกิน ${ALB_MAX})`, `${el._keys.length} picked (up to ${ALB_MAX})`); el.querySelector('[data-cp="alb-none"]').disabled = !el._keys.length;
 }
 function albHow(el, how) {
   el._how = how; el.classList.toggle('is-own', how === 'own'); el.querySelectorAll('[data-cp="alb-how"]').forEach((b) => b.classList.toggle('is-on', b.dataset.v === how));
   const box = el.querySelector('.cp-alb-own'), again = el.querySelector('[data-cp="alb-again"]'); box.hidden = how !== 'own'; if (again) again.hidden = how === 'own';
-  if (how === 'own') { const g = box.querySelector('.cp-own'); if (!g.childElementCount) g.innerHTML = el._all.map((k) => { const { id, f } = parse(k), m = X.member(id) || {};
-    return `<button data-cp="alb-own" data-k="${esc(k)}" aria-pressed="false"><img src="${esc(cutOf(k, '-s') || X.photoSm(m))}" alt="" loading="lazy"><span data-noloc>${esc(X.nick(m))}</span><small class="is-${f}" data-noloc>${FIN[f][1]} ${FIN[f][0]}</small><small data-noloc>${esc(setName(setOf(k)))}</small><em></em></button>`; }).join(''); albMarks(el); return; }
+  if (how === 'own') { const g = box.querySelector('.cp-found'); if (!g.childElementCount) g.innerHTML = el._all.map((k) => ownTile(k, 1, 0, 'alb-own')).join(''); albMarks(el); return; }
   el._keys = albDraw(el._all); albPaint(el);
 }
 function albTap(el, k) {
@@ -770,7 +769,7 @@ function tradeRow(el) {
   el.querySelector('[data-cp="mktrade"]').disabled = !(how === 'any' || ((want || el._open) && give.length === (how === 'give' ? 3 : 1)));
 }
 /* one of the reader's own cards to pick, as the card itself */
-const ownTile = (x, n, held) => `<button data-cp="own" data-k="${esc(x)}" data-n="${n}" data-held="${held || 0}" aria-pressed="false"><span class="cp-gw">${cardHtml(x)}${n > 1 ? `<span class="cp-n">×${n}</span>` : ''}<em></em></span><small data-noloc>${esc(setName(setOf(x)))}</small></button>`;
+const ownTile = (x, n, held, act = 'own') => `<button data-cp="${act}" data-k="${esc(x)}" data-n="${n}" data-held="${held || 0}" aria-pressed="false"><span class="cp-gw">${cardHtml(x)}${n > 1 ? `<span class="cp-n">×${n}</span>` : ''}<em></em></span><small data-noloc>${esc(setName(setOf(x)))}</small></button>`;
 /* ---------- a picture to find a swap with (the owner, 27 Dec 2026) ----------
  * What is looked for on one side, what there is to swap on the other, up to six each, with the tag on it. The reader's doubles are put in
  * to begin with; what they look for is remembered on the device. Nothing is sent anywhere, and no name is on it. */
