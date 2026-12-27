@@ -553,7 +553,7 @@ function drawPacks() {
   if (me.badges) badges();   // the badges a pack may bring are shown under its cards
   if (packList().some((p) => p.on)) SND.load();
   if (!RM && packList().some((p) => p.on)) setTimeout(lib3d, 600);   // on its way before a pack is picked up
-  const own = lotCard() + giftCard() + alikeCard() + gaveCard();   // on a computer the owner's own figures stand in a column beside the packs
+  const own = lotCard() + giftCard() + alikeCard() + gaveCard() + foundCard();   // on a computer the owner's own figures stand in a column beside the packs
   return `<div class="cp-cols is-packs${own ? ' has-own' : ''}">${own ? `<aside class="cp-aside">${own}</aside>` : ''}<div class="cp-main"><div class="cp-packs">${packList().map((p) => `<button class="cp-pk${p.on ? ' is-on' : ''}${p.play ? ' is-play' : ''}${p.sum || p.book ? ' is-sum' : ''}" data-cp="${p.play ? 'play' : p.on ? 'open' : p.sum ? 'sum' : p.book ? 'tab' : 'nop'}"${p.book ? ' data-v="badges"' : ''} data-kind="${p.kind}"${p.d ? ` data-d="${esc(p.d)}" data-e="${esc(p.e)}"` : ''}${p.c ? ` data-c="${esc(p.c)}" data-n="${p.each}"` : ''}
       style="--p1:${PACK_COLORS[p.kind][0]};--p2:${PACK_COLORS[p.kind][1]}">
       <span class="cp-pk-ic">${p.on ? '<i class="cp-dot"></i>' : ''}${{ wk: '✦', ch: '✎', cat: '🐾', ck: '📍', gift: '🎁', bd: '<img src="/bg/badges/pin-1.webp" width="110" height="110" alt="">' }[p.kind]}</span>
@@ -1170,6 +1170,30 @@ function boxSheet() {
 let alike = null, alikeOpen = false;
 /* and who gets cards for nothing from others and never gives any back (the owner, 27 Dec 2026): counted since that day */
 let gave = null, gaveOpen = false;
+/* a reader says a card is lost (27 Dec 2026): every card given out counted against the albums, and where one of them is. The owner's alone, and it only reads */
+let found = null, foundOpen = false, foundQ = '', foundK = '';
+function foundCard() {
+  if (!me.lot) return '';
+  const r = found, who = (m) => `<span data-noloc>${esc(m || T('ไม่ทราบอีเมล', 'No address'))}</span>`, bad = r && !r.err ? r.miss.reduce((a, x) => a + Math.abs(x.n), 0) + r.twice : 0;
+  return `<section class="cp-lot"><details class="cp-lot-each cp-al" data-al="find"${foundOpen ? ' open' : ''}><summary>${T('ตามหาการ์ด', 'Find a card')}<span>🔒 ${T('เห็นเฉพาะคุณ', 'Only you see this')}</span></summary>${!r ? `<p>${T('กำลังโหลด…', 'Loading…')}</p>` : r.err ? `<p>${T('โหลดไม่ได้ ปิดแล้วเปิดใหม่อีกครั้ง', "Couldn't load it: fold and unfold to try again")}</p>`
+    : `<p><b>${bad ? T(`จำนวนไม่ตรง ${num(bad)} ใบ`, `${num(bad)} do not add up`) : T('การ์ดอยู่ครบทุกใบ', 'Every card is there')}</b><br>${T(`ออกไปแล้ว ${num(r.out)} ใบ อยู่ในอัลบั้ม ${num(r.held)} ใบ`, `${num(r.out)} given out, ${num(r.held)} in albums`)}</p>
+      <input class="cp-find cp-fc" type="search" placeholder="${T('ชื่อเมมเบอร์ และชื่อเพลง', 'A member, and a song')}" autocomplete="off" autocorrect="off" value="${esc(foundQ)}"><div class="cp-fc-l">${foundList()}</div>`}</details></section>`;
+  function foundList() { return foundRows() + (foundK ? foundAt(who) : ''); }
+}
+const foundName = (k) => { const { f, id } = parse(k); return `<span data-noloc>${esc(X.nick(X.member(id) || {}) || id)} · ${esc(setName(setOf(k)))}</span><small>${FIN[f][1]} ${FIN[f][0]}</small>`; };
+const foundRows = () => { const q = foundQ.trim(); return !q || foundK ? '' : [...HI].flatMap((f) => findCards(q, '', f).map((x) => `${x}:${f}`)).slice(0, 24).map((k) => `<button type="button" class="cp-fc-b" data-cp="find-k" data-k="${esc(k)}">${foundName(k)}</button>`).join('') || `<p>${T('ไม่พบการ์ดนี้', 'No such card')}</p>`; };
+function foundAt(who) {
+  const c = found.card; if (!c || c.k !== foundK) return `<div class="cp-al-g"><div>${foundName(foundK)}</div><small>${T('กำลังโหลด…', 'Loading…')}</small></div>`;
+  const miss = c.out - c.at.reduce((a, x) => a + x.n, 0), line = (l, h) => l.length ? `<b>${h}</b>${l.join('')}` : '';
+  return `<div class="cp-al-g"><div>${foundName(foundK)}</div>${line(c.at.map((x) => `<div>${who(x.m)}<small>${num(x.n)}${T(' ใบ', '')}</small></div>`), T(`อยู่ในอัลบั้ม (ออกไปแล้ว ${num(c.out)} ใบ)`, `In albums (${num(c.out)} given out)`)) || `<b>${c.out ? '' : T('ยังไม่มีใครได้ใบนี้', 'Nobody has drawn it')}</b>`}${miss > 0 ? `<b>${T(`หาไม่เจอ ${num(miss)} ใบ`, `${num(miss)} not found`)}</b>` : miss ? `<b>${T(`เกินมา ${num(-miss)} ใบ`, `${num(-miss)} too many`)}</b>` : ''}</div>
+    ${c.offers.length ? `<div class="cp-al-g">${line(c.offers.map((x) => `<div>${who(x.m)}<small>${x.gift ? T('ให้ฟรี', 'A gift') : T('แลก', 'A swap')}${x.n > 1 ? ` · ${num(x.n)}${T(' ใบ', '')}` : ''}</small></div>`), T('อยู่ในลิงก์ที่ยังไม่มีคนรับ', 'In links nobody has taken yet'))}</div>` : ''}
+    ${c.given.length ? `<div class="cp-al-g">${line(c.given.map((x) => `<div>${who(x.from)}<span>→</span>${who(x.to)}<small>${new Date(x.at).toLocaleString(X.en ? 'en-GB' : 'th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Bangkok' })}</small></div>`), T('เคยให้ฟรี', 'Given for nothing'))}</div>` : ''}`;
+}
+async function findK(k) {
+  foundK = k; foundPaint(); try { const r = await api('/find?k=' + encodeURIComponent(k)); found = { ...r, card: { ...r.card, k } }; } catch (e) { foundK = ''; X.toast(T('โหลดไม่ได้ ลองใหม่อีกครั้ง', "Couldn't load it, try again")); }
+  foundPaint();
+}
+function foundPaint() { const l = root.querySelector('.cp-fc-l'), box = document.createElement('div'); if (!l) return; box.innerHTML = foundCard(); l.innerHTML = box.querySelector('.cp-fc-l').innerHTML; }
 const gvDay = (t) => new Date(t).toLocaleDateString(X.en ? 'en-GB' : 'th-TH', { day: 'numeric', month: 'short', timeZone: 'Asia/Bangkok' });
 function gaveCard() {
   if (!me.lot) return '';
@@ -1202,6 +1226,7 @@ function alikeCard() {
 }
 document.addEventListener('toggle', (e) => {
   if (!e.target.classList || !e.target.classList.contains('cp-al')) return;
+  if (e.target.dataset.al === 'find') { if (e.target.open === foundOpen) return; foundOpen = e.target.open; if (foundOpen) api('/find').then((r) => { found = r; foundK = ''; }, () => { found = { err: 1 }; }).then(() => { if (view === 'packs') draw(); }); return; }
   if (e.target.dataset.al === 'gave') { if (e.target.open === gaveOpen) return; gaveOpen = e.target.open; if (gaveOpen && (!gave || gave.err)) api('/gave').then((r) => { gave = r; }, () => { gave = { err: 1 }; }).then(() => { if (view === 'packs') draw(); }); return; }
   if (e.target.open === alikeOpen) return;
   alikeOpen = e.target.open; if (!alikeOpen || (alike && !alike.err)) return;
@@ -1703,6 +1728,7 @@ function onClick(e) {
   if (a === 'share') { shareLink(b.dataset.c, +b.dataset.g || 0); return; }
   if (a === 'back') { askBack(b.dataset.k); return; }
   if (a === 'back-go') { putBack(b); return; }
+  if (a === 'find-k') { findK(b.dataset.k); return; }
   if (a === 'gave-back') { askGave(b.dataset.a); return; }
   if (a === 'gave-go') { takeGave(b); return; }
   if (a === 'more') { moreForm(b.dataset.id); return; }
@@ -1742,6 +1768,7 @@ async function mount(el, ctx) {
   if (!bound) { document.addEventListener('click', onClick); bound = true;
     document.addEventListener('input', (e) => { if (!e.target.closest || !e.target.closest('.cp-q') || !root) return; const was = !!albumQ.trim(); albumQ = e.target.value;   // only the cards are drawn anew: the keyboard stays up
       if (!was && !albumQ.trim()) return; const box = document.createElement('div'); box.innerHTML = drawAlbum(); const a = root.querySelector('.cp-cols'), b = box.firstElementChild; a.className = b.className; root.querySelector('.cp-main').replaceWith(b.querySelector('.cp-main')); });
+    document.addEventListener('input', (e) => { if (e.target.closest && e.target.closest('.cp-fc') && root) { foundQ = e.target.value; foundK = ''; foundPaint(); } });
     document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.closest('.cp-q')) e.target.blur(); });
     document.addEventListener('visibilitychange', freshen); window.addEventListener('focus', freshen); window.addEventListener('pageshow', freshen);
     document.addEventListener('visibilitychange', () => { if (!document.hidden && lotOn()) { clearTimeout(lotT); lotLook(); } });
