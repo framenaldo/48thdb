@@ -108,7 +108,7 @@ const LOOK = {
   c: (cg) => ({ bg: cg ? ['#0b3b35', '#031412'] : ['#3a0f2a', '#12040d'], ac: cg ? '#86e6d6' : '#ff9cc2', line: 'rgba(255,255,255,.35)', lv: 'rgba(255,255,255,.86)', fr: [['#fbfbfd', 0], ['#a7a9b0', .22], ['#eef0f4', .4], ['#7c7f87', .62], ['#e6e8ec', .8], ['#9a9ca4', 1]] }),
 };
 /* one card at 0,0, cw wide: the photo edge to edge, the level's frame and lettering */
-const ground = (k) => { const { id, f } = parse(k); return `/bg/card-${f === 'g' ? f : `${f}-${/^cgm/.test(id) ? 'cgm' : 'bnk'}`}-1.webp`; };   // what lies behind her, as on the page (cardpack.css)
+const ground = (k) => { const { id, f } = parse(k); return `/bg/card-${f === 'g' ? f : `${f}-${/^cgm/.test(id) ? 'cgm' : 'bnk'}`}-2.webp`; };   // what lies behind her, as on the page (.cp-gd)
 function paintCard(g, k, m, im, cw, gd) {
   const { id, f } = parse(k), cg = /^cgm/.test(id), L = LOOK[f](cg), ch = cw * 1.42, s = cw / 560, r0 = 40 * s, [b1, b2] = L.bg, rgb = hexRgb(b2).join(',');
   const lin = (x1, y1, x2, y2, st) => { const q = g.createLinearGradient(x1, y1, x2, y2); st.forEach(([c, o]) => q.addColorStop(o, c)); return q; };
@@ -231,7 +231,7 @@ const facts = (id, m) => { const d = (data && data.members[id]) || {}, g = /^cgm
 function cardHtml(k) {
   const { id, f } = parse(k), m = X.member(id) || { nick: id, nameTh: '' }, g = /^cgm/.test(id) ? 'cgm' : 'bnk';
   const set = setOf(k), cut = cutOf(k, '-s');
-  return `<div class="cp-card is-${f} is-${g}${cut ? ' is-cut' : ''}" data-k="${esc(k)}"><div class="cp-in">
+  return `<div class="cp-card is-${f} is-${g}${cut ? ' is-cut' : ''}" data-k="${esc(k)}"><div class="cp-in">${cut ? `<img class="cp-gd" src="${ground(k)}" alt="">` : ''}
     <div class="cp-ph"><img src="${esc(cut || X.photo(m))}" alt="" decoding="async" loading="lazy"></div><i class="cp-fr"></i>
     <div class="cp-top"><span class="cp-gp">${g === 'cgm' ? 'CGM' : 'BNK'}<b>48</b></span></div>
     <div class="cp-tx"><b class="cp-nm${X.nick(m).length > 9 ? ' is-long' : ''}" data-noloc>${esc(X.nick(m))}</b><span class="cp-th" data-noloc>${esc(m.nameTh || '')}</span>
