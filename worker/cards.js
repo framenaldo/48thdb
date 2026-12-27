@@ -48,6 +48,7 @@
  *   GET  /cards/alike                      -> { groups:[[{ m, t, n }]], seen }     (the owner: addresses that look alike; n: packs opened)
  *   GET  /cards/gave                       -> { to:[{ m, n, sum, from:[{ m, n, g, h, c, back, like, at }] }], pairs }     (the owner: cards given one way)
  *   GET  /cards/sets -> { sets }         which sets are out, signed out too; never how many
+ *   GET  /cards/left?v= -> { v, lot? }                                    (the owner: the lots as they stand now; `lot` only when they moved since `v`)
  *   POST /cards/lot/more { lot, ids, g, h, c, made } -> { n, lot }         (the owner: the next lot, for the sets and the levels chosen, up to a lot's ceiling)
  *   POST /cards/gift/new { n, each, days, name? } -> { code, gifts }     (the owner: a link that hands out n packs of 1 or 5 cards, one an account)
  *   GET  /cards/gift?c=<code>              -> { name, each, st }     (st: ok, out, ended, or had: this account has taken its pack)
@@ -211,7 +212,13 @@ const giftSt = (g, h) => (h && g.got.includes(h) ? 'had' : g.got.length >= g.n ?
 /* a check-in's card: any level, a Gold hard to come by (the owner, 26 Dec 2026; only Holo or Gold before) */
 const CK_ODDS = { c: 60, h: 38, g: 2 };
 export class CardBank {
-  constructor(state) { this.state = state; this.data = null; this.dataAt = 0; }
+  constructor(state) { this.state = state; this.data = null; this.dataAt = 0; this.boot = crypto.randomUUID().slice(0, 8); this.moves = 0; this.sum = null; }
+  /* how the lots stand, by a stamp that changes with every card out or back: the owner's page asks every few seconds and is sent the figures only when they moved */
+  async leftNow(D) {
+    const v = `${this.boot}.${this.moves}`;
+    if (!this.sum || this.sum.v !== v) this.sum = { v, lot: await this.lotSum(D) };
+    return this.sum;
+  }
 
   async site() {
     if (this.data && Date.now() - this.dataAt < 3600e3) return this.data;
@@ -338,6 +345,10 @@ export class CardBank {
       const groups = Object.values(by).filter((l) => l.length > 1).sort((a, b) => b.length - a.length).slice(0, 100);
       return say({ seen: all.size, groups: await Promise.all(groups.map((l) => Promise.all(l.sort((a, b) => a.t - b.t).map(async (x) => ({ m: x.m, t: x.t, n: ((await this.state.storage.get('m:' + x.h)) || {}).n || 0 })))) ) });
     }
+    if (path === '/left') {
+      if (!own) return say({ error: 'owner' }, 403);
+      const s = await this.leftNow(D); return say(s.v === url.searchParams.get('v') ? { v: s.v } : s);
+    }
     if (path === '/gave') {
       if (!own) return say({ error: 'owner' }, 403);
       const all = await this.state.storage.list({ prefix: 'gv:' }), old = [], sum = (x) => (x ? x.g + x.h + x.c : 0), to = {};
@@ -364,7 +375,7 @@ export class CardBank {
       const lots = (await this.state.storage.get('lots')) || {}, free = sets.filter((x) => !lots[x.id]);
       if (!free.length) return say({ error: 'fixed' }, 409);
       const cap = (await this.runs()).cap; if (cap && [...'ghc'].some((f) => of[f] > cap[f])) return say({ error: 'cap' }, 400);   // a released lot is never typed over; the next one is below
-      await this.state.storage.put('lots', { ...lots, ...Object.fromEntries(free.map((x) => [x.id, of])) });
+      this.moves++; await this.state.storage.put('lots', { ...lots, ...Object.fromEntries(free.map((x) => [x.id, of])) });
       return say({ sets: free.length, lot: await this.lotSum(D), packs: this.packs(u, day, await this.lot(D)) });
     }
 
@@ -386,7 +397,7 @@ export class CardBank {
         at.runs[at.lot - 1] = run; B.all[x.id] = at.runs; B.lots[x.id] = all;
       }
       if (!n) return say({ error: 'number' }, 400);
-      await this.state.storage.put({ lots: B.lots, runs: B.all, cap: B.cap });
+      this.moves++; await this.state.storage.put({ lots: B.lots, runs: B.all, cap: B.cap });
       return say({ n, lot: await this.lotSum(D), packs: this.packs(u, day, await this.lot(D)) });
     }
 
@@ -403,7 +414,7 @@ export class CardBank {
       const out = (await this.state.storage.get('lot:' + set.id)) || {}, back = (await this.state.storage.get('back:' + set.id)) || {};
       u.s[k] = u.s[k].filter((x) => !go.includes(x)); u.c[k] = u.s[k].length; if (!u.c[k]) { delete u.c[k]; delete u.s[k]; }
       out[k] -= n; back[k] = [...(back[k] || []), ...go];
-      await this.state.storage.put({ ['m:' + h]: u, ['lot:' + set.id]: out, ['back:' + set.id]: back });
+      this.moves++; await this.state.storage.put({ ['m:' + h]: u, ['lot:' + set.id]: out, ['back:' + set.id]: back });
       return say({ n, album: u.c, lot: await this.lotSum(D), packs: this.packs(u, day, await this.lot(D)) });
     }
 
@@ -461,7 +472,7 @@ export class CardBank {
       const cards = this.draw(L, kind, many);
       for (const c of cards) { u.c[c.k] = (u.c[c.k] || 0) + 1; u.s[c.k] = [...(u.s[c.k] || []), c.no].sort((a, b) => a - b); }
       u.n = (u.n || 0) + 1;
-      await this.state.storage.put({ ['m:' + h]: u, ...Object.fromEntries(L.all.filter((x) => cards.some((c) => c.k.startsWith(x.set.id + ':'))).flatMap((x) => [['lot:' + x.set.id, x.out], ['back:' + x.set.id, x.back]])) });   // the reader's cards and the heap, together
+      this.moves++; await this.state.storage.put({ ['m:' + h]: u, ...Object.fromEntries(L.all.filter((x) => cards.some((c) => c.k.startsWith(x.set.id + ':'))).flatMap((x) => [['lot:' + x.set.id, x.out], ['back:' + x.set.id, x.back]])) });   // the reader's cards and the heap, together
       return say({ cards: cards.map((c) => ({ k: c.k })), album: u.c, ...(own ? { lot: await this.lotSum(D) } : {}), packs: this.packs(u, day, L) });
     }
 

@@ -1,0 +1,25 @@
+// the lots as they stand now, for the owner's page that asks every few seconds (every figure here is made up for the test)
+import { CardBank, cardsRoute } from './cards.js';
+import { readFileSync } from 'node:fs';
+const data = JSON.parse(readFileSync(new URL('../data/cards.json', import.meta.url)));
+globalThis.fetch = async () => ({ ok: true, json: async () => data });
+const mem = new Map(); let reads = 0;
+const storage = { get: async (k) => { reads++; return structuredClone(mem.get(k)); }, put: async (k, v) => { if (typeof k === 'object') for (const [a, b] of Object.entries(k)) mem.set(a, structuredClone(b)); else mem.set(k, structuredClone(v)); }, delete: async (k) => mem.delete(k), list: async ({ prefix }) => new Map([...mem].filter(([k]) => k.startsWith(prefix))) };
+let bank = new CardBank({ storage }); const env = { CARDS: { idFromName: () => 1, get: () => ({ fetch: (u, o) => bank.fetch(new Request(u, o)) }) }, IAM: { get: async () => null, list: async () => ({ keys: [] }) } };
+const o = { headers: {}, claims: async (r) => { const t = (r.headers.get('authorization') || '').slice(7); return t ? { sub: t, email_verified: true } : null; }, owner: async (r) => r.headers.get('authorization') === 'Bearer OWNER' };
+const call = async (who, path, body) => { const url = new URL('https://api.test/cards' + path), r = await cardsRoute(new Request(url, { method: body ? 'POST' : 'GET', headers: who ? { authorization: 'Bearer ' + who } : {}, body: body ? JSON.stringify(body) : undefined }), env, url, o); return [r.status, await r.json()]; };
+const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; } else console.log('ok  ', m); };
+const left = (l) => l.reduce((a, L) => a + (L.left ? L.left.g + L.left.h + L.left.c : 0), 0);
+let s, r, v;
+[s, r] = await call('', '/left'); ok(s === 401, 'not signed in: refused');
+[s, r] = await call('A', '/left'); ok(s === 403 && !r.lot, 'a reader: refused, no figures');
+await call('OWNER', '/lot', { id: '*', g: 1, h: 2, c: 3 });
+[s, r] = await call('OWNER', '/left?v='); v = r.v; const all = left(r.lot); ok(s === 200 && all > 0, 'the owner is sent the figures');
+reads = 0; [s, r] = await call('OWNER', '/left?v=' + v); ok(r.v === v && !r.lot && reads < 5, 'nothing moved: only the stamp, the heap not read again (' + reads + ' reads)');
+await call('A', '/me'); [s, r] = await call('OWNER', '/left?v=' + v); ok(!r.lot, 'somebody looking changes nothing');
+await call('A', '/open', { kind: 'wk' }); [s, r] = await call('OWNER', '/left?v=' + v); ok(r.v !== v && left(r.lot) === all - 5, 'a pack of five opened: five fewer'); v = r.v;
+await Promise.all(['B', 'C', 'D'].map((w) => call(w, '/open', { kind: 'wk' }))); [s, r] = await call('OWNER', '/left?v=' + v); ok(left(r.lot) === all - 20, 'three at once: fifteen fewer'); v = r.v;
+[s, r] = await call('OWNER', '/open', { kind: 'wk' }); const k = r.cards[0].k; ok(left(r.lot) === all - 25, 'the owner opens one'); [s, r] = await call('OWNER', '/return', { k, n: 1 });
+[s, r] = await call('OWNER', '/left?v=' + v); ok(left(r.lot) === all - 24 && JSON.stringify(r.lot) === JSON.stringify((await call('OWNER', '/me'))[1].lot), 'one put back counts, and it is what /me says'); v = r.v;
+[s, r] = await call('OWNER', '/lot/more', { lot: 2, ids: data.series.map((x) => x.id), g: 1, h: 2, c: 3, made: all }); ok(s === 200, 'the next lot goes out'); [s, r] = await call('OWNER', '/left?v=' + v); ok(left(r.lot) === all * 2 - 24, 'and adds to it');
+bank = new CardBank({ storage }); [s, r] = await call('OWNER', '/left?v=' + v); ok(!!r.lot, 'the bank started anew: the figures are sent again');
