@@ -8,7 +8,7 @@
 const FIN = { c: ['Common', '●'], h: ['Holo', '◆'], g: ['Gold', '★'] };
 const PACK_COLORS = { wk: ['#E4457E', '#B5206A'], ch: ['#3B4BE0', '#5B2BD0'], cat: ['#E8A23B', '#C9702A'], ck: ['#2E8C82', '#1A5F6A'], gift: ['#E8503F', '#A81F45'] };
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
-let X = null, root = null, me = null, view = 'packs', albumTab = 'all', busy = false, ch = null, data = null, bound = false, albumSet = 'mine', just = [];   /* albumSet 'mine': every card held, from every set; just: the cards that came last */
+let X = null, root = null, me = null, view = 'packs', albumTab = 'all', busy = false, ch = null, data = null, bound = false, albumSet = 'mine', just = [], albumQ = '', step = false;   /* albumSet 'mine': every card held, from every set; 'members': a pile for each member; 'm-<id>': hers; albumQ: what is typed in the search; step: the next draw is a page of its own to come back from; just: the cards that came last */
 
 const T = (th, en) => (X && X.en ? en : th);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -320,7 +320,7 @@ function draw() {
   if (!root) return;
   if (!X.uid) { drawGuest(); return; }
   if (!me) { root.innerHTML = `<div class="cp-wrap"><h1 class="cp-h">${T('การ์ดเมมเบอร์', 'Member cards')}</h1><p class="cp-lead">${T('กำลังโหลด…', 'Loading…')}</p></div>`; return; }
-  X.at(view, albumSet);
+  X.at(view, albumSet, step); step = false;
   const t = totals();
   root.innerHTML = `<div class="cp-wrap is-in"><header class="cp-head">
     <div class="cp-hd"><h1 class="cp-h">${T('การ์ดเมมเบอร์', 'Member cards')}</h1>
@@ -499,24 +499,56 @@ function bestOf(id, set) {
 const mineKeys = () => { const l = mySets().map((s) => s.id), at = (k) => { const i = just.indexOf(k); return i < 0 ? 99 : i; };
   return Object.keys(me.album).filter((k) => me.album[k] > 0 && l.includes(parse(k).s)).sort((a, b) => at(a) - at(b) || 'ghc'.indexOf(parse(a).f) - 'ghc'.indexOf(parse(b).f) || l.indexOf(parse(a).s) - l.indexOf(parse(b).s)); };
 const heldIn = (id) => new Set(Object.keys(me.album).filter((k) => me.album[k] > 0 && parse(k).s === id).map((k) => parse(k).id)).size;
-const albumPick = (on) => { const l = mySets(), n = mineKeys().length; return `<div class="cp-sets"><button class="${on === 'mine' ? 'is-on' : ''}" data-cp="aset" data-v="mine">${T('การ์ดที่มี', 'My cards')}<i>${n}</i></button>${l.map((s) => { const h = heldIn(s.id);
+/* the album by member, and a search in it (a reader's wish, 27 Dec 2026): `albMem` is whose page is open, `albSet` the set, if one is */
+const albMem = () => (/^m-/.test(albumSet) ? albumSet.slice(2) : ''), albSet = () => (/^(mine|members|m-.*)$/.test(albumSet) ? null : curSet());
+const albumFind = () => `<label class="cp-q"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5L20 20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input type="search" enterkeyhint="search" autocomplete="off" value="${esc(albumQ)}" placeholder="${T('ค้นชื่อเมมเบอร์หรือเพลง', 'Find a member or a song')}" aria-label="${T('ค้นการ์ดที่มี', 'Find a card you have')}"></label>`;
+const albumPick = (on) => { const l = mySets(), all = mineKeys(), n = all.length; return `${n ? albumFind() : ''}<div class="cp-sets"><button class="${on === 'mine' ? 'is-on' : ''}" data-cp="aset" data-v="mine">${T('การ์ดที่มี', 'My cards')}<i>${n}</i></button>${n ? `<button class="${on === 'members' ? 'is-on' : ''}" data-cp="aset" data-v="members">${T('แยกตามเมมเบอร์', 'By member')}<i>${new Set(all.map((k) => parse(k).id)).size}</i></button>` : ''}${l.map((s) => { const h = heldIn(s.id);
   return `<button class="${s.id === on ? 'is-on' : ''}" data-cp="aset" data-v="${s.id}" data-noloc>${esc(setName(s))}${h ? `<i>${h}</i>` : ''}</button>`; }).join('')}</div>`; };
 /* over the cards: the way to share them, for whatever the page is showing (every set or one, everyone or the oshi) */
-const albBar = (n) => n ? `<div class="cp-albbar"><button class="cp-btn is-quiet" data-cp="alb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 7.5L12 3.5l4 4M6 11.5H5v8.5h14v-8.5h-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>${T('แชร์อัลบั้มของฉัน', 'Share my album')}</button></div>` : '';
-const albKeys = () => { const os = X.oshi(), set = albumSet === 'mine' ? null : curSet(); return mineKeys().filter((k) => (!set || parse(k).s === set.id) && (albumTab !== 'oshi' || os.includes(parse(k).id))); };
+const albBar = (n) => n ? `<div class="cp-albbar"><button class="cp-btn is-quiet" data-cp="alb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 7.5L12 3.5l4 4M6 11.5H5v8.5h14v-8.5h-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>${albMem() ? T('แชร์', 'Share') : T('แชร์อัลบั้มของฉัน', 'Share my album')}</button></div>` : '';
+const albKeys = () => { const os = X.oshi(), set = albSet(), who = albMem(); return mineKeys().filter((k) => who ? parse(k).id === who : (!set || parse(k).s === set.id) && (albumTab !== 'oshi' || os.includes(parse(k).id))); };
 function drawMine() {
   const os = X.oshi(), all = mineKeys(), l = albumTab === 'oshi' ? all.filter((k) => os.includes(parse(k).id)) : all;
   if (!all.length) return `<p class="cp-empty">${T('ยังไม่มีการ์ด แกะซองแรกได้ที่แท็บซอง', 'No cards yet: open your first pack in the Packs tab')}</p>`;
   if (!l.length) return `<p class="cp-empty">${os.length ? T('ยังไม่มีการ์ดของโอชิ', 'No cards of your oshi yet') : T('ยังไม่มีโอชิ กดดาว ☆ ที่หน้าเมมเบอร์เพื่อเพิ่ม', 'No oshi yet: star ☆ a member on her page')}</p>`;
-  return `${albBar(l.length)}<div class="cp-grid is-mine">${l.map((k) => { const n = me.album[k], set = setOf(k);
-    return `<div><div class="cp-slot" data-cp="card" data-k="${k}">${cardHtml(k)}${n > 1 ? `<span class="cp-n">×${n}</span>` : ''}${just.includes(k) ? '<span class="cp-new">NEW</span>' : ''}</div><button class="cp-of" data-cp="aset" data-v="${set.id}" data-noloc>${esc(setName(set))}</button></div>`; }).join('')}</div>`;
+  return albBar(l.length) + mineGrid(l);
 }
-const albCols = (pick, body) => `<div class="cp-cols is-album"><aside class="cp-aside">${pick}</aside><div class="cp-main">${body}</div></div>`;   // on a computer the sets are a list at the side
+const mineGrid = (l) => `<div class="cp-grid is-mine">${l.map((k) => { const n = me.album[k], set = setOf(k);
+    return `<div><div class="cp-slot" data-cp="card" data-k="${k}">${cardHtml(k)}${n > 1 ? `<span class="cp-n">×${n}</span>` : ''}${just.includes(k) ? '<span class="cp-new">NEW</span>' : ''}</div><button class="cp-of" data-cp="aset" data-v="${set.id}" data-noloc>${esc(setName(set))}</button></div>`; }).join('')}</div>`;
+/* a pile for each member the reader has a card of: the oshi first, then the biggest piles; a tap lays hers out */
+function drawPiles() {
+  const os = X.oshi(), by = new Map(); for (const k of mineKeys()) { const id = parse(k).id; by.set(id, [...(by.get(id) || []), k]); }
+  const n = (l) => l.reduce((a, k) => a + me.album[k], 0), l = [...by].filter(([id]) => albumTab !== 'oshi' || os.includes(id)).sort((a, b) => os.includes(b[0]) - os.includes(a[0]) || n(b[1]) - n(a[1]) || X.nick(X.member(a[0])).localeCompare(X.nick(X.member(b[0]))));
+  if (!l.length) return `<p class="cp-empty">${!by.size ? T('ยังไม่มีการ์ด แกะซองแรกได้ที่แท็บซอง', 'No cards yet: open your first pack in the Packs tab') : os.length ? T('ยังไม่มีการ์ดของโอชิ', 'No cards of your oshi yet') : T('ยังไม่มีโอชิ กดดาว ☆ ที่หน้าเมมเบอร์เพื่อเพิ่ม', 'No oshi yet: star ☆ a member on her page')}</p>`;
+  return `<div class="cp-grid is-piles">${l.map(([id, ks]) => `<button class="cp-mpile${n(ks) > 1 ? ' is-many' : ''}" data-cp="amem" data-v="${id}"><span class="cp-gw">${cardHtml(ks[0])}</span><span class="cp-mpile-t"><b data-noloc>${esc(X.nick(X.member(id)))}</b> ${n(ks)}${T(' ใบ', '')}</span></button>`).join('')}</div>`;
+}
+/* one member's cards from every set, and the sets she is still to be found in, by name only */
+function drawHers(id) {
+  const ks = albKeys(), sets = mySets().filter((s) => s.members.includes(id)), has = new Set(ks.map((k) => parse(k).s)), miss = sets.filter((s) => !has.has(s.id)), n = ks.reduce((a, k) => a + me.album[k], 0), nick = `<span data-noloc>${esc(X.nick(X.member(id)))}</span>`;
+  return `<div class="cp-one"><button class="back-btn is-cap" data-cp="aback"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>${T('เมมเบอร์ทั้งหมด', 'All members')}</button>
+    <div class="cp-one-h"><div><h2>${nick}</h2><p>${T(`มี ${n} ใบ จาก ${has.size}/${sets.length} ชุด`, `${n} card${n === 1 ? '' : 's'} from ${has.size} of ${sets.length} sets`)}</p></div>${albBar(ks.length)}</div></div>
+    ${ks.length ? mineGrid(ks) : `<p class="cp-empty">${T(`ยังไม่มีการ์ดของ ${nick}`, `No cards of ${nick} yet`)}</p>`}
+    ${miss.length ? `<div class="cp-lack"><h3>${T(`ยังไม่มีอีก ${miss.length} ชุด`, `${miss.length} set${miss.length === 1 ? '' : 's'} still to find`)}</h3><p>${miss.map((s) => `<span data-noloc>${esc(setName(s))}</span>`).join(' ')}</p></div>` : ''}`;
+}
+/* what is typed looks among the cards held, in every set: her name in Thai or English, a song, or the two together */
+function drawFound() {
+  const ws = albumQ.toLowerCase().split(/\s+/).filter(Boolean), rate = (id, s) => { const m = X.member(id) || {}, a = X.nick(m).toLowerCase(), b = (m.nameTh || '').toLowerCase(), sn = s ? `${s.name} ${s.en || ''}`.toLowerCase() : ''; let r = 0;
+    for (const w of ws) { const q = a === w || b === w ? 0 : a.startsWith(w) || b.startsWith(w) ? 1 : a.includes(w) || b.includes(w) ? 2 : sn.includes(w) ? 3 : 9; if (q === 9) return 9; r += q; } return Math.min(r, 8); };
+  const l = mineKeys().map((k) => [k, rate(parse(k).id, setOf(k))]).filter(([, r]) => r < 9).sort((a, b) => a[1] - b[1]).map(([k]) => k);
+  if (l.length) return `<p class="cp-qn" aria-live="polite">${T(`พบ ${l.length} แบบ`, `${l.length} found`)}</p>${mineGrid(l)}`;
+  const id = [...new Set(mySets().flatMap((s) => s.members))].find((x) => rate(x) < 2);
+  return `<p class="cp-empty" aria-live="polite">${id ? T(`ยังไม่มีการ์ดของ <span data-noloc>${esc(X.nick(X.member(id)))}</span>`, `No cards of <span data-noloc>${esc(X.nick(X.member(id)))}</span> yet`) : T('ไม่พบในการ์ดที่มี', 'Not among your cards')}</p>`;
+}
+const albCols = (pick, body) => `<div class="cp-cols is-album${albMem() && !albumQ ? ' is-hers' : ''}"><aside class="cp-aside">${pick}</aside><div class="cp-main">${body}</div></div>`;   // on a computer the sets are a list at the side
 function drawAlbum() {
   const set = curSet(); if (!set) return `<p class="cp-empty">${T('ยังไม่มีการ์ดให้สะสม เร็ว ๆ นี้', 'No cards yet: coming soon')}</p>`;
-  const mine = albumSet === 'mine', oshi = X.oshi().filter((id) => set.members.includes(id));
-  const pick = albumPick(mine ? 'mine' : set.id), tabs = `<div class="cp-sub">${[['all', T('ทุกคน', 'Everyone')], ['oshi', T('โอชิฉัน', 'My oshi')]].map(([k, l]) =>
+  if (albMem() && !X.member(albMem())) albumSet = 'members';
+  const mine = albumSet === 'mine', who = albMem(), piles = albumSet === 'members', oshi = X.oshi().filter((id) => set.members.includes(id));
+  const pick = albumPick(mine ? 'mine' : piles || who ? 'members' : set.id), tabs = `<div class="cp-sub">${[['all', T('ทุกคน', 'Everyone')], ['oshi', T('โอชิฉัน', 'My oshi')]].map(([k, l]) =>
     `<button class="${albumTab === k ? 'is-on' : ''}" data-cp="atab" data-v="${k}">${l}</button>`).join('')}</div>`;
+  if (albumQ.trim()) return albCols(pick, drawFound());
+  if (who) return albCols(pick, drawHers(who));
+  if (piles) return albCols(pick, tabs + drawPiles());
   if (mine) return albCols(pick, tabs + drawMine());
   if (albumTab === 'oshi') {
     if (!oshi.length) return albCols(pick, tabs + `<p class="cp-empty">${X.oshi().length ? T('โอชิของคุณไม่มีการ์ดในชุดนี้', 'Your oshi has no card in this set') : T('ยังไม่มีโอชิ กดดาว ☆ ที่หน้าเมมเบอร์เพื่อเพิ่ม', 'No oshi yet: star ☆ a member on her page')}</p>`);
@@ -537,7 +569,7 @@ const mix = (l) => { const a = [...l]; for (let i = a.length - 1; i > 0; i--) { 
 const albDraw = (all) => 'ghc'.split('').flatMap((f) => mix(all.filter((k) => parse(k).f === f))).slice(0, ALB_MAX);
 function openAlb() {
   const all = albKeys(); if (!all.length) return;
-  const rare = [...all].sort((a, b) => 'ghc'.indexOf(parse(a).f) - 'ghc'.indexOf(parse(b).f)), set = albumSet === 'mine' ? null : curSet(), oshi = albumTab === 'oshi';
+  const rare = [...all].sort((a, b) => 'ghc'.indexOf(parse(a).f) - 'ghc'.indexOf(parse(b).f)), set = albSet(), who = albMem(), oshi = !who && albumTab === 'oshi';
   const el = sheet(`<h2 class="cp-sh">${T('แชร์อัลบั้มของฉัน', 'Share my album')}</h2>
     <div class="cp-alb-pv"><img alt="${T('ตัวอย่างรูปที่จะแชร์', 'The picture to share')}" hidden><p hidden>${T('แตะการ์ดที่อยากโชว์', 'Tap the cards to show')}</p></div>
     ${all.length > 1 ? `<div class="cp-sub">${[['rnd', all.length > ALB_MAX ? T('สุ่มให้', 'Pick for me') : T('ทั้งหมด', 'All of them')], ['own', T('เลือกเอง', 'I choose')]].map(([k, l]) => `<button class="${k === 'rnd' ? 'is-on' : ''}" data-cp="alb-how" data-v="${k}">${l}</button>`).join('')}</div>` : ''}
@@ -545,7 +577,7 @@ function openAlb() {
       ${all.length > 24 ? `<input class="cp-find" type="search" placeholder="${T('ค้นชื่อเมมเบอร์', 'Find a member')}">` : ''}<div class="cp-found is-give"></div></div>
     ${tagBtn()}<div class="cp-acts cp-alb-go">${all.length > ALB_MAX ? `<button class="cp-btn is-quiet" data-cp="alb-again">${T('สุ่มใหม่', 'Draw again')}</button>` : ''}${shareBtns('', T('แชร์รูป', 'Share'), ' disabled')}</div>`, 'is-alb');
   el._all = rare; el._how = 'rnd';
-  el._alb = (n) => ({ head: oshi ? T('การ์ดโอชิของฉัน', 'My oshi cards') : T('อัลบั้มการ์ดของฉัน', 'My card album'),
+  el._alb = (n) => ({ head: who ? T(`การ์ด ${X.nick(X.member(who))} ของฉัน`, `My ${X.nick(X.member(who))} cards`) : oshi ? T('การ์ดโอชิของฉัน', 'My oshi cards') : T('อัลบั้มการ์ดของฉัน', 'My card album'),
     sub: `${set ? setName(set) + '  ·  ' : ''}${n < all.length ? T(`โชว์ ${n} จาก ${all.length} ใบ`, `${n} of ${all.length} cards`) : T(`${n} ใบ`, `${n} card${n > 1 ? 's' : ''}`)}` });
   el._keys = albDraw(rare); albPaint(el, 380);
   const q = el.querySelector('.cp-find'); if (q) kbFit(el, q);
@@ -1283,7 +1315,7 @@ async function openPack(kind, ck, flat) {
 }
 
 /* what the bank answered, kept: the album with the new cards in it */
-const toMine = () => { view = 'album'; albumSet = 'mine'; albumTab = 'all'; };
+const toMine = () => { albumQ = ''; view = 'album'; albumSet = 'mine'; albumTab = 'all'; };
 function got(res) { just = [...new Set(pileOrder(res.cards).map((c) => c.k))].reverse(); me.album = res.album; me.lot = res.lot; me.packs = { ...res.packs, ckOk: me.packs.ckOk }; X.badge(me.packs, me.album); busy = false; }
 /* the pile goes from the plainest to the rarest, so the best of a pack is the last one seen (the owner, 23 Dec 2026: face up,
    the first on top, one after another till they are gone; no blank backs, a card's back is her facts) */
@@ -1464,8 +1496,10 @@ function onClick(e) {
   const b = e.target.closest('[data-cp]'); if (!b) return;
   const a = b.dataset.cp;
   if (a === 'signin') { closeSheet(); return X.signIn(); }
-  if (a === 'tab') { view = b.dataset.v; draw(); return; }
-  if (a === 'aset') { albumSet = b.dataset.v; const was = root.querySelector('.cp-sets') || {}, x = was.scrollLeft || 0, y = was.scrollTop || 0; draw();
+  if (a === 'tab') { albumQ = ''; view = b.dataset.v; draw(); return; }
+  if (a === 'amem') { step = true; albumSet = 'm-' + b.dataset.v; draw(); return; }   // a page of its own, so going back lands on the piles where they were
+  if (a === 'aback') { X.back(() => { albumSet = 'members'; draw(); }); return; }
+  if (a === 'aset') { albumQ = ''; albumSet = b.dataset.v; const was = root.querySelector('.cp-sets') || {}, x = was.scrollLeft || 0, y = was.scrollTop || 0; draw();
     const row = root.querySelector('.cp-sets'), on = row && row.querySelector('.is-on');
     if (on && getComputedStyle(row).flexDirection === 'column') {   // a computer: the list down the side stays where it was, and the cards start from their top
       row.scrollTop = y; const p = on.offsetTop - row.offsetTop; if (p < y || p + on.offsetHeight > y + row.clientHeight) row.scrollTop = p - 60;
@@ -1557,6 +1591,9 @@ function onClick(e) {
 async function mount(el, ctx) {
   X = ctx; root = el; view = X.tab || 'packs'; albumSet = X.set || 'mine';
   if (!bound) { document.addEventListener('click', onClick); bound = true;
+    document.addEventListener('input', (e) => { if (!e.target.closest || !e.target.closest('.cp-q') || !root) return; const was = !!albumQ.trim(); albumQ = e.target.value;   // only the cards are drawn anew: the keyboard stays up
+      if (!was && !albumQ.trim()) return; const box = document.createElement('div'); box.innerHTML = drawAlbum(); const a = root.querySelector('.cp-cols'), b = box.firstElementChild; a.className = b.className; root.querySelector('.cp-main').replaceWith(b.querySelector('.cp-main')); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.closest('.cp-q')) e.target.blur(); });
     document.addEventListener('visibilitychange', () => { if (!document.hidden && lotOn()) { clearTimeout(lotT); lotLook(); } });
     document.addEventListener('keydown', (e) => { const ov = document.querySelector('.cp-ov.is-pack'); if (!ov || e.target.closest('button') || ![' ', 'Enter', 'ArrowRight'].includes(e.key)) return; e.preventDefault();
       if (ov._gl && ov._gl.next) { ov._gl.tear(); ov._gl.next(); } else if (ov._next) ov._next(); }); }   // once for the visit: the page's own element is made anew on a redraw
@@ -1583,5 +1620,7 @@ async function show(ctx, k) {
   if (!data) data = await fetch('/data/cards.json', { cache: 'no-cache' }).then((r) => r.json());
   me = await api('/me'); X.badge(me.packs, me.album); openCard(k);
 }
-window.CardPack = { mount, show, catStreak, card: cardHtml };
+/* gone back or forward: the tab and the part of the album the address now names */
+function sync(tab, set) { const v = tab || 'packs', s = set || 'mine'; if (!root || !root.isConnected || !me || (v === view && (v !== 'album' || s === albumSet))) return; view = v; if (v === 'album') albumSet = s; albumQ = ''; draw(); }
+window.CardPack = { mount, show, sync, catStreak, card: cardHtml };
 })();
