@@ -97,20 +97,22 @@ const LOOK = {
   c: (cg) => ({ bg: cg ? ['#0b3b35', '#031412'] : ['#3a0f2a', '#12040d'], ac: cg ? '#86e6d6' : '#ff9cc2', line: 'rgba(255,255,255,.35)', lv: 'rgba(255,255,255,.86)', fr: [['#fbfbfd', 0], ['#a7a9b0', .22], ['#eef0f4', .4], ['#7c7f87', .62], ['#e6e8ec', .8], ['#9a9ca4', 1]] }),
 };
 /* one card at 0,0, cw wide: the photo edge to edge, the level's frame and lettering */
-function paintCard(g, k, m, im, cw) {
+const ground = (k) => { const { id, f } = parse(k); return `/bg/card-${f === 'g' ? f : `${f}-${/^cgm/.test(id) ? 'cgm' : 'bnk'}`}-1.webp`; };   // what lies behind her, as on the page (cardpack.css)
+function paintCard(g, k, m, im, cw, gd) {
   const { id, f } = parse(k), cg = /^cgm/.test(id), L = LOOK[f](cg), ch = cw * 1.42, s = cw / 560, r0 = 40 * s, [b1, b2] = L.bg, rgb = hexRgb(b2).join(',');
   const lin = (x1, y1, x2, y2, st) => { const q = g.createLinearGradient(x1, y1, x2, y2); st.forEach(([c, o]) => q.addColorStop(o, c)); return q; };
   g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 50 * s; g.shadowOffsetY = 24 * s;
   let q = g.createRadialGradient(cw / 2, ch * .18, 0, cw / 2, ch * .18, ch * .9); q.addColorStop(0, b1); q.addColorStop(.75, b2); q.addColorStop(1, b2);
   g.fillStyle = q; rr(g, 0, 0, cw, ch, r0); g.fill(); g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetY = 0;
   g.save(); rr(g, 0, 0, cw, ch, r0); g.clip();
+  if (gd) g.drawImage(gd, 0, 0, cw, ch); else {   // no picture of it: drawn, near enough
   if (f !== 'g') { q = g.createRadialGradient(cw / 2, ch * .34, 0, cw / 2, ch * .34, cw * .62); const [r, gg, b] = hexRgb(L.ac); q.addColorStop(0, `rgba(${r},${gg},${b},.38)`); q.addColorStop(1, `rgba(${r},${gg},${b},0)`); g.fillStyle = q; g.fillRect(0, 0, cw, ch); }
   if (f === 'c') { const st = cw * .032, a = .819, b = .574; g.beginPath(); for (let d = 0; d < cw * a + ch * b; d += st) { const x = d * a, y = d * b; g.moveTo(x - b * 2 * ch, y + a * 2 * ch); g.lineTo(x + b * 2 * ch, y - a * 2 * ch); } g.strokeStyle = 'rgba(255,255,255,.085)'; g.lineWidth = cw * .007; g.stroke(); }   /* Common's fine slanted lines, as on the page */
   if (f === 'g') { const x0 = cw / 2, y0 = ch * .34; q = g.createRadialGradient(x0, y0, cw * .08, x0, y0, ch * .8); q.addColorStop(0, 'rgba(255,205,95,.42)'); q.addColorStop(1, 'rgba(255,205,95,.03)'); g.fillStyle = q; g.beginPath(); for (let i = 0; i < 48; i++) { const t = i * Math.PI / 24, w = Math.PI / 48; g.moveTo(x0, y0); g.lineTo(x0 + Math.cos(t) * ch, y0 + Math.sin(t) * ch); g.lineTo(x0 + Math.cos(t + w) * ch, y0 + Math.sin(t + w) * ch); g.closePath(); } g.fill(); }   /* Gold's sunburst */
   if (f === 'h') { let sd = 48; const rnd = () => (sd = (Math.imul(sd, 1664525) + 1013904223) >>> 0) / 4294967296, nx = 7, ny = 10, w = cw / (nx - 1), hh = ch / (ny - 1);   /* the prism, behind her only */
     const pt = Array.from({ length: ny + 1 }, (_, y) => Array.from({ length: nx + 1 }, (_, x) => [(x - .5 + (rnd() - .5) * .8) * w, (y - .5 + (rnd() - .5) * .8) * hh])), cols = cg ? [165, 60] : [270, 90];
     for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) for (const t of [[[0, 0], [1, 0], [0, 1]], [[1, 0], [1, 1], [0, 1]]]) { g.fillStyle = `hsla(${(cols[0] + (rnd() - .5) * 2 * cols[1]).toFixed(0)},75%,${(48 + rnd() * 26).toFixed(0)}%,${(.12 + rnd() * .42).toFixed(2)})`;
-      g.beginPath(); t.forEach(([a, b]) => g.lineTo(...pt[y + b][x + a])); g.closePath(); g.fill(); } }
+      g.beginPath(); t.forEach(([a, b]) => g.lineTo(...pt[y + b][x + a])); g.closePath(); g.fill(); } } }
   const phH = ch * .8, off = cutOf(k) ? cw * .037 : 0;   /* a hat or a bow that ran off the photo ends under the frame, as on the page */
   if (im) { const sc = Math.max(cw / im.width, phH / im.height), iw = im.width * sc, ih = im.height * sc; g.drawImage(im, (cw - iw) / 2, off || (phH - ih) * .12, iw, ih); }
   g.fillStyle = lin(0, 0, 0, ch, [[`rgba(${rgb},.35)`, 0], [`rgba(${rgb},0)`, .18], [`rgba(${rgb},0)`, .5], [`rgba(${rgb},1)`, .78], [`rgba(${rgb},1)`, 1]]); g.fillRect(0, 0, cw, ch);
@@ -145,7 +147,7 @@ async function cardShot(keys, own, alb, bare) {
   try { if (document.fonts) await Promise.all([`800 64px ${font3()}`, `600 30px ${font3()}`].map((f) => document.fonts.load(f))); } catch (e) { /* the fallback font will do */ }
   const n = keys.length, golds = keys.filter((k) => parse(k).f === 'g').length, top = golds ? 'g' : keys.some((k) => parse(k).f === 'h') ? 'h' : 'c';
   const ms = keys.map((k) => X.member(parse(k).id) || { nick: parse(k).id, nameTh: '' });
-  const [ims, logo] = await Promise.all([Promise.all(keys.map((k, i) => loadImg(cutOf(k) || X.photo(ms[i])))), loadImg(LOGO_URL)]);
+  const [ims, gds, logo] = await Promise.all([Promise.all(keys.map((k, i) => loadImg(cutOf(k) || X.photo(ms[i])))), Promise.all(keys.map((k) => cutOf(k) ? loadImg(ground(k)) : null)), loadImg(LOGO_URL)]);
   /* the same night sky as the card backs: deep plum, pink from above, teal from below, a fine diamond weave */
   let gr = g.createLinearGradient(0, 0, W * .4, H); gr.addColorStop(0, '#3d2160'); gr.addColorStop(.55, '#1a1236'); gr.addColorStop(1, '#2b1548'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
   const glow = (x, y, r, col) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, col); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(0, 0, W, H); };
@@ -168,7 +170,7 @@ async function cardShot(keys, own, alb, bare) {
   /* one card held up is the very card on the screen, in 3D; a device that cannot, and a pack or an album, has it drawn */
   let still = null; if (own && !alb && !bare && n === 1) try { const m = await lib3d(); if (m) still = await m.stillCard(spec3(keys[0]), { W, HH: H, cy, h: ch }); } catch (e) { /* the drawn card, then */ }
   if (still) g.drawImage(still, 0, 0); else if (!bare) { let i = 0; rows.forEach((l, y) => l.forEach((k, x) => { const wd = cw * l.length + gap * (l.length - 1), tilt = rows.length < 2 && n > 1 ? (x - (n - 1) / 2) * .035 : 0;
-    g.save(); g.translate((W - wd) / 2 + x * (cw + gap) + cw / 2, cy - all / 2 + y * (ch + gap) + ch / 2); g.rotate(tilt); g.translate(-cw / 2, -ch / 2); paintCard(g, k, ms[i], ims[i], cw); g.restore(); i++; })); }
+    g.save(); g.translate((W - wd) / 2 + x * (cw + gap) + cw / 2, cy - all / 2 + y * (ch + gap) + ch / 2); g.rotate(tilt); g.translate(-cw / 2, -ch / 2); paintCard(g, k, ms[i], ims[i], cw, gds[i]); g.restore(); i++; })); }
   /* sparkles round them, for a Holo or a Gold */
   const bw = cw * most + gap * (most - 1); let seed = 48; const rnd = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
   for (let j = 0; top !== 'c' && j < 26; j++) { const x = rnd() * W, y = 240 + rnd() * 900, r = 4 + rnd() * 12; if (Math.abs(x - W / 2) < bw / 2 + 10 && Math.abs(y - cy) < all / 2 + 10) continue;
