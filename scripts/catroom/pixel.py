@@ -19,8 +19,9 @@ def paint(night):
     lv[q2 <= edges[0]] = -3; lv = np.clip(lv, -3, 2); lv[is_(glow)] = 0
     if night: b0 = np.array(Image.fromarray(np.clip(q * 60, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(13))) / 60.
     # the wall and the panels keep to two quiet tones, with no light spots: the cats are what is looked at
-    wall = (np.abs(C - np.array([.976, .859, .894])).sum(-1) < .05) | (np.abs(C - np.array([.973, .835, .875])).sum(-1) < .05); pan = (C.min(-1) > .93) & (Z > np.median(Z[wall]) - .35)
+    wall = np.any([np.abs(C - w).sum(-1) < .05 for w in D['wall']], 0); pan = ((C.min(-1) > .93) | np.any([np.abs(C - w).sum(-1) < .03 for w in D['pan']], 0)) & (Z > np.median(Z[wall]) - .35)
     lv[wall | pan] = np.where(q[wall | pan] > (.6 if not night else .8), 0, -1) if not night else np.where((b0 + bay * .16)[wall | pan] > 1.0, 0, -1)
+    fl = is_(set(D['floor'].tolist())); lv[fl] = np.clip(lv[fl], -2, 1 if night else 0)   # tiles and mats have lines enough of their own
     # one lonely dot of another tone is noise: it takes its neighbours'
     for _ in range(2):
         up, dn, lf, rt = np.roll(lv, 1, 0), np.roll(lv, -1, 0), np.roll(lv, 1, 1), np.roll(lv, -1, 1); al = (up == dn) & (lf == rt) & (up == lf) & (lv != up); lv[al] = up[al]
@@ -50,6 +51,7 @@ def paint(night):
                     for a, b2 in ((0, 1), (1, 0), (0, -1), (-1, 0)):
                         if 0 <= y + a < H and 0 <= x + b2 < W and m[y + a, x + b2]: P[y + a, x + b2] = (.62, .62, .78)
         lm = is_(lamp); P[lm] = np.clip(C[lm] * np.array([1.05, .93, .66]) + .06, 0, 1)
+        lit = is_(set(D['lit'].tolist())); P[lit] = np.clip(C[lit] * np.array([1.0, .86, .55]), 0, 1)
         yy, xx = np.mgrid[0:H, 0:W]   # a glow round every lamp, in two rings of dots
         for k in lamp:
             ys, xs = np.where(ID == k)
@@ -57,14 +59,14 @@ def paint(night):
             cy, cx, rr = ys.mean(), xs.mean(), max(4, (np.ptp(xs) + 1) / 2); d = np.hypot(yy - cy, xx - cx) / rr
             for lim, a in ((2.6, .16), (1.7, .2)): mm = (d < lim + bay * .7) & ~lm; P[mm] = P[mm] * (1 - a) + np.array([1, .8, .45]) * a
     # grass: tufts of three dots, darker low, lighter tips; daisies here and there
-    base = [np.array(x) for x in ((.36, .62, .36), (.45, .72, .41), (.58, .82, .48), (.72, .9, .56))]; f = np.array([.36, .42, .62]) if night else np.ones(3); g = np.where(GND)
+    kind = str(D['kind']); base = [np.array(x) for x in {'japan': ((.78, .85, .93), (.9, .94, .98), (.97, .985, 1), (1, 1, 1)), 'sea': ((.84, .73, .52), (.94, .85, .66), (.98, .91, .75), (1, .96, .85))}.get(kind, ((.36, .62, .36), (.45, .72, .41), (.58, .82, .48), (.72, .9, .56)))]; f = np.array([.52, .45, .56] if kind == 'sea' else [.36, .42, .62]) if night else np.ones(3); g = np.where(GND)
     if len(g[0]):
         P[GND] = base[1] * f * np.where(lv[GND] < 0, .84, 1)[:, None]; r = random.Random(11); pts = list(zip(*g))
-        for y, x in r.sample(pts, len(pts) // 13):
-            c = r.choice((0, 2, 2, 3)); sh = r.choice((((0, 0), (-1, 0), (-2, 1)), ((0, 0), (-1, 0)), ((0, 0), (-1, -1), (0, 2), (-1, 2)), ((0, 0), (-1, 0), (-2, -1), (0, 1))))
+        for y, x in r.sample(pts, len(pts) // (13 if kind not in ('japan', 'sea') else 30)):
+            c = r.choice((0, 2, 2, 3)); sh = r.choice((((0, 0),), ((0, 0), (0, 1)))) if kind in ('japan', 'sea') else r.choice((((0, 0), (-1, 0), (-2, 1)), ((0, 0), (-1, 0)), ((0, 0), (-1, -1), (0, 2), (-1, 2)), ((0, 0), (-1, 0), (-2, -1), (0, 1))))
             for a, b in sh:
                 if 0 <= y + a < H and 0 <= x + b < W and GND[y + a, x + b]: P[y + a, x + b] = base[min(3, c + (a < -1))] * f * (.86 if lv[y + a, x + b] < 0 else 1)
-        for y, x in r.sample(pts, 34):
+        for y, x in r.sample(pts, 34 if kind not in ('japan', 'sea', 'cafe') else 0):
             if 1 < y < H - 2 and 1 < x < W - 2 and GND[y - 1:y + 2, x - 1:x + 2].all():
                 w = np.array(r.choice(((1, 1, 1), (1, .8, .88), (1, 1, 1)))) * f
                 for a, b in ((0, 1), (1, 0), (0, -1), (-1, 0)): P[y + a, x + b] = w
