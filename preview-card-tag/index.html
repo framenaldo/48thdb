@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>แฮชแท็กแลกการ์ด</title>
+<style>
+@font-face{font-family:'IBM Plex Sans';font-weight:400 700;font-display:swap;src:url(fonts/plex-sans-latin.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Sans Thai';font-weight:400;font-display:swap;src:url(fonts/plex-sans-thai-400.woff2) format('woff2');unicode-range:U+02D7,U+0303,U+0331,U+0E01-0E5B,U+200C-200D,U+25CC}
+@font-face{font-family:'IBM Plex Sans Thai';font-weight:500;font-display:swap;src:url(fonts/plex-sans-thai-500.woff2) format('woff2');unicode-range:U+02D7,U+0303,U+0331,U+0E01-0E5B,U+200C-200D,U+25CC}
+@font-face{font-family:'IBM Plex Sans Thai';font-weight:600;font-display:swap;src:url(fonts/plex-sans-thai-600.woff2) format('woff2');unicode-range:U+02D7,U+0303,U+0331,U+0E01-0E5B,U+200C-200D,U+25CC}
+@font-face{font-family:'IBM Plex Sans Thai';font-weight:700;font-display:swap;src:url(fonts/plex-sans-thai-700.woff2) format('woff2');unicode-range:U+02D7,U+0303,U+0331,U+0E01-0E5B,U+200C-200D,U+25CC}
+:root{color-scheme:light}:root[data-theme="dark"]{color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:#FBEFF4;color:#1d1d1f;font:16px/1.5 'IBM Plex Sans','IBM Plex Sans Thai',system-ui,sans-serif}:root[data-theme="dark"] body{background:#120d14;color:#f5f5f7}
+#top{display:flex;gap:8px;align-items:center;padding:10px 20px;font-size:13px;background:rgba(127,127,127,.12)}#top span{flex:1}#top button{border:0;border-radius:999px;padding:8px 14px;font:600 13px inherit;font-family:inherit;background:rgba(127,127,127,.22);color:inherit}
+main{padding:16px 20px;max-width:1440px;margin:auto}
+#toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:99999;width:max-content;max-width:min(92vw,460px);padding:12px 18px;border-radius:18px;background:#1d1d1f;color:#fff;font-size:15px;white-space:pre-line;overflow-wrap:anywhere;box-shadow:0 8px 30px rgba(0,0,0,.35)}#toast[hidden]{display:none}
+</style><link rel="stylesheet" href="cardpack.css"></head>
+<body><div id="top"><span>ตัวอย่าง การ์ดในนี้เป็นของสมมติ</span><button id="lg">EN</button><button id="th">มืด</button></div><main><div id="cards-page"></div></main><div id="toast" role="status" hidden></div>
+<script type="application/json" id="me">{"album":{"kimi:bnk-fame:g":1,"cnx:cgm-lookked:g":1,"kimi:bnk-hoop:h":2,"kimi:bnk-janry:h":1,"cnx:cgm-nana:h":1,"cnx:cgm-jingjing:h":1,"kimi:bnk-luksorn:c":3,"kimi:bnk-mail:c":1,"kimi:bnk-marine:c":2,"cnx:cgm-prae:c":1,"cnx:cgm-lingling:c":2,"cnx:cgm-else:c":1},"offers":[{"c":"PREV1EW2","give":["kimi:bnk-hoop:h"],"want":["cnx:cgm-ginna:h"],"any":""},{"c":"PREV1EW3","give":["cnx:cgm-lingling:c"],"want":[],"any":""}],"today":"2026-12-27","opened":3,"packs":{"sets":["cnx","kimi"],"wk":true,"ch":"ready","chType":"quiz","cat":"2026-12-27","ck":[],"ckOk":[],"gift":[]}}</script>
+<script>
+const q = new URLSearchParams(location.search), R = document.documentElement; let en = q.get('lang') === 'en', tab = q.get('view') || 'trade';
+if (q.get('theme')) R.dataset.theme = q.get('theme'); else if (!R.dataset.theme) R.dataset.theme = matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light';
+let tt; const toast = (t, ms) => { const e = document.getElementById('toast'); e.textContent = t; e.hidden = false; clearTimeout(tt); tt = setTimeout(() => { e.hidden = true; }, ms || 2600); };
+const said = (t) => setTimeout(() => toast((en ? 'Goes out as:' : 'ข้อความที่ส่งออกไป:') + '\n' + t, 7000), 0);
+const put = (o, k, v) => { try { Object.defineProperty(o, k, { value: v, configurable: true }); } catch (e) {} };
+put(navigator, 'share', async (d) => { if (d.files) toast(en ? 'The share menu opens here with the picture or clip' : 'ตรงนี้เมนูแชร์ของเครื่องจะเปิด พร้อมรูปหรือคลิปนี้', 5000); else said(d.text + ' ' + d.url); });
+put(navigator, 'canShare', () => true);
+const MEM = JSON.parse(document.getElementById('me').textContent), F = window.fetch.bind(window), J = (o) => new Response(JSON.stringify(o), { headers: { 'content-type': 'application/json' } });
+window.fetch = async (u, o) => { u = String(u); if (!u.startsWith('demo:')) return F(u, o); const p = u.replace('demo:/cards', '').split('?')[0], b = o && o.body ? JSON.parse(o.body) : {};
+  if (p === '/me') return J(MEM); if (p === '/trade/new') { const c = 'PREV1EW' + (MEM.offers.length + 2); MEM.offers.unshift({ c, ...b, any: b.any || '' }); return J({ code: c }); }
+  if (p === '/trade/cancel') { MEM.offers = MEM.offers.filter((x) => x.c !== b.c); return J({}); }
+  return new Response('{"error":"demo"}', { status: 409 }); };
+let D = null; const mem = (id) => D && D.members[id] ? { id, nick: D.members[id].n, nameTh: D.members[id].th, gen: D.members[id].gen, photo: D.members[id].ph } : null;
+const ctx = () => ({ en, font: "'IBM Plex Sans','IBM Plex Sans Thai',sans-serif", api: 'demo:', uid: 'demo', token: async () => 't', member: mem, nick: (m) => m ? m.nick : '', photo: (m) => (m && m.photo) || '', photoSm: (m) => ((m && m.photo) || '').replace('photos/', 'photos/s/'),
+  oshi: () => [], stamps: () => ({}), evTitle: () => '', catDays: () => [], hasCat: true, tab, set: 'mine', at: (t) => { tab = t; }, clearTrade() {}, known: () => true, guest: () => false, mail: () => '', signIn() {}, openCards() { tab = 'album'; go(); }, openMember() {}, toast, badge() {} });
+const go = () => { document.getElementById('lg').textContent = en ? 'ไทย' : 'EN'; document.getElementById('th').textContent = R.dataset.theme === 'dark' ? (en ? 'Light' : 'สว่าง') : (en ? 'Dark' : 'มืด'); return CardPack.mount(document.getElementById('cards-page'), ctx()); };
+document.getElementById('lg').onclick = () => { en = !en; go(); }; document.getElementById('th').onclick = () => { R.dataset.theme = R.dataset.theme === 'dark' ? 'light' : 'dark'; go(); };
+</script><script src="cardpack.js"></script><script>
+F('data/cards.json').then((r) => r.json()).then(async (d) => { D = d; await go(); const o = q.get('open'), K = Object.keys(MEM.album), click = (s) => { const e = document.querySelector(s); if (e) e.click(); return e; };
+  if (o === 'code') { document.querySelector('[data-cp="tab"][data-v="album"]').click(); click('[data-cp="card"]'); setTimeout(() => { click('.cp-ov [data-cp="trade"]'); click('.cp-ov [data-cp="wfin"]:nth-of-type(2)'); }, 300); }
+  if (o === 'send') { tab = 'album'; await go(); click('[data-cp="card"]'); setTimeout(() => click('.cp-ov [data-cp="send"]'), 300); }
+  if (o === 'alb') { tab = 'album'; await go(); click('[data-cp="alb"]'); }
+  if (o === 'share') setTimeout(() => click('[data-cp="share"]'), 300); });
+</script></body></html>
