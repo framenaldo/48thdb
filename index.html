@@ -17248,6 +17248,14 @@ function ckOpenNow(ev){
   const end = endsAtToday(ev, iso) || at + DEFAULT_RUN_MS, now = Date.now();
   return now >= at - 90 * 60000 && now <= end + 30 * 60000;
 }
+// the event open for check-in now, else the next one it can be done at (the cards page's วิธีเช็กอิน, 28 Dec 2026);
+// one whose time is not out yet is named by its day alone
+function ckNext(){
+  const now = Date.now(), can = SEED_SCHEDULE.filter(e => !e.cancelled && !e.period && !e.tba && !e.online && e.venue), d0 = todayStart(); let best = null;
+  for(let i = 0; i < 120 && !best; i++){ const d = new Date(d0); d.setDate(d.getDate() + i); const iso = toYmd(d);
+    for(const e of can){ if(e.start > iso || eventLastDay(e) < iso) continue; const at = startsAt(e, iso); if(!at){ if(!best && !e.time && !e.slots) best = { id:e.id, title:eventShortName(e), day:d.getTime() }; continue; } const from = at - 90 * 60000, to = (endsAtToday(e, iso) || at + DEFAULT_RUN_MS) + 30 * 60000; if(to < now) continue; if(!best || !best.from || from < best.from) best = { id:e.id, title:eventShortName(e), from, to, open:now >= from }; } }
+  return best;
+}
 // the place on a stamp: the last part of the venue, cut at a word so that it fits the ring (14 characters)
 function ckPlace(ev){
   const v = String(ev.venue || '').split(',').pop().trim();
@@ -42272,12 +42280,13 @@ function cardsCtx(){
     signIn:() => { _authTo = 'cards'; state.view = 'auth'; render(); pushHistory(); },
     openCards:() => { state.view = 'cards'; state.cardTab = 'album'; state.cardSet = ''; state.selectedId = null; state.selectedEvent = null; render(); pushHistory(); window.scrollTo(0, 0); },
     openMember:id => { state.selectedId = id; state.editingId = null; renderMain(); pushHistory(); },
+    openEv:id => { const e = SEED_SCHEDULE.find(x => x.id === id); if(!e) return; if(e.parts){ openEvParts(id); return; } state.selectedEvent = id; renderMain(); pushHistory(); }, ckNext:() => ckNext(),
     toast, badge:(p, album, b) => cardsPaint(p, album, b) };
 }
 function cardsLoad(){
   return _cardsLoad || (_cardsLoad = new Promise((ok, no) => {
-    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/cardpack.css?v=52'; document.head.appendChild(css);
-    const js = document.createElement('script'); js.src = '/cardpack.js?v=63'; js.onload = ok; js.onerror = no; document.head.appendChild(js);
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/cardpack.css?v=53'; document.head.appendChild(css);
+    const js = document.createElement('script'); js.src = '/cardpack.js?v=64'; js.onload = ok; js.onerror = no; document.head.appendChild(js);
   }));
 }
 /* one of her cards held up, from her page */

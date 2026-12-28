@@ -341,7 +341,7 @@ carries the BNK48 or CGM48 logo (the owner's rule, 9 Nov 2026) and the event is 
 `renderCheckinBtn`, a small pill right after the date and time on the event sheet (the owner's choice, 9 Nov; once stamped it reads เช็กอินแล้ว), open from 90 minutes before the start (45 until the owner's word, 28 Dec 2026) to 30 minutes after the end
 (`ckOpenNow`); the owner may try it on any physical event at any time. The sheet is `openCheckin`; the book is the profile zone
 `stamps` (`renderStampBook`, a row in `LAYOUT_ZONES.profile`); a stamp is an ink stamp in the colour of the kind of event
-(`ckStampHtml`, `ckColor`; the owner chose this look over a gradient coin and a ticket, 9 Nov). Hidden until `GET api.48thdb.com/checkin`
+(`ckStampHtml`, `ckColor`; the owner chose this look over a gradient coin and a ticket, 9 Nov). How to do it is told on the cards page, from the check-in pack's row (`ckHow`, `ckNext`: the next event it can be done at; 28 Dec 2026). Hidden until `GET api.48thdb.com/checkin`
 answers 405 (`checkCheckin`), so the page can ship before the Worker. **Never tell the reader what is checked** (the owner's word):
 the sheet says to show the logo clearly, a refusal says no sign was found, nothing more. The photo is shrunk in the browser
 (1024px JPEG), sent to `worker/checkin.js` and **never kept**; the Worker keeps only `ck:<event>:<uid>` and `ckh:<event>:<hash>` in KV
