@@ -1,7 +1,7 @@
 /* Who may play with the cards, against accounts made by the dozen (the owner, 29 Dec 2026, when 53 numbered addresses at a throw-away mail service had come in one
  * day: each was a real mailbox, so verifying the e-mail and one-mailbox-one-reader let them all through). Two rules, and neither looks at an IP address: a
  * phone company puts many readers behind one, and whoever means harm changes theirs in a second.
- *  1. The gate (`gate`, on once the owner has seen how many it touches): an address at a mail service people really use, or a Google account of any address.
+ *  1. The gate (`gate`, set by the owner once they have seen how many it touches, one mail service at a time or every unknown one): an address at a mail service people really use, or a Google account of any address.
  *     A list of the bad ones would never be done, since such services change their names every week; a list of the good ones is short.
  *  2. The first two (the owner's own rule, the same night): of accounts whose addresses are the same but for the digits, dots and dashes, the FIRST that came
  *     play on and every later one is held (`hold:<account>`), whatever the day. Two people can share a name, so the owner may let one through.
@@ -11,6 +11,9 @@ export const FIRST = 2;   // five for an hour; the owner made it two the same ni
 const DOMS = new Set(('gmail.com googlemail.com icloud.com me.com mac.com outlook.com outlook.co.th hotmail.com hotmail.co.th hotmail.co.uk hotmail.co.jp hotmail.fr live.com live.co.th live.jp live.co.uk '
   + 'msn.com windowslive.com passport.com yahoo.com yahoo.co.th yahoo.co.jp yahoo.co.uk yahoo.com.sg yahoo.com.hk yahoo.com.tw yahoo.co.id ymail.com rocketmail.com ku.th kkumail.com').split(' '));
 export const known = (d) => DOMS.has(d) || /(^|\.)ac\.th$/.test(d);   // and every Thai school and university
+/* the gate as the owner set it: `no` the services held, `yes` those let play, `all` whether one never seen before is held. A gate from its first hours is only a time: all of them */
+export const gateOf = (x) => (!x ? { all: false, no: [], yes: [] } : x.no ? { all: !!x.all, no: x.no, yes: x.yes || [] } : { all: true, no: [], yes: [] });
+export const shutTo = (x, d) => { const g = gateOf(x); return !!d && !known(d) && (g.no.includes(d) || (g.all && !g.yes.includes(d))); };
 export const domOf = (m) => String(m || '').split('@').pop().toLowerCase();
 /* a row of `em:`. `g` is noted from 29 Dec 2026: 1 when a Google account is tied to it; not there at all means not seen since */
 export const odd = (x) => !!x && !!x.m && !x.g && !known(domOf(x.m));
