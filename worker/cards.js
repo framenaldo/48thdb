@@ -68,7 +68,8 @@
  *   GET  /cards/sets -> { sets }         which sets are out, signed out too; never how many
  *   GET  /cards/left?v= -> { v, lot?, acts? }                             (the owner: the lots as they stand now, and the clips; only when something moved since `v`)
  *   POST /cards/lot/more { lot, ids, g, h, c, made } -> { n, lot }         (the owner: the next lot, for the sets and the levels chosen, up to a lot's ceiling)
- *   POST /cards/lot/more { even:true, ids, made } -> { n, lot }          (the owner: one lot's worth of each of these sets, all levels at once: what is still to go
+ *   POST /cards/box { side:'l'|'r' }     -> { win, packs }                (once a day: a pack is in one of the two)
+ *   POST /cards/lot/more { even:true, only?:'c', amt?, ids, made } -> { n, lot }          (the owner: one lot's worth of each of these sets, all levels at once: what is still to go
  *        out of the lot under way, the rest off the next. In one write, so no pack is ever drawn between the two)
  *   POST /cards/gift/new { n, each, days, name? } -> { code, gifts }     (the owner: a link that hands out n packs of 1 or 5 cards, one an account)
  *   GET  /cards/gift?c=<code>              -> { name, each, st }     (st: ok, out, ended, or had: this account has taken its pack)
@@ -120,6 +121,7 @@ const GIVE_MAX = 500, GIVE_OPEN = 50, isGift = (t) => !t.want.length && !t.any;
 const weekOf = (d) => addDays(d, -((new Date(d + 'T00:00:00Z').getUTCDay() + 1) % 7));   // its Saturday
 const hadWeek = (u, day) => u.wk === weekOf(day) || (u.wk === '2026-12-21' && weekOf(day) === '2026-12-26');   // the first packs, opened on 26 and 27 Dec, were noted under that week's Monday
 const OPENED = Date.parse('2026-12-26T18:00:00+07:00'), USE_KEEP = 60;   // when the first packs could be opened; how many days of the cards used a day are kept (`use`)
+const MORE_MAX = 3;   // lots' worth let out at one press, at most (MORE_MAX in cardpack.js: change both)
 const NONE = { g: 0, h: 0, c: 0 }, sum3 = (o) => o.g + o.h + o.c;
 const thDay = (ms = Date.now()) => new Date(ms + 7 * 3600e3).toISOString().slice(0, 10);
 const thWeekday = (ms = Date.now()) => new Date(ms + 7 * 3600e3).getUTCDay();
@@ -326,9 +328,11 @@ export class CardBank {
     return open;
   }
 
+  /* the day's two boxes: a pack in one, a cat asleep in the other (the owner, 28 Dec 2026). A pack won waits till it is opened, and only then is there a next go */
+  boxSt(u, day) { const b = u.bx; return !b ? 'ready' : b.w && !b.o ? 'won' : b.d !== day ? 'ready' : b.w ? 'opened' : 'lost'; }
   packs(u, day, L) {
     const ch = u.ch && u.ch.day === day ? u.ch.st : 'ready';
-    return { wk: !hadWeek(u, day), ch, chType: chType(), chSum: !!(ch !== 'ready' && ch !== 'playing' && u.ch.log), cat: u.cat ? addDays(u.cat, CAT_EVERY) : day, ck: u.ck, gift: (u.gf || []).map((g) => ({ c: g.c, each: g.each, name: g.name })), bd: this.due(u), bdOn: this.due(u) > 0 && u.bo !== day, x: L.x, out: L.none ? 'soon' : L.left ? '' : 'gone', sets: L.sets };
+    return { wk: !hadWeek(u, day), ch, chType: chType(), chSum: !!(ch !== 'ready' && ch !== 'playing' && u.ch.log), cat: u.cat ? addDays(u.cat, CAT_EVERY) : day, ck: u.ck, gift: (u.gf || []).map((g) => ({ c: g.c, each: g.each, name: g.name })), bd: this.due(u), bdOn: this.due(u) > 0 && u.bo !== day, bx: this.boxSt(u, day), x: L.x, out: L.none ? 'soon' : L.left ? '' : 'gone', sets: L.sets };
   }
 
   due(u) { return Math.max(0, Math.floor(Object.values(u.bg || {}).filter((x) => x === 2).length / EVERY) - (u.bk || 0)); }
@@ -380,9 +384,9 @@ export class CardBank {
     const top = (x) => (x.st === 'wait' ? 0 : 1);   // those waiting first, the one who sent it first on top; then the answered, the latest first
     return Promise.all(l.sort((x, y) => top(x) - top(y) || (top(x) ? y.done - x.done : x.at - y.at)).slice(0, 300).map(async (x) => ({ a: x.a, m: ((await this.state.storage.get('em:' + x.a)) || {}).m || '', at: x.at, st: x.st, url: x.url || '', why: x.why || '', k: x.k || '', twin: by[x.uh] > 1 })));
   }
-  /* the Gold and Holo of the lot each set is in that have not been let out: how many of each member, less those given already */
+  /* the Gold and Holo of the lots each set has begun that have not been let out: how many of each member, less those given already */
   async actStock(D) {
-    const B = await this.runs(), sets = {}; for (const x of D.series) { const at = B.at(x.id); if (B.lots[x.id] && at.lot === at.runs.length && at.room.g + at.room.h > 0) sets[x.id] = { g: at.room.g, h: at.room.h }; }
+    const B = await this.runs(), sets = {}; for (const x of D.series) { const at = B.at(x.id); const to = (f) => at.runs.reduce((a, r) => a + Math.max(0, B.cap[f] - r[f]), 0); if (B.lots[x.id] && to('g') + to('h') > 0) sets[x.id] = { g: to('g'), h: to('h') }; }
     const sp = (await this.state.storage.get('sp')) || {}, l = D.series.filter((x) => sets[x.id]).flatMap((x) => x.members.flatMap((id) => [...'gh'].map((f) => { const k = `${x.id}:${id}:${f}`; return { k, f, n: sets[x.id][f] - (sp[k] || 0) }; }))).filter((x) => x.n > 0);
     return { l, sp, n: Object.fromEntries([...'gh'].map((f) => [f, l.reduce((a, x) => a + (x.f === f ? x.n : 0), 0)])) };
   }
@@ -396,8 +400,9 @@ export class CardBank {
   async runs() {
     const g = (k) => this.state.storage.get(k), lots = (await g('lots')) || {}, all = (await g('runs')) || {}, l = Object.values(lots);
     const cap = (await g('cap')) || (l.length ? { g: Math.max(...l.map((x) => x.g)), h: Math.max(...l.map((x) => x.h)), c: Math.max(...l.map((x) => x.c)) } : null);
-    const at = (id) => { const runs = structuredClone(all[id] || (lots[id] ? [lots[id]] : [])), last = runs[runs.length - 1], part = last && [...'ghc'].some((f) => last[f] < cap[f]);
-      return { runs, lot: part ? runs.length : runs.length + 1, room: Object.fromEntries([...'ghc'].map((f) => [f, cap ? cap[f] - (part ? Math.min(last[f], cap[f]) : 0) : 0])) }; };
+    /* `lot`: the first one with something still to go out. Common let out alone (the owner, 28 Dec 2026) may be lots ahead of the Gold and Holo, which wait where they are */
+    const at = (id) => { const runs = structuredClone(all[id] || (lots[id] ? [lots[id]] : [])), i = runs.findIndex((r) => [...'ghc'].some((f) => r[f] < cap[f])), k = i < 0 ? runs.length : i, r = runs[k] || NONE;
+      return { runs, lot: k + 1, room: Object.fromEntries([...'ghc'].map((f) => [f, cap ? Math.max(0, cap[f] - r[f]) : 0])) }; };
     return { lots, all, cap, at };
   }
   /* how many cards went out each day, by the kind of pack: counts only */
@@ -587,18 +592,19 @@ export class CardBank {
        many cards those sets had when the owner looked: a request sent twice is refused, not added twice */
     if (path === '/lot/more') {
       if (!own) return say({ error: 'owner' }, 403);
-      const ids = Array.isArray(body.ids) ? body.ids : [], sets = D.series.filter((x) => ids.includes(x.id)), add = {}, B = await this.runs(), even = body.even === true;
+      const ids = Array.isArray(body.ids) ? body.ids : [], sets = D.series.filter((x) => ids.includes(x.id)), add = {}, B = await this.runs(), even = body.even === true, lv = even && body.only === 'c' ? 'c' : 'ghc', amt = body.amt === undefined ? (lv === 'c' && B.cap ? B.cap.c : 1) : Number(body.amt);   // how much: so many Common a member, or so many whole rounds
       for (const f of 'ghc') { add[f] = Number(body[f] || 0); if (!Number.isInteger(add[f]) || add[f] < 0) return say({ error: 'number' }, 400); }
       if (!B.cap || !sets.length || sets.length !== ids.length) return say({ error: 'number' }, 400);
-      if (even && sets.some((x) => !B.lots[x.id])) return say({ error: 'number' }, 400);
+      if (even && (sets.some((x) => !B.lots[x.id]) || !Number.isInteger(amt) || amt < 1 || amt > (lv === 'c' ? B.cap.c : 1) * MORE_MAX)) return say({ error: 'number' }, 400);
       if ((!even && sets.some((x) => B.at(x.id).lot !== Number(body.lot))) || sets.reduce((a, x) => a + x.members.length * sum3(B.lots[x.id] || NONE), 0) !== Number(body.made)) return say({ error: 'changed' }, 409);
       if (!even && [...'ghc'].some((f) => add[f] > Math.max(...sets.map((x) => B.at(x.id).room[f])))) return say({ error: 'cap' }, 400);
       let n = 0; const sp = (await this.state.storage.get('sp')) || {};
       for (const x of sets) {
-        const at = B.at(x.id), was = B.lots[x.id] || NONE, run = { ...(at.runs[at.lot - 1] || NONE) }, all = { ...(B.lots[x.id] || NONE) }, next = { ...NONE };
-        for (const f of 'ghc') { const k = Math.min(even ? B.cap[f] : add[f], at.room[f]), m = even ? B.cap[f] - k : 0; run[f] += k; next[f] = m; all[f] += k + m; n += (k + m) * x.members.length; }
-        if (sum3(all) === sum3(B.lots[x.id] || NONE)) continue;
-        at.runs[at.lot - 1] = run; if (sum3(next)) at.runs[at.lot] = next; B.all[x.id] = at.runs; B.lots[x.id] = all;
+        const at = B.at(x.id), was = B.lots[x.id] || NONE, all = { ...was };
+        for (const f of lv) for (let i = even ? 0 : at.lot - 1, m = !even ? Math.min(add[f], at.room[f]) : lv === 'c' ? amt : B.cap[f] * amt; m > 0; i++) {   // into the first lot with room for this level, and on into the next
+          const r = at.runs[i] = { ...(at.runs[i] || NONE) }, k = Math.min(m, Math.max(0, B.cap[f] - r[f])); r[f] += k; all[f] += k; n += k * x.members.length; m -= k; }
+        if (sum3(all) === sum3(was)) continue;
+        B.all[x.id] = at.runs; B.lots[x.id] = all;
         for (const id of x.members) for (const f of 'gh') { const k = `${x.id}:${id}:${f}`, y = Math.min(sp[k] || 0, all[f] - was[f]); if (y) { sp[k] -= y; n -= y; if (!sp[k]) delete sp[k]; } }   // given already, so it does not go out a second time
       }
       if (!n) return say({ error: 'number' }, 400);
@@ -739,12 +745,25 @@ export class CardBank {
         u.gf = u.gf.filter((x) => x !== g); many = g.each;
       } else if (kind === 'bd') {
         this.award(u, h, D, L); if (!this.due(u)) return say({ error: 'not-yet' }, 409); if (u.bo === day) return say({ error: 'used' }, 409); u.bk = (u.bk || 0) + 1; u.bo = day;   // one a day, the rest kept (the owner, 27 Dec 2026)
+      } else if (kind === 'bx') {
+        if (this.boxSt(u, day) !== 'won') return say({ error: 'not-yet' }, 409); u.bx = { ...u.bx, o: 1 };
       } else return say({ error: 'kind' }, 400);
       const cards = this.draw(L, kind, many);
       for (const c of cards) { u.c[c.k] = (u.c[c.k] || 0) + 1; u.s[c.k] = [...(u.s[c.k] || []), c.no].sort((a, b) => a - b); }
       u.n = (u.n || 0) + 1; this.oshi(u, D, body.o, day, true); const bd = this.award(u, h, D, L);
       this.moves++; await this.state.storage.put({ ['m:' + h]: u, use: await this.used(day, kind, cards.length), ...Object.fromEntries(L.all.filter((x) => cards.some((c) => c.k.startsWith(x.set.id + ':'))).flatMap((x) => [['lot:' + x.set.id, x.out], ['back:' + x.set.id, x.back]])) });   // the reader's cards and the heap, together
       return say({ cards: cards.map((c) => ({ k: c.k })), album: u.c, badges: bd, ...(own ? { lot: await this.lotSum(D) } : {}), packs: this.packs(u, day, L) });
+    }
+
+    /* one of two boxes, once a day: right is a pack, wrong is nothing, and either is as likely. Settled here and only once it has been picked, so nothing sent before gives it away */
+    if (path === '/box') {
+      if (!ev) return say({ error: 'verify' }, 403);
+      if (await sameBox()) return say({ error: 'same-box' }, 403);
+      if (body.side !== 'l' && body.side !== 'r') return say({ error: 'bad' }, 400);
+      const L = await this.lot(D), st = this.boxSt(u, day); if (st !== 'ready') return say({ error: 'tried', st, packs: this.packs(u, day, L) }, 409);
+      if (!L.left) return say({ error: L.none ? 'soon' : 'sold-out' }, 409);
+      const w = crypto.getRandomValues(new Uint8Array(1))[0] & 1; u.bx = { d: day, w }; await this.saveUser(h, u);
+      return say({ win: !!w, packs: this.packs(u, day, L) });
     }
 
     /* the daily challenge: one try a day, a question at a time, each timed */
@@ -946,7 +965,7 @@ export async function cardsRoute(request, env, url, o) {
     if (o.owner && await o.owner(request, env)) headers['x-own'] = '1';
     else if (await tooFast(env.RATE_ME, h)) return slow();
     if (sub === '/back') { if (!headers['x-own']) return say({ error: 'owner' }, 403); return say(...await backRoute(env, request.method === 'POST' ? await request.json() : null)); }
-    if ((sub === '/open' || sub === '/gift/take' || sub === '/act/send') && await settled(claims, request)) headers['x-ev'] = '1';
+    if ((sub === '/open' || sub === '/gift/take' || sub === '/act/send' || sub === '/box') && await settled(claims, request)) headers['x-ev'] = '1';
     const mail = await mailOf(claims); if (mail) { if (mail.box) headers['x-box'] = mail.box; if (mail.stem) headers['x-stem'] = mail.stem; headers['x-mask'] = encodeURIComponent(mail.mask); }
     let text = request.method === 'POST' ? await request.text() : '';
     if (sub === '/open') {
