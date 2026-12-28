@@ -98,11 +98,12 @@ import BUILT from '../data/cards.json';
 import { picture, words } from './cardog.js';
 import { dealQuiz, dealPhoto, dealOrder } from './quiz.js';
 import { badges, tally, uses, EVERY } from '../badges.js';
-const DAY = 86400e3, TRADE_TTL = 7 * DAY, TAKE_PER_DAY = 10, CAT_EVERY = 5, GIFT_MAX = 1000, GIFT_KEEP = 30;
+const DAY = 86400e3, TRADE_TTL = 7 * DAY, CAT_EVERY = 5, GIFT_MAX = 1000, GIFT_KEEP = 30;
 const GAVE_KEEP = 120 * DAY, GAVE_MIN = 3;   // one-way giving is shown to the owner from three cards on, or any at all between addresses that look alike
 const GET_FREE = 10;   // a week, and so in one link (the page has it too)
 const LOG_MAX = 500, ended = (t, o, at) => ({ t, c: o.c, out: o.give, ...(o.want.length ? { in: o.want } : {}), ...(o.any ? { any: o.any } : {}), at });
-/* cards are given to a friend many at once and with no limit on sending (the owner, 27 Dec 2026, from a reader's wish), and swaps are made as often as one likes (the owner, 28 Dec 2026; five open and ten a day before, and calling one off did not give it back): fifty open at a
+/* cards are given to a friend many at once and with no limit on sending (the owner, 27 Dec 2026, from a reader's wish), and swaps are made and taken as often
+   as one likes (the owner, 28 Dec 2026; five open, ten made and ten taken a day before, and calling one off did not give it back): fifty open at a
    time, gifts and swaps apart, is only what the storage bears */
 const GIVE_MAX = 500, GIVE_OPEN = 50, isGift = (t) => !t.want.length && !t.any;
 const weekOf = (d) => addDays(d, -((new Date(d + 'T00:00:00Z').getUTCDay() + 1) % 7));   // its Saturday
@@ -729,8 +730,6 @@ export class CardBank {
       const c = String(body.c || ''), t = await this.state.storage.get('o:' + c);
       if (!t || t.exp < Date.now()) return say({ error: 'gone' }, 404);
       if (t.from === h) return say({ error: 'mine' }, 409);
-      u.ta = u.ta && u.ta.d === day ? u.ta : { d: day, n: 0 };
-      if (!isGift(t) && u.ta.n >= TAKE_PER_DAY) return say({ error: 'busy' }, 429);
       const free = isGift(t) && !own && !(await this.isOwner(t.from)) ? await this.freeOf(u, h, day) : null;
       if (free && t.give.length > GET_FREE - free.n) return say({ error: 'free', free: Math.max(0, GET_FREE - free.n) }, 429);
       const from = await this.user(t.from);
@@ -745,7 +744,7 @@ export class CardBank {
         for (const p of [a, b]) { p.c[k] = p.s[k].length; if (!p.c[k]) { delete p.c[k]; delete p.s[k]; } } };
       const wn = want.map((k, i) => { const at = want.slice(0, i).filter((x) => x === k).length; return u.s[k][u.s[k].length - 1 - at]; });
       t.give.forEach((k, i) => move(from, u, k, t.gn[i])); want.forEach((k, i) => move(u, from, k, wn[i]));
-      from.of = (from.of || []).filter((x) => x !== c); if (!isGift(t)) u.ta.n++; if (free) free.n += t.give.length;
+      from.of = (from.of || []).filter((x) => x !== c); if (free) free.n += t.give.length;
       await this.state.storage.delete('o:' + c);
       if (isGift(t)) this.did(from, 'give'); else { this.did(from, 'swap'); this.did(u, 'swap'); }
       const L = await this.lot(D); this.award(from, t.from, D, L); const bd = this.award(u, h, D, L), log = {};
