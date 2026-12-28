@@ -1,8 +1,9 @@
 # Three times a day (09:00, 15:00, 21:00 in Thailand): is the site's iAM48 posts row keeping up with the app?
-# scripts/check-timeline.mjs reads api.48thdb.com/timeline, asks app.bnk48.com for the numbers after the newest post it holds and
-# exits 1 when a member's post is missing — then this run fails and GitHub emails the repo owner. A pass is silent. Reads only public
-# pages; nothing is written or deployed. A post found missing is looked for again seven minutes later, so one made just before the check
-# does not raise an alarm. GitHub's cron is best-effort and can be late.
+# scripts/check-timeline.mjs reads api.48thdb.com/timeline and asks app.bnk48.com for the numbers around and after the newest post it holds.
+# The run fails, and GitHub emails the repo owner, only when a member's post is missing, or when three runs in a row could not get enough
+# answers out of the app (then again every third one); a single run the app would not answer is noted here and passes (28 Dec 2026). A pass is
+# silent. Reads only public pages; nothing is written or deployed. A post found missing is looked for again seven minutes later, so one made
+# just before the check does not raise an alarm. The Worker's cron starts it on the hour (checkClock); GitHub's own is best-effort and late.
 name: Check iAM48 timeline
 
 on:
@@ -13,14 +14,42 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: check-timeline   # never two at once: the app is asked gently
+
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
+      # how many runs in a row could not finish, kept in the Actions cache from run to run
+      - uses: actions/cache/restore@v4
+        with:
+          path: .check-streak
+          key: check-streak-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: check-streak-
       - name: Compare the site with the app
-        run: node scripts/check-timeline.mjs 400
+        id: compare
+        run: |
+          was=$(cat .check-streak 2>/dev/null || echo 0)
+          code=0; node scripts/check-timeline.mjs 400 || code=$?
+          if [ "$code" = 2 ]; then streak=$((was + 1)); else streak=0; fi
+          echo "$streak" > .check-streak
+          echo "code=$code" >> "$GITHUB_OUTPUT"; echo "streak=$streak" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/save@v4
+        with:
+          path: .check-streak
+          key: check-streak-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Say how it went
+        run: |
+          code=${{ steps.compare.outputs.code }}; streak=${{ steps.compare.outputs.streak }}
+          if [ "$code" = 0 ]; then echo "Nothing is missing."; exit 0; fi
+          if [ "$code" = 2 ]; then
+            if [ $((streak % 3)) = 0 ]; then echo "::error::The app has not answered enough for $streak runs in a row, so nobody knows whether posts are missing."; exit 1; fi
+            echo "::warning::The app did not answer enough this time (run $streak in a row); nothing is known to be missing."; exit 0
+          fi
+          echo "::error::The check failed (exit $code): posts are missing on the site, or the check itself broke. See the step above."; exit 1

@@ -230,6 +230,9 @@ GitHub fine-grained token เฉพาะ repo `48thdb` สิทธิ์ Actio
 
     cd worker && npx wrangler secret put GH_DISPATCH
 
+ตัวเช็ก (`scripts/check-timeline.mjs`, 28 ธ.ค. 2026) ถามแอปทีละ 4 หน้า (เดิม 24 ซึ่งอาจทำให้แอปช้าเอง) แอปสะดุดก็พัก 20–160 วินาทีแล้วถามซ้ำ
+เฉพาะเลขที่ไม่ตอบ ไม่เกิน 25 นาที งานบน GitHub ล้ม (และมีอีเมล) เฉพาะตอนมีโพสต์ขาดจริง หรือเช็กไม่สำเร็จติดกันครบทุก 3 รอบ
+
 ## Check-in by photo (checkin.js)
 
 `GET /checkin` answers 405 (the page shows its check-in button only when it does); `POST /checkin` takes `{ e: <event id>, img: <base64 JPEG> }`
