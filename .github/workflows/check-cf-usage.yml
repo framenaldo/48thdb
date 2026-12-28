@@ -26,3 +26,9 @@ jobs:
           CF_USAGE_TOKEN: ${{ secrets.CF_USAGE_TOKEN }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: node scripts/check-cf-usage.mjs
+      # the cards' copies (worker/cardback.js): one made in the last 13 hours, and one put back for a try in the last two days
+      - name: Are the cards' copies there?
+        if: always()
+        run: |
+          curl -s --max-time 20 https://api.48thdb.com/cards/back/ok | tee ok.json
+          grep -q '"ok":true' ok.json

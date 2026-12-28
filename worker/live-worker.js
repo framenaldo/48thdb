@@ -34,6 +34,7 @@ import { socialRoute } from './social.js';
 import { onlineRoute } from './online.js';
 import { campaignRoute, campaignTick } from './campaign.js';
 import { cardsRoute } from './cards.js';
+import { backTick, BACK_CRON } from './cardback.js';
 export { CatRoom } from './room.js';
 export { Online } from './online.js';
 export { Campaigns } from './campaign.js';
@@ -1136,6 +1137,7 @@ export default {
     // the old one for over half an hour, under its old name
     if (event.cron === PUSH_CRON) { ctx.waitUntil(pushTick(env, event.scheduledTime).catch(() => {})); return; }
     if (event.cron === CHECK_CRON) { ctx.waitUntil(checkClock(env)); return; }
+    if (event.cron === BACK_CRON) { ctx.waitUntil(backTick(env, event.scheduledTime).catch((e) => console.log('card back', String(e)))); return; }   // the cards' copies (cardback.js)
     if (event.cron !== MAIN_CRON) { ctx.waitUntil(tlScan(env).catch(() => {})); return; }
     const at = new Date(event.scheduledTime);
     const h = at.getUTCHours();

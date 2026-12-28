@@ -15,8 +15,9 @@ routes = [
 # (tlScan; every five minutes until the Workers Paid plan, 10 Nov 2026).
 # Four minutes after (4, 9, 14 …): the "starting soon" notifications (push.js, pushTick).
 # 09:00, 15:00 and 21:00 in Thailand: starts the "Check iAM48 timeline" job on GitHub (checkClock; needs the secret GH_DISPATCH).
+# 01:17, 07:17, 13:17 and 19:17 in Thailand: a copy of the member cards' bank, tried out once a day (cardback.js).
 [triggers]
-crons = ["*/5 * * * *", "* * * * *", "4-59/5 * * * *", "0 2,8,14 * * *"]
+crons = ["*/5 * * * *", "* * * * *", "4-59/5 * * * *", "0 2,8,14 * * *", "17 0,6,12,18 * * *"]
 
 # The iAM48 lives each member published in the last three days.
 [[kv_namespaces]]
@@ -82,3 +83,14 @@ class_name = "CardBank"
 [[migrations]]
 tag = "v4"
 new_sqlite_classes = ["CardBank"]
+
+# How often one may ask the cards' bank (cards.js, tooFast): an account 120 times a minute, one address 600 for what is read signed out.
+[[ratelimits]]
+name = "RATE_ME"
+namespace_id = "4801"
+simple = { limit = 120, period = 60 }
+
+[[ratelimits]]
+name = "RATE_IP"
+namespace_id = "4802"
+simple = { limit = 600, period = 60 }

@@ -14,12 +14,13 @@ let X = null, root = null, me = null, view = 'packs', albumTab = 'all', busy = f
 
 const T = (th, en) => (X && X.en ? en : th);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-async function api(path, body) {
+async function api(path, body, turn = 0) {
   const tok = await X.token();
-  if (path === '/me') path += '?ck=' + encodeURIComponent(ckIds().join(',')) + '&o=' + encodeURIComponent(X.oshi().join(','));   // the Worker says which stamps will open a pack; two of the secret badges are about an oshi
+  const ask = path; if (path === '/me') path += '?ck=' + encodeURIComponent(ckIds().join(',')) + '&o=' + encodeURIComponent(X.oshi().join(','));   // the Worker says which stamps will open a pack; two of the secret badges are about an oshi
   const r = await fetch(`${X.api}/cards${path}`, { method: body ? 'POST' : 'GET', cache: 'no-store',
     headers: { authorization: `Bearer ${tok}`, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
   const j = await r.json().catch(() => ({}));
+  if (r.status === 429 && j.error === 'slow' && turn < 3) { await new Promise((ok) => setTimeout(ok, 5000 * (turn + 1))); return api(ask, body, turn + 1); }   // asked too often: turned away before anything was done, so it is safe to ask again in a while
   if (!r.ok) { const e = new Error(j.error || r.status); e.status = r.status; e.body = j; throw e; }
   return j;
 }
@@ -632,7 +633,7 @@ function drawPacks() {
   if (me.badges) badges();   // the badges a pack may bring are shown under its cards
   if (packList().some((p) => p.on)) SND.load();
   if (!RM && packList().some((p) => p.on)) setTimeout(lib3d, 600);   // on its way before a pack is picked up
-  const own = lotCard() + giftCard() + alikeCard() + gaveCard() + foundCard();   // on a computer the owner's own figures stand in a column beside the packs
+  const own = lotCard() + giftCard() + alikeCard() + gaveCard() + foundCard() + netCard();   // on a computer the owner's own figures stand in a column beside the packs
   return `<div class="cp-cols is-packs${own ? ' has-own' : ''}">${own ? `<aside class="cp-aside">${own}</aside>` : ''}<div class="cp-main"><div class="cp-packs">${packList().map((p) => `<button class="cp-pk${p.on ? ' is-on' : ''}${p.play ? ' is-play' : ''}${p.sum || p.book ? ' is-sum' : ''}" data-cp="${p.play ? 'play' : p.on ? 'open' : p.sum ? 'sum' : p.book ? 'tab' : 'nop'}"${p.book ? ' data-v="badges"' : ''} data-kind="${p.kind}"${p.d ? ` data-d="${esc(p.d)}" data-e="${esc(p.e)}"` : ''}${p.c ? ` data-c="${esc(p.c)}" data-n="${p.each}"` : ''}
       style="--p1:${PACK_COLORS[p.kind][0]};--p2:${PACK_COLORS[p.kind][1]}">
       <span class="cp-pk-ic">${p.on ? '<i class="cp-dot"></i>' : ''}${{ wk: '✦', ch: '✎', cat: '🐾', ck: '📍', gift: '🎁', bd: '<img src="/bg/badges/pin-1.webp" width="110" height="110" alt="">' }[p.kind]}</span>
@@ -1273,6 +1274,52 @@ async function findK(k) {
   foundPaint();
 }
 function foundPaint() { const l = root.querySelector('.cp-fc-l'), box = document.createElement('div'); if (!l) return; box.innerHTML = foundCard(); l.innerHTML = box.querySelector('.cp-fc-l').innerHTML; }
+/* the albums' copies, and turning the whole bank back (the owner, 28 Dec 2026; worker/cardback.js). The owner's alone */
+let net = null, netOpen = false, netTo = null;
+const bkDay = (t) => new Date(t).toLocaleString(X.en ? 'en-GB' : 'th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Bangkok' }) + (X.en ? '' : ' น.');
+function netCard() {
+  if (!me.lot) return '';
+  const r = net, l = r && r.last, c = r && r.copies && r.copies[0], g = r && r.log && r.log[0], late = !c || Date.now() - c.at > 13 * 36e5;
+  return `<section class="cp-lot"><details class="cp-lot-each cp-al" data-al="net"${netOpen ? ' open' : ''}><summary>${T('สำรองอัลบั้ม', 'Copies of the albums')}<span>🔒 ${T('เห็นเฉพาะคุณ', 'Only you see this')}</span></summary>${!r ? `<p>${T('กำลังโหลด…', 'Loading…')}</p>` : r.err ? `<p>${T('โหลดไม่ได้ ปิดแล้วเปิดใหม่อีกครั้ง', "Couldn't load it: fold and unfold to try again")}</p>`
+    : `<p><b${late || (l && l.err) ? ' class="cp-bad"' : ''}>${l && l.err ? T('สำรองครั้งล่าสุดไม่สำเร็จ', 'The last copy failed') : !c ? T('ยังไม่มีสำเนา', 'No copy yet') : late ? T('ไม่ได้สำรองนานเกินไป', 'No copy for too long') : T('สำรองไว้เรียบร้อย', 'All copied')}</b>${c ? `<br>${T(`ล่าสุด ${bkDay(c.at)}`, `Last ${bkDay(c.at)}`)}<br>${T(`${num(c.m)} บัญชี การ์ด ${num(c.held)} ใบ${c.fit ? ' ครบทุกใบ' : ''}`, `${num(c.m)} accounts, ${num(c.held)} cards${c.fit ? ', every one there' : ''}`)}` : ''}</p>
+      <div class="cp-al-g"><div><span>${T('สำเนาที่เก็บไว้', 'Copies kept')}</span><small>${T(`${num(r.copies.length)} ชุด`, num(r.copies.length))}</small></div><div><span>${T('ลองกู้คืนจริงล่าสุด', 'Last tried out')}</span><small${r.tried && r.tried.err ? ' class="cp-bad"' : ''}>${r.tried ? `${r.tried.ok ? T('ผ่าน', 'Passed') : T('ไม่ผ่าน', 'Failed')} · ${bkDay(r.tried.at)}` : T('ยังไม่ได้ลอง', 'Not yet')}</small></div></div>
+      ${g ? `<div class="cp-al-g"><b>${g.how === 'undo' ? T('ยกเลิกการย้อนแล้ว', 'The turn was undone') : T(`ย้อนกลับไป ${bkDay(g.to)}`, `Turned back to ${bkDay(g.to)}`)}</b><div><small>${T(`ทำเมื่อ ${bkDay(g.at)}`, `Done ${bkDay(g.at)}`)}</small></div>${g.un && g.how !== 'undo' ? `<button class="cp-btn is-quiet cp-gvb" data-cp="net-undo" data-at="${g.at}">${T('ยกเลิกการย้อน', 'Undo it')}</button>` : ''}</div>` : ''}
+      <div class="cp-bk"><button class="cp-btn is-quiet" data-cp="net-copy">${T('สำรองตอนนี้', 'Copy now')}</button><button class="cp-btn is-quiet" data-cp="net">${T('ย้อนเวลา', 'Turn back')}</button></div>
+      <p>${T('สำรองเองวันละ 4 ครั้ง เก็บไว้ 14 วัน<br>ย้อนเวลาได้ละเอียดถึงนาที ไม่เกิน 29 วัน', 'Copied four times a day and kept 14 days<br>Can be turned back to any minute of the last 29 days')}</p>`}</details></section>`;
+}
+const thLocal = (t) => new Date(t + 7 * 36e5).toISOString().slice(0, 16), ofLocal = (s) => Date.parse(s + ':00+07:00');
+function netForm() {
+  if (!net || !net.copies) return;
+  const now = Date.now(), quick = [[10, T('10 นาทีก่อน', '10 minutes ago')], [60, T('1 ชั่วโมงก่อน', '1 hour ago')], [1440, T('เมื่อวานเวลานี้', 'This time yesterday')]];
+  const el = sheet(`<h2 class="cp-sh">${T('ย้อนระบบการ์ดกลับไปเวลาไหน', 'Turn the cards back to when?')}</h2><form class="cp-gf">
+    <div><em>${T('เลือกเร็ว', 'Quickly')}</em><div class="cp-gf-p" role="radiogroup">${quick.map(([v, t]) => `<label><input type="radio" name="q" value="${v}"${v === 60 ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div></div>
+    <label><em>${T('หรือเลือกวันและเวลา (เวลาไทย)', 'Or a day and time (Thailand)')}</em><input name="at" type="datetime-local" min="${thLocal(net.from + 6e4)}" max="${thLocal(now)}" value="${thLocal(now - 36e5)}" required></label>
+    <p class="cp-hint">${T('ใช้ตอนข้อมูลเสียหาย หรือกดปล่อยล็อตผิด<br>มีผลกับการ์ดของทุกคน ไม่ใช่บัญชีเดียว', 'For damaged data, or a lot let out by mistake<br>It changes everyone\'s cards, not one account\'s')}</p><button class="cp-btn is-big">${T('ต่อไป', 'Next')}</button>
+    ${net.copies.length ? `<details class="cp-bk-c"><summary>${T('ย้อนเวลาไม่ได้? ใช้สำเนาแทน', "Can't turn back? Use a copy")}</summary>${net.copies.slice(0, 12).map((c) => `<button type="button" data-cp="net-key" data-k="${esc(c.key)}"><span>${bkDay(c.at)}</span><small>${T(`${num(c.m)} บัญชี · ${num(c.held)} ใบ`, `${num(c.m)} accounts · ${num(c.held)} cards`)}</small></button>`).join('')}</details>` : ''}</form>`, 'is-gift is-net');
+  const f = el.querySelector('form');
+  f.addEventListener('input', (e) => { if (e.target.name === 'q') f.elements.at.value = thLocal(Date.now() - e.target.value * 6e4); else if (e.target.name === 'at') f.querySelectorAll('[name="q"]').forEach((x) => { x.checked = false; }); });
+  f.onsubmit = (e) => { e.preventDefault(); const at = ofLocal(f.elements.at.value); if (!(at > net.from && at < Date.now())) { X.toast(T('ย้อนไปเวลานั้นไม่ได้', 'That time is out of reach')); return; } askNet({ act: 'turn', at }, at); };
+}
+/* asked once more, with what is lost said first */
+function askNet(b, t) {
+  netTo = b; const undo = b.act === 'undo';
+  const el = sheet(`<h2 class="cp-sh">${undo ? T('ยกเลิกการย้อนครั้งล่าสุดไหม?', 'Undo the last turn?') : T(`ย้อนกลับไป ${bkDay(t)} ไหม?`, `Turn back to ${bkDay(t)}?`)}</h2>
+    <p class="cp-hint">${undo ? T('การ์ดของทุกคนจะกลับไปเป็นเหมือนก่อนย้อน<br>สิ่งที่เกิดขึ้นหลังจากย้อนจะหายไป', "Everyone's cards go back to how they were before it<br>What has happened since is lost") : T('ทุกอย่างหลังเวลานี้จะหายไป ทั้งซองที่แกะ<br>การแลก การ์ดที่ให้กัน ตรา และล็อตที่ปล่อย', 'Everything after it is lost: packs opened,<br>swaps, gifts, badges and lots let out')}<br>${T('แฟน ๆ จะไม่ได้รับแจ้ง ควรประกาศบอกก่อน', 'Nobody is told, so say so first')}</p>
+    <label class="cp-bk-ok"><input type="checkbox"><span>${T('เข้าใจแล้ว มีผลกับการ์ดของทุกคน', "I understand: this changes everyone's cards")}</span></label>
+    <div class="cp-acts"><button class="cp-btn" data-cp="net-go" disabled>${undo ? T('ยกเลิกการย้อน', 'Undo it') : T('ย้อนเลย', 'Turn back')}</button><button class="cp-btn is-quiet" data-cp="close">${T('ยังก่อน', 'Not yet')}</button></div>`, 'is-gift');
+  el.querySelector('.cp-bk-ok input').onchange = (e) => { el.querySelector('[data-cp="net-go"]').disabled = !e.target.checked; };
+}
+async function goNet(b) {
+  if (!netTo || b.disabled) return; b.disabled = true; b.textContent = T('กำลังทำ…', 'Working…'); let said;
+  try { net = await api('/back', netTo); said = T('เรียบร้อย การ์ดกลับไปตามเวลาที่เลือกแล้ว', 'Done: the cards are as they were then'); }
+  catch (e) { said = e.message === 'copy' ? T('สำรองก่อนย้อนไม่สำเร็จ จึงยังไม่ได้ย้อน', 'No copy could be made first, so nothing was changed') : e.message === 'changed' ? T('มีการย้อนครั้งใหม่กว่านี้แล้ว', 'It has been turned back again since') : T('ทำไม่สำเร็จ ดูสถานะล่าสุดก่อนลองใหม่', 'It did not go through: look again before trying'); net = await api('/back').catch(() => ({ err: 1 })); }
+  netTo = null; me = await api('/me').catch(() => me); X.badge(me.packs, me.album, me.badges); closeSheet(); if (view === 'packs') draw(); X.toast(said);
+}
+async function netCopy(b) {
+  b.disabled = true; b.textContent = T('กำลังสำรอง…', 'Copying…');
+  try { net = await api('/back', { act: 'copy' }); X.toast(T('สำรองแล้ว', 'Copied')); } catch (e) { net = await api('/back').catch(() => ({ err: 1 })); X.toast(T('สำรองไม่สำเร็จ ลองใหม่อีกครั้ง', 'The copy failed, try again')); }
+  if (view === 'packs') draw();
+}
 const gvDay = (t) => new Date(t).toLocaleDateString(X.en ? 'en-GB' : 'th-TH', { day: 'numeric', month: 'short', timeZone: 'Asia/Bangkok' });
 function gaveCard() {
   if (!me.lot) return '';
@@ -1306,6 +1353,7 @@ function alikeCard() {
 document.addEventListener('toggle', (e) => {
   if (!e.target.classList || !e.target.classList.contains('cp-al')) return;
   if (e.target.dataset.al === 'find') { if (e.target.open === foundOpen) return; foundOpen = e.target.open; if (foundOpen) api('/find').then((r) => { found = r; foundK = ''; }, () => { found = { err: 1 }; }).then(() => { if (view === 'packs') draw(); }); return; }
+  if (e.target.dataset.al === 'net') { if (e.target.open === netOpen) return; netOpen = e.target.open; if (netOpen) api('/back').then((r) => { net = r; }, () => { net = { err: 1 }; }).then(() => { if (view === 'packs') draw(); }); return; }
   if (e.target.dataset.al === 'gave') { if (e.target.open === gaveOpen) return; gaveOpen = e.target.open; if (gaveOpen && (!gave || gave.err)) api('/gave').then((r) => { gave = r; }, () => { gave = { err: 1 }; }).then(() => { if (view === 'packs') draw(); }); return; }
   if (e.target.open === alikeOpen) return;
   alikeOpen = e.target.open; if (!alikeOpen || (alike && !alike.err)) return;
@@ -1810,6 +1858,11 @@ function onClick(e) {
   if (a === 'find-k') { findK(b.dataset.k); return; }
   if (a === 'gave-back') { askGave(b.dataset.a); return; }
   if (a === 'gave-go') { takeGave(b); return; }
+  if (a === 'net') { netForm(); return; }
+  if (a === 'net-copy') { netCopy(b); return; }
+  if (a === 'net-undo') { askNet({ act: 'undo', at: +b.dataset.at }); return; }
+  if (a === 'net-key') { const c = net.copies.find((x) => x.key === b.dataset.k); if (c) askNet({ act: 'load', key: c.key }, c.at); return; }
+  if (a === 'net-go') { goNet(b); return; }
   if (a === 'more') { moreForm(b.dataset.id); return; }
   if (a === 'even') { evenForm(); return; }
   if (a === 'more-edit' && moreAsk && moreAsk.even) { evenForm(moreAsk.at); return; }

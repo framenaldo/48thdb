@@ -93,6 +93,7 @@
 const SITE = 'https://48thdb.com';
 // A copy of data/cards.json, built into the Worker: used only when the site's own copy can't be read (the preview link,
 // or before the cards reach 48thdb.com). The site's copy wins whenever it is there, so new sets need no Worker deploy.
+import { bankJob, backRoute, backOk } from './cardback.js';
 import BUILT from '../data/cards.json';
 import { picture, words } from './cardog.js';
 import { dealQuiz, dealPhoto, dealOrder } from './quiz.js';
@@ -419,6 +420,7 @@ export class CardBank {
   async fetch(request) {
     const url = new URL(request.url), h = request.headers.get('x-u'), path = url.pathname;
     const say = (b, s = 200) => Response.json(b, { status: s });
+    if (path.startsWith('/job/') && request.headers.get('x-job') === '1') return bankJob(this, path, request);   // copies and turning back (cardback.js), never from a reader: cardsRoute writes the headers itself
     if (path === '/img') {
       const t = await this.state.storage.get('pt:' + url.searchParams.get('t'));
       if (!t || t.exp < Date.now()) return new Response('gone', { status: 404 });
@@ -824,6 +826,11 @@ async function offerPicture(request, env, url, bank, c) {
   return new Response(null, { status: 302, headers: { location: `${SITE}/og-image2.jpg`, 'cache-control': 'no-store' } });
 }
 
+/* how often one may ask (the owner, 28 Dec 2026): a program could else keep the one bank busy for everyone. An account 120 times a minute, far above
+   what a hand can do; what is read signed out 600 a minute from one address, since a phone company puts many readers behind one. Turned away here,
+   before the bank hears of it. If the counter itself fails, everyone goes in. `RATE_ME` and `RATE_IP` are in wrangler.toml */
+const tooFast = async (counter, key) => { try { return !!counter && !(await counter.limit({ key })).success; } catch (e) { return false; } };
+
 export async function cardsRoute(request, env, url, o) {
   if (!url.pathname.startsWith('/cards')) return null;
   const H = { ...o.headers, 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, OPTIONS', 'cache-control': 'no-store' };
@@ -831,7 +838,11 @@ export async function cardsRoute(request, env, url, o) {
   if (request.method === 'OPTIONS') return new Response(null, { headers: { ...H, 'access-control-max-age': '86400' } });
   if (!env.CARDS) return say({ error: 'not-configured' }, 503);
   const bank = env.CARDS.get(env.CARDS.idFromName('bank')), sub = url.pathname.slice('/cards'.length) || '/';
+  const slow = () => new Response(JSON.stringify({ error: 'slow' }), { status: 429, headers: { ...H, 'retry-after': '10' } });
+  const byIp = () => tooFast(env.RATE_IP, request.headers.get('cf-connecting-ip') || '-');
   try {
+    if (sub === '/back/ok') return say(await backOk(env));   // the safety net holds or not, never a figure (cardback.js)
+    if ((sub === '/img' || sub === '/sets' || /^\/(peek|og)\//.test(sub)) && await byIp()) return slow();
     if (sub === '/img') return bank.fetch(`https://bank/img?t=${encodeURIComponent(url.searchParams.get('t') || '')}`);
     const seen = /^\/(?:peek|og)\/([A-Z0-9]{8})(?:\.jpg)?$/.exec(sub);
     if (seen && sub.startsWith('/peek')) { const r = await bank.fetch(`https://bank/peek?c=${seen[1]}`); return say(await r.json(), r.status); }
@@ -841,10 +852,13 @@ export async function cardsRoute(request, env, url, o) {
     const claims = await o.claims(request);
     if (!claims || (claims.firebase && claims.firebase.sign_in_provider === 'anonymous')) {
       if (sub !== '/gift') return say({ error: 'sign-in' }, 401);
+      if (await byIp()) return slow();
       const r = await bank.fetch(`https://bank/gift?c=${encodeURIComponent(url.searchParams.get('c') || '')}`); return say(await r.json(), r.status);
     }
     const h = await uidHash(claims.sub), headers = { 'x-u': h, 'content-type': 'application/json' };
     if (o.owner && await o.owner(request, env)) headers['x-own'] = '1';
+    else if (await tooFast(env.RATE_ME, h)) return slow();
+    if (sub === '/back') { if (!headers['x-own']) return say({ error: 'owner' }, 403); return say(...await backRoute(env, request.method === 'POST' ? await request.json() : null)); }
     if ((sub === '/open' || sub === '/gift/take') && await settled(claims, request)) headers['x-ev'] = '1';
     const mail = await mailOf(claims); if (mail) { if (mail.box) headers['x-box'] = mail.box; if (mail.stem) headers['x-stem'] = mail.stem; headers['x-mask'] = encodeURIComponent(mail.mask); }
     let text = request.method === 'POST' ? await request.text() : '';
