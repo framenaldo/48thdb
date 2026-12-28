@@ -17147,9 +17147,23 @@ async function pushOff(){
   const pr = pushPrefs();
   try{ const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
     if(pr && pr.k) await fetch(`${LIVE_API}/push/unsub`, { method:'POST', body:JSON.stringify({ k:pr.k }) }).catch(() => {});
-    if(sub) await sub.unsubscribe(); }catch(e){}
+    if(sub && !bellKept()) await sub.unsubscribe(); }catch(e){}   // the owner's bell lives on the same subscription
   try{ localStorage.removeItem(PUSH_LS); }catch(e){}
 }
+/* the owner's bell (28 Dec 2026): told on this device when a clip is sent to an activity of the cards. The Worker takes it from the owner's sign-in alone */
+const BELL_LS = '48thdb-bell';
+const bellKept = () => { try{ return JSON.parse(localStorage.getItem(BELL_LS)) || null; }catch(e){ return null; } };
+const bellState = () => !_pushKey ? 'wait' : !pushCan() ? (isIOSDevice() && !isInstalledApp() ? 'home' : 'none') : Notification.permission === 'denied' ? 'no' : bellKept() && Notification.permission === 'granted' ? 'on' : 'off';
+async function bellSet(on, hello){
+  const post = async b => { const r = await fetch(`${LIVE_API}/push/own`, { method:'POST', headers:{ 'content-type':'application/json', authorization:`Bearer ${await fbAuth.currentUser.getIdToken()}` }, body:JSON.stringify(b) }); if(!r.ok) throw new Error('bell ' + r.status); return r.json(); };
+  if(on && Notification.permission !== 'granted' && await Notification.requestPermission() !== 'granted') return bellState();   // asked straight from the press, or an iPhone will not ask
+  const reg = await navigator.serviceWorker.ready; let sub = await reg.pushManager.getSubscription();
+  if(on){ if(!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly:true, applicationServerKey:urlB64(_pushKey) });
+    const j = await post({ sub:sub.toJSON(), hello:!!hello }); localStorage.setItem(BELL_LS, JSON.stringify({ k:j.k, at:Date.now() })); }
+  else{ const b = bellKept(); if(b) await post({ off:true, k:b.k }); localStorage.removeItem(BELL_LS); if(sub && !pushPrefs()) await sub.unsubscribe(); }
+  return bellState();
+}
+const bellSync = () => { const b = bellKept(); if(b && bellState() === 'on' && Date.now() - b.at > 864e5) bellSet(true).catch(() => {}); };   // once a day, which keeps it alive
 /* told again once a day (which keeps the subscription alive) and when the oshi or the events have changed — but only once the reader's own
    copy has been read: it used to go out before that, with an empty list, so "only events with my oshi" fell silent from the second day on
    (found 25 Dec 2026). A reader signed out since keeps the reminders they asked for on this device. */
@@ -17647,7 +17661,7 @@ function renderSetMenu(){
       ${go('nav-shop', ICONS.shop, en ? 'Shop' : 'ร้านค้า', shops ? `<span class="shop-dot">${shops}</span>` : '')}
       ${isInstalledApp() ? '' : `<button class="set-go is-quiz" data-action="install-app"><span class="set-gi">${ICONS.install}</span><span class="set-two">${en ? 'Add to Home Screen' : 'เพิ่มเว็บไว้หน้าโฮม'}<small>${en ? 'Opens like an app, in one tap' : 'เปิดเหมือนแอป แตะเดียวเข้าเลย'}</small></span></button>`}
       ${pushShown() ? `<button class="set-go is-quiz" data-action="open-push"><span class="set-gi">${ICONS.bell}</span><span class="set-two">${en ? 'Event reminders' : 'แจ้งเตือนงาน'}<small>${pushPrefs() ? (en ? 'On' : 'เปิดอยู่') : (en ? 'about 30 minutes before it starts' : 'เตือนก่อนงานเริ่มราว 30 นาที')}</small></span></button>` : ''}
-      ${_cardsOn ? `<a class="set-go is-quiz" href="/cards" data-action="nav-cards"><span class="set-gi">${CARD_ICON}</span><span class="set-two">${en ? 'Member cards' : 'การ์ดเมมเบอร์'}<small>${_cardsN ? (en ? 'A new pack to open' : 'มีซองใหม่ให้เปิด') : (en ? 'Open packs, collect, trade' : 'แกะซอง สะสม แลกกับเพื่อน')}</small></span>${_cardsN ? `<span class="shop-dot cards-dot">${_cardsN}</span>` : ''}</a>` : ''}
+      ${_cardsOn ? `<a class="set-go is-quiz" href="/cards" data-action="nav-cards"><span class="set-gi">${CARD_ICON}</span><span class="set-two">${en ? 'Member cards' : 'การ์ดเมมเบอร์'}<small>${clipsN() ? (en ? `${clipsN()} clip${clipsN() > 1 ? 's' : ''} to look at` : `มีคลิปรอตรวจ ${clipsN()} คลิป`) : _cardsN ? (en ? 'A new pack to open' : 'มีซองใหม่ให้เปิด') : (en ? 'Open packs, collect, trade' : 'แกะซอง สะสม แลกกับเพื่อน')}</small></span>${_cardsN + clipsN() ? `<span class="shop-dot cards-dot">${_cardsN + clipsN()}</span>` : ''}</a>` : ''}
       <button class="set-go is-quiz" data-action="nav-quiz"><span class="set-gi">${ICONS.star}</span>${en ? 'Find your oshi by the stars' : 'หาโอชิจากดวง'}</button>
       <button class="set-go is-quiz" data-action="open-meow"><span class="set-gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 20V8l-1-5 5 3h6l5-3-1 5v12Z"/><path d="M9 12h.01M15 12h.01M11 15h2"/></svg></span><span class="set-two">${en ? 'My cat' : 'เหมียวของฉัน'}<small>${typeof _meow !== 'undefined' && _meow && _meow.pet ? escapeHtml(_meow.pet.name) : (en ? 'Adopt a pixel cat' : 'รับแมวพิกเซลมาเลี้ยง')}</small></span></button>
     </div>
@@ -17666,7 +17680,7 @@ function renderHeader(){
     <input class="search-box" id="search-input" type="search" aria-label="${isEN() ? 'Search' : 'ค้นหา'}" placeholder="${_aiOn ? (uiNew ? 'ค้นหาหรือถาม…' : 'ค้นหา หรือพิมพ์คำถาม…') : (uiNew ? 'ค้นหา…' : 'ค้นหาสมาชิก เพลง งาน...')}" value="${escapeAttr(state.query)}">
     <div class="set-wrap">
       <button class="set-btn${state.setMenuOpen ? ' is-on' : ''}" data-action="toggle-set-menu" aria-label="เมนูและการตั้งค่า" aria-expanded="${state.setMenuOpen ? 'true' : 'false'}">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>${_cardsN ? `<span class="set-badge" aria-label="${isEN() ? 'New pack' : 'มีซองใหม่'}">${_cardsN}</span>` : ''}</button>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>${_cardsN + clipsN() ? `<span class="set-badge" aria-label="${clipsN() ? (isEN() ? 'Clips to look at' : 'มีคลิปรอตรวจ') : isEN() ? 'New pack' : 'มีซองใหม่'}">${_cardsN + clipsN()}</span>` : ''}</button>
       ${state.setMenuOpen ? renderSetMenu() : ''}
     </div>
     <div id="fest-slot"></div>
@@ -42190,7 +42204,7 @@ function replaceHistory(){
    open (a new one every day), the way in, and the cat's days with every bar at 85 or more (localStorage 48thdb-cardcat: the
    Thai dates, for the cat pack every five days in a row). Hidden until the bank answers, so the page can ship first. */
 const CARD_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="7" y="3.5" width="12" height="16" rx="2" transform="rotate(8 13 11.5)"/><rect x="4" y="5" width="12" height="16" rx="2"/><path d="M8 13l2 2 3-4"/></svg>';
-let _cardsOn = false, _cardsN = 0, _cardsP = null, _cardsLoad = null, _cardsMe = null, _cardsKeep = null;
+let _cardsOn = false, _cardsN = 0, _cardsAct = 0, _cardsP = null, _cardsLoad = null, _cardsMe = null, _cardsKeep = null;
 const cardThDay = (ms = Date.now()) => new Date(ms + 7 * 3600e3).toISOString().slice(0, 10);
 function cardCatDays(){ try{ const a = JSON.parse(localStorage.getItem('48thdb-cardcat') || '[]'); return Array.isArray(a) ? a : []; }catch(e){ return []; } }
 function cardCatTick(){
@@ -42221,9 +42235,12 @@ function cardsKept(){
 }
 /* b: her badges as the bank counts them (n); from 25 on the cat has collars of its own, from 50 a ball of yarn (badges.js, LADDER) */
 const cardBadges = () => { const K = cardsKept(); return (K && K.b) || 0; };
+/* clips waiting for the owner to look at: in the menu's red number, and named in its row */
+const clipsN = () => state.isOwner ? _cardsAct : 0;
+function cardsClips(n){ if(n === _cardsAct) return; _cardsAct = n; setTimeout(render, 0); }
 function cardsPaint(p, album, b){
   const n = cardsCount(p), u = ckUid(), was = JSON.stringify(cardsKept());
-  _cardsMe = p;
+  _cardsMe = p; if(p.act !== undefined){ cardsClips(p.act); bellSync(); }
   if(u && album){ const v = { album, sets:p.sets || [], n, b:b ? b.n || 0 : (cardsKept() || {}).b || 0, x:p.x || [] }, j = JSON.stringify(v); _cardsKeep = { u, v }; if(j !== was) try{ localStorage.setItem('48thdb-cards:' + u, j); }catch(e){}
     if(n === _cardsN && j === was) return; }
   else if(n === _cardsN) return;
@@ -42293,12 +42310,12 @@ function cardsCtx(){
     openCards:() => { state.view = 'cards'; state.cardTab = 'album'; state.cardSet = ''; state.selectedId = null; state.selectedEvent = null; render(); pushHistory(); window.scrollTo(0, 0); },
     openMember:id => { state.selectedId = id; state.editingId = null; renderMain(); pushHistory(); },
     openEv:id => { const e = SEED_SCHEDULE.find(x => x.id === id); if(!e) return; if(e.parts){ openEvParts(id); return; } state.selectedEvent = id; renderMain(); pushHistory(); }, ckNext:() => ckNext(),
-    toast, badge:(p, album, b) => cardsPaint(p, album, b) };
+    toast, badge:(p, album, b) => cardsPaint(p, album, b), clips:n => cardsClips(n), bell:bellState, bellSet };
 }
 function cardsLoad(){
   return _cardsLoad || (_cardsLoad = new Promise((ok, no) => {
-    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/cardpack.css?v=56'; document.head.appendChild(css);
-    const js = document.createElement('script'); js.src = '/cardpack.js?v=69'; js.onload = ok; js.onerror = no; document.head.appendChild(js);
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/cardpack.css?v=57'; document.head.appendChild(css);
+    const js = document.createElement('script'); js.src = '/cardpack.js?v=70'; js.onload = ok; js.onerror = no; document.head.appendChild(js);
   }));
 }
 /* one of her cards held up, from her page */
