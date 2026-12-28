@@ -1936,7 +1936,7 @@ function onClick(e) {
     }).then(async (r) => { X.clearTrade(); me = await api('/me').catch(() => ({ ...me, album: r.album, packs: r.packs, badges: r.badges })); X.badge(me.packs, me.album, me.badges); just = [...new Set(r.got)]; toMine(); draw();
       sheet(`<h2 class="cp-sh">${T('ได้การ์ดแล้ว!', 'Done!')}</h2>${r.got.length > 3 ? pileHtml(r.got) : `<div class="cp-offer-row is-center">${r.got.map((k) => `<div class="cp-mini is-l">${cardHtml(k)}</div>`).join('')}</div>`}
         <div class="cp-acts"><button class="cp-btn" data-cp="close">${T('ดูอัลบั้ม', 'See the album')}</button></div>`); })
-      .catch((err) => { if (err.message === 'free') { openOffer(b.dataset.c); return; } b.disabled = false; X.toast(err.message === 'busy' ? T('วันนี้รับแลกครบ 10 ครั้งแล้ว', '10 trades today already') : err.message === 'line' ? T('เน็ตหลุด ดูในอัลบั้มก่อนว่าได้การ์ดหรือยัง', 'The line dropped: look in your album before trying again') : !err.status || err.status > 499 ? T('ยังไม่ได้แลก ลองใหม่อีกครั้ง', 'Not traded yet: try again') : T('แลกไม่ได้ การ์ดอาจไม่อยู่แล้ว', "Couldn't trade: the cards may have moved")); });
+      .catch((err) => { if (err.message === 'free') { openOffer(b.dataset.c); return; } b.disabled = false; X.toast(err.message === 'line' ? T('เน็ตหลุด ดูในอัลบั้มก่อนว่าได้การ์ดหรือยัง', 'The line dropped: look in your album before trying again') : !err.status || err.status > 499 ? T('ยังไม่ได้แลก ลองใหม่อีกครั้ง', 'Not traded yet: try again') : T('แลกไม่ได้ การ์ดอาจไม่อยู่แล้ว', "Couldn't trade: the cards may have moved")); });
     return;
   }
   if (a === 'ans') { answer(+b.dataset.a); return; }
