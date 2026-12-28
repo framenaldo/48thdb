@@ -5,8 +5,8 @@
  * put back is not a copy. The bank's part is `bankJob`, reached only from here (`x-job`, which cardsRoute never passes on). */
 const PRE = 'cb:', KEEP = 14 * 86400, PART = 20e6, DAY = 864e5, REACH = 29 * DAY, PAGE = 500;
 export const BACK_CRON = '17 0,6,12,18 * * *', BACK_FROM = Date.parse('2026-12-26T18:00:00+07:00');
-/* not copied: the masked addresses (`em:`, written again at the reader's next visit), a photo question's tokens, and the first server part's leavings */
-const SKIP = /^(em:|pt:|u:|t:|drill$|actNew$)/;
+/* not copied: the masked addresses (`em:`, written again at the reader's next visit), what gate.js notes for 14 days (`nt:`), a photo question's tokens, and the first server part's leavings */
+const SKIP = /^(em:|nt:|ntsalt$|pt:|u:|t:|drill$|actNew$)/;
 /* Cloudflare writes its record of the changes in batches, up to about two minutes apart (seen 28 Dec 2026): a turn lands on the last batch before the minute asked for */
 const SETTLE = 170e3;
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
@@ -23,6 +23,7 @@ export async function bankJob(bank, path, request) {
   const { state } = bank, st = state.storage;
   /* the whole bank as lines of [key, value]. Nothing else is let in while storage is being read, so a swap is never caught half way */
   if (path === '/job/copy') {
+    if (bank.forget) await bank.forget();
     const out = [], sum = none();
     for (let last = ''; ;) {
       const l = await st.list({ limit: PAGE, ...(last ? { startAfter: last } : {}) });
