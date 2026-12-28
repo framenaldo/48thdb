@@ -103,7 +103,7 @@ const DAY = 86400e3, TRADE_TTL = 7 * DAY, OPEN_MAX = 5, NEW_PER_DAY = 10, TAKE_P
    offers nor towards the day's. These two are only what the storage can bear, far past what anyone gives */
 const GAVE_KEEP = 120 * DAY, GAVE_MIN = 3;   // one-way giving is shown to the owner from three cards on, or any at all between addresses that look alike
 const GET_FREE = 10;   // a week, and so in one link (the page has it too)
-const LOG_MAX = 100, ended = (t, o, at) => ({ t, c: o.c, out: o.give, ...(o.want.length ? { in: o.want } : {}), ...(o.any ? { any: o.any } : {}), at });
+const LOG_MAX = 500, ended = (t, o, at) => ({ t, c: o.c, out: o.give, ...(o.want.length ? { in: o.want } : {}), ...(o.any ? { any: o.any } : {}), at });
 const GIVE_MAX = 500, GIVE_OPEN = 50, isGift = (t) => !t.want.length && !t.any;
 const weekOf = (d) => addDays(d, -((new Date(d + 'T00:00:00Z').getUTCDay() + 1) % 7));   // its Saturday
 const hadWeek = (u, day) => u.wk === weekOf(day) || (u.wk === '2026-12-21' && weekOf(day) === '2026-12-26');   // the first packs, opened on 26 and 27 Dec, were noted under that week's Monday

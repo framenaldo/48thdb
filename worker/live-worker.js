@@ -34,7 +34,7 @@ import { socialRoute } from './social.js';
 import { onlineRoute } from './online.js';
 import { campaignRoute, campaignTick } from './campaign.js';
 import { cardsRoute } from './cards.js';
-import { backTick, BACK_CRON } from './cardback.js';
+import { backTick, oldTick, BACK_CRON } from './cardback.js';
 export { CatRoom } from './room.js';
 export { Online } from './online.js';
 export { Campaigns } from './campaign.js';
@@ -1145,5 +1145,6 @@ export default {
     ctx.waitUntil(iamLook(env, Math.floor(event.scheduledTime / 300000) % IAM_SLICES).catch(() => {}));
     ctx.waitUntil(ytCheck(env).catch(() => {}));
     ctx.waitUntil(campaignTick(env).catch(() => {}));
+    ctx.waitUntil(oldTick(env).catch((e) => console.log('card old', String(e))));
   },
 };

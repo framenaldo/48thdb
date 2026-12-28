@@ -804,20 +804,20 @@ const anyHtml = (f, n = 3, cls = '') => n < 2 ? `<div class="cp-mini ${cls}"><di
 const sideHtml = (ks, any, cls = '', n = 3) => any ? anyHtml(any, n, cls) : ks.length > 1 ? `<div class="cp-stack">${ks.map((k) => `<div class="cp-mini">${cardHtml(k)}</div>`).join('')}</div>` : ks.map((k) => `<div class="cp-mini ${cls}">${cardHtml(k)}</div>`).join('');
 /* what became of the reader's swaps and gifts (the owner, 28 Dec 2026): theirs alone to see, the cards and when, never with whom. Asked for when the trades
    tab is drawn, and again when anything has changed; it lies under the offers, so nothing is pushed down as it comes. NEW: a friend took it since the last look */
-let hist = null, histFor = null, histAll = false, histSeen = 0;
-const HIST_N = 6, histKey = () => '48thdb-card-hist:' + X.uid, histDay = (t) => new Date(t).toLocaleString(X.en ? 'en-GB' : 'th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Bangkok' }) + (X.en ? '' : ' น.');
+let hist = null, histFor = null, histN = 6, histSeen = 0;
+const histKey = () => '48thdb-card-hist:' + X.uid, histDay = (t) => new Date(t).toLocaleString(X.en ? 'en-GB' : 'th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Bangkok' }) + (X.en ? '' : ' น.'), histWhen = (x) => (x.a ? T('ราว ', 'about ') : '') + histDay(x.at);
 const HIST = { swap: ['แลกแล้ว', 'Traded'], gave: ['เพื่อนรับแล้ว', 'Gift taken'], got: ['ได้รับการ์ด', 'Received'], off: ['ยกเลิกแล้ว', 'Cancelled'], end: ['หมดอายุ', 'Expired'] };
 const histNames = (ks) => { const l = [...new Set([...ks].sort((a, b) => byHi(parse(a).f, parse(b).f)).map((k) => X.nick(X.member(parse(k).id) || {})))]; return `<span data-noloc>${esc(l.slice(0, 3).join(', '))}</span>${l.length > 3 ? T(` +${l.length - 3} คน`, ` +${l.length - 3}`) : ''}`; };
 const histSide = (ks, any) => any ? `<span class="cp-lv">${lv(any)}</span>` : `<div class="cp-hs">${[...new Set(ks)].sort((a, b) => byLo(parse(a).f, parse(b).f)).slice(-3).map((k) => `<div class="cp-mini">${cardHtml(k)}</div>`).join('')}${ks.length > 1 ? `<i>${ks.length}</i>` : ''}</div>`;
 function histRow(x, i) {
   const swap = !!(x.in && x.out) || x.any, done = !/^(off|end)$/.test(x.t), what = x.t === 'swap' ? `${T('ให้', 'Gave')} ${histNames(x.out)}<br>${T('ได้', 'Got')} ${histNames(x.in)}` : x.t === 'got' ? histNames(x.in) : histNames(x.out);
   return `<button type="button" class="cp-hr is-${x.t}" data-cp="hist" data-i="${i}"><div class="cp-hr-c">${histSide(x.out || x.in)}${swap && done ? `<span class="cp-hr-a" aria-hidden="true">→</span>${histSide(x.in)}` : ''}</div>
-    <div class="cp-hr-t"><b>${T(...HIST[x.t])}${x.f && x.at > histSeen ? `<em>${T('ใหม่', 'NEW')}</em>` : ''}</b><span>${what}</span><small>${histDay(x.at)}</small></div></button>`;
+    <div class="cp-hr-t"><b>${T(...HIST[x.t])}${x.f && x.at > histSeen ? `<em>${T('ใหม่', 'NEW')}</em>` : ''}</b><span>${what}</span><small>${histWhen(x)}</small></div></button>`;
 }
 function histHtml() {
   const l = hist && hist.l;
   return `<div class="cp-hist-h"><h2>${T('ประวัติการแลก', 'Your trades')}</h2><span>🔒 ${T('เห็นเฉพาะคุณ', 'Only you see this')}</span></div>${!hist ? `<p class="cp-hist-e">${T('กำลังโหลด…', 'Loading…')}</p>` : hist.err ? `<p class="cp-hist-e">${T('โหลดประวัติไม่ได้ ลองเปิดแท็บนี้ใหม่', "Couldn't load it: open this tab again")}</p>`
-    : l.length ? `<div class="cp-hist-l">${(histAll ? l : l.slice(0, HIST_N)).map(histRow).join('')}</div>${l.length > HIST_N && !histAll ? `<button class="cp-btn is-quiet cp-hist-m" data-cp="hist-all">${T(`ดูทั้งหมด ${l.length} รายการ`, `See all ${l.length}`)}</button>` : ''}` : `<p class="cp-hist-e">${T('ยังไม่มีรายการ<br>เริ่มจดตั้งแต่ 28 ธ.ค. 2569', 'Nothing yet<br>Kept since 28 Dec 2026')}</p>`}`;
+    : l.length ? `<div class="cp-hist-l">${l.slice(0, histN).map(histRow).join('')}</div>${l.length > histN ? `<button class="cp-btn is-quiet cp-hist-m" data-cp="hist-all">${T(`ดูเพิ่ม · เหลือ ${l.length - histN} รายการ`, `See more · ${l.length - histN} left`)}</button>` : ''}${l.slice(0, histN).some((x) => x.a) ? `<p class="cp-hint cp-hist-a">${T('รายการที่ขึ้นว่า "ราว" เกิดก่อนเว็บเริ่มจดประวัติ<br>เวลาจึงเป็นโดยประมาณ', 'Those marked "about" are from before the site kept a history,<br>so the time is close, not exact')}</p>` : ''}` : `<p class="cp-hist-e">${T('ยังไม่มีการแลกหรือให้การ์ด', 'No trades or gifts yet')}</p>`}`;
 }
 function histPaint() { const el = root && root.querySelector('.cp-hist'); if (el) el.innerHTML = histHtml(); }
 async function histLoad() {
@@ -829,7 +829,7 @@ async function histLoad() {
 }
 function histOpen(x) {
   const part = (h, ks, any, n) => (ks && ks.length) || any ? `<h3 class="cp-step">${h}${ks && ks.length > 1 ? ` <small>${ks.length}${T(' ใบ', '')}</small>` : ''}</h3>${ks && ks.length ? pileHtml(ks) : `<p class="cp-hint">${lv(any, n)} ${T('ใบไหนก็ได้', 'of any kind')}</p>`}` : '', done = !/^(off|end)$/.test(x.t), gift = !x.in && !x.any;
-  sheet(`<h2 class="cp-sh">${T(...HIST[x.t])}</h2><p class="cp-hint">${histDay(x.at)}</p>
+  sheet(`<h2 class="cp-sh">${T(...HIST[x.t])}</h2><p class="cp-hint">${histWhen(x)}</p>
     ${x.t === 'got' ? part(T('ได้รับ', 'Received'), x.in) : part(done ? T('ให้ไป', 'Given') : gift ? T('การ์ดที่จะให้ ยังอยู่กับคุณ', 'Still yours') : T('การ์ดของคุณ ยังอยู่กับคุณ', 'Yours, and still with you'), x.out) + part(done ? T('ได้มา', 'Received') : T('ที่ขอแลก', 'Asked for'), x.in, x.any, x.any ? needOf(x.out, x.any) : 0)}
     ${x.fee ? part(T('คืนกองกลางของเว็บ', "Put back in the site's lot"), x.fee) : ''}<div class="cp-acts"><button class="cp-btn is-quiet" data-cp="close">${T('ปิด', 'Close')}</button></div>`, 'is-hist');
 }
@@ -1316,7 +1316,7 @@ function netCard() {
       <div class="cp-al-g"><div><span>${T('สำเนาที่เก็บไว้', 'Copies kept')}</span><small>${T(`${num(r.copies.length)} ชุด`, num(r.copies.length))}</small></div><div><span>${T('ลองกู้คืนจริงล่าสุด', 'Last tried out')}</span><small${r.tried && r.tried.err ? ' class="cp-bad"' : ''}>${r.tried ? `${r.tried.ok ? T('ผ่าน', 'Passed') : T('ไม่ผ่าน', 'Failed')} · ${bkDay(r.tried.at)}` : T('ยังไม่ได้ลอง', 'Not yet')}</small></div></div>
       ${g ? `<div class="cp-al-g"><b>${g.how === 'undo' ? T('ยกเลิกการย้อนแล้ว', 'The turn was undone') : T(`ย้อนกลับไป ${bkDay(g.to)}`, `Turned back to ${bkDay(g.to)}`)}</b><div><small>${T(`ทำเมื่อ ${bkDay(g.at)}`, `Done ${bkDay(g.at)}`)}</small></div>${g.un && g.how !== 'undo' ? `<button class="cp-btn is-quiet cp-gvb" data-cp="net-undo" data-at="${g.at}">${T('ยกเลิกการย้อน', 'Undo it')}</button>` : ''}</div>` : ''}
       <div class="cp-bk"><button class="cp-btn is-quiet" data-cp="net-copy">${T('สำรองตอนนี้', 'Copy now')}</button><button class="cp-btn is-quiet" data-cp="net">${T('ย้อนเวลา', 'Turn back')}</button></div>
-      <p>${T('สำรองเองวันละ 4 ครั้ง เก็บไว้ 14 วัน<br>ย้อนเวลาได้ละเอียดถึงนาที ไม่เกิน 29 วัน', 'Copied four times a day and kept 14 days<br>Can be turned back to any minute of the last 29 days')}</p>`}</details></section>`;
+      <p>${T('สำรองเองวันละ 4 ครั้ง เก็บไว้ 14 วัน<br>ย้อนได้ไม่เกิน 29 วัน อาจกลับไปก่อนเวลาที่เลือกราว 2 นาที', 'Copied four times a day and kept 14 days<br>Can be turned back up to 29 days, landing up to two minutes before the time picked')}</p>`}</details></section>`;
 }
 const thLocal = (t) => new Date(t + 7 * 36e5).toISOString().slice(0, 16), ofLocal = (s) => Date.parse(s + ':00+07:00');
 function netForm() {
@@ -1890,7 +1890,7 @@ function onClick(e) {
   if (a === 'gave-back') { askGave(b.dataset.a); return; }
   if (a === 'gave-go') { takeGave(b); return; }
   if (a === 'hist') { const x = hist && hist.l && hist.l[+b.dataset.i]; if (x) histOpen(x); return; }
-  if (a === 'hist-all') { histAll = true; histPaint(); return; }
+  if (a === 'hist-all') { histN += 40; histPaint(); return; }
   if (a === 'net') { netForm(); return; }
   if (a === 'net-copy') { netCopy(b); return; }
   if (a === 'net-undo') { askNet({ act: 'undo', at: +b.dataset.at }); return; }

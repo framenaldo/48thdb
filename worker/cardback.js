@@ -7,6 +7,8 @@ const PRE = 'cb:', KEEP = 14 * 86400, PART = 20e6, DAY = 864e5, REACH = 29 * DAY
 export const BACK_CRON = '17 0,6,12,18 * * *', BACK_FROM = Date.parse('2026-12-26T18:00:00+07:00');
 /* not copied: the masked addresses (`em:`, written again at the reader's next visit), a photo question's tokens, and the first server part's leavings */
 const SKIP = /^(em:|pt:|u:|t:|drill$)/;
+/* Cloudflare writes its record of the changes in batches, up to about two minutes apart (seen 28 Dec 2026): a turn lands on the last batch before the minute asked for */
+const SETTLE = 170e3;
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const say = (b, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { 'content-type': 'application/json' } });
 const count = (sum, k, v) => {
@@ -47,6 +49,13 @@ export async function bankJob(bank, path, request) {
     const b = await request.json(), undo = await st.onNextSessionRestoreBookmark(b.mark || await st.getBookmarkForTime(b.at));
     state.waitUntil(wait(150).then(() => state.abort('turned back')));
     return say({ undo });
+  }
+  /* swaps and gifts from before the bank wrote them down (26-28 Dec 2026), worked out from its past states: into each reader's own log, once however often it is sent */
+  if (path === '/job/old') {
+    const all = await request.json(), put = {}; let n = 0;
+    for (const [h, l] of Object.entries(all)) { if (!(await st.get('m:' + h))) continue; const x = await bank.noted(h, ...l); if (Object.keys(x).length) { Object.assign(put, x); n++; } }
+    const keys = Object.keys(put), w = []; for (let i = 0; i < keys.length; i += 128) w.push(st.put(Object.fromEntries(keys.slice(i, i + 128).map((k) => [k, put[k]])))); await Promise.all(w);
+    return say({ n });
   }
   /* the spare bank's own: never on one that holds cards */
   if (path === '/job/begin') { if (await st.get('lots') && !(await st.get('drill'))) return say({ error: 'real' }, 409); await st.deleteAll(); await st.put('drill', 1); return say({ ok: 1 }); }
@@ -96,7 +105,7 @@ export async function drill(env, copy) {
     step('begin'); await J('begin');
     step('load'); const c = copy || (await copies(env))[0], { sum } = await (await J('load', await ungz(await read(env, c.key, c.parts)))).json();
     for (const k of ['keys', 'm', 'held', 'out']) if (sum[k] !== c[k]) throw new Error('count ' + k);
-    step('turn'); await J('set', { n: 7 }); await wait(4000); const then = Date.now(); await wait(4000); await J('set', { n: 8 });
+    step('turn'); await J('set', { n: 7 }); await wait(SETTLE); const then = Date.now(); await wait(4000); await J('set', { n: 8 });
     const { undo } = await (await J('turn', { at: then })).json(); await wait(1500); let n = await get(); if (n !== 7) throw new Error('back ' + n);
     step('undo'); await J('turn', { mark: undo }); await wait(1500); n = await get(); if (n !== 8) throw new Error('forward ' + n);
     d.ok = 1; delete d.step;
@@ -104,6 +113,12 @@ export async function drill(env, copy) {
   await again(() => J('clear')).catch(() => {});
   await env.IAM.put('cbs:drill', JSON.stringify(d));
   return d;
+}
+/* those old ones wait in KV (`cbs:old`, put there by hand) and go in at the next five minutes */
+export async function oldTick(env) {
+  if (await env.IAM.get('cbs:try')) { await env.IAM.delete('cbs:try'); const c = (await copies(env))[0]; if (c) await drill(env, c); }   // the try-out, asked for by hand
+  const o = await env.IAM.get('cbs:old'); if (!o) return;
+  const r = await (await job(env, 'bank', 'old', o)).json(); await env.IAM.put('cbs:olddone', JSON.stringify({ at: Date.now(), ...r })); await env.IAM.delete('cbs:old');
 }
 export async function backTick(env, time) {
   const c = await makeCopy(env);
