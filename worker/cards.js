@@ -11,7 +11,7 @@
  * gets to, for such an account is not signed in there). A new account may swap and give at once (the owner, the same day).
  * One mailbox is one reader: a.b@gmail.com, ab+1@gmail.com and ab@gmail.com are the same box (`mailOf`), and only the first account that opens
  * a pack with it goes on opening them (`box:<hash>`; else error `same-box`). Accounts whose addresses only look alike (fan01, fan02) may be
- * different people: they are listed for the owner (GET /cards/alike), and past the first five of a name they are held (gate.js, the owner,
+ * different people: they are listed for the owner (GET /cards/alike), and past the first two of a name they are held (gate.js, the owner,
  * 29 Dec 2026, with which mail services may play). Kept under `em:`: two hashes and the address with its middle hidden, never the address.
  * Cards given for nothing are counted between two accounts (`gv:<who got>:<who gave>`, how many of each finish and when last), since that is what
  * a spare account is for: the owner sees who gathers cards from others and never gives any back (GET /cards/gave). Nobody is stopped by it,
@@ -110,7 +110,7 @@ import BUILT from '../data/cards.json';
 import { picture, words } from './cardog.js';
 import { dealQuiz, dealPhoto, dealOrder } from './quiz.js';
 import { badges, tally, uses, EVERY } from '../badges.js';
-import { SHUT, late, domOf, odd } from './gate.js';
+import { FIRST, SHUT, late, domOf, odd } from './gate.js';
 const DAY = 86400e3, TRADE_TTL = 7 * DAY, CAT_EVERY = 5, GIFT_MAX = 1000, GIFT_KEEP = 30;
 const GAVE_KEEP = 120 * DAY, GAVE_MIN = 3;   // one-way giving is shown to the owner from three cards on, or any at all between addresses that look alike
 /* activities: where a clip may be, so what the owner opens is never just any address */
@@ -287,19 +287,19 @@ export class CardBank {
 
   /* the owner's account, noted when they look: what they give is outside the week's limit */
   async isOwner(h) { return h === await this.state.storage.get('own'); }
-  /* gate.js: an account is noted when it comes, and held at once when five of its name were here before it. The accounts from before are gone through once */
+  /* gate.js: an account is noted when it comes, and held at once when two of its name were here before it. The accounts from before are gone through once, and again when FIRST changes */
   async seen(h, m, s, g) {
     const st = this.state.storage, was = await st.get('em:' + h);
     if (!was || was.m !== m || was.s !== s || was.g !== g) await st.put('em:' + h, { m, s, t: was ? was.t : Date.now(), g });
-    if (!(s && (!was || was.s !== s)) && await st.get('swept')) return;
-    const hold = await st.list({ prefix: 'hold:' }), put = { swept: 1 };
+    if (!(s && (!was || was.s !== s)) && await st.get('swept') === FIRST) return;
+    const hold = await st.list({ prefix: 'hold:' }), put = { swept: FIRST };
     for (const a of late([...await st.list({ prefix: 'em:' })].map(([k, x]) => [k.slice(3), x]), (a) => (hold.get('hold:' + a) || {}).ok)) if (!hold.has('hold:' + a)) put['hold:' + a] = { at: Date.now() };
     await this.putAll(put);
   }
   async putAll(o) { const l = Object.entries(o); for (let i = 0; i < l.length; i += 100) await this.state.storage.put(Object.fromEntries(l.slice(i, i + 100))); }
   async stopped(h, far) {
     const st = this.state.storage, x = await st.get('hold:' + h); if (x) return x.ok ? '' : 'name';
-    const y = far === undefined && await st.get('em:' + h); return (far === undefined ? y && y.g === 0 && odd(y) : far) && await st.get('gate') ? 'mail' : '';
+    return far && await st.get('gate') ? 'mail' : '';
   }
   async alike() {
     const st = this.state.storage, all = [...await st.list({ prefix: 'em:' })].map(([k, x]) => [k.slice(3), x]), hold = await st.list({ prefix: 'hold:' }), by = {}, stat = (a) => { const x = hold.get('hold:' + a); return x ? x.ok ? 'ok' : 'hold' : ''; };
@@ -541,7 +541,7 @@ export class CardBank {
     };
 
     const m0 = decodeURIComponent(em), gg = request.headers.get('x-gg') === '1' ? 1 : 0;
-    if (em && !own && (path === '/me' || SHUT.has(path))) await this.seen(h, m0, request.headers.get('x-stem') || '', gg);
+    if (em && !own && (path === '/me' || request.method === 'POST')) await this.seen(h, m0, request.headers.get('x-stem') || '', gg);
     const stop = own ? '' : await this.stopped(h, !!em && odd({ m: m0, g: gg }));
     if (stop && SHUT.has(path)) return say({ error: 'hold', why: stop }, 403);   // nothing is used up
     if (path === '/me' && own && !(await this.isOwner(h))) await this.state.storage.put('own', h);
@@ -899,7 +899,7 @@ export class CardBank {
       const from = await this.user(t.from);
       const enough = t.any ? Object.entries(u.c).reduce((a, [k, n]) => a + (fin(k) === t.any ? n : 0), 0) >= payOf(t.give, t.any) : has(u, t.want);
       const free = {}; if (isGift(t) && t.from !== h && !own && !(await this.isOwner(t.from))) { free.free = Math.max(0, GET_FREE - (await this.freeOf(u, h, day)).n); }
-      return say({ ...free, give: t.give, want: t.want, any: t.any || '', exp: t.exp, mine: t.from === h, can: t.from !== h && enough, still: !(await this.stopped(t.from)) && t.give.every((k, i) => (from.s[k] || []).includes(t.gn[i])) });
+      return say({ ...free, give: t.give, want: t.want, any: t.any || '', exp: t.exp, mine: t.from === h, can: t.from !== h && enough, still: t.give.every((k, i) => (from.s[k] || []).includes(t.gn[i])) });
     }
     if (path === '/trade/accept') {
       const c = String(body.c || ''), t = await this.state.storage.get('o:' + c);
@@ -912,7 +912,7 @@ export class CardBank {
       const want = t.any ? (Array.isArray(body.pay) ? body.pay : []).map(String) : t.want;
       if (t.any && (want.length !== payOf(t.give, t.any) || !want.every((k) => KEY.test(k) && fin(k) === t.any))) return say({ error: 'pay' }, 400);
       const w = count(want);
-      if (await this.stopped(t.from) || t.give.some((k, i) => !(from.s[k] || []).includes(t.gn[i]))) return say({ error: 'gone-cards' }, 409);   // an account that is held passes nothing on
+      if (t.give.some((k, i) => !(from.s[k] || []).includes(t.gn[i]))) return say({ error: 'gone-cards' }, 409);
       if (Object.entries(w).some(([k, n]) => (u.c[k] || 0) < n)) return say({ error: 'not-yours' }, 409);
       const move = (a, b, k, no) => { a.s[k] = a.s[k].filter((x) => x !== no); b.s[k] = [...(b.s[k] || []), no].sort((x, y) => x - y);
         const m = (a.mk || {})[k]; if (m && m[no]) { ((b.mk = b.mk || {})[k] = b.mk[k] || {})[no] = m[no]; delete m[no]; if (!Object.keys(m).length) delete a.mk[k]; }   // whose packs it has counted for goes along
