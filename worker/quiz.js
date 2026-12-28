@@ -8,7 +8,7 @@
  * The bank keeps the day's questions as they were dealt, so a change in the data at noon changes nobody's game. */
 const M_TH = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
 const M_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-const FACT = 21, dayNo = (day) => (Date.parse(day) - Date.parse('2026-01-01')) / 864e5;
+const FACT = 21, MET = 90, dayNo = (day) => (Date.parse(day) - Date.parse('2026-01-01')) / 864e5;
 const shuffle = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const uniq = (a) => [...new Set(a)];
 // the answer first, then `n` others, no two alike by `key`
@@ -43,12 +43,16 @@ const company = (a, key, asked, n) => { const l = longest(a, key, asked); return
 
 export function dealQuiz(D, day, asked, n = 10) {
   const M = D.members, ids = Object.keys(M), used = new Set(), out = [], now = dayNo(day), mark = (k) => { asked[k] = now; };
-  for (const k in asked) if (k[0] === '~' && now - asked[k] >= FACT) delete asked[k];
-  /* four faces to compare: the ones not compared for longest, so the four and the answer are other people each time */
+  for (const k in asked) if ((k[0] === '~' && now - asked[k] >= FACT) || (k[0] === '=' && now - asked[k] >= MET)) delete asked[k];
+  /* four faces to compare: the ones not compared for longest, so the four and the answer are other people each time. Which four stood together is
+     remembered too ("=tall:a,b,c,d"), and three of them never do again for MET days (28 Dec 2026: now and then the very same four came back in two weeks) */
   const four = (form, ok, apart, first, q, qEn, kd) => {
-    const best = company(ids.filter((x) => ok(x) && !used.has(x)), (x) => form + ':' + x, asked, 24), got = [];
-    for (const x of best) { if (got.some((y) => !apart(x, y))) continue; got.push(x); if (got.length === 4) break; }
-    if (got.length < 4) return;
+    const met = Object.keys(asked).filter((k) => k.startsWith('=' + form + ':')).map((k) => k.slice(form.length + 2).split(','));
+    let got = [], least = 9;
+    for (let i = 0; i < 40 && least > 2; i++) { const g = [];
+      for (const x of company(ids.filter((x) => ok(x) && !used.has(x)), (x) => form + ':' + x, asked, 24)) { if (g.some((y) => !apart(x, y))) continue; g.push(x); if (g.length === 4) break; }
+      if (g.length < 4) continue; const same = Math.max(0, ...met.map((s) => g.filter((x) => s.includes(x)).length)); if (same < least) { least = same; got = g; } }
+    if (got.length < 4) return; mark('=' + form + ':' + [...got].sort());
     const good = got.reduce((a, b) => (first(b, a) ? b : a)); got.forEach((x) => { mark(form + ':' + x); used.add(x); });
     out.push({ q, qEn, opts: faces([good, ...got.filter((x) => x !== good)]), kd });
   };

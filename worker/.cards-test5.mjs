@@ -20,7 +20,7 @@ for (let run = 0; run < 8; run++) { const asked = {}, seen = new Map(); let firs
   firstRep.push(first); gapMin.push(gap); big = Math.max(big, Buffer.byteLength(JSON.stringify(asked))); }
 console.log('problems in 8 years:', bad, '| first repeat after (days):', firstRep.join(' '), '| shortest gap (days):', gapMin.join(' '), '| memory', (big / 1024).toFixed(0), 'KB');
 { let s = 0, n = 0; for (let i = 0; i < 400; i++) { const [a, b] = [{}, {}].map((m) => dealQuiz(D, '2026-12-29', m).map((q) => q.q)); s += a.filter((q) => !/สี่คน/.test(q) && b.includes(q)).length; n++; } console.log('two readers share', (s / n).toFixed(2), 'of 10 questions a day'); }
-if (bad || Math.min(...firstRep) < 40) { console.log('FAIL'); process.exitCode = 1; }
+if (bad || Math.min(...firstRep, ...gapMin) < 40) { console.log('FAIL'); process.exitCode = 1; }
 const mem = new Map([['lots', { kimi: { g: 3, h: 9, c: 40 } }]]);   // made-up figures
 globalThis.fetch = async () => ({ ok: true, json: async () => D });
 const storage = { get: async (k) => structuredClone(mem.get(k)), put: async (k, v) => { if (typeof k === 'object') for (const [a, b] of Object.entries(k)) mem.set(a, structuredClone(b)); else mem.set(k, structuredClone(v)); }, delete: async (k) => mem.delete(k) };
