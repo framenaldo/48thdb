@@ -1162,9 +1162,7 @@ async function makeOffer(o) {
     const r = await api('/trade/new', o);
     me = await api('/me'); view = 'trade'; draw(); codeSheet(r.code, gift ? o.give.length : 0);
   } catch (e) {
-    /* which of the two limits it is, and what to do about it (28 Dec 2026: a reader pressed on and on and was told nothing) */
-    let open = 0; if (e.message === 'busy' && !gift) { me = await api('/me').catch(() => me); open = (me.offers || []).filter((x) => x.want.length || x.any).length; }
-    X.toast(e.message === 'busy' && gift ? T('มีลิงก์ให้การ์ดเปิดค้างอยู่เยอะมาก รอเพื่อนรับหรือยกเลิกบางอันก่อน', 'Too many gift links are still open: wait for a friend to take one, or cancel some') : e.message === 'busy' ? (open >= 5 ? T('มีโค้ดแลกค้างอยู่ 5 อันแล้ว ยกเลิกบางอันในแท็บแลกการ์ดก่อน', '5 trade codes are open already: cancel one in the Trades tab first') : T('วันนี้สร้างโค้ดแลกครบ 10 ครั้งแล้ว พรุ่งนี้สร้างได้อีก', '10 trade codes made today: more tomorrow')) : T('สร้างไม่ได้ ลองใหม่อีกครั้ง', 'Could not make it, try again')); }
+    X.toast(e.message === 'busy' && gift ? T('มีลิงก์ให้การ์ดเปิดค้างอยู่เยอะมาก รอเพื่อนรับหรือยกเลิกบางอันก่อน', 'Too many gift links are still open: wait for a friend to take one, or cancel some') : e.message === 'busy' ? T('มีโค้ดแลกเปิดค้างอยู่ 50 อันแล้ว ยกเลิกบางอันในแท็บแลกการ์ดก่อน', '50 trade codes are open already: cancel some in the Trades tab first') : T('สร้างไม่ได้ ลองใหม่อีกครั้ง', 'Could not make it, try again')); }
 }
 /* an offer goes by its code or by its link, whichever is easier to send (the owner, 26 Dec 2026): the code is typed in on the trades tab */
 const codeHtml = (c) => `<button class="cp-codeb" data-cp="copy" data-c="${esc(c)}" aria-label="${T('คัดลอกโค้ด', 'Copy the code')} ${esc([...c].join(' '))}"><b data-noloc>${esc(c.slice(0, 4))}<i></i>${esc(c.slice(4))}</b>${COPY_IC}</button>`;
