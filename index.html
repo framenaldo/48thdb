@@ -40000,6 +40000,19 @@ const meowNightOwl = t => { const h = meowThaiHour(t); return h >= 21 || h < 6; 
 const meowAsleep = p => !!p.asleep;
 // is she out of sight (another page, kept home, or the page closed)? then she lives on by herself: sleeps, wakes, drinks
 const meowUnseen = () => !_meowWalk || _meow.home || !meowHere() || _meowWalk.gone;
+// asleep, wherever she is: out of sight (p.asleep) or in a nap on the page
+const meowNapping = p => meowAsleep(p) || !!(_meowWalk && _meowWalk.act === 'sleep' && !meowUnseen());
+/* a nap on the page goes on when the reader leaves it (another page, another app, the site closed). It was forgotten, so she was awake for the next
+   half hour each time, and a tired cat looked at often hardly slept (the owner, 29 Dec 2026). Back on her page, she sleeps on or is up by then */
+function meowCarry(){
+  const w = _meowWalk, p = _meow && _meow.pet; if(!p || !w || w.mode !== 'ledge' || w.act !== 'sleep' || w.carried) return false;
+  w.carried = true; if(p.asleep) return false; p.asleep = true; return true;
+}
+function meowBack(){
+  const w = _meowWalk, p = _meow && _meow.pet; if(!p || !w || !w.carried || !meowHere() || w.gone) return;
+  meowAdvance(); w.carried = false; if(!p.asleep){ w.next(); return; }
+  p.asleep = false; if(w.dur - w.T < 60) w.dur = w.T + meowNapSec(p);
+}
 function meowAdvance(to = meowNow()){
   const p = _meow && _meow.pet; if(!p || to <= p.at) return;
   if(p.water == null) p.water = 80;
@@ -40403,7 +40416,7 @@ class MeowRoamer extends MeowWalker {
   plan(steps){ this.queue = steps.slice(); if(this.mode === 'ledge') this.next(); }
   next(){
     if(this.act === 'hang' || this.act === 'roll' || this.act === 'spin') this.snap(.2);
-    this.T = 0; this.free = false; this.low = false; this.sneezed = false;
+    this.T = 0; this.free = false; this.low = false; this.sneezed = false; this.carried = false;
     if(this.mode !== 'ledge') return;
     const b = this.box(); if(!b){ this.fall(); return; }
     // her ring of buttons is open: she waits facing the reader rather than starting off somewhere, which shut the ring as soon as
@@ -40757,7 +40770,7 @@ class MeowRoamer extends MeowWalker {
   tick(dt){
     // she is on another page: not here at all; back on hers, she is sitting about somewhere on screen
     if(!meowHere()){ if(this.gone && meowSec() > (this.rollAt || 0)){ this.rollAt = meowSec() + meowRand(60, 180); if(this.rollPage()) return; }
-      if(!this.gone){ const LV0 = this.pet ? meowT(this.pet, 'love') : .5; this.goneAt = meowSec(); this.rollAt = meowSec() + (LV0 > .7 ? meowRand(3, 9) : meowRand(30, 90)); this.gone = true; this.btn.hidden = true; meowRingClose(); meowToysPaint(); this.toyView = null; if(_meowBubble) _meowBubble.classList.remove('on'); if(_meowEdge) _meowEdge.classList.remove('on'); } if(!this.btn.hidden) this.btn.hidden = true; meowCallPaint(); return; }
+      if(!this.gone){ const LV0 = this.pet ? meowT(this.pet, 'love') : .5; if(meowCarry()) meowSave(); this.goneAt = meowSec(); this.rollAt = meowSec() + (LV0 > .7 ? meowRand(3, 9) : meowRand(30, 90)); this.gone = true; this.btn.hidden = true; meowRingClose(); meowToysPaint(); this.toyView = null; if(_meowBubble) _meowBubble.classList.remove('on'); if(_meowEdge) _meowEdge.classList.remove('on'); } if(!this.btn.hidden) this.btn.hidden = true; meowCallPaint(); return; }
     if(this.gone){ this.gone = false; meowCallPaint(); this.reenter(null, true); setTimeout(meowToysPaint, 300); return; }
     if(this.toyView !== state.view){ this.toyView = state.view; setTimeout(meowToysPaint, 400); }
     meowEdgeTick(this, dt);
@@ -40773,6 +40786,8 @@ class MeowRoamer extends MeowWalker {
   tickLedge(dt){
     const b = this.box();
     // her card went: the page changed under her (another page: she comes along onto this one), or was redrawn (she drops)
+    // an event's or a member's page over hers on a phone hides her card: a nap goes on under it
+    if(!b && this.act === 'sleep' && this.T < this.dur && state.view === this.viewAt && document.documentElement.classList.contains('evp-page')) return;
     if(!b){ if(state.view !== this.viewAt) this.reenter(); else this.fall(); return; }
     const max = Math.max(0, b.r - b.l - this.cw);
     if(!this.free && this.rx > max) this.rx = max;
@@ -41261,7 +41276,7 @@ function meowMount(){
     addEventListener('pagehide', () => { if(_meow && _meow.pet){ meowMem(_meow.pet).seen = meowNow(); try{ localStorage.setItem(MEOW_KEY, JSON.stringify(_meow)); }catch(e){} } });
     setInterval(() => meowBugMaybe(), 20000);
     setInterval(() => meowMouseMaybe(), 25000);
-    setInterval(() => meowPopCheck(), 400);
+    setInterval(() => { meowPopCheck(); meowHomeWatch(); }, 400);
     setTimeout(() => meowMouseMaybe(true), 20000);
   }
   _meowLayer.hidden = false; _meowPage.hidden = false;
@@ -41280,7 +41295,7 @@ function meowMount(){
       },
       onDraw:w => { meowBubblePos(w); if(_meowRing) meowRingPos(w); } });
     meowRun(_meowWalk);
-    if(_meowWalk.mode === 'ledge' && !_meowWalk.kept) _meowWalk.next();   // asleep or not is up to the hours she lived through while away (think)
+    if(_meowWalk.mode === 'ledge' && !_meowWalk.kept && _meowWalk.act !== 'sleep') _meowWalk.next();   // found asleep she sleeps on: asked twice she got up at once, each time the site was opened (29 Dec 2026). Asleep or not is up to the hours she lived through while away (think)
   } else { _meowWalk.key = ''; _meowWalk.resize(); if(_meowWalk.mode === 'ledge' && !(_meowWalk.kept && _meowWalk.act === _meowWalk.kept && Date.now() - _meowSpotT0 < 8000)){ _meowWalk.queue = []; if(_meowSpotWant) meowSpotRestore(_meowWalk); _meowWalk.next(); } }
 }
 /* where she is on her page, kept on the device so a reload (or coming back within the day) finds her on the same card,
@@ -41307,11 +41322,12 @@ function meowSpotRestore(w){
   if(bd < 24) _meowSpotWant = null;   // found the very card
   // still resting if it was only a little while ago
   const gone = (Date.now() - o.at) / 1000;
-  if(o.rest && o.rest.left - gone > 3 && !(_meow.pet && _meow.pet.asleep)){ w.queue = [{ act:o.rest.act, dur:o.rest.left - gone, pose:o.rest.pose }]; w.kept = o.rest.act; if(w.act !== o.rest.act && w.dc) w.next(); }
+  if(o.rest && o.rest.left - gone > 3 && (o.rest.act === 'sleep' || !(_meow.pet && _meow.pet.asleep))){ if(_meow.pet) _meow.pet.asleep = false; w.queue = [{ act:o.rest.act, dur:o.rest.left - gone, pose:o.rest.pose }]; w.kept = o.rest.act; if(w.act !== o.rest.act && w.dc) w.next(); }
   if(w.dc) w.draw();
 }
-addEventListener('pagehide', meowSpotSave);
-document.addEventListener('visibilitychange', () => { if(document.hidden) meowSpotSave(); });
+const meowLeave = () => { meowSpotSave(); if(meowCarry()) meowSave(); };
+addEventListener('pagehide', meowLeave); addEventListener('pageshow', meowBack);
+document.addEventListener('visibilitychange', () => { if(document.hidden) meowLeave(); else meowBack(); });
 setInterval(() => { if(!document.hidden) meowSpotSave(); }, 5000);
 /* she sleeps when she wants to — no one can put her to bed or get her up. A stroke while she sleeps may wake her (more
    likely the cuddlier she is, less at night); mostly she sleeps on. Woken at night she stays up a little, then dozes off again. */
@@ -41882,7 +41898,7 @@ function meowSheetPaint(){
   }
   // home
   meowAdvance();
-  const st = meowStage(p), sleeping = meowAsleep(p) || !!(_meowWalk && _meowWalk.act === 'sleep' && !meowUnseen()), B = MEOW_BREEDS[p.sp] || MEOW_BREEDS.orange;
+  const st = meowStage(p), sleeping = S.slp = meowNapping(p), B = MEOW_BREEDS[p.sp] || MEOW_BREEDS.orange;
   if(p.water == null) p.water = 80;
   const bars = [['full', t('อิ่ม', 'Full'), p.full, '#F2A93B'], ['water', t('น้ำ', 'Water'), p.water, '#3B6FE0'], ['fun', t('สนุก', 'Fun'), p.fun, '#E4457E'], ['clean', t('ขนนุ่ม', 'Fluffy'), p.clean, '#4FA9DE'], ['energy', t('พลัง', 'Energy'), p.energy, '#2E8C82']];
   const A = [['feed', t('ให้อาหาร', 'Feed')], ['water', t('เติมน้ำ', 'Water')], ['ball', t('บอล', 'Ball')], ['wand', t('ไม้ตกแมว', 'Wand')], ['nip', t('กัญชาแมว', 'Catnip')],
@@ -41994,6 +42010,13 @@ function meowWeightCard(p, sleeping, t){
     <p>${what}</p>${how ? `<p class="is-soft">${how}</p>` : ''}${ran ? `<p class="is-ran">${ran}</p>` : ''}
     ${_meow.home ? '' : `<button type="button" class="meow-wt-go" data-meow="wheel"${sleeping || p.energy < 20 ? ' disabled' : ''}><span data-meow-ic="wheel"></span>${sleeping ? t('น้องหลับอยู่ ตื่นแล้วค่อยวิ่ง', 'Asleep: she can run when she wakes') : p.energy < 20 ? t('น้องเหนื่อยแล้ว พักก่อนค่อยวิ่ง', 'Tired: a rest first, then a run') : t('พาไปวิ่งวงล้อ', 'To the running wheel')}</button>`}</div>`;
 }
+/* her home shows what she is really doing: drawn anew when she falls asleep or wakes while it is open (it went on showing her awake), and the bars go
+   along each half minute. Not while her name is being typed */
+function meowHomeWatch(){
+  const S = _meowSheet, p = _meow && _meow.pet; if(!S || !p || S.step !== 'home' || S.ren || document.hidden) return;
+  if(meowNapping(p) !== S.slp){ const el = S.el.querySelector('.share-panel'), y = el ? el.scrollTop : 0; S.quiet = true; meowSheetPaint(); S.quiet = false; const e2 = S.el.querySelector('.share-panel'); if(e2) e2.scrollTop = y; }
+  else if(meowSec() - (S.barsAt || 0) > 30){ S.barsAt = meowSec(); meowAdvance(); meowSheetBars(); }
+}
 function meowSheetStage(plan, pet){
   const S = _meowSheet, stage = S && S.el.querySelector('.meow-stage'); if(!stage) return;
   const w = new MeowWalker(stage, { pet, width:() => stage.clientWidth || 300, scale:innerWidth >= 960 && S.step === 'home' ? 2 : 1, x:(stage.clientWidth || 300) / 2 - 40,
@@ -42026,7 +42049,7 @@ function meowSheetAct(a){
   const S = _meowSheet, p = _meow.pet, w = S && S.walker; if(!p || !w) return;
   const en = isEN(), t = (th, e) => en ? e : th, room = S.el.querySelector('.meow-room');
   if(a === 'feed'){ S.tray = !S.tray; meowSheetPaint(); return; }
-  const napping = meowAsleep(p) || !!(_meowWalk && _meowWalk.act === 'sleep' && !meowUnseen());
+  const napping = meowNapping(p);
   if(a === 'water' && !napping){ const bw = _meow.bowl || (_meow.bowl = { page:p.page || state.view, fx:.5, fy:.2, lvl:0, at:0 }); bw.lvl = 100; bw.at = meowNow();
     const wb = room.querySelector('[data-meow-prop="water"] canvas'); if(wb){ const c = meowPix('water'); c.style.width = c.style.height = '36px'; wb.replaceWith(c); }
     if((p.water || 0) < 70){ const d = Math.min(100 - p.water, 60); p.water = meowClamp(p.water + d); bw.lvl -= d / 1.5; w.plan([{ act:'walk', x:30 }, { act:'drink', dur:4 }, { act:'groom', dur:1.5 }]); meowSheetSay(t('แผล็บ แผล็บ', 'Lap lap')); }
