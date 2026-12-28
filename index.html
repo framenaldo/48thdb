@@ -17661,7 +17661,7 @@ function renderSetMenu(){
       ${go('nav-shop', ICONS.shop, en ? 'Shop' : 'ร้านค้า', shops ? `<span class="shop-dot">${shops}</span>` : '')}
       ${isInstalledApp() ? '' : `<button class="set-go is-quiz" data-action="install-app"><span class="set-gi">${ICONS.install}</span><span class="set-two">${en ? 'Add to Home Screen' : 'เพิ่มเว็บไว้หน้าโฮม'}<small>${en ? 'Opens like an app, in one tap' : 'เปิดเหมือนแอป แตะเดียวเข้าเลย'}</small></span></button>`}
       ${pushShown() ? `<button class="set-go is-quiz" data-action="open-push"><span class="set-gi">${ICONS.bell}</span><span class="set-two">${en ? 'Event reminders' : 'แจ้งเตือนงาน'}<small>${pushPrefs() ? (en ? 'On' : 'เปิดอยู่') : (en ? 'about 30 minutes before it starts' : 'เตือนก่อนงานเริ่มราว 30 นาที')}</small></span></button>` : ''}
-      ${_cardsOn ? `<a class="set-go is-quiz" href="/cards" data-action="nav-cards"><span class="set-gi">${CARD_ICON}</span><span class="set-two">${en ? 'Member cards' : 'การ์ดเมมเบอร์'}<small>${clipsN() ? (en ? `${clipsN()} clip${clipsN() > 1 ? 's' : ''} to look at` : `มีคลิปรอตรวจ ${clipsN()} คลิป`) : _cardsN ? (en ? 'A new pack to open' : 'มีซองใหม่ให้เปิด') : (en ? 'Open packs, collect, trade' : 'แกะซอง สะสม แลกกับเพื่อน')}</small></span>${_cardsN + clipsN() ? `<span class="shop-dot cards-dot">${_cardsN + clipsN()}</span>` : ''}</a>` : ''}
+      ${_cardsOn ? `<a class="set-go is-quiz" href="/cards" data-action="nav-cards"><span class="set-gi">${CARD_ICON}</span><span class="set-two">${en ? 'Member cards' : 'การ์ดเมมเบอร์'}<small>${clipsN() ? (en ? `${clipsN()} clip${clipsN() > 1 ? 's' : ''} to look at` : `มีคลิปรอตรวจ ${clipsN()} คลิป`) : _cardsN ? (en ? 'A new pack to open' : 'มีซองใหม่ให้เปิด') : (cardsKept() || {}).o ? (en ? 'All gone, more to come 😏' : 'การ์ดหมดคลัง รอปล่อย 😏') : (en ? 'Open packs, collect, trade' : 'แกะซอง สะสม แลกกับเพื่อน')}</small></span>${_cardsN + clipsN() ? `<span class="shop-dot cards-dot">${_cardsN + clipsN()}</span>` : ''}</a>` : ''}
       <button class="set-go is-quiz" data-action="nav-quiz"><span class="set-gi">${ICONS.star}</span>${en ? 'Find your oshi by the stars' : 'หาโอชิจากดวง'}</button>
       <button class="set-go is-quiz" data-action="open-meow"><span class="set-gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 20V8l-1-5 5 3h6l5-3-1 5v12Z"/><path d="M9 12h.01M15 12h.01M11 15h2"/></svg></span><span class="set-two">${en ? 'My cat' : 'เหมียวของฉัน'}<small>${typeof _meow !== 'undefined' && _meow && _meow.pet ? escapeHtml(_meow.pet.name) : (en ? 'Adopt a pixel cat' : 'รับแมวพิกเซลมาเลี้ยง')}</small></span></button>
     </div>
@@ -42241,7 +42241,7 @@ function cardsClips(n){ if(n === _cardsAct) return; _cardsAct = n; setTimeout(re
 function cardsPaint(p, album, b){
   const n = cardsCount(p), u = ckUid(), was = JSON.stringify(cardsKept());
   _cardsMe = p; if(p.act !== undefined){ cardsClips(p.act); bellSync(); }
-  if(u && album){ const v = { album, sets:p.sets || [], n, b:b ? b.n || 0 : (cardsKept() || {}).b || 0, x:p.x || [] }, j = JSON.stringify(v); _cardsKeep = { u, v }; if(j !== was) try{ localStorage.setItem('48thdb-cards:' + u, j); }catch(e){}
+  if(u && album){ const v = { album, sets:p.sets || [], n, b:b ? b.n || 0 : (cardsKept() || {}).b || 0, x:p.x || [], ...(p.out === 'gone' ? { o:1 } : {}) }, j = JSON.stringify(v); _cardsKeep = { u, v }; if(j !== was) try{ localStorage.setItem('48thdb-cards:' + u, j); }catch(e){}
     if(n === _cardsN && j === was) return; }
   else if(n === _cardsN) return;
   _cardsN = n; render();
@@ -42259,7 +42259,7 @@ function cardsTile(){
   const rank = { x:-1, g:0, h:1, c:2 }, pick = mine.sort((a, b) => rank[a[2]] - rank[b[2]] || qzHash(day + a.join()) - qzHash(day + b.join())).filter((x, i, l) => l.findIndex(y => y[1] === x[1]) === i).slice(0, 2);
   for(const [s, id] of CARD_FACES){ if(pick.length >= 2) break; if(!pick.some(x => x[1] === id)) pick.push([s, id, 'c']); }
   const got = new Set(mine.filter(k => k[2] !== 'x').map(k => k[0] + k[1])).size, of = K ? CARD_SERIES.filter(s => K.sets.includes(s.id)).reduce((a, s) => a + s.members.length, 0) : 0;
-  const head = !u ? (en ? 'Open packs,<br>collect everyone' : 'แกะซองสะสม<br>ให้ครบทุกคน') : n ? (en ? `${n} pack${n > 1 ? 's' : ''}<br>to open` : `มีซองรอเปิด<br>${n} ซอง`) : (en ? 'Your album' : 'อัลบั้มของคุณ');
+  const head = !u ? (en ? 'Open packs,<br>collect everyone' : 'แกะซองสะสม<br>ให้ครบทุกคน') : n ? (en ? `${n} pack${n > 1 ? 's' : ''}<br>to open` : `มีซองรอเปิด<br>${n} ซอง`) : K && K.o ? (en ? 'All gone,<br>more to come 😏' : 'การ์ดหมดคลัง<br>รอปล่อย 😏') : (en ? 'Your album' : 'อัลบั้มของคุณ');
   const foot = !u ? (en ? 'Sign in to start. Every pack is free.' : 'เข้าสู่ระบบเพื่อเริ่ม ฟรีทุกซอง') : got ? (en ? `Collected ${got} / ${of}` : `สะสมแล้ว ${got} / ${of}`) : (en ? 'Free, and you can trade with friends' : 'ฟรีทุกซอง แลกกับเพื่อนได้');
   return `<a class="dash-t nu-t nu-cards" href="/cards" draggable="false" data-tile="cards" data-kind="cards" data-action="nav-cards">
     <span class="nu-t-l">${en ? 'Member cards' : 'การ์ดเมมเบอร์'}</span><b>${head}</b><span class="nu-t-f">${foot}</span>
@@ -42314,8 +42314,8 @@ function cardsCtx(){
 }
 function cardsLoad(){
   return _cardsLoad || (_cardsLoad = new Promise((ok, no) => {
-    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/cardpack.css?v=57'; document.head.appendChild(css);
-    const js = document.createElement('script'); js.src = '/cardpack.js?v=70'; js.onload = ok; js.onerror = no; document.head.appendChild(js);
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/cardpack.css?v=58'; document.head.appendChild(css);
+    const js = document.createElement('script'); js.src = '/cardpack.js?v=71'; js.onload = ok; js.onerror = no; document.head.appendChild(js);
   }));
 }
 /* one of her cards held up, from her page */
