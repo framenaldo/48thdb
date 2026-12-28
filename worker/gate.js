@@ -71,3 +71,8 @@ export function hands(rows, now) {
   }
   return [...D, ...out];
 }
+
+/* mail services made to be thrown away, marked for the owner (their word, 29 Dec 2026): a public list kept by hand (CC0), fetched whole, so nobody's
+   address is sent anywhere. The longer lists have services people really use in them (sanook.com). A mark only: nobody is held by it, and one with no mark may still be one */
+export const THROW_URL = 'https://raw.githubusercontent.com/disposable-email-domains/disposable-email-domains/main/disposable_email_blocklist.conf';
+export const thrown = (text, ds) => { const t = '\n' + String(text).replace(/\r/g, '').toLowerCase() + '\n'; return Object.fromEntries(ds.map((d) => { const p = d.split('.'); return [d, p.some((_, i) => p.length - i > 1 && t.includes('\n' + p.slice(i).join('.') + '\n')) ? 1 : 0]; })); };

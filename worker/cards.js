@@ -111,7 +111,7 @@ import BUILT from '../data/cards.json';
 import { picture, words } from './cardog.js';
 import { dealQuiz, dealPhoto, dealOrder } from './quiz.js';
 import { badges, tally, uses, EVERY } from '../badges.js';
-import { FIRST, NOTED, SHUT, domOf, gateOf, hands, known, late, netOf, noteIn, odd, shutTo } from './gate.js';
+import { FIRST, NOTED, SHUT, domOf, gateOf, hands, known, late, netOf, noteIn, odd, shutTo, THROW_URL, thrown } from './gate.js';
 const DAY = 86400e3, TRADE_TTL = 7 * DAY, CAT_EVERY = 5, GIFT_MAX = 1000, GIFT_KEEP = 30;
 const GAVE_KEEP = 120 * DAY, GAVE_MIN = 3;   // one-way giving is shown to the owner from three cards on, or any at all between addresses that look alike
 /* activities: where a clip may be, so what the owner opens is never just any address */
@@ -329,6 +329,12 @@ export class CardBank {
     }
     return { from: ((await st.get('ntsalt')) || {}).at || 0, groups: out.sort((a, b) => b.sure - a.sure || b.l.length - a.l.length).slice(0, 80) };
   }
+  /* which of these mail services are on the list of throw-away ones; null when the list did not come. Answers are kept a day in memory, the list itself never */
+  async throwAway(ds) {
+    if (!this.tw || Date.now() - this.tw.at > DAY) this.tw = { at: Date.now(), of: {} };
+    const T = this.tw, ask = ds.filter((d) => !(d in T.of)); if (!ask.length) return T.of;
+    try { const r = await fetch(THROW_URL, { signal: AbortSignal.timeout(4000) }), t = r.ok ? await r.text() : ''; if (t.length < 50000) return null; Object.assign(T.of, thrown(t, ask)); return T.of; } catch (e) { return null; }
+  }
   async alike() {
     const st = this.state.storage, all = [...await st.list({ prefix: 'em:' })].map(([k, x]) => [k.slice(3), x]), hold = await st.list({ prefix: 'hold:' }), by = {}, stat = (a) => { const x = hold.get('hold:' + a); return x ? x.ok ? 'ok' : 'hold' : ''; };
     for (const [a, x] of all) if (x.s) (by[x.s] = by[x.s] || []).push({ a, m: x.m, t: x.t, st: stat(a) });
@@ -338,7 +344,8 @@ export class CardBank {
     /* the services one by one, each with its accounts; one the owner has set stays in the list with nobody left in it */
     const set = await st.get('gate'), G = gateOf(set), rows = {}; for (const [a, x] of all) if (odd(x)) (rows[domOf(x.m)] = rows[domOf(x.m)] || []).push({ a, m: x.m, t: x.t, st: stat(a) }); for (const d of G.no) rows[d] = rows[d] || [];
     const list = await Promise.all(Object.entries(rows).map(async ([d, l]) => { const w = await Promise.all(l.sort((a, b) => a.t - b.t).map(async (x) => ({ ...x, ...await u(x.a) }))); return { d, no: shutTo(set, d) ? 1 : 0, n: w.filter((x) => !x.st).length, open: w.filter((x) => x.n).length, l: w }; }));
-    return { seen: all.length, held: [...hold.values()].filter((x) => !x.ok).length, gate: { on: !!set, all: G.all, list: list.sort((a, b) => b.l.length - a.l.length || (a.d < b.d ? -1 : 1)), n: far.length, open, maybe: far.filter(([, x]) => x.g === undefined).length, doms: Object.entries(doms).sort((a, b) => b[1] - a[1]).slice(0, 40) },
+    const tmp = await this.throwAway(list.map((x) => x.d)); for (const x of list) if (tmp && tmp[x.d]) x.tmp = 1;
+    return { seen: all.length, held: [...hold.values()].filter((x) => !x.ok).length, gate: { on: !!set, all: G.all, tmp: !!tmp, list: list.sort((a, b) => b.l.length - a.l.length || (a.d < b.d ? -1 : 1)), n: far.length, open, maybe: far.filter(([, x]) => x.g === undefined).length, doms: Object.entries(doms).sort((a, b) => b[1] - a[1]).slice(0, 40) },
       groups: await Promise.all(groups.map((l) => Promise.all(l.sort((a, b) => a.t - b.t).map(async (x) => ({ ...x, ...await u(x.a) }))))) };
   }
 
