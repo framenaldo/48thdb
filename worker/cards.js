@@ -11,8 +11,8 @@
  * gets to, for such an account is not signed in there). A new account may swap and give at once (the owner, the same day).
  * One mailbox is one reader: a.b@gmail.com, ab+1@gmail.com and ab@gmail.com are the same box (`mailOf`), and only the first account that opens
  * a pack with it goes on opening them (`box:<hash>`; else error `same-box`). Accounts whose addresses only look alike (fan01, fan02) may be
- * different people, so they are never stopped, only listed for the owner (GET /cards/alike). Kept under `em:`: two hashes and the address
- * with its middle hidden, never the address.
+ * different people: they are listed for the owner (GET /cards/alike), and past the first five of a name they are held (gate.js, the owner,
+ * 29 Dec 2026, with which mail services may play). Kept under `em:`: two hashes and the address with its middle hidden, never the address.
  * Cards given for nothing are counted between two accounts (`gv:<who got>:<who gave>`, how many of each finish and when last), since that is what
  * a spare account is for: the owner sees who gathers cards from others and never gives any back (GET /cards/gave). Nobody is stopped by it,
  * and a count is dropped 120 days after the last card. What the owner gives, or is given, is not counted.
@@ -61,7 +61,12 @@
  *   POST /cards/lot      { id, g, h, c }   -> { lot }     (the owner: how many of each member, once and for good; id '*' is every set not released yet)
  *   POST /cards/ctr      { ids, n }        -> { n, lot, packs }     (the owner: the Center cards of these sets, n of each, once and for good)
  *   POST /cards/return   { k, n? }         -> { album, lot, packs, n }     (the owner only: cards of their own put back in the lot they came from)
- *   GET  /cards/alike                      -> { groups:[[{ m, t, n }]], seen }     (the owner: addresses that look alike; n: packs opened)
+ *   GET  /cards/alike                      -> { groups:[[{ a, m, t, n, c, st }]], seen, held, gate:{ on, n, open, maybe, doms } }     (the owner: addresses that look
+ *        alike; n: packs opened, c: cards held, st: 'hold' or 'ok'. gate: whether it is on, and how many accounts are at a mail service it does not know)
+ *   POST /cards/gate      { on }           -> as /alike     (the owner)          POST /cards/hold { ids, ok } -> as /alike     (the owner: held, or let through)
+ *   POST /cards/hold/see  { ids }          -> { n, sum, c, to:[{ m, n }] }     (the owner: what these hold, and to whom they gave cards for nothing)
+ *   POST /cards/hold/back { ids, sum }     -> { n, lot, ...as /alike }     (the owner: every card these hold back in its lot, and the accounts held)
+ *        An account that is stopped has `hold` in /me ('name' or 'mail') and gets error `hold` with `why` for what gate.js shuts
  *   GET  /cards/gave                       -> { to:[{ a, m, n, sum, by, can, from:[{ m, n, g, h, c, back, like, at }] }], pairs }     (the owner: cards given
  *        one way; a: which account, for the next line; by: how many accounts gave, of which 30 are listed; can: how many can be taken back)
  *   POST /cards/gave/back { a, sum }       -> { n, lot }     (the owner: those cards back in the lot; sum: what the page showed, so nothing is taken twice)
@@ -105,6 +110,7 @@ import BUILT from '../data/cards.json';
 import { picture, words } from './cardog.js';
 import { dealQuiz, dealPhoto, dealOrder } from './quiz.js';
 import { badges, tally, uses, EVERY } from '../badges.js';
+import { SHUT, late, domOf, odd } from './gate.js';
 const DAY = 86400e3, TRADE_TTL = 7 * DAY, CAT_EVERY = 5, GIFT_MAX = 1000, GIFT_KEEP = 30;
 const GAVE_KEEP = 120 * DAY, GAVE_MIN = 3;   // one-way giving is shown to the owner from three cards on, or any at all between addresses that look alike
 /* activities: where a clip may be, so what the owner opens is never just any address */
@@ -281,6 +287,30 @@ export class CardBank {
 
   /* the owner's account, noted when they look: what they give is outside the week's limit */
   async isOwner(h) { return h === await this.state.storage.get('own'); }
+  /* gate.js: an account is noted when it comes, and held at once when five of its name were here before it. The accounts from before are gone through once */
+  async seen(h, m, s, g) {
+    const st = this.state.storage, was = await st.get('em:' + h);
+    if (!was || was.m !== m || was.s !== s || was.g !== g) await st.put('em:' + h, { m, s, t: was ? was.t : Date.now(), g });
+    if (!(s && (!was || was.s !== s)) && await st.get('swept')) return;
+    const hold = await st.list({ prefix: 'hold:' }), put = { swept: 1 };
+    for (const a of late([...await st.list({ prefix: 'em:' })].map(([k, x]) => [k.slice(3), x]), (a) => (hold.get('hold:' + a) || {}).ok)) if (!hold.has('hold:' + a)) put['hold:' + a] = { at: Date.now() };
+    await this.putAll(put);
+  }
+  async putAll(o) { const l = Object.entries(o); for (let i = 0; i < l.length; i += 100) await this.state.storage.put(Object.fromEntries(l.slice(i, i + 100))); }
+  async stopped(h, far) {
+    const st = this.state.storage, x = await st.get('hold:' + h); if (x) return x.ok ? '' : 'name';
+    const y = far === undefined && await st.get('em:' + h); return (far === undefined ? y && y.g === 0 && odd(y) : far) && await st.get('gate') ? 'mail' : '';
+  }
+  async alike() {
+    const st = this.state.storage, all = [...await st.list({ prefix: 'em:' })].map(([k, x]) => [k.slice(3), x]), hold = await st.list({ prefix: 'hold:' }), by = {}, stat = (a) => { const x = hold.get('hold:' + a); return x ? x.ok ? 'ok' : 'hold' : ''; };
+    for (const [a, x] of all) if (x.s) (by[x.s] = by[x.s] || []).push({ a, m: x.m, t: x.t, st: stat(a) });
+    const held = (l) => l.filter((x) => x.st === 'hold').length, groups = Object.values(by).filter((l) => l.length > 1).sort((a, b) => held(b) - held(a) || b.length - a.length).slice(0, 100);
+    const u = async (a) => { const x = (await st.get('m:' + a)) || {}; return { n: x.n || 0, c: Object.values(x.c || {}).reduce((q, n) => q + n, 0) }; };
+    const far = all.filter(([a, x]) => odd(x) && !stat(a)), doms = {}; let open = 0; for (const [a, x] of far) { const d = domOf(x.m); doms[d] = (doms[d] || 0) + 1; if ((await u(a)).n) open++; }
+    return { seen: all.length, held: [...hold.values()].filter((x) => !x.ok).length, gate: { on: !!(await st.get('gate')), n: far.length, open, maybe: far.filter(([, x]) => x.g === undefined).length, doms: Object.entries(doms).sort((a, b) => b[1] - a[1]).slice(0, 40) },
+      groups: await Promise.all(groups.map((l) => Promise.all(l.sort((a, b) => a.t - b.t).map(async (x) => ({ ...x, ...await u(x.a) }))))) };
+  }
+
   /* how many cards this account has had for nothing this week. The week the limit came in starts from what was already counted that evening */
   async freeOf(u, h, day) {
     const w = weekOf(day); if (u.fr && u.fr.w === w) return u.fr;
@@ -507,20 +537,38 @@ export class CardBank {
       if (acts.some((a) => a.mine && a.mine.st === 'ok')) this.did(u, 'act');
       if (evs.length) u.evs = [...new Set([...(u.evs || []), ...evs])].slice(0, 60);   // the proof of a check-in goes after 120 days: which events they were stays here
       this.oshi(u, D, url.searchParams.get('o'), day); const bd = this.award(u, h, D, L);
-      return { album: u.c, badges: bd, ...(own ? { lot: await this.lotSum(D), gifts: await this.gifts() } : {}), acts, packs: { ...this.packs(u, day, L), ...(own ? { act: acts.reduce((a, x) => a + x.n.wait, 0) } : {}) }, offers, today: day, opened: u.n, same: await sameBox(true) };
+      return { album: u.c, badges: bd, ...(stop ? { hold: stop } : {}), ...(own ? { held: [...(await this.state.storage.list({ prefix: 'hold:' })).values()].filter((x) => !x.ok).length, lot: await this.lotSum(D), gifts: await this.gifts() } : {}), acts, packs: { ...this.packs(u, day, L), ...(own ? { act: acts.reduce((a, x) => a + x.n.wait, 0) } : {}) }, offers, today: day, opened: u.n, same: await sameBox(true) };
     };
 
-    if (path === '/me' && em && !own) {
-      const s = request.headers.get('x-stem') || '', was = await this.state.storage.get('em:' + h), m = decodeURIComponent(em);
-      if (!was || was.m !== m || was.s !== s) await this.state.storage.put('em:' + h, { m, s, t: was ? was.t : Date.now() });
-    }
+    const m0 = decodeURIComponent(em), gg = request.headers.get('x-gg') === '1' ? 1 : 0;
+    if (em && !own && (path === '/me' || SHUT.has(path))) await this.seen(h, m0, request.headers.get('x-stem') || '', gg);
+    const stop = own ? '' : await this.stopped(h, !!em && odd({ m: m0, g: gg }));
+    if (stop && SHUT.has(path)) return say({ error: 'hold', why: stop }, 403);   // nothing is used up
     if (path === '/me' && own && !(await this.isOwner(h))) await this.state.storage.put('own', h);
-    if (path === '/alike') {
+    if (path === '/alike') { if (!own) return say({ error: 'owner' }, 403); return say(await this.alike()); }
+    if (path === '/gate') {
       if (!own) return say({ error: 'owner' }, 403);
-      const all = await this.state.storage.list({ prefix: 'em:' }), by = {};
-      for (const [k, x] of all) if (x.s) (by[x.s] = by[x.s] || []).push({ h: k.slice(3), m: x.m, t: x.t });
-      const groups = Object.values(by).filter((l) => l.length > 1).sort((a, b) => b.length - a.length).slice(0, 100);
-      return say({ seen: all.size, groups: await Promise.all(groups.map((l) => Promise.all(l.sort((a, b) => a.t - b.t).map(async (x) => ({ m: x.m, t: x.t, n: ((await this.state.storage.get('m:' + x.h)) || {}).n || 0 })))) ) });
+      if (body.on === true) await this.state.storage.put('gate', { at: Date.now() }); else if (body.on === false) await this.state.storage.delete('gate'); else return say({ error: 'bad' }, 400);
+      return say(await this.alike());
+    }
+    if (path === '/hold' || path === '/hold/see' || path === '/hold/back') {
+      if (!own) return say({ error: 'owner' }, 403);
+      const st = this.state.storage, ids = [...new Set((Array.isArray(body.ids) ? body.ids : []).map(String))]; if (!ids.length || ids.length > 500 || ids.includes(h)) return say({ error: 'bad' }, 400);
+      for (const a of ids) if (!/^[0-9a-f]{8,64}$/.test(a) || !(await st.get('em:' + a))) return say({ error: 'bad' }, 400);
+      if (path === '/hold') {
+        if (typeof body.ok !== 'boolean') return say({ error: 'bad' }, 400);
+        await this.putAll(Object.fromEntries(ids.map((a) => ['hold:' + a, { at: Date.now(), ...(body.ok ? { ok: 1 } : {}) }]))); return say(await this.alike());
+      }
+      const c = { x: 0, g: 0, h: 0, c: 0 }; let sum = 0; for (const a of ids) for (const [k, l] of Object.entries((await this.user(a)).s)) { c[fin(k)] += l.length; sum += l.length; }
+      if (path === '/hold/see') {   // whom a swap was made with is noted nowhere, so only what went for nothing is told
+        const to = {}; for (const [k, x] of await st.list({ prefix: 'gv:' })) { const [, a, b] = k.split(':'); if (ids.includes(b) && !ids.includes(a)) to[a] = (to[a] || 0) + x.g + x.h + x.c + (x.x || 0); }
+        return say({ n: ids.length, sum, c, to: await Promise.all(Object.entries(to).sort((a, b) => b[1] - a[1]).map(async ([a, n]) => ({ m: ((await st.get('em:' + a)) || {}).m || '', n }))) });
+      }
+      /* all they hold goes back where it was drawn from, and they are held first, so nothing moves meanwhile. `sum` is what the owner was shown */
+      if (!sum || sum !== Number(body.sum)) return say({ error: 'changed' }, 409);
+      await this.putAll(Object.fromEntries(ids.map((a) => ['hold:' + a, { at: Date.now() }])));
+      for (const a of ids) { const v = await this.user(a), l = Object.entries(v.s).flatMap(([k, nos]) => nos.map((no) => [k, no])); if (l.length) await st.put({ ['m:' + a]: v, ...await this.toLot(v, l) }); }
+      return say({ ...await this.alike(), n: sum, lot: await this.lotSum(D) });
     }
     if (path === '/left') {
       if (!own) return say({ error: 'owner' }, 403);
@@ -851,7 +899,7 @@ export class CardBank {
       const from = await this.user(t.from);
       const enough = t.any ? Object.entries(u.c).reduce((a, [k, n]) => a + (fin(k) === t.any ? n : 0), 0) >= payOf(t.give, t.any) : has(u, t.want);
       const free = {}; if (isGift(t) && t.from !== h && !own && !(await this.isOwner(t.from))) { free.free = Math.max(0, GET_FREE - (await this.freeOf(u, h, day)).n); }
-      return say({ ...free, give: t.give, want: t.want, any: t.any || '', exp: t.exp, mine: t.from === h, can: t.from !== h && enough, still: t.give.every((k, i) => (from.s[k] || []).includes(t.gn[i])) });
+      return say({ ...free, give: t.give, want: t.want, any: t.any || '', exp: t.exp, mine: t.from === h, can: t.from !== h && enough, still: !(await this.stopped(t.from)) && t.give.every((k, i) => (from.s[k] || []).includes(t.gn[i])) });
     }
     if (path === '/trade/accept') {
       const c = String(body.c || ''), t = await this.state.storage.get('o:' + c);
@@ -864,7 +912,7 @@ export class CardBank {
       const want = t.any ? (Array.isArray(body.pay) ? body.pay : []).map(String) : t.want;
       if (t.any && (want.length !== payOf(t.give, t.any) || !want.every((k) => KEY.test(k) && fin(k) === t.any))) return say({ error: 'pay' }, 400);
       const w = count(want);
-      if (t.give.some((k, i) => !(from.s[k] || []).includes(t.gn[i]))) return say({ error: 'gone-cards' }, 409);
+      if (await this.stopped(t.from) || t.give.some((k, i) => !(from.s[k] || []).includes(t.gn[i]))) return say({ error: 'gone-cards' }, 409);   // an account that is held passes nothing on
       if (Object.entries(w).some(([k, n]) => (u.c[k] || 0) < n)) return say({ error: 'not-yours' }, 409);
       const move = (a, b, k, no) => { a.s[k] = a.s[k].filter((x) => x !== no); b.s[k] = [...(b.s[k] || []), no].sort((x, y) => x - y);
         const m = (a.mk || {})[k]; if (m && m[no]) { ((b.mk = b.mk || {})[k] = b.mk[k] || {})[no] = m[no]; delete m[no]; if (!Object.keys(m).length) delete a.mk[k]; }   // whose packs it has counted for goes along
@@ -931,7 +979,7 @@ async function mailOf(claims) {
   let dom = mail.slice(at + 1), loc = mail.slice(0, at).split('+')[0]; if (dom === 'googlemail.com') dom = 'gmail.com';
   const flat = dom === 'gmail.com' ? loc.replace(/\./g, '') : loc, stem = loc.replace(/[^\p{L}]/gu, ''), end = (/\d+$/.exec(loc) || [''])[0].slice(-4), gg = (((claims.firebase || {}).identities || {})['google.com'] || [])[0];
   return { box: claims.email_verified === true ? await uidHash('box:' + flat + '@' + dom) : gg ? await uidHash('google:' + gg) : '',   // an address not verified could be anyone's
-    stem: stem.length >= 4 ? await uidHash('stem:' + stem) : '', mask: `${loc.slice(0, Math.min(4, Math.ceil(loc.length / 2)))}•••${end}@${dom}` };
+    stem: stem.length >= 4 ? await uidHash('stem:' + stem) : '', gg: !!gg, mask: `${loc.slice(0, Math.min(4, Math.ceil(loc.length / 2)))}•••${end}@${dom}` };
 }
 
 const EV = /^ev-[\w-]{1,100}$/;
@@ -985,7 +1033,7 @@ export async function cardsRoute(request, env, url, o) {
     else if (await tooFast(env.RATE_ME, h)) return slow();
     if (sub === '/back') { if (!headers['x-own']) return say({ error: 'owner' }, 403); return say(...await backRoute(env, request.method === 'POST' ? await request.json() : null)); }
     if ((sub === '/open' || sub === '/gift/take' || sub === '/act/send' || sub === '/box') && await settled(claims, request)) headers['x-ev'] = '1';
-    const mail = await mailOf(claims); if (mail) { if (mail.box) headers['x-box'] = mail.box; if (mail.stem) headers['x-stem'] = mail.stem; headers['x-mask'] = encodeURIComponent(mail.mask); }
+    const mail = await mailOf(claims); if (mail) { if (mail.box) headers['x-box'] = mail.box; if (mail.stem) headers['x-stem'] = mail.stem; headers['x-mask'] = encodeURIComponent(mail.mask); if (mail.gg) headers['x-gg'] = '1'; }
     let text = request.method === 'POST' ? await request.text() : '';
     if (sub === '/open') {
       const b = JSON.parse(text || '{}');

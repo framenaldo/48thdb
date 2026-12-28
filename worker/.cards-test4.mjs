@@ -3,7 +3,7 @@ import { CardBank } from './cards.js';
 import { readFileSync } from 'node:fs';
 const data = JSON.parse(readFileSync(new URL('../data/cards.json', import.meta.url))), all = data.series.slice(-3), D3 = { ...data, series: all };
 globalThis.fetch = async () => ({ ok: true, json: async () => D3 });
-const mem = new Map(), storage = { get: async (k) => structuredClone(mem.get(k)), put: async (k, v) => { if (typeof k === 'object') for (const [a, b] of Object.entries(k)) mem.set(a, structuredClone(b)); else mem.set(k, structuredClone(v)); }, delete: async (k) => mem.delete(k) };
+const mem = new Map(), storage = { get: async (k) => structuredClone(mem.get(k)), put: async (k, v) => { if (typeof k === 'object') for (const [a, b] of Object.entries(k)) mem.set(a, structuredClone(b)); else mem.set(k, structuredClone(v)); }, delete: async (k) => mem.delete(k), list: async ({ prefix }) => new Map([...mem].filter(([k]) => k.startsWith(prefix))) };
 const bank = new CardBank({ storage }), OWN = { 'x-own': '1' }, sum = (o) => o.g + o.h + o.c;
 const call = async (who, path, body, x = {}) => { const r = await bank.fetch(new Request('https://bank' + path, { method: body ? 'POST' : 'GET', headers: { 'x-u': who, 'x-ev': '1', ...x }, body: body && JSON.stringify(body) })); return [r.status, await r.json()]; };
 const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; } else console.log('ok  ', m); }, same = (a, b) => JSON.stringify(a) === JSON.stringify(b);

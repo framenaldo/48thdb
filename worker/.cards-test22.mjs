@@ -1,0 +1,41 @@
+// who may play: the first five of a name, the mail services people really use, and the owner taking a farm's cards back (every figure here is made up for the test)
+import { CardBank, cardsRoute } from './cards.js';
+import { known, odd } from './gate.js';
+import { readFileSync } from 'node:fs';
+const data = JSON.parse(readFileSync(new URL('../data/cards.json', import.meta.url)));
+globalThis.fetch = async (u) => ({ ok: true, json: async () => (/accounts:lookup/.test(u) ? { users: [{ createdAt: String(Date.parse('2027-06-01')), emailVerified: false }] } : data), body: 'img' });
+const mem = new Map();
+const storage = { get: async (k) => structuredClone(mem.get(k)), put: async (k, v) => { if (typeof k === 'object') { if (Object.keys(k).length > 128) throw new Error('too many keys'); for (const [a, b] of Object.entries(k)) mem.set(a, structuredClone(b)); } else mem.set(k, structuredClone(v)); }, delete: async (k) => mem.delete(k), list: async ({ prefix }) => new Map([...mem].filter(([k]) => k.startsWith(prefix))) };
+const bank = new CardBank({ storage }), env = { CARDS: { idFromName: () => 1, get: () => ({ fetch: (u, o) => bank.fetch(new Request(u, o)) }) }, IAM: { get: async () => null, list: async () => ({ keys: [] }) } };
+const o = { headers: {}, claims: async (r) => { const t = (r.headers.get('authorization') || '').slice(7), g = t.startsWith('G:'); return { sub: t.replace(/^G:/, ''), email_verified: true, email: t.replace(/^G:/, ''), firebase: { identities: g ? { 'google.com': [t] } : {} } }; }, owner: async (r) => r.headers.get('authorization') === 'Bearer owner@gmail.com' };
+const OWN = 'owner@gmail.com', call = async (who, path, body) => { const url = new URL('https://api.test/cards' + path), r = await cardsRoute(new Request(url, { method: body ? 'POST' : 'GET', headers: { authorization: 'Bearer ' + who }, body: body ? JSON.stringify(body) : undefined }), env, url, o); return [r.status, await r.json()]; };
+const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; } else console.log('ok  ', m); };
+const hash = async (t) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('48thdb-cards:' + t)))].slice(0, 12).map((x) => x.toString(16).padStart(2, '0')).join('');
+const outs = () => [...mem].filter(([k]) => k.startsWith('lot:')).reduce((a, [, v]) => a + Object.values(v).reduce((x, y) => x + y, 0), 0), held = () => [...mem].filter(([k]) => k.startsWith('m:')).reduce((a, [, v]) => a + Object.values(v.s).flat().length, 0);
+let s, r; const n2 = (i) => String(i).padStart(2, '0'), T = (i) => `tester${n2(i)}@mailitm.com`;
+ok(['gmail.com', 'hotmail.com', 'outlook.co.th', 'icloud.com', 'yahoo.co.th', 'student.chula.ac.th', 'ku.th'].every(known) && !['mailitm.com', 'fakeac.th', 'gmail.com.xyz', 'notgmail.com', 'co.th'].some(known), 'which mail services are known'); ok(!odd({ m: 'a•••@corp.co.th', g: 1 }) && odd({ m: 'a•••@corp.co.th' }) && !odd(undefined), 'a Google account of any address will do');
+await call(OWN, '/me'); await call(OWN, '/lot', { id: '*', g: 1, h: 2, c: 5 });
+/* those here from before: opened packs, then the new rule comes in */
+for (let i = 1; i <= 8; i++) { await call(T(i), '/me'); mem.delete('hold:' + await hash(T(i))); mem.set('em:' + await hash(T(i)), { ...mem.get('em:' + await hash(T(i))), t: 1000 * i }); } mem.delete('swept');
+const deal = async (i) => { mem.set('hold:' + await hash(T(i)), { ok: 1 }); const x = await call(T(i), '/open', { kind: 'wk' }); mem.delete('hold:' + await hash(T(i))); return x; };
+for (let i = 1; i <= 8; i++) { [s] = await deal(i); if (s !== 200) ok(false, 'a pack before the rule'); } mem.delete('swept'); for (const k of [...mem.keys()]) if (k.startsWith('hold:')) mem.delete(k);
+const total = held(); ok(total === 40 && outs() === 40, 'forty cards out');
+await call('someone@gmail.com', '/me'); const st = async (i) => mem.has('hold:' + await hash(T(i))); ok(!(await st(5)) && await st(6) && await st(7) && await st(8), 'gone through once: the first five stay, the rest are held');
+[s, r] = await call(T(6), '/me'); ok(s === 200 && r.hold === 'name' && Object.keys(r.album).length > 0, 'a held one still sees its album, and why'); [s, r] = await call(T(5), '/me'); ok(!r.hold, 'the fifth is told nothing');
+for (const [p, b] of [['/open', { kind: 'wk' }], ['/gift/take', { c: 'x' }], ['/act/send', {}], ['/box', { side: 'l' }], ['/ch/start', {}], ['/trade/new', { give: ['x'] }], ['/trade/accept', { c: 'x' }]]) { [s, r] = await call(T(7), p, b); ok(s === 403 && r.error === 'hold' && r.why === 'name', 'shut: ' + p); }
+[s, r] = await call('tester09@gmail.com', '/open', { kind: 'wk' }); ok(s === 403 && r.why === 'name', 'a ninth, at another service, straight to a pack without the page: held too'); [s] = await call('tester.x@gmail.com', '/me'); ok(s === 200, 'other letters are another name');
+/* gifts and swaps */
+const k5 = Object.keys((await call(T(5), '/me'))[1].album)[0], pal = 'palmy@gmail.com'; await call(pal, '/me'); [s, r] = await call(T(5), '/trade/new', { give: [k5], want: [] }); const c5 = r.code; [s] = await call(pal, '/trade/accept', { c: c5 }); ok(s === 200, 'the fifth gives a card away');
+{ const k = Object.keys((await call(T(4), '/me'))[1].album)[0]; [s, r] = await call(T(4), '/trade/new', { give: [k], want: [] }); const c = r.code; await call(OWN, '/hold', { ids: [await hash(T(4))], ok: false }); [s, r] = await call(pal, '/trade?c=' + c); ok(r.still === false, 'an open link of one that is held is not on'); [s, r] = await call(pal, '/trade/accept', { c }); ok(s === 409 && r.error === 'gone-cards', 'and cannot be taken');
+  await call(OWN, '/hold', { ids: [await hash(T(4))], ok: true }); [s, r] = await call(pal, '/trade?c=' + c); ok(r.still === true, 'let through, it is on again'); }
+/* the gate */
+[s, r] = await call(OWN, '/alike'); ok(r.groups[0].length === 9 && r.held === 4 && !r.gate.on && r.gate.n === 4 && r.gate.open === 4 && r.gate.doms[0][0] === 'mailitm.com' && r.groups[0].every((x) => x.a && x.m.includes('•••')), 'the owner is shown the group, and how many the gate would touch');
+for (const [w, p, b] of [[pal, '/gate', { on: true }], [pal, '/hold', { ids: ['aa'], ok: true }], [pal, '/hold/see', { ids: ['aa'] }], [pal, '/hold/back', { ids: ['aa'], sum: 1 }], [pal, '/alike']]) { [s] = await call(w, p, b); ok(s === 403, "nobody but the owner: " + p); }
+[s] = await call('worker@corp.co.th', '/open', { kind: 'wk' }); ok(s === 200, 'before it is on, any address plays'); [s, r] = await call(OWN, '/gate', { on: true }); ok(r.gate.on, 'on');
+[s, r] = await call('worker@corp.co.th', '/me'); ok(r.hold === 'mail', 'an address it does not know is stopped'); [s, r] = await call('G:worker@corp.co.th', '/me'); ok(!r.hold, 'till a Google account is tied to it, the album the same'); [s, r] = await call(T(4), '/me'); ok(!r.hold, 'one the owner let through passes the gate too');
+[s, r] = await call(pal, '/me'); ok(!r.hold && !('held' in r), 'a Gmail reader sees nothing of it'); [s, r] = await call(OWN, '/me'); ok(!r.hold && r.held === 4, 'nor the owner, but for how many are held');
+/* taking back */
+const ids = await Promise.all([1, 2, 3, 5, 6, 7, 8].map((i) => hash(T(i)))); [s, r] = await call(OWN, '/hold/see', { ids }); ok(r.sum === 34 && r.to.length === 1 && r.to[0].n === 1 && r.to[0].m.startsWith('pal'), 'what they hold, and to whom a card went');
+[s] = await call(OWN, '/hold/back', { ids, sum: 33 }); ok(s === 409, 'not when the figures have moved'); const was = held(), wasOut = outs(); [s, r] = await call(OWN, '/hold/back', { ids, sum: 34 }); ok(s === 200 && r.n === 34 && !!r.lot && held() === was - 34 && outs() === wasOut - 34, 'thirty-four back in their lots, and the count agrees');
+[s, r] = await call(T(1), '/me'); ok(!Object.keys(r.album).length && r.hold === 'name', 'the albums are empty and the accounts held'); [s] = await call(OWN, '/hold/back', { ids, sum: 34 }); ok(s === 409, 'a request sent twice takes nothing more'); [s, r] = await call(OWN, '/find'); ok(!r.miss.length && !r.twice, 'every card is accounted for');
+[s] = await call(OWN, '/hold', { ids: [await hash(OWN)], ok: false }); ok(s === 400, 'the owner cannot hold themselves'); await call(OWN, '/gate', { on: false }); [s, r] = await call('other@corp.co.th', '/me'); ok(!r.hold, 'off again');
