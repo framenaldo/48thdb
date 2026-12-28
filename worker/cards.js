@@ -340,14 +340,16 @@ export class CardBank {
   /* the badges as the cards held now make them: new ones written down, and what counts towards a pack. Returns what the page is told */
   award(u, h, D, L) {
     const at = L.sets.join() + '|' + !!L.x.length; if (this.bAt !== at || this.bD !== D) { this.bl = badges(D, L.sets, L.x.length); this.bAt = at; this.bD = D; }
-    const bg = u.bg = u.bg || {}, mk = u.mk = u.mk || {}, did = u.did || [], me = h.slice(0, 10), keys = Object.keys(u.c), fresh = [];
+    const bg = u.bg = u.bg || {}, mk = u.mk = u.mk || {}, did = this.done(u), me = h.slice(0, 10), keys = Object.keys(u.c), fresh = [];
     for (const b of tally(this.bl, keys, did)) if (b.got && !bg[b.id]) { bg[b.id] = 1; fresh.push(b.id); }
-    const wait = this.bl.filter((b) => bg[b.id] === 1), mine = (k, no) => { const m = (mk[k] || {})[no]; return !m || m === me; };
+    const alone = new Set(this.bl.filter((b) => b.alone).map((b) => b.id)), wait = this.bl.filter((b) => bg[b.id] === 1 && !b.alone), mine = (k, no) => { const m = (mk[k] || {})[no]; return !m || m === me; };
     if (wait.length) { const free = keys.filter((k) => (u.s[k] || []).some((no) => mine(k, no)));
       for (const b of tally(wait, free, did)) if (b.got) { bg[b.id] = 2;
         for (const k of uses(b, free)) { const l = u.s[k].filter((no) => mine(k, no)), no = l.find((x) => (mk[k] || {})[x]) || l[l.length - 1]; (mk[k] = mk[k] || {})[no] = me; } } }
-    return { got: Object.keys(bg), n: Object.values(bg).filter((x) => x === 2).length, un: Object.keys(bg).filter((k) => bg[k] === 1), did, fresh };
+    return { got: Object.keys(bg), n: Object.values(bg).filter((x) => x === 2).length, un: Object.keys(bg).filter((k) => bg[k] === 1 && !alone.has(k)), did, fresh };
   }
+  /* what the badges for things done go by (the owner, 28 Dec 2026): written down as it happens (`did`), or read off what is kept anyway: a pack of the cat's, the events checked in at (`evs`) */
+  done(u) { return [...new Set([...(u.did || []), ...(u.cat ? ['cat'] : []), ...(u.ch && ['passed', 'opened'].includes(u.ch.st) ? ['ace'] : []), ...(u.evs || []).map((_, i) => 'ev' + (i + 1))])]; }
   did(u, s) { if (!(u.did = u.did || []).includes(s)) u.did.push(s); }
   /* two of the secret badges: a card of an oshi's, and a pack opened on her birthday. Whose oshi she is, only the page knows */
   oshi(u, D, l, day, opened) {
@@ -501,7 +503,10 @@ export class CardBank {
     const me = async () => {
       const offers = (await this.openOf(u, h)).map((t) => ({ c: t.c, give: t.give, want: t.want, any: t.any || '', exp: t.exp }));
       u.of = offers.map((o) => o.c);
-      const L = await this.lot(D); this.oshi(u, D, url.searchParams.get('o'), day); const bd = this.award(u, h, D, L), acts = await this.acts(h, own);
+      const L = await this.lot(D), acts = await this.acts(h, own), evs = (request.headers.get('x-evs') || '').split(',').filter(Boolean);
+      if (acts.some((a) => a.mine && a.mine.st === 'ok')) this.did(u, 'act');
+      if (evs.length) u.evs = [...new Set([...(u.evs || []), ...evs])].slice(0, 60);   // the proof of a check-in goes after 120 days: which events they were stays here
+      this.oshi(u, D, url.searchParams.get('o'), day); const bd = this.award(u, h, D, L);
       return { album: u.c, badges: bd, ...(own ? { lot: await this.lotSum(D), gifts: await this.gifts() } : {}), acts, packs: { ...this.packs(u, day, L), ...(own ? { act: acts.reduce((a, x) => a + x.n.wait, 0) } : {}) }, offers, today: day, opened: u.n, same: await sameBox(true) };
     };
 
@@ -687,7 +692,7 @@ export class CardBank {
         if (!x) return say({ error: 'none-left' }, 409);
         const { k, n } = x, sid = k.split(':')[0]; drawn = k;
         const out = (await this.state.storage.get('lot:' + sid)) || {}, back = (await this.state.storage.get('back:' + sid)) || {}, got = this.take({ k, n, out, back }), v = a === h ? u : await this.user(a);
-        v.c[k] = (v.c[k] || 0) + 1; v.s[k] = [...(v.s[k] || []), got.no].sort((x, y) => x - y); st.sp[k] = (st.sp[k] || 0) + 1; this.moves++;
+        v.c[k] = (v.c[k] || 0) + 1; v.s[k] = [...(v.s[k] || []), got.no].sort((x, y) => x - y); st.sp[k] = (st.sp[k] || 0) + 1; this.did(v, 'act'); this.moves++;
         Object.assign(put, { ['m:' + a]: v, ['lot:' + sid]: out, ['back:' + sid]: back, sp: st.sp, [key]: { ...mark, st: 'ok', k } }, await this.noted(a, { t: 'act', c: 'act:' + c, in: [k], at: Date.now(), f: 1 }));
       } else put[key] = { ...mark, st: 'no', why: line(body.why, 160) };
       await this.state.storage.put(put);
@@ -751,7 +756,7 @@ export class CardBank {
       } else return say({ error: 'kind' }, 400);
       const cards = this.draw(L, kind, many);
       for (const c of cards) { u.c[c.k] = (u.c[c.k] || 0) + 1; u.s[c.k] = [...(u.s[c.k] || []), c.no].sort((a, b) => a - b); }
-      u.n = (u.n || 0) + 1; this.oshi(u, D, body.o, day, true); const bd = this.award(u, h, D, L);
+      u.n = (u.n || 0) + 1; this.oshi(u, D, body.o, day, true); if (day.slice(5) === '01-01') this.did(u, 'ny'); const bd = this.award(u, h, D, L);
       this.moves++; await this.state.storage.put({ ['m:' + h]: u, use: await this.used(day, kind, cards.length), ...Object.fromEntries(L.all.filter((x) => cards.some((c) => c.k.startsWith(x.set.id + ':'))).flatMap((x) => [['lot:' + x.set.id, x.out], ['back:' + x.set.id, x.back]])) });   // the reader's cards and the heap, together
       return say({ cards: cards.map((c) => ({ k: c.k })), album: u.c, badges: bd, ...(own ? { lot: await this.lotSum(D) } : {}), packs: this.packs(u, day, L) });
     }
@@ -799,7 +804,7 @@ export class CardBank {
       u.ch.log = [...(u.ch.log || []), [said, took, good ? 1 : 0, late || said === -1 || (type === 'order' && said.length < right.length) ? 1 : 0]];
       if (!good) { u.ch.st = 'failed'; await this.saveUser(h, u); return say({ ok: false, late, right, i, sum: summary(u.ch, D, qs) }); }
       u.ch.i = i + 1;
-      if (u.ch.i >= CH[type].n) { u.ch.st = 'passed'; await this.saveUser(h, u); return say({ ok: true, i, passed: true, sum: summary(u.ch, D, qs) }); }
+      if (u.ch.i >= CH[type].n) { u.ch.st = 'passed'; this.did(u, 'ace'); await this.saveUser(h, u); return say({ ok: true, i, passed: true, sum: summary(u.ch, D, qs) }); }
       u.ch.t0 = Date.now();
       await this.saveUser(h, u);
       return say({ ok: true, i, next: await this.ask(type, qs, u, u.ch.i) });
@@ -974,14 +979,18 @@ export async function cardsRoute(request, env, url, o) {
       if (b.kind === 'ck' && /^\d{4}-\d{2}-\d{2}$/.test(String(b.d || ''))
         && (await env.IAM.get(`ckd:${claims.sub}:${b.d}`) || (EV.test(String(b.e || '')) && await stampDay(env, b.e, claims.sub) === b.d))) headers['x-ck'] = b.d;
     }
-    const r = await bank.fetch(`https://bank${sub}${url.search}`, { method: request.method, headers, body: request.method === 'POST' ? text : undefined });
-    if (sub === '/me' && r.ok && url.searchParams.has('ck')) {
+    let days = null;
+    if (sub === '/me' && url.searchParams.has('ck')) {
       /* the days this account really checked in (the proof is kept 120 days; the owner's test check-ins keep none), from the
          day keys and, for check-ins made before there were any, from the time on the page's own stamps */
-      const ids = [...new Set(String(url.searchParams.get('ck')).split(','))].filter((e) => EV.test(e)).slice(-40), days = {}, pre = `ckd:${claims.sub}:`;
+      const ids = [...new Set(String(url.searchParams.get('ck')).split(','))].filter((e) => EV.test(e)).slice(-40), pre = `ckd:${claims.sub}:`, evs = new Set(); days = {};
       const [keys, old] = await Promise.all([env.IAM.list({ prefix: pre }), Promise.all(ids.map(async (e) => [e, await stampDay(env, e, claims.sub)]))]);
-      for (const [e, d] of old) if (d) days[d] = e;
-      await Promise.all(keys.keys.map(async ({ name }) => { days[name.slice(pre.length)] = await env.IAM.get(name) || ''; }));
+      for (const [e, d] of old) if (d) { days[d] = e; evs.add(e); }
+      await Promise.all(keys.keys.map(async ({ name }) => { const e = await env.IAM.get(name) || ''; days[name.slice(pre.length)] = e; if (EV.test(e)) evs.add(e); }));
+      if (evs.size) headers['x-evs'] = [...evs].slice(0, 60).join(',');   // for the badge of events checked in at
+    }
+    const r = await bank.fetch(`https://bank${sub}${url.search}`, { method: request.method, headers, body: request.method === 'POST' ? text : undefined });
+    if (days && r.ok) {
       const j = await r.json(); j.packs.ckOk = Object.keys(days).sort().map((d) => ({ d, e: days[d] }));
       return new Response(JSON.stringify(j), { status: 200, headers: H });
     }

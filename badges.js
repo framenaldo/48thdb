@@ -1,11 +1,12 @@
 /* The badges of /cards (the owner, 27 Dec 2026): what each one asks for. Pure, read by the page (cardbadges.js) and by the bank (worker/cards.js), so the two
  * always count alike; raise its ?v= with a change. A badge is a list of places to fill (`slots`), and a card fills the ones it fits, whatever its level: none asks
  * for a Gold or a Center by name, since there may be only one of it. A Center counts for nothing but its own "first": 38 members have none.
+ * One marked `alone` (the owner, 28 Dec 2026) is kept for its own sake: it counts towards no pack, nor for the collars, the yarn and the stickers on the packs.
  * D: data/cards.json. sets: the sets that are out; ctr: is any Center card out yet. */
 const uniq = (l) => [...new Set(l)];
 export const EVERY = 5;   // a pack for every so many badges
 export const LADDER = [[10, 'pack'], [25, 'collar'], [50, 'toy']];   // and what dresses the pack and the cat, which takes nothing from the lots
-export const FAMS = ['start', 'song', 'gen', 'team', 'member', 'month', 'more', 'secret'];
+export const FAMS = ['start', 'song', 'gen', 'team', 'member', 'month', 'more', 'play', 'secret'];
 export function badges(D, sets, ctr) {
   const M = D.members, S = D.series.filter((s) => sets.includes(s.id)), ids = uniq(S.flatMap((s) => s.members)).filter((id) => M[id]), out = [];
   const grp = (l) => { const g = uniq(l.map((id) => M[id].g)); return g.length === 1 ? g[0] : 'both'; };
@@ -24,6 +25,15 @@ export function badges(D, sets, ctr) {
   people('cnx', 'more', ids.filter((id) => M[id].home === 'เชียงใหม่'));
   const homes = uniq(ids.map((id) => M[id].home).filter(Boolean)); add('thai', 'more', 'both', homes.map((h) => ({ home: h, any: ids.filter((id) => M[id].home === h) })), { steps: [5, 10, homes.length] });
   add('three', 'more', 'both', [...'chg'].map((f) => ({ same: f })));
+  /* nine for their own sake (the owner, 28 Dec 2026): a card from every song, the centres in their own songs, both centres of one, those born on one day; then what a reader has done */
+  const own = { alone: 1 }, up = (l, n) => uniq([...l, n].filter((x) => x <= n)), cen = S.flatMap((s) => (s.x || []).filter((id) => M[id]).map((id) => ({ m: id, s: s.id }))), duo = S.filter((s) => (s.x || []).length === 2);
+  add('songs', 'more', 'both', S.map((s) => ({ set: s.id })), { ...own, steps: up([10, 20], S.length) });
+  add('mid', 'more', 'both', cen, { ...own, steps: up([3, 10], cen.length) });
+  if (duo.length) add('duo', 'more', 'both', [{ duo: 0 }, { duo: 1 }], { ...own, pairs: duo.map((s) => ({ s: s.id, l: s.x })) });
+  const md = (id) => M[id].bd.slice(5), twin = born.filter((id) => born.some((x) => x !== id && md(x) === md(id))).sort((a, b) => (md(a) < md(b) ? -1 : md(a) > md(b) ? 1 : 0));
+  people('twin', 'more', twin, own);
+  for (const s of ['ace', 'cat', 'act', 'ny']) add('p-' + s, 'play', 'both', [{ did: s }], own);
+  add('p-ev', 'play', 'both', [...Array(10)].map((_, i) => ({ did: 'ev' + (i + 1) })), { ...own, steps: [1, 3, 10] });
   for (const s of ['oshi', 'bday', 'swap', 'give']) add('s-' + s, 'secret', 'both', [{ did: s }]);
   return out;
 }
@@ -31,7 +41,8 @@ export function badges(D, sets, ctr) {
 export function filled(b, keys, did = []) {
   const c = keys.map((k) => { const [s, id, f] = k.split(':'); return { s, id, f }; }), std = c.filter((x) => x.f !== 'x'), have = new Set(std.map((x) => x.id));
   if (b.id === 'three') { const by = {}; for (const x of std) (by[x.id] = by[x.id] || new Set()).add(x.f); const top = Object.values(by).sort((p, q) => q.size - p.size)[0]; return b.slots.map((s) => !!top && top.has(s.same)); }
-  return b.slots.map((s) => s.did ? did.includes(s.did) : s.f ? c.some((x) => x.f === s.f) : s.nth !== undefined ? s.any.filter((id) => have.has(id)).length > s.nth
+  if (b.pairs) { const n = Math.max(...b.pairs.map((p) => p.l.filter((id) => std.some((x) => x.s === p.s && x.id === id)).length)); return b.slots.map((s) => s.duo < n); }
+  return b.slots.map((s) => s.set ? std.some((x) => x.s === s.set) : s.did ? did.includes(s.did) : s.f ? c.some((x) => x.f === s.f) : s.nth !== undefined ? s.any.filter((id) => have.has(id)).length > s.nth
     : s.any ? s.any.some((id) => have.has(id)) : std.some((x) => x.id === s.m && (!(s.s || b.only) || x.s === (s.s || b.only))));
 }
 export function tally(list, keys, did) {
