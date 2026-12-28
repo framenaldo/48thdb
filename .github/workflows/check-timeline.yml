@@ -1,14 +1,15 @@
-# Three times a day (09:00, 15:00, 21:00 in Thailand): is the site's iAM48 posts row keeping up with the app?
+# Three times a day (09:00, 15:00, 21:00 in Thailand), and once at night as a spare: is the site's iAM48 posts row keeping up with the app?
 # scripts/check-timeline.mjs reads api.48thdb.com/timeline and asks app.bnk48.com for the numbers around and after the newest post it holds.
 # The run fails, and GitHub emails the repo owner, only when a member's post is missing, or when three runs in a row could not get enough
 # answers out of the app (then again every third one); a single run the app would not answer is noted here and passes (28 Dec 2026). A pass is
 # silent. Reads only public pages; nothing is written or deployed. A post found missing is looked for again seven minutes later, so one made
-# just before the check does not raise an alarm. The Worker's cron starts it on the hour (checkClock); GitHub's own is best-effort and late.
+# just before the check does not raise an alarm. The Worker's cron starts the three on the hour (checkClock);
+# GitHub's own clock, which runs hours late and skips turns, only has the spare, in case the Worker's stops (28 Dec 2026).
 name: Check iAM48 timeline
 
 on:
   schedule:
-    - cron: '0 2,8,14 * * *'   # 09:00, 15:00, 21:00 in Thailand
+    - cron: '30 17 * * *'   # the spare: 00:30 in Thailand, or later
   workflow_dispatch:
 
 permissions:
