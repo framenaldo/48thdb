@@ -292,8 +292,8 @@ function packList() {
   const p = me.packs, out = [], today = thDay();
   const gone = p.out === 'soon' ? T('ยังไม่เปิดให้แกะ เร็ว ๆ นี้', 'Not open yet: coming soon') : T('รอปล่อยการ์ด', 'Waiting for more cards');
   out.push({ kind: 'wk', on: p.wk, title: T('ซองประจำสัปดาห์', 'Weekly pack'), sub: p.wk ? T('เปิดได้ 1 ซอง มี 5 ใบ', '1 pack to open, five cards') : T('ซองใหม่มาทุกวันเสาร์', 'A new one every Saturday') });
-  if (p.bx) out.push({ kind: 'bx', on: p.bx === 'won', play: p.bx === 'ready', title: T('ซองอยู่กล่องไหน?', 'Which box is it in?'), sub: { ready: T('เลือกถูกได้การ์ด 1 ใบ วันละครั้ง', 'Pick one of two: right is a card · once a day'), won: T('เลือกถูก! เปิดซองได้', 'You picked right! Open your pack'),
-    lost: T('วันนี้เจอน้องแมว พรุ่งนี้เลือกใหม่', 'A cat today: pick again tomorrow'), opened: T('วันนี้ได้ซองแล้ว', 'Done for today') }[p.bx] });
+  if (p.bx) out.push({ kind: 'bx', on: p.bx === 'won', play: p.bx === 'ready', title: T('ซองอยู่กล่องไหน?', 'Which box is it in?'), sub: { ready: T('เลือกถูกได้การ์ด 1 ใบ · จันทร์ถึงศุกร์', 'Pick one of two: right is a card · once a day, Monday to Friday'), won: T('เลือกถูก! เปิดซองได้', 'You picked right! Open your pack'),
+    off: T('เล่นได้จันทร์ถึงศุกร์', 'Open Monday to Friday'), lost: bxMon() ? T('วันนี้เจอน้องแมว วันจันทร์เลือกใหม่', 'A cat today: pick again on Monday') : T('วันนี้เจอน้องแมว พรุ่งนี้เลือกใหม่', 'A cat today: pick again tomorrow'), opened: T('วันนี้ได้ซองแล้ว', 'Done for today') }[p.bx] });
   if (p.bd !== undefined) { const n = (me.badges || {}).n || 0, less = 5 - n % 5;
     out.push({ kind: 'bd', on: p.bdOn, n: p.bdOn ? p.bd : 0, book: !p.bdOn, title: T('ซองจากสมุดตรา', 'Badge pack'), sub: p.bdOn ? p.bd > 1 ? T(`มี ${p.bd} ซอง เปิดได้วันละ 1 ซอง`, `${p.bd} waiting: one a day`) : T('เปิดได้ 1 ซอง มี 1 ใบ', '1 pack to open, one card') : p.bd ? T(`วันนี้เปิดแล้ว เหลือ ${p.bd} ซอง เปิดได้อีกพรุ่งนี้`, `Opened today: ${p.bd} left, the next one tomorrow`) : T(`อีก ${less} ตรา ได้ 1 ซอง`, `${less} more badge${less === 1 ? '' : 's'} for a pack`) }); }
   (p.gift || []).forEach((g) => out.unshift({ kind: 'gift', on: true, c: g.c, each: g.each, title: g.name ? `<span data-noloc>${esc(g.name)}</span>` : T('ซองของขวัญ', 'Gift pack'), sub: T(`รับมาแล้ว ข้างในมีการ์ด ${g.each} ใบ`, `Yours to open: ${g.each} card${g.each > 1 ? 's' : ''}`) }));
@@ -1894,39 +1894,37 @@ function allUp(el, wait) {
    settles it when one is picked. Pixels like the cat's own things, each picture drawn once and moved by the browser */
 const BX_ROWS = {
   back: ['oooooooooooooooooooooo', 'onnnnnnnnnnnnnnnnnnnno', 'onnnnnnnnnnnnnnnnnnnno', 'onnnnnnnnnnnnnnnnnnnno'],
-  body: ['oooooooooooooooooooooo', 'olllllllllttttlllllllo', 'oxxxxxxxxxttttxxxxxxxo', 'oxxxxxxxxxttttxxxxxxxo', 'oxxxxxxwwwwwwwwxxxxxxo', 'oxxxxxwwwqqqqwwwxxxxxo', 'oxxxxxwwqqwwqqwwxxxxxo', 'oxxxxxwwwwwwqqwwxxxxxo', 'oxxxxxwwwwqqqwwwxxxxxo', 'oxxxxxwwwwqqwwwwxxxxxo', 'oxxxxxwwwwwwwwwwxxxxxo', 'oxxxxxwwwwqqwwwwxxxxxo', 'oxxxxxxwwwwwwwwxxxxxxo', 'oxxxxxxxxxttttxxxxxxxo', 'osssssssssttttssssssso', 'oooooooooooooooooooooo'],
+  body: ['oooooooooooooooooooooo', 'ollllllllllllllllllllo', 'oxxxxxxxxxxxxxxxxxxxxo', 'oxxxxxxxxxxxxxxxxxxxxo', 'oxxxxxxxxxxxxxxxxxxxxo', 'oxxxxxxxxxxxxxxxxxxxxo', 'oxxxxxxxxxxxxxxxxxxxxo', 'oxxxxxxxxxxxxxxxxxxxxo', 'oxxxxxxxxxxxxxxxxxxxxo', 'oxxxxxxxxxxxxxxxxxxxxo', 'oxxxxxxxxxxxxxxxxxxxxo', 'oxxxxxxxxxxxxxxxxxxxxo', 'oxxxxxxxxxxxxxxxxxxxxo', 'oxxxxxxxxxxxxxxxxxxxxo', 'osssssssssssssssssssso', 'oooooooooooooooooooooo'],
   lid: ['oooooooooooooooooooooooo', 'olllllllllltttlllllllllo', 'oxxxxxxxxxxtttxxxxxxxxxo', 'osssssssssstttssssssssso', 'oooooooooooooooooooooooo'],
   pack: ['oooooooooooo', 'ommmmmmmmmmo', 'okkkkkkkkkko', 'okjkkkkkkkko', 'okjkkwwkkkko', 'okkkwwwwkkko', 'okkwwwwwwkko', 'okkkwwwwkkko', 'okkkkwwkkkko', 'okkkkkkkkkko', 'okjjjjjjjjko', 'okkkkkkkkkko', 'ommmmmmmmmmo', 'oooooooooooo'] };
 /* told apart by what is drawn on them, never by a colour: pink and green read as the two groups (the owner, 28 Dec 2026) */
 const BX_MARK = {
-  sun: ['.....mm.....', '.m........m.', '....mmmm....', '...mmmmmm...', 'm..mmmmmm..m', 'm..mmmmmm..m', '...mmmmmm...', '....mmmm....', '.m........m.', '.....mm.....'],
-  moon: ['...mmmmm....', '..mmmm......', '.mmmm.......', '.mmm........', '.mmm........', '.mmm........', '.mmmm.....m.', '..mmmmm.mmm.', '...mmmmmmm..', '.....mmm....'],
   fish: ['............', '...mmmmm....', '..mmmmmmm..m', '.mm.mmmmm.mm', 'mmm.mmmmmmmm', 'mmmmmmmmmmm.', '.mmmmmmmm.mm', '..mmmmmmm..m', '...mmmmm....', '............'],
   paw: ['...mm..mm...', '...mm..mm...', 'mm.mm..mm.mm', 'mm........mm', 'mm..mmmm..mm', '...mmmmmm...', '..mmmmmmmm..', '..mmmmmmmm..', '...mm..mm...', '............'] };
-const BXV = { sky: { l: ['sun', 'กล่องพระอาทิตย์', 'The sun box'], r: ['moon', 'กล่องพระจันทร์', 'The moon box'] }, cat: { l: ['fish', 'กล่องปลา', 'The fish box'], r: ['paw', 'กล่องอุ้งเท้า', 'The paw box'] }, kind: { l: ['', 'กล่องลัง', 'The box'], r: ['basket', 'ตะกร้า', 'The basket'] } }[window.__bxv || 'sky'];
+const BX_TWO = { l: ['fish', 'กล่องปลา', 'The fish box'], r: ['paw', 'กล่องอุ้งเท้า', 'The paw box'] };
+const bxMon = () => new Date(thDay() + 'T00:00:00Z').getUTCDay() === 5;   // Friday: the next go is on Monday
 function bxPic(k, m) {
-  let rows = BX_ROWS[k]; if (m === 'basket' && k !== 'back') rows = rows.map((r, y) => [...r].map((q, x) => q === 'o' ? q : k === 'lid' ? ((x + y) % 4 < 2 ? 'l' : 's') : ((x >> 1) + (y >> 1)) % 2 ? 'x' : (y % 2 ? 's' : 'l')).join(''));
-  const cv = document.createElement('canvas'), pal = { o: '#4A2E22', n: '#6B4426', l: '#F0C588', x: '#DDA86A', s: '#BF8748', w: '#FFF6E6', t: '#FFF6E6', q: '#6B4426', m: '#8ED3F2', k: '#3BA7DC', j: '#BDE7FA' };
-  cv.width = rows[0].length; cv.height = rows.length; cv.className = 'is-' + k; const g = cv.getContext('2d'); rows.forEach((r, y) => [...r].forEach((q, x) => { g.fillStyle = pal[k === 'body' && BX_MARK[m] && 'tqw'.includes(q) ? 'x' : q]; g.fillRect(x, y, 1, 1); }));
-  if (k === 'body' && BX_MARK[m]) { g.fillStyle = pal.w; g.fillRect(4, 2, 14, 12); g.fillStyle = pal.q; BX_MARK[m].forEach((r, y) => [...r].forEach((q, x) => { if (q === 'm') g.fillRect(x + 5, y + 3, 1, 1); })); } return cv;
+  const rows = BX_ROWS[k], cv = document.createElement('canvas'), pal = { o: '#4A2E22', n: '#6B4426', l: '#F0C588', x: '#DDA86A', s: '#BF8748', w: '#FFF6E6', t: '#FFF6E6', m: '#8ED3F2', k: '#3BA7DC', j: '#BDE7FA' };
+  cv.width = rows[0].length; cv.height = rows.length; cv.className = 'is-' + k; const g = cv.getContext('2d'); rows.forEach((r, y) => [...r].forEach((q, x) => { g.fillStyle = pal[q]; g.fillRect(x, y, 1, 1); }));
+  if (k === 'body') { g.fillStyle = pal.w; g.fillRect(4, 2, 14, 12); g.fillStyle = pal.n; BX_MARK[m].forEach((r, y) => [...r].forEach((q, x) => { if (q === 'm') g.fillRect(x + 5, y + 3, 1, 1); })); } return cv;
 }
 function boxGame() {
   if (me.same) { boxSheet(); return; }
   if (X.catPic) X.catPic();   // she is fetched now, so she is there when a box opens
-  const el = sheet(`<h2 class="cp-sh">${T('ซองอยู่กล่องไหน?', 'Which box is it in?')}</h2><p class="cp-bx-p" role="status">${T('กล่องหนึ่งมีซอง อีกกล่องน้องแมวนอนอยู่<br>เลือกได้วันละครั้ง', 'A pack is in one, a cat is asleep in the other.<br>One go a day.')}</p>
-    <div class="cp-bx">${['l', 'r'].map((s) => [s, T(BXV[s][1], BXV[s][2])]).map(([s, n]) => `<button data-cp="box-pick" data-s="${s}"><span class="cp-bx-a" aria-hidden="true"><i></i></span><b>${n}</b></button>`).join('')}</div><div class="cp-acts cp-bx-e" hidden></div>`, 'is-bx');
-  el.querySelectorAll('.cp-bx button').forEach((b) => { const a = b.querySelector('.cp-bx-a'), c = BXV[b.dataset.s][0]; a.prepend(bxPic('back', c)); a.append(bxPic('body', c), bxPic('lid', c)); });
+  const el = sheet(`<h2 class="cp-sh">${T('ซองอยู่กล่องไหน?', 'Which box is it in?')}</h2><p class="cp-bx-p" role="status">${T('กล่องหนึ่งมีซอง อีกกล่องน้องแมวนอนอยู่<br>เลือกได้วันละครั้ง จันทร์ถึงศุกร์', 'A pack is in one, a cat is asleep in the other.<br>One go a day, Monday to Friday.')}</p>
+    <div class="cp-bx">${['l', 'r'].map((s) => [s, T(BX_TWO[s][1], BX_TWO[s][2])]).map(([s, n]) => `<button data-cp="box-pick" data-s="${s}"><span class="cp-bx-a" aria-hidden="true"><i></i></span><b>${n}</b></button>`).join('')}</div><div class="cp-acts cp-bx-e" hidden></div>`, 'is-bx');
+  el.querySelectorAll('.cp-bx button').forEach((b) => { const a = b.querySelector('.cp-bx-a'), c = BX_TWO[b.dataset.s][0]; a.prepend(bxPic('back', c)); a.append(bxPic('body', c), bxPic('lid', c)); });
 }
 async function boxPick(b) {
   const el = b.closest('.cp-ov'), all = [...el.querySelectorAll('.cp-bx button')], other = all.find((x) => x !== b), p = el.querySelector('.cp-bx-p'); if (el._at) return; el._at = 1;
   SND.wake(); all.forEach((x) => { x.disabled = true; }); b.classList.add('is-pick'); other.classList.add('is-other');
   let r; try { [r] = await Promise.all([api('/box', { side: b.dataset.s }), new Promise((ok) => setTimeout(ok, RM ? 0 : 1100))]); }
-  catch (e) { me = await api('/me').catch(() => me); if (el.isConnected) closeSheet(); draw(); X.toast(e.message === 'tried' ? T('วันนี้เลือกไปแล้ว', 'You have picked today') : e.message === 'sold-out' ? T('การ์ดเพิ่งหมดคลัง วันนี้ยังเลือกได้เมื่อมีการ์ด', 'The cards have just run out: your pick waits') : T('เลือกไม่ได้ ลองใหม่อีกครั้ง', "Couldn't pick, try again")); return; }
+  catch (e) { me = await api('/me').catch(() => me); if (el.isConnected) closeSheet(); draw(); X.toast(e.message === 'tried' ? me.packs.bx === 'off' ? T('เล่นได้จันทร์ถึงศุกร์', 'Open Monday to Friday') : T('วันนี้เลือกไปแล้ว', 'You have picked today') : e.message === 'sold-out' ? T('การ์ดเพิ่งหมดคลัง วันนี้ยังเลือกได้เมื่อมีการ์ด', 'The cards have just run out: your pick waits') : T('เลือกไม่ได้ ลองใหม่อีกครั้ง', "Couldn't pick, try again")); return; }
   me.packs = { ...r.packs, ckOk: me.packs.ckOk }; X.badge(me.packs, me.album, me.badges); draw(); if (!el.isConnected) return;
   const put = (x, pack) => { const i = x.querySelector('.cp-bx-a i'), c = pack ? bxPic('pack') : X.catPic && X.catPic(); if (c) i.append(c); i.className = pack ? 'is-p' : 'is-c'; x.classList.add('is-open'); };
   put(b, r.win); if (navigator.vibrate) navigator.vibrate(r.win ? [8, 40, 18] : 10); if (r.win) SND.chime('h');
   setTimeout(() => { if (el.isConnected) put(other, !r.win); }, RM ? 0 : 900);
-  el.querySelector('.cp-sh').textContent = r.win ? T('เจอซองแล้ว!', 'You found it!') : T('เหมียว~', 'Meow~'); p.innerHTML = r.win ? T('ได้ซองการ์ด 1 ใบ เปิดเลยหรือเก็บไว้ก่อนก็ได้', 'A pack of one card: open it now, or keep it for later') : T('กล่องนี้น้องแมวนอนอยู่<br>พรุ่งนี้มาเลือกใหม่ได้', 'A cat is asleep in this one.<br>Come and pick again tomorrow');
+  el.querySelector('.cp-sh').textContent = r.win ? T('เจอซองแล้ว!', 'You found it!') : T('เหมียว~', 'Meow~'); p.innerHTML = r.win ? T('ได้ซองการ์ด 1 ใบ เปิดเลยหรือเก็บไว้ก่อนก็ได้', 'A pack of one card: open it now, or keep it for later') : bxMon() ? T('กล่องนี้น้องแมวนอนอยู่<br>วันจันทร์มาเลือกใหม่ได้', 'A cat is asleep in this one.<br>Come and pick again on Monday') : T('กล่องนี้น้องแมวนอนอยู่<br>พรุ่งนี้มาเลือกใหม่ได้', 'A cat is asleep in this one.<br>Come and pick again tomorrow');
   const acts = el.querySelector('.cp-bx-e'); acts.innerHTML = r.win ? `<button class="cp-btn" data-cp="open" data-kind="bx">${T('เปิดซอง', 'Open it')}</button><button class="cp-btn is-quiet" data-cp="close">${T('ไว้ทีหลัง', 'Later')}</button>` : `<button class="cp-btn is-quiet" data-cp="close">${T('ปิด', 'Close')}</button>`; acts.hidden = false;
 }
 async function play() {

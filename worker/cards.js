@@ -68,7 +68,7 @@
  *   GET  /cards/sets -> { sets }         which sets are out, signed out too; never how many
  *   GET  /cards/left?v= -> { v, lot?, acts? }                             (the owner: the lots as they stand now, and the clips; only when something moved since `v`)
  *   POST /cards/lot/more { lot, ids, g, h, c, made } -> { n, lot }         (the owner: the next lot, for the sets and the levels chosen, up to a lot's ceiling)
- *   POST /cards/box { side:'l'|'r' }     -> { win, packs }                (once a day: a pack is in one of the two)
+ *   POST /cards/box { side:'l'|'r' }     -> { win, packs }                (once a day, Monday to Friday: a pack is in one of the two)
  *   POST /cards/lot/more { even:true, only?:'c', amt?, ids, made } -> { n, lot }          (the owner: one lot's worth of each of these sets, all levels at once: what is still to go
  *        out of the lot under way, the rest off the next. In one write, so no pack is ever drawn between the two)
  *   POST /cards/gift/new { n, each, days, name? } -> { code, gifts }     (the owner: a link that hands out n packs of 1 or 5 cards, one an account)
@@ -329,7 +329,8 @@ export class CardBank {
   }
 
   /* the day's two boxes: a pack in one, a cat asleep in the other (the owner, 28 Dec 2026). A pack won waits till it is opened, and only then is there a next go */
-  boxSt(u, day) { const b = u.bx; return !b ? 'ready' : b.w && !b.o ? 'won' : b.d !== day ? 'ready' : b.w ? 'opened' : 'lost'; }
+  /* Monday to Friday (the owner, 28 Dec 2026); a pack won waits and may be opened on any day */
+  boxSt(u, day) { const b = u.bx, wd = new Date(day + 'T00:00:00Z').getUTCDay(), go = wd > 0 && wd < 6 ? 'ready' : 'off'; return !b ? go : b.w && !b.o ? 'won' : b.d !== day ? go : b.w ? 'opened' : 'lost'; }
   packs(u, day, L) {
     const ch = u.ch && u.ch.day === day ? u.ch.st : 'ready';
     return { wk: !hadWeek(u, day), ch, chType: chType(), chSum: !!(ch !== 'ready' && ch !== 'playing' && u.ch.log), cat: u.cat ? addDays(u.cat, CAT_EVERY) : day, ck: u.ck, gift: (u.gf || []).map((g) => ({ c: g.c, each: g.each, name: g.name })), bd: this.due(u), bdOn: this.due(u) > 0 && u.bo !== day, bx: this.boxSt(u, day), x: L.x, out: L.none ? 'soon' : L.left ? '' : 'gone', sets: L.sets };
