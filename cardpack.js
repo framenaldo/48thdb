@@ -21,6 +21,7 @@ async function api(path, body, turn = 0) {
     headers: { authorization: `Bearer ${tok}`, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
   const j = await r.json().catch(() => ({}));
   if (r.status === 429 && j.error === 'slow' && turn < 3) { await new Promise((ok) => setTimeout(ok, 5000 * (turn + 1))); return api(ask, body, turn + 1); }   // asked too often: turned away before anything was done, so it is safe to ask again in a while
+  if (r.status === 403 && j.error === 'hold') { if (me) me.hold = j.why; if (document.visibilityState !== 'hidden') setTimeout(() => { busy = false; if (root && root.isConnected) draw(); holdSheet(); }); }   // whatever was asked for, the reader is told why
   if (!r.ok) { const e = new Error(j.error || r.status); e.status = r.status; e.body = j; throw e; }
   return j;
 }
@@ -32,7 +33,7 @@ const still = () => !!(me && X && X.uid && root && root.isConnected && !busy && 
 async function freshen() {
   if (!still() || Date.now() - freshAt < 4000) return; freshAt = Date.now();
   const was = me, m = await api('/me').catch(() => null); if (!m || me !== was || !still()) return;
-  const open = (l) => (l || []).map((o) => o.c).join(), got = more(was.album, m.album); if (open(was.offers) === open(m.offers) && JSON.stringify([was.album, was.acts, was.packs.out]) === JSON.stringify([m.album, m.acts, m.packs.out])) return;
+  const open = (l) => (l || []).map((o) => o.c).join(), got = more(was.album, m.album); if (open(was.offers) === open(m.offers) && JSON.stringify([was.album, was.acts, was.packs.out, was.hold]) === JSON.stringify([m.album, m.acts, m.packs.out, m.hold])) return;
   const taken = (was.offers || []).filter((o) => o.exp > Date.now() && !(m.offers || []).some((x) => x.c === o.c)), swap = taken.some((o) => o.want.length || o.any) && got.length;
   me = m; if (got.length) just = got; X.badge(me.packs, me.album, me.badges); draw();
   if (swap) X.toast(T('เพื่อนรับแลกแล้ว การ์ดใหม่อยู่ในอัลบั้ม', 'Your friend took the trade: the new card is in your album')); else if (taken.length && more(m.album, was.album).length) X.toast(T('เพื่อนรับการ์ดที่คุณให้แล้ว', 'Your friend took your gift'));
@@ -662,7 +663,7 @@ function drawPacks() {
   if (!RM && packList().some((p) => p.on)) setTimeout(lib3d, 600);   // on its way before a pack is picked up
   const clips = me.lot && (me.acts || []).some((a) => a.n && a.n.wait);   // clips waiting come first of all
   const own = (clips ? actCard() + lotCard() : lotCard() + actCard()) + giftCard() + alikeCard() + gaveCard() + foundCard() + netCard();   // on a computer the owner's own figures stand in a column beside the packs
-  return `<div class="cp-cols is-packs${own ? ' has-own' : ''}">${own ? `<aside class="cp-aside">${own}</aside>` : ''}<div class="cp-main">${soldOut()}${actZone()}<div class="cp-packs">${packList().map((p) => `<button class="cp-pk${p.on ? ' is-on' : ''}${p.play ? ' is-play' : ''}${p.sum || p.book || p.how ? ' is-sum' : ''}" data-cp="${p.play ? p.kind === 'bx' ? 'box' : 'play' : p.on ? 'open' : p.sum ? 'sum' : p.book ? 'tab' : p.how ? 'ck-how' : 'nop'}"${p.book ? ' data-v="badges"' : ''} data-kind="${p.kind}"${p.d ? ` data-d="${esc(p.d)}" data-e="${esc(p.e)}"` : ''}${p.c ? ` data-c="${esc(p.c)}" data-n="${p.each}"` : ''}
+  return `<div class="cp-cols is-packs${own ? ' has-own' : ''}">${own ? `<aside class="cp-aside">${own}</aside>` : ''}<div class="cp-main">${holdCard()}${soldOut()}${actZone()}<div class="cp-packs">${packList().map((p) => `<button class="cp-pk${p.on ? ' is-on' : ''}${p.play ? ' is-play' : ''}${p.sum || p.book || p.how ? ' is-sum' : ''}" data-cp="${p.play ? p.kind === 'bx' ? 'box' : 'play' : p.on ? 'open' : p.sum ? 'sum' : p.book ? 'tab' : p.how ? 'ck-how' : 'nop'}"${p.book ? ' data-v="badges"' : ''} data-kind="${p.kind}"${p.d ? ` data-d="${esc(p.d)}" data-e="${esc(p.e)}"` : ''}${p.c ? ` data-c="${esc(p.c)}" data-n="${p.each}"` : ''}
       style="--p1:${PACK_COLORS[p.kind][0]};--p2:${PACK_COLORS[p.kind][1]}">
       <span class="cp-pk-ic">${p.on ? '<i class="cp-dot"></i>' : ''}${{ wk: '✦', bx: '?', ch: '✎', cat: '🐾', ck: '📍', gift: '🎁', bd: '<img src="/bg/badges/pin-1.webp" width="110" height="110" alt="">' }[p.kind]}</span>
       <span class="cp-pk-t"><b>${p.title}${p.n > 1 ? ` ×${p.n}` : ''}</b><small>${esc(p.sub)}</small>
@@ -880,7 +881,7 @@ const RULES = () => `<dl class="cp-rules">${anyCtr() ? `<div><dt>${lv('x', 1)}</
   <div><dt>${lv('c', 1)}</dt><dd>${T('แลกกับ', 'for')} ${lv('c', 1)} <span class="cp-lv">${T('หรือให้เพื่อนฟรี', 'or as a gift')}</span></dd></div></dl>`;
 function drawTrades() {
   const offers = me.offers || [];
-  return `<div class="cp-cols is-trade"><aside class="cp-aside"><form class="cp-code"><label for="cp-code">${T('มีโค้ดจากเพื่อน?', 'Got a code from a friend?')}</label><div><input id="cp-code" type="text" placeholder="${T('ใส่โค้ด 8 ตัว', '8 characters')}" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go"><button class="cp-btn">${T('ดูการ์ด', 'See it')}</button></div></form><section class="cp-give"><div><b>🎁 ${T('ให้การ์ดเพื่อน', 'Give cards to a friend')}</b><span>${T('เลือกหลายใบ ส่งในลิงก์เดียว', 'Pick many, send one link')}</span></div><button class="cp-btn" data-cp="gift">${T('เลือกการ์ด', 'Pick cards')}</button></section><section class="cp-tag"><h2>${T('หาคนแลก', 'Find someone to trade with')}</h2><b data-noloc>${TAG}</b><p>${T('ทำรูปการ์ดที่ตามหากับที่มีให้แลก แล้วโพสต์พร้อมแท็กนี้ <span class="cp-nw">แนบลิงก์แลกได้</span> <span class="cp-nw">ใครกดก่อนได้ก่อน</span>', 'Make a picture of what you want and what you have, and post it with this tag. You can add your trade link: the first to take it gets it.')}</p><button class="cp-btn cp-look-go" data-cp="look">${T('ทำรูปหาแลก', 'Make a trade picture')}</button><div><a class="cp-btn is-quiet" href="${TAG_URL}" target="_blank" rel="noopener">${T('ดูโพสต์ใน X', 'See posts on X')}</a><button class="cp-btn is-quiet" data-cp="tag">${T('คัดลอกแท็ก', 'Copy tag')}</button></div></section>${RULES()}<p class="cp-note is-top">${T('แตะการ์ดในอัลบั้มแล้วเลือก "แลก" ระบุใบที่อยากได้ หรือให้เพื่อนเลือกก็ได้ แล้วส่งโค้ดหรือลิงก์ให้เพื่อน ใช้ได้ครั้งเดียว ภายใน 7 วัน', 'Tap a card in your album and pick Trade: name the card you want or let your friend choose, then send the code or the link. One use, within 7 days.')}</p></aside><div class="cp-main">
+  return `${holdCard()}<div class="cp-cols is-trade"><aside class="cp-aside"><form class="cp-code"><label for="cp-code">${T('มีโค้ดจากเพื่อน?', 'Got a code from a friend?')}</label><div><input id="cp-code" type="text" placeholder="${T('ใส่โค้ด 8 ตัว', '8 characters')}" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go"><button class="cp-btn">${T('ดูการ์ด', 'See it')}</button></div></form><section class="cp-give"><div><b>🎁 ${T('ให้การ์ดเพื่อน', 'Give cards to a friend')}</b><span>${T('เลือกหลายใบ ส่งในลิงก์เดียว', 'Pick many, send one link')}</span></div><button class="cp-btn" data-cp="gift">${T('เลือกการ์ด', 'Pick cards')}</button></section><section class="cp-tag"><h2>${T('หาคนแลก', 'Find someone to trade with')}</h2><b data-noloc>${TAG}</b><p>${T('ทำรูปการ์ดที่ตามหากับที่มีให้แลก แล้วโพสต์พร้อมแท็กนี้ <span class="cp-nw">แนบลิงก์แลกได้</span> <span class="cp-nw">ใครกดก่อนได้ก่อน</span>', 'Make a picture of what you want and what you have, and post it with this tag. You can add your trade link: the first to take it gets it.')}</p><button class="cp-btn cp-look-go" data-cp="look">${T('ทำรูปหาแลก', 'Make a trade picture')}</button><div><a class="cp-btn is-quiet" href="${TAG_URL}" target="_blank" rel="noopener">${T('ดูโพสต์ใน X', 'See posts on X')}</a><button class="cp-btn is-quiet" data-cp="tag">${T('คัดลอกแท็ก', 'Copy tag')}</button></div></section>${RULES()}<p class="cp-note is-top">${T('แตะการ์ดในอัลบั้มแล้วเลือก "แลก" ระบุใบที่อยากได้ หรือให้เพื่อนเลือกก็ได้ แล้วส่งโค้ดหรือลิงก์ให้เพื่อน ใช้ได้ครั้งเดียว ภายใน 7 วัน', 'Tap a card in your album and pick Trade: name the card you want or let your friend choose, then send the code or the link. One use, within 7 days.')}</p></aside><div class="cp-main">
     ${offers.length ? offers.map((o) => `<div class="cp-offer"><div class="cp-offer-row"><span>${T('ให้', 'Give')}</span>${sideHtml(o.want.length || o.any ? o.give : [...new Set(o.give)].sort((a, b) => byLo(parse(a).f, parse(b).f)).slice(-3))}
       ${o.want.length || o.any ? `<span>${T('แลกกับ', 'For')}</span>${sideHtml(o.want, o.any, '', o.any ? needOf(o.give, o.any) : 0)}` : `<span class="cp-gift">🎁 ${T('ให้ฟรี', 'A gift')}${o.give.length > 1 ? ` ${o.give.length}${T(' ใบ', ' cards')}` : ''}</span>`}</div>
       ${codeHtml(o.c)}<div class="cp-offer-go"><button class="cp-btn" data-cp="share" data-c="${o.c}" data-g="${o.want.length || o.any ? '' : o.give.length}">${T('ส่งลิงก์', 'Send link')}</button><button class="cp-btn is-quiet" data-cp="cancel" data-c="${o.c}">${T('ยกเลิก', 'Cancel')}</button></div></div>`).join('')
@@ -1417,6 +1418,18 @@ function boxSheet() {
   sheet(`<h2 class="cp-sh">${T('อีเมลนี้ใช้แกะซองกับบัญชีอื่นแล้ว', 'This mailbox already opens packs')}</h2><p class="cp-vf-m" data-noloc>${esc(X.mail())}</p><p class="cp-hint">${T('อีเมลที่เข้ากล่องเดียวกันแกะซองได้บัญชีเดียว<br>เข้าสู่ระบบด้วยบัญชีแรกที่เคยแกะซองนะ', 'Addresses that reach one mailbox open packs with one account<br>Sign in with the account that opened them first')}</p>
     <div class="cp-acts"><button class="cp-btn is-quiet" data-cp="close">${T('เข้าใจแล้ว', 'Got it')}</button></div>`, 'is-gift');
 }
+/* an account that may not play for now (worker/gate.js; the owner, 29 Dec 2026): past the first five of one name, or at a mail service the cards do not know.
+   It still sees its album. How many of one name may play is never said here */
+const HOLD = new Set(['open', 'play', 'box', 'gift-take', 'act-send', 'trade', 'gift', 'give-go', 'mktrade', 'accept', 'swap-for', 'swap-k']);
+const holdSay = () => (me.hold === 'mail' ? [T('ใช้อีเมลนี้เล่นการ์ดยังไม่ได้', 'This address cannot play yet'), T('ระบบการ์ดรับ Gmail, Hotmail, Outlook, iCloud, Yahoo และอีเมลสถานศึกษาไทย อีเมลอื่นให้เชื่อมบัญชี Google ก่อน การ์ดที่มีอยู่ไม่หาย', 'The cards take Gmail, Hotmail, Outlook, iCloud, Yahoo and Thai school addresses. With any other, link a Google account first. The cards you have stay yours.')]
+  : [T('บัญชีนี้ถูกพักไว้', 'This account is on hold'), T('มีหลายบัญชีที่ชื่ออีเมลคล้ายกับบัญชีนี้ ตอนนี้ดูอัลบั้มได้ แต่เปิดซอง ให้ และแลกการ์ดไม่ได้ ถ้าคุณใช้บัญชีเดียว แจ้งอีเมลนี้มาทางช่องความคิดเห็นในหน้าโปรไฟล์', 'Several accounts have an address much like this one. You can see your album, but not open packs, give or trade. If this is your only account, tell us this address in the feedback box on your profile.')]);
+const holdGo = () => (me.hold === 'mail' ? `<button class="cp-btn" data-cp="google">${T('เชื่อมบัญชี Google', 'Link Google')}</button>` : '');
+const holdCard = () => { if (!me.hold) return ''; const [h, p] = holdSay(); return `<section class="cp-held"><h2>${h}</h2><p>${p}</p>${holdGo()}</section>`; };
+function holdSheet() { if (!me || !me.hold) return; const [h, p] = holdSay(); sheet(`<h2 class="cp-sh">${h}</h2><p class="cp-vf-m" data-noloc>${esc(X.mail())}</p><p class="cp-hint">${p}</p><div class="cp-acts">${holdGo()}<button class="cp-btn is-quiet" data-cp="close">${T('ปิด', 'Close')}</button></div>`, 'is-gift'); }
+async function holdGoogle(b) {   // the Google window is asked for first of all on the press, or Safari blocks it
+  const go = X.linkGoogle(); b.disabled = true; const err = await go; b.disabled = false; if (err) { X.toast(err); return; }
+  me = await api('/me').catch(() => me); X.badge(me.packs, me.album, me.badges); closeSheet(); draw(); if (!me.hold) X.toast(T('เชื่อมแล้ว เล่นการ์ดได้เลย', 'Linked: the cards are open to you'));
+}
 /* the owner's: accounts whose addresses look alike. Asked for only when it is unfolded; the Worker sends them with the middle hidden */
 let alike = null, alikeOpen = false;
 /* and who gets cards for nothing from others and never gives any back (the owner, 27 Dec 2026): counted since that day */
@@ -1514,12 +1527,67 @@ async function takeGave(b) {
   catch (e) { if (e.message !== 'changed') { b.disabled = false; X.toast(T('ดึงคืนไม่ได้ ลองใหม่อีกครั้ง', "Couldn't take them back, try again")); return; } said = T('จำนวนเพิ่งเปลี่ยนไป ดูรายการล่าสุดก่อน', 'The figures have just changed: look again first'); }
   gave = await api('/gave').catch(() => ({ err: 1 })); closeSheet(); if (view === 'packs') draw(); X.toast(said);
 }
+const alDay = (t) => new Date(t).toLocaleDateString(X.en ? 'en-GB' : 'th-TH', { day: 'numeric', month: 'short', timeZone: 'Asia/Bangkok' });
+const alSt = (x) => (x.st === 'hold' ? ` <i class="is-hold">${T('พักอยู่', 'on hold')}</i>` : x.st === 'ok' ? ` <i>${T('อนุญาตแล้ว', 'let through')}</i>` : '');
+const alRow = (x) => `<span data-noloc>${esc(x.m)}${alSt(x)}</span><small>${T(`แกะ ${num(x.n)} ซอง`, `${num(x.n)} opened`)} · ${T(`มี ${num(x.c)} ใบ`, `${num(x.c)} cards`)} · ${T('มา', 'since')} ${alDay(x.t)}</small>`;
 function alikeCard() {
   if (!me.lot) return '';
-  const l = alike && alike.groups;
-  return `<section class="cp-lot"><details class="cp-lot-each cp-al" data-al="alike"${alikeOpen ? ' open' : ''}><summary>${T('อีเมลที่คล้ายกัน', 'Addresses that look alike')}<span>🔒 ${T('เห็นเฉพาะคุณ', 'Only you see this')}</span></summary>${!alike ? `<p>${T('กำลังโหลด…', 'Loading…')}</p>` : alike.err ? `<p>${T('โหลดไม่ได้ ปิดแล้วเปิดใหม่อีกครั้ง', "Couldn't load it: fold and unfold to try again")}</p>`
-    : `${l.map((g) => `<div class="cp-al-g"><b>${T(`${g.length} บัญชี`, `${g.length} accounts`)}</b>${g.map((x) => `<div><span data-noloc>${esc(x.m)}</span><small>${T(`แกะแล้ว ${num(x.n)} ซอง`, `${num(x.n)} opened`)} · ${T('มา', 'since')} ${new Date(x.t).toLocaleDateString(X.en ? 'en-GB' : 'th-TH', { day: 'numeric', month: 'short', timeZone: 'Asia/Bangkok' })}</small></div>`).join('')}</div>`).join('') || `<p><b>${T('ยังไม่พบ', 'None so far')}</b></p>`}
-      <p>${T(`ดูจาก ${num(alike.seen)} บัญชีที่เข้ามาในระบบการ์ด ชื่ออีเมลเหมือนกันเมื่อตัดตัวเลข จุด และขีดออก อาจเป็นคนละคนก็ได้ ระบบจึงไม่บล็อกให้`, `From ${num(alike.seen)} accounts seen here. The names match once digits, dots and dashes are left out. They may be different people, so nobody is stopped.`)}</p>`}</details></section>`;
+  const l = alike && alike.groups, held = alike && !alike.err ? alike.held : me.held || 0;
+  return `<section class="cp-lot"><details class="cp-lot-each cp-al" data-al="alike"${alikeOpen ? ' open' : ''}><summary>${T('อีเมลที่คล้ายกัน', 'Addresses that look alike')}<span>🔒 ${held ? T(`พักอยู่ ${num(held)} บัญชี`, `${num(held)} on hold`) : T('เห็นเฉพาะคุณ', 'Only you see this')}</span></summary>${!alike ? `<p>${T('กำลังโหลด…', 'Loading…')}</p>` : alike.err ? `<p>${T('โหลดไม่ได้ ปิดแล้วเปิดใหม่อีกครั้ง', "Couldn't load it: fold and unfold to try again")}</p>`
+    : `${gateHtml()}${l.map((g, i) => { const h = g.filter((x) => x.st === 'hold').length; return `<div class="cp-al-g is-alike"><b>${T(`${num(g.length)} บัญชี`, `${num(g.length)} accounts`)}${h ? ` · ${T(`พักอยู่ ${num(h)}`, `${num(h)} on hold`)}` : ''}</b>${g.slice(0, 5).map((x) => `<div>${alRow(x)}</div>`).join('')}${g.length > 5 ? `<div><small>${T(`และอีก ${num(g.length - 5)} บัญชี`, `and ${num(g.length - 5)} more`)}</small></div>` : ''}<button class="cp-btn is-quiet cp-gvb" data-cp="al-g" data-i="${i}">${T('จัดการกลุ่มนี้', 'Manage')}</button></div>`; }).join('') || `<p><b>${T('ยังไม่พบ', 'None so far')}</b></p>`}
+      <p>${T(`ดูจาก ${num(alike.seen)} บัญชีที่เข้ามาในระบบการ์ด ชื่ออีเมลเหมือนกันเมื่อตัดตัวเลข จุด และขีดออก 5 บัญชีแรกเล่นได้ปกติ ตั้งแต่บัญชีที่ 6 พักให้เอง ดูอัลบั้มได้ แต่เปิดซอง ให้ และแลกการ์ดไม่ได้ ถ้าเป็นคนละคนกัน กดอนุญาตได้`, `From ${num(alike.seen)} accounts seen here. The names match once digits, dots and dashes are left out. The first five play on; from the sixth they are held: they see their album, but cannot open, give or trade. Let one through if it is somebody else.`)}</p>`}</details></section>`;
+}
+/* which mail services may play: off till the owner has seen how many accounts it touches */
+function gateHtml() {
+  const g = alike.gate;
+  return `<div class="cp-al-g is-gate"><b>${T('รับเฉพาะอีเมลที่รู้จัก', 'Only known mail services')} <i class="${g.on ? 'is-on' : ''}">${g.on ? T('เปิดอยู่', 'On') : T('ยังไม่เปิด', 'Off')}</i></b>
+    <div><small>${g.n ? T(`${g.on ? 'เล่นการ์ดไม่ได้' : 'ถ้าเปิด จะเล่นการ์ดไม่ได้'} ${num(g.n)} บัญชี เคยแกะซองแล้ว ${num(g.open)}`, `${g.on ? 'Stopped' : 'Would stop'} ${num(g.n)} accounts; ${num(g.open)} have opened a pack`) : T('ไม่มีบัญชีไหนได้รับผลกระทบ', 'It touches no account')}${g.maybe ? `<br>${T(`อาจน้อยกว่านี้ ยังไม่รู้ว่า ${num(g.maybe)} บัญชีผูก Google ไว้หรือไม่ จะรู้เมื่อเขาเข้ามาอีกครั้ง`, `Maybe fewer: ${num(g.maybe)} have not been back since, so whether they have Google is not known`)}` : ''}</small></div>
+    ${g.doms.length ? `<div class="cp-doms">${g.doms.map(([d, n]) => `<span data-noloc>${esc(d)} <b>${num(n)}</b></span>`).join('')}</div>` : ''}
+    <button class="cp-btn is-quiet cp-gvb" data-cp="gate">${g.on ? T('ปิด', 'Turn off') : T('เปิดใช้', 'Turn on')}</button></div>`;
+}
+function askGate() {
+  const g = alike.gate;
+  sheet(`<h2 class="cp-sh">${g.on ? T('รับทุกอีเมลเหมือนเดิมไหม?', 'Take any address again?') : T('รับเฉพาะอีเมลที่รู้จักไหม?', 'Only take known mail services?')}</h2><p class="cp-hint">${g.on ? T('บัญชีที่ถูกหยุดเพราะข้อนี้จะเล่นการ์ดได้ทันที<br>กลุ่มชื่อคล้ายกันที่พักไว้ยังพักเหมือนเดิม', 'Those it stopped can play at once.<br>Accounts on hold for their name stay so.')
+    : T(`Gmail, Hotmail, Outlook, iCloud, Yahoo และอีเมลสถานศึกษาไทย เล่นได้เหมือนเดิม<br>อีเมลอื่น ${num(g.n)} บัญชี ต้องเชื่อม Google ก่อนจึงเล่นต่อได้ การ์ดไม่หาย<br>ส่วนอื่นของเว็บใช้ได้ปกติ`, `Gmail, Hotmail, Outlook, iCloud, Yahoo and Thai schools play as before.<br>${num(g.n)} accounts elsewhere must link Google first. Their cards stay.<br>The rest of the site is untouched.`)}</p>
+    <div class="cp-acts"><button class="cp-btn" data-cp="gate-go">${g.on ? T('ปิดกฎนี้', 'Turn it off') : T('เปิดใช้', 'Turn it on')}</button><button class="cp-btn is-quiet" data-cp="close">${T('ยังก่อน', 'Not yet')}</button></div>`, 'is-gift');
+}
+/* one group: which accounts, and what to do with them. Those on hold are picked to begin with */
+function alSheet(i) {
+  const g = alike && alike.groups && alike.groups[i]; if (!g) return;
+  const some = g.some((x) => x.st === 'hold');
+  const el = sheet(`<h2 class="cp-sh">${T(`${num(g.length)} บัญชีที่ชื่อคล้ายกัน`, `${num(g.length)} accounts of one name`)}</h2><div class="cp-alb-h"><span></span><button class="cp-link" data-cp="al-all"></button></div>
+    <div class="cp-al-l">${g.map((x) => `<label class="cp-al-p"><input type="checkbox" value="${esc(x.a)}"${!some || x.st === 'hold' ? ' checked' : ''}><div>${alRow(x)}</div></label>`).join('')}</div>
+    <div class="cp-acts cp-alb-go"><button class="cp-btn" data-cp="al-back">${T('ดึงการ์ดคืน', 'Take cards back')}</button><button class="cp-btn is-quiet" data-cp="al-hold">${T('พัก', 'Hold')}</button><button class="cp-btn is-quiet" data-cp="al-ok">${T('อนุญาต', 'Let through')}</button></div>`, 'is-alm');
+  el._g = g; el.querySelector('.cp-al-l').onchange = () => alCount(el); alCount(el);
+}
+const alIds = (el) => [...el.querySelectorAll('.cp-al-p input:checked')].map((x) => x.value);
+function alCount(el) {
+  const ids = alIds(el), l = el._g.filter((x) => ids.includes(x.a)), cards = l.reduce((a, x) => a + x.c, 0), off = (a, v) => { el.querySelector(`[data-cp="${a}"]`).disabled = v; };
+  el.querySelector('.cp-alb-h span').textContent = T(`เลือก ${num(l.length)} บัญชี · การ์ด ${num(cards)} ใบ`, `${num(l.length)} picked · ${num(cards)} cards`); el.querySelector('[data-cp="al-all"]').textContent = l.length === el._g.length ? T('ไม่เลือกเลย', 'None') : T('เลือกทั้งหมด', 'All');
+  off('al-back', !cards); off('al-hold', !l.some((x) => x.st !== 'hold')); off('al-ok', !l.some((x) => x.st !== 'ok'));
+}
+async function alSet(b, ok) {
+  const ids = alIds(b.closest('.cp-ov')); b.disabled = true;
+  try { alike = await api('/hold', { ids, ok }); me.held = alike.held; } catch (e) { b.disabled = false; X.toast(T('ทำไม่สำเร็จ ลองใหม่อีกครั้ง', 'It did not go through, try again')); return; }
+  closeSheet(); if (view === 'packs') draw(); X.toast(ok ? T(`อนุญาตแล้ว ${num(ids.length)} บัญชี`, `${num(ids.length)} let through`) : T(`พักแล้ว ${num(ids.length)} บัญชี`, `${num(ids.length)} on hold`));
+}
+/* what they hold, and where cards have gone already; then once more before it is done, since it cannot be undone */
+let alTake = null;
+async function alBack(b) {
+  const ids = alIds(b.closest('.cp-ov')); b.disabled = true; let r;
+  try { r = await api('/hold/see', { ids }); } catch (e) { b.disabled = false; X.toast(T('โหลดไม่ได้ ลองใหม่อีกครั้ง', "Couldn't load it, try again")); return; }
+  alTake = { ids, sum: r.sum }; const out = r.to.reduce((a, x) => a + x.n, 0);
+  sheet(`<h2 class="cp-sh">${T(`ดึงการ์ดคืน ${num(r.sum)} ใบไหม?`, `Take ${num(r.sum)} card${r.sum > 1 ? 's' : ''} back?`)}</h2><p class="cp-gvm">${T(`จาก ${num(r.n)} บัญชี`, `From ${num(r.n)} account${r.n > 1 ? 's' : ''}`)}</p><p class="cp-gvn">${[...HI].filter((f) => r.c[f]).map((f) => `<span>${FIN[f][1]} ${FIN[f][0]} <b>${num(r.c[f])}</b></span>`).join('')}</p>
+    <p class="cp-hint">${T('การ์ดทุกใบในอัลบั้มของบัญชีเหล่านี้จะกลับเข้าล็อต<br>ให้คนอื่นสุ่มเจอได้ และบัญชีจะถูกพักไว้<br>ทำแล้วย้อนกลับไม่ได้', 'Every card in these albums goes back in the lot,<br>where anyone may draw it, and the accounts stay on hold.<br>This cannot be undone.')}</p>
+    <div class="cp-al-to"><b>${out ? T(`ให้การ์ดออกไปแล้ว ${num(out)} ใบ`, `${num(out)} already given away`) : T('ยังไม่เคยให้การ์ดฟรีกับบัญชีอื่น', 'None given to anyone else')}</b>${r.to.slice(0, 12).map((x) => `<div><span data-noloc>${esc(x.m || T('ไม่ทราบอีเมล', 'No address'))}</span><small>${num(x.n)}${T(' ใบ', '')}</small></div>`).join('')}${r.to.length > 12 ? `<div><small>${T(`และอีก ${num(r.to.length - 12)} บัญชี`, `and ${num(r.to.length - 12)} more`)}</small></div>` : ''}
+      <small>${T('การ์ดที่ให้ออกไปแล้วไม่ได้ถูกดึงคืนด้วย ดูและดึงต่อได้ที่ “ให้การ์ดฝั่งเดียว” ส่วนการ์ดที่แลกออกไปดูย้อนหลังไม่ได้', 'Those are not taken back here: see “Cards given one way”. Cards that went in a swap cannot be traced.')}</small></div>
+    <div class="cp-acts cp-alb-go"><button class="cp-btn" data-cp="al-back-go">${T(`ดึงคืน ${num(r.sum)} ใบ`, `Take ${num(r.sum)} back`)}</button><button class="cp-btn is-quiet" data-cp="close">${T('ยังก่อน', 'Not yet')}</button></div>`, 'is-alm');
+}
+async function alBackGo(b) {
+  if (!alTake) return; b.disabled = true; b.textContent = T('กำลังดึงคืน…', 'Working…'); let said;
+  try { const r = await api('/hold/back', alTake); me.lot = r.lot; me.held = r.held; alike = r; said = T(`ดึงคืนเข้าล็อตแล้ว ${num(r.n)} ใบ`, `${num(r.n)} back in the lot`); }
+  catch (e) { said = e.message === 'changed' ? T('จำนวนเพิ่งเปลี่ยนไป ดูรายการล่าสุดก่อน', 'The figures have just changed: look again first') : T('ทำไม่สำเร็จ ดูรายการล่าสุดก่อนลองใหม่', 'It did not go through: look again before trying'); alike = await api('/alike').catch(() => ({ err: 1 })); }
+  alTake = null; gave = null; closeSheet(); if (view === 'packs') draw(); X.toast(said);
 }
 document.addEventListener('toggle', (e) => {
   if (!e.target.classList || !e.target.classList.contains('cp-al')) return;
@@ -2006,6 +2074,15 @@ function sumSheet(s, fresh) {
 function onClick(e) {
   const b = e.target.closest('[data-cp]'); if (!b) return;
   const a = b.dataset.cp;
+  if (me && me.hold && HOLD.has(a)) { holdSheet(); return; }
+  if (a === 'google') { holdGoogle(b); return; }
+  if (a === 'al-g') { alSheet(+b.dataset.i); return; }
+  if (a === 'al-all') { const el = b.closest('.cp-ov'), l = [...el.querySelectorAll('.cp-al-p input')], v = !l.every((x) => x.checked); l.forEach((x) => { x.checked = v; }); alCount(el); return; }
+  if (a === 'al-hold' || a === 'al-ok') { alSet(b, a === 'al-ok'); return; }
+  if (a === 'al-back') { alBack(b); return; }
+  if (a === 'al-back-go') { alBackGo(b); return; }
+  if (a === 'gate') { askGate(); return; }
+  if (a === 'gate-go') { b.disabled = true; api('/gate', { on: !alike.gate.on }).then((r) => { alike = r; closeSheet(); if (view === 'packs') draw(); X.toast(r.gate.on ? T('เปิดใช้แล้ว', 'On') : T('ปิดแล้ว', 'Off')); }, () => { b.disabled = false; X.toast(T('ทำไม่สำเร็จ ลองใหม่อีกครั้ง', 'It did not go through, try again')); }); return; }
   if (a === 'signin') { closeSheet(); return X.signIn(); }
   if (a === 'tab') { albumQ = ''; view = b.dataset.v; draw(); return; }
   if (a === 'amem') { step = true; albumSet = 'm-' + b.dataset.v; draw(); return; }   // a page of its own, so going back lands on the piles where they were

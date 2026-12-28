@@ -42379,6 +42379,11 @@ function cardsCtx(){
     known:() => { try{ return Object.keys(localStorage).some(k => k.startsWith('48thdb-cards:')); }catch(e){ return false; } },   // an album has been open on this device
     guest:() => !!(fbAuth.currentUser && (fbAuth.currentUser.isAnonymous || halfIn(fbAuth.currentUser))),
     mail:() => (fbAuth.currentUser && fbAuth.currentUser.email) || '',
+    linkGoogle:async () => { const en = isEN();   // a Google account tied to this one, so the album stays where it is: '' when done, else what to tell the reader
+      try{ await fbAuth.currentUser.linkWithPopup(new firebase.auth.GoogleAuthProvider()); await fbAuth.currentUser.getIdToken(true); return ''; }
+      catch(e){ const c = (e && e.code) || ''; if(c === 'auth/provider-already-linked'){ try{ await fbAuth.currentUser.getIdToken(true); return ''; }catch(x){ return authErrorText(x); } }
+        return c === 'auth/popup-closed-by-user' || c === 'auth/cancelled-popup-request' ? (en ? 'The Google window was closed first. Try again.' : 'ปิดหน้าต่าง Google ก่อนยืนยัน ลองใหม่อีกครั้ง') : c === 'auth/popup-blocked' ? (en ? 'Your browser blocked the Google window. Allow pop-ups and try again.' : 'เบราว์เซอร์กันหน้าต่าง Google ไว้ อนุญาตป๊อปอัปแล้วลองใหม่')
+          : c === 'auth/credential-already-in-use' || c === 'auth/email-already-in-use' ? (en ? 'That Google account already has an account here. Pick another, or sign in with it.' : 'บัญชี Google นี้มีบัญชีเว็บอยู่แล้ว เลือกบัญชีอื่น หรือเข้าสู่ระบบด้วยบัญชีนั้น') : authErrorText(e); } },
     signIn:() => { _authTo = 'cards'; state.view = 'auth'; render(); pushHistory(); },
     openCards:() => { state.view = 'cards'; state.cardTab = 'album'; state.cardSet = ''; state.selectedId = null; state.selectedEvent = null; render(); pushHistory(); window.scrollTo(0, 0); },
     openMember:id => { state.selectedId = id; state.editingId = null; renderMain(); pushHistory(); },
@@ -42387,8 +42392,8 @@ function cardsCtx(){
 }
 function cardsLoad(){
   return _cardsLoad || (_cardsLoad = new Promise((ok, no) => {
-    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/cardpack.css?v=60'; document.head.appendChild(css);
-    const js = document.createElement('script'); js.src = '/cardpack.js?v=77'; js.onload = ok; js.onerror = no; document.head.appendChild(js);
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/cardpack.css?v=61'; document.head.appendChild(css);
+    const js = document.createElement('script'); js.src = '/cardpack.js?v=78'; js.onload = ok; js.onerror = no; document.head.appendChild(js);
   }));
 }
 /* one of her cards held up, from her page */
