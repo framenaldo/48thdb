@@ -68,6 +68,8 @@
  *   GET  /cards/sets -> { sets }         which sets are out, signed out too; never how many
  *   GET  /cards/left?v= -> { v, lot? }                                    (the owner: the lots as they stand now; `lot` only when they moved since `v`)
  *   POST /cards/lot/more { lot, ids, g, h, c, made } -> { n, lot }         (the owner: the next lot, for the sets and the levels chosen, up to a lot's ceiling)
+ *   POST /cards/lot/more { even:true, ids, made } -> { n, lot }          (the owner: one lot's worth of each of these sets, all levels at once: what is still to go
+ *        out of the lot under way, the rest off the next. In one write, so no pack is ever drawn between the two)
  *   POST /cards/gift/new { n, each, days, name? } -> { code, gifts }     (the owner: a link that hands out n packs of 1 or 5 cards, one an account)
  *   GET  /cards/gift?c=<code>              -> { name, each, st }     (st: ok, out, ended, or had: this account has taken its pack)
  *   POST /cards/gift/take { c }            -> { packs }     (the pack waits in the reader's own list; opened with kind 'gift')
@@ -82,6 +84,8 @@
  *        (a gift: free, how many more may be taken for nothing this week, and toll { g, h, c }, what the rest of them cost)
  *   POST /cards/trade/accept { c, pay? }   -> { ok, album }     (pay: the cards picked, when the offer asks for any, or for the toll)
  *   POST /cards/trade/cancel { c }         -> { ok }
+ *   GET  /cards/plan                       -> { w, wn, day, wait, from }     (the owner, to know how much to let out: w readers open the week's pack, wn of them
+ *        have this week's; day: cards a day from every other pack; wait: gift cards not opened yet; from: since when `day` is counted. Counts only, of nobody)
  *   GET  /cards/find?k=<card>              -> { out, held, miss:[{ k, n }], twice, card? }     (the owner, when a reader says a card is lost: every card given
  *        out counted against the albums; `card`: who holds this one, whose open offers it is in, what is noted of it given for nothing. Only reads)
  */
@@ -101,6 +105,7 @@ const GET_FREE = 10;   // a week, and so in one link (the page has it too)
 const GIVE_MAX = 500, GIVE_OPEN = 50, isGift = (t) => !t.want.length && !t.any;
 const weekOf = (d) => addDays(d, -((new Date(d + 'T00:00:00Z').getUTCDay() + 1) % 7));   // its Saturday
 const hadWeek = (u, day) => u.wk === weekOf(day) || (u.wk === '2026-12-21' && weekOf(day) === '2026-12-26');   // the first packs, opened on 26 and 27 Dec, were noted under that week's Monday
+const OPENED = Date.parse('2026-12-26T18:00:00+07:00'), USE_KEEP = 60;   // when the first packs could be opened; how many days of the cards used a day are kept (`use`)
 const NONE = { g: 0, h: 0, c: 0 }, sum3 = (o) => o.g + o.h + o.c;
 const thDay = (ms = Date.now()) => new Date(ms + 7 * 3600e3).toISOString().slice(0, 10);
 const thWeekday = (ms = Date.now()) => new Date(ms + 7 * 3600e3).getUTCDay();
@@ -350,6 +355,33 @@ export class CardBank {
       return { runs, lot: part ? runs.length : runs.length + 1, room: Object.fromEntries([...'ghc'].map((f) => [f, cap ? cap[f] - (part ? Math.min(last[f], cap[f]) : 0) : 0])) }; };
     return { lots, all, cap, at };
   }
+  /* how many cards went out each day, by the kind of pack: counts only */
+  async used(day, kind, n) {
+    const s = (await this.state.storage.get('use')) || { t0: Date.now(), d: {} }, d = s.d[day] = s.d[day] || {}; d[kind] = (d[kind] || 0) + n;
+    for (const k of Object.keys(s.d)) if (k < addDays(day, -USE_KEEP)) delete s.d[k];
+    return s;
+  }
+  /* how fast the cards go (the owner, 28 Dec 2026). The week's packs come all at once on a Saturday and links are the owner's own doing, so both are apart
+     from the daily rate: the last seven days, or, until two days have been counted, everything given out since the first packs less those two */
+  async plan(D, day) {
+    const get = (k) => this.state.storage.get(k), now = Date.now(), week = weekOf(day), use = (await get('use')) || { t0: now, d: {} }, rest = (d) => Object.entries(d || {}).reduce((a, [k, n]) => a + (k === 'wk' || k === 'gift' ? 0 : n), 0);
+    let w = 0, wn = 0, wait = 0, took = 0;
+    for (let last = ''; ;) {
+      const l = await this.state.storage.list({ prefix: 'm:', limit: 400, ...(last ? { startAfter: last } : {}) });
+      for (const [, u] of l) { const n = hadWeek(u, day); if (n) wn++; if (n || hadWeek(u, addDays(week, -1))) w++; for (const g of u.gf || []) wait += g.each; }
+      if (l.size < 400) break; last = [...l.keys()].pop();
+    }
+    const mineWait = wait; for (const c of (await get('gifts')) || []) { const g = await get('g:' + c); if (g) { took += g.got.length * g.each; if (giftSt(g) === 'ok') wait += (g.n - g.got.length) * g.each; } }
+    let seed = await get('use0');
+    if (seed === undefined) {   // once, in the first week: what went out before anything was counted
+      let all = 0; for (const s of D.series) all += Object.values((await get('lot:' + s.id)) || {}).reduce((a, n) => a + n, 0);
+      const mine = Object.values(use.d).reduce((a, d) => a + rest(d), 0);
+      seed = week === '2026-12-26' ? Math.max(0, all - wn * 5 - (took - mineWait) - mine) : 0; await this.state.storage.put('use0', seed);
+    }
+    const old = now - use.t0 >= 2 * DAY, from = old ? Math.max(use.t0, Date.parse(addDays(day, -6) + 'T00:00:00+07:00')) : week === '2026-12-26' ? OPENED : use.t0, first = thDay(from);
+    const n = Object.entries(use.d).reduce((a, [k, d]) => a + (k >= first ? rest(d) : 0), old ? 0 : seed);
+    return { w, wn, wait, day: Math.round(n / Math.max(.25, (now - from) / DAY)), from };
+  }
   /* for the owner's eyes only: every set, how many are made of each member, how many are left */
   async lotSum(D) {
     const B = await this.runs(), ctr = (await this.state.storage.get('ctr')) || {}, all = [];
@@ -437,6 +469,7 @@ export class CardBank {
       if (!own) return say({ error: 'owner' }, 403);
       const s = await this.leftNow(D); return say(s.v === url.searchParams.get('v') ? { v: s.v } : s);
     }
+    if (path === '/plan') { if (!own) return say({ error: 'owner' }, 403); return say(await this.plan(D, day)); }
     if (path === '/find') {
       if (!own) return say({ error: 'owner' }, 403);
       const k = String(url.searchParams.get('k') || ''), L = await this.lot(D), out = {}, held = {}, at = []; let twice = 0;
@@ -508,17 +541,18 @@ export class CardBank {
        many cards those sets had when the owner looked: a request sent twice is refused, not added twice */
     if (path === '/lot/more') {
       if (!own) return say({ error: 'owner' }, 403);
-      const ids = Array.isArray(body.ids) ? body.ids : [], sets = D.series.filter((x) => ids.includes(x.id)), add = {}, B = await this.runs();
+      const ids = Array.isArray(body.ids) ? body.ids : [], sets = D.series.filter((x) => ids.includes(x.id)), add = {}, B = await this.runs(), even = body.even === true;
       for (const f of 'ghc') { add[f] = Number(body[f] || 0); if (!Number.isInteger(add[f]) || add[f] < 0) return say({ error: 'number' }, 400); }
       if (!B.cap || !sets.length || sets.length !== ids.length) return say({ error: 'number' }, 400);
-      if (sets.some((x) => B.at(x.id).lot !== Number(body.lot)) || sets.reduce((a, x) => a + x.members.length * sum3(B.lots[x.id] || NONE), 0) !== Number(body.made)) return say({ error: 'changed' }, 409);
-      if ([...'ghc'].some((f) => add[f] > Math.max(...sets.map((x) => B.at(x.id).room[f])))) return say({ error: 'cap' }, 400);
+      if (even && sets.some((x) => !B.lots[x.id])) return say({ error: 'number' }, 400);
+      if ((!even && sets.some((x) => B.at(x.id).lot !== Number(body.lot))) || sets.reduce((a, x) => a + x.members.length * sum3(B.lots[x.id] || NONE), 0) !== Number(body.made)) return say({ error: 'changed' }, 409);
+      if (!even && [...'ghc'].some((f) => add[f] > Math.max(...sets.map((x) => B.at(x.id).room[f])))) return say({ error: 'cap' }, 400);
       let n = 0;
       for (const x of sets) {
-        const at = B.at(x.id), run = { ...(at.runs[at.lot - 1] || NONE) }, all = { ...(B.lots[x.id] || NONE) };
-        for (const f of 'ghc') { const k = Math.min(add[f], at.room[f]); run[f] += k; all[f] += k; n += k * x.members.length; }
+        const at = B.at(x.id), run = { ...(at.runs[at.lot - 1] || NONE) }, all = { ...(B.lots[x.id] || NONE) }, next = { ...NONE };
+        for (const f of 'ghc') { const k = Math.min(even ? B.cap[f] : add[f], at.room[f]), m = even ? B.cap[f] - k : 0; run[f] += k; next[f] = m; all[f] += k + m; n += (k + m) * x.members.length; }
         if (sum3(all) === sum3(B.lots[x.id] || NONE)) continue;
-        at.runs[at.lot - 1] = run; B.all[x.id] = at.runs; B.lots[x.id] = all;
+        at.runs[at.lot - 1] = run; if (sum3(next)) at.runs[at.lot] = next; B.all[x.id] = at.runs; B.lots[x.id] = all;
       }
       if (!n) return say({ error: 'number' }, 400);
       this.moves++; await this.state.storage.put({ lots: B.lots, runs: B.all, cap: B.cap });
@@ -610,7 +644,7 @@ export class CardBank {
       const cards = this.draw(L, kind, many);
       for (const c of cards) { u.c[c.k] = (u.c[c.k] || 0) + 1; u.s[c.k] = [...(u.s[c.k] || []), c.no].sort((a, b) => a - b); }
       u.n = (u.n || 0) + 1; this.oshi(u, D, body.o, day, true); const bd = this.award(u, h, D, L);
-      this.moves++; await this.state.storage.put({ ['m:' + h]: u, ...Object.fromEntries(L.all.filter((x) => cards.some((c) => c.k.startsWith(x.set.id + ':'))).flatMap((x) => [['lot:' + x.set.id, x.out], ['back:' + x.set.id, x.back]])) });   // the reader's cards and the heap, together
+      this.moves++; await this.state.storage.put({ ['m:' + h]: u, use: await this.used(day, kind, cards.length), ...Object.fromEntries(L.all.filter((x) => cards.some((c) => c.k.startsWith(x.set.id + ':'))).flatMap((x) => [['lot:' + x.set.id, x.out], ['back:' + x.set.id, x.back]])) });   // the reader's cards and the heap, together
       return say({ cards: cards.map((c) => ({ k: c.k })), album: u.c, badges: bd, ...(own ? { lot: await this.lotSum(D) } : {}), packs: this.packs(u, day, L) });
     }
 

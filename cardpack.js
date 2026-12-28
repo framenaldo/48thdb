@@ -395,7 +395,7 @@ function lotCard() {
     ${on.length ? `<div class="cp-lot-sum"><strong>${num(sum3(all.left))}</strong><span>${T(`ใบที่เหลือ จาก ${num(sum3(all.of))} ใบ`, `cards left of ${num(sum3(all.of))}`)}</span><em>${T(`อยู่ในอัลบั้มแล้ว ${num(sum3(all.of) - sum3(all.left))} ใบ`, `${num(sum3(all.of) - sum3(all.left))} in albums`)}</em></div>${lotBars(all)}` : ''}
     ${!on.length ? `${lotForm('*', T(`ปล่อยทุกชุด (${free.length} ชุด)`, `Release every set (${free.length})`))}
     <p>${T('จำนวนต่อเมมเบอร์ 1 คนในแต่ละชุด ปล่อยแล้วลดไม่ได้ และเป็นเพดานของทุกล็อตต่อไป', 'How many of each member in a set. Once released it cannot be cut, and it is the ceiling of every lot after.')}</p>` : ''}
-    ${on.length ? `${lotRuns()}<button class="cp-btn is-quiet cp-more-b" data-cp="more">${T(`ปล่อยล็อต ${openLots()[0]}`, `Release lot ${openLots()[0]}`)}</button>` : ''}
+    ${on.length ? `${lotRuns()}<button class="cp-btn cp-more-b" data-cp="even">${T('ปล่อยรอบสมดุล', 'Release a balanced round')}</button><p class="cp-even-n">${T('ปล่อย Gold, Holo และ Common พร้อมกัน สัดส่วนเท่าล็อต 1', 'Gold, Holo and Common together, in lot 1’s proportions')}</p><button class="cp-btn is-quiet cp-more-b" data-cp="more">${T(`ปล่อยล็อต ${openLots()[0]}`, `Release lot ${openLots()[0]}`)}</button>` : ''}
     ${on.length ? ctrLot() : ''}
     <details class="cp-lot-each" data-fold="lots"${folds.lots ? ' open' : ''}><summary>${T(`ดูทีละชุด (${me.lot.length})`, `One set at a time (${me.lot.length})`)}</summary>${me.lot.map(lotOne).join('')}</details></section>`;
 }
@@ -512,9 +512,80 @@ function askMore(p) {
     <p class="cp-hint">${T(`รวม ${num(p.all)} ใบ รวมกับที่เหลืออยู่ ซองทุกแบบสุ่มเจอได้ทันที`, `${num(p.all)} cards join what is left. Every pack can draw them straight away.`)}<br><b>${T('ปล่อยแล้วเอาคืนไม่ได้', 'Once released, they cannot be taken back.')}</b></p>
     <div class="cp-acts"><button class="cp-btn" data-cp="more-go">${T('ปล่อยเลย', 'Release')}</button><button class="cp-btn is-quiet" data-cp="more-edit">${T('กลับไปแก้', 'Change it')}</button></div>`, 'is-lots');
 }
+/* a balanced round (the owner, 28 Dec 2026): one lot's worth of each set at once, what is still to go out of the lot under way and the rest off
+   the next, so the levels keep lot 1's proportions. Let out alone, the Gold and Holo of a lot whose Common is nearly gone would fill the packs.
+   How much to let out is worked out from how fast the cards go (`/cards/plan`): enough to last as long as the owner says, the sets this round has
+   not reached yet first, then those with the least left */
+const evenPool = () => me.lot.filter((L) => L.each && L.cap), evenSize = (l) => l.reduce((a, L) => a + sum3(L.cap) * L.n, 0);
+let evenPlan = null;
+const DAYMS = 864e5, satAfter = (t) => { const d = new Date(t + 7 * 36e5), n = (6 - d.getUTCDay() + 7) % 7 || 7; return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + n) - 7 * 36e5; };   // the next Saturday, 00:00 Thai time
+const evenNow = (P) => P.wait + (P.w - P.wn) * 5, dayWord = (t) => new Date(t).toLocaleDateString(X.en ? 'en-GB' : 'th-TH', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Bangkok' });
+/* cards wanted in so many days: gift packs and the week's not opened yet, the daily ones, and five a reader for each Saturday on the way */
+function evenNeed(P, days) { let n = evenNow(P) + P.day * days; for (let t = satAfter(Date.now()); t <= Date.now() + days * DAYMS; t += 7 * DAYMS) n += P.w * 5; return Math.round(n); }
+/* the day so many cards would be gone, or null when they last two months and more */
+function evenEnd(P, stock) {
+  let t = Date.now(), n = stock - evenNow(P); const end = t + 60 * DAYMS; if (n <= 0) return t;
+  for (;;) { const s = satAfter(t), use = P.day * (s - t) / DAYMS; if (P.day && n <= use) return t + n / P.day * DAYMS; if (s > end) return null; n -= use; t = s; if (n <= P.w * 5) return t; n -= P.w * 5; }
+}
+function evenRec(want) {
+  const got = [], q = evenPool().sort((a, b) => sum3(a.each) - sum3(b.each) || sum3(a.left) / a.n - sum3(b.left) / b.n);
+  for (const L of q) if (evenSize(got) < want) got.push(L); return got;
+}
+function evenSum(l) {
+  const lots = {}, add = { g: 0, h: 0, c: 0 }, put = (n, f, k) => { if (k) { (lots[n] = lots[n] || { g: 0, h: 0, c: 0 })[f] += k; add[f] += k; } };
+  for (const L of l) for (const f of 'ghc') { const k = Math.min(L.cap[f], L.room[f]); put(L.lot, f, k * L.n); put(L.lot + 1, f, (L.cap[f] - k) * L.n); }
+  const left = { g: 0, h: 0, c: 0 }; for (const L of me.lot) if (L.left) for (const f of 'ghc') left[f] += L.left[f];
+  return { l, lots, add, all: sum3(add), left };
+}
+/* how near what packs draw from is to lot 1's proportions, now and after: 100% is the same, and the level furthest off decides (half as many Gold
+   as there should be, or twice as many, is 50%). Center cards are apart from it */
+function evenMix(o, cap) {
+  const n = sum3(o), c = sum3(cap), pc = {}; let far = 'g', bal = 1; if (!n) return null;
+  for (const f of 'ghc') { pc[f] = o[f] / n; const q = cap[f] / c, r = q && pc[f] ? Math.min(pc[f] / q, q / pc[f]) : q || pc[f] ? 0 : 1; if (r < bal) { bal = r; far = f; } }
+  return { pc, bal, far, more: pc[far] > cap[far] / c };
+}
+const pct = (v) => `${v && v < .0995 ? (v * 100).toFixed(1) : Math.round(v * 100)}%`;
+function evenBal(p) {
+  const cap = p.l[0].cap, a = evenMix(p.left, cap), z = evenMix(Object.fromEntries([...'ghc'].map((f) => [f, p.left[f] + p.add[f]])), cap), one = evenMix(cap, cap), ok = z.bal >= .9;
+  const row = (t, m, c = '') => `<tr class="${c}"><th scope="row">${t}</th>${[...'ghc'].map((f) => `<td>${m ? pct(m.pc[f]) : '–'}</td>`).join('')}</tr>`;
+  const P = evenPlan, end = P && [sum3(p.left), sum3(p.left) + p.all].map((n) => evenEnd(P, n)), word = (t) => t ? dayWord(t) : T('เกิน 2 เดือน', '2 months +');
+  return [`<div class="cp-even-o${ok ? ' is-ok' : ''}"><span>${T('ความสมดุลของการ์ดในคลัง', 'How balanced the cards left are')}</span><b>${a ? pct(a.bal) : '–'}</b><i aria-hidden="true">→</i><b class="is-now">${pct(z.bal)}</b><small>${T('ตอนนี้', 'now')}</small><small>${T('หลังปล่อย', 'after')}</small>
+    <p>${ok ? T('ใกล้เคียงล็อต 1', 'Close to lot 1') : z.more ? T(`${FIN[z.far][0]} ยังออกง่ายกว่าล็อต 1`, `${FIN[z.far][0]} still comes easier than in lot 1`) : T(`${FIN[z.far][0]} ยังออกยากกว่าล็อต 1`, `${FIN[z.far][0]} is still harder to find than in lot 1`)}</p>${end ? `<span class="is-end">${T('การ์ดน่าจะหมดราว', 'The cards would run out about')}</span><b class="is-d">${word(end[0])}</b><i aria-hidden="true">→</i><b class="is-d">${word(end[1])}</b>` : ''}</div>`, `<div class="cp-runs is-pc"><table><caption>${T('โอกาสเจอต่อการ์ด 1 ใบ', 'The chance of each, a card')}</caption><tbody>${row(T('ตอนนี้', 'Now'), a)}${row(T('หลังปล่อย', 'After'), z, 'is-to')}${row(T('ล็อต 1', 'Lot 1'), one)}</tbody></table></div>`];
+}
+function evenForm(was) {
+  const at = was || { mode: 'rec', ids: [], days: 7 }, l = evenPool(), left = l.reduce((a, L) => a + sum3(L.left), 0), full = evenSize(l);
+  const el = sheet(`<h2 class="cp-sh">${T('ปล่อยรอบสมดุล', 'Release a balanced round')}</h2><form class="cp-gf cp-more"></form>`, 'is-lots is-more'), f = el.querySelector('form');
+  const pill = (name, v, on, t) => `<label><input type="radio" name="${name}" value="${v}"${on ? ' checked' : ''}><span>${t}</span></label>`, want = () => evenPlan ? Math.max(0, Math.ceil((evenNeed(evenPlan, at.days) - left) / 100) * 100) : 0;
+  const picked = () => at.mode === 'all' ? l : at.mode === 'rec' ? evenRec(want()) : l.filter((L) => at.ids.includes(L.id));
+  f.innerHTML = `<div class="cp-even-p"></div>
+    <div><em>${T('ชุดไหน', 'Which sets')}</em><div class="cp-gf-p" role="radiogroup">${pill('mode', 'rec', at.mode === 'rec', T('แนะนำ', 'Suggested'))}${pill('mode', 'all', at.mode === 'all', T(`ทุกชุด (${l.length})`, `All (${l.length})`))}${pill('mode', 'pick', at.mode === 'pick', T('เลือกเอง', 'Pick'))}</div>
+      <div class="cp-more-l">${l.map((L) => `<label><input type="checkbox" name="set" value="${esc(L.id)}"${at.ids.includes(L.id) ? ' checked' : ''}><i></i><b data-noloc>${esc(setName(data.series.find((x) => x.id === L.id)) || L.id)}</b><small>${T(`เหลือ ${num(sum3(L.left))}`, `${num(sum3(L.left))} left`)}</small></label>`).join('')}</div></div>
+    <div class="cp-even"></div><button class="cp-btn is-big">${T('ต่อไป', 'Next')}</button>`;
+  /* what the cards are used at, and so how many are wanted */
+  const plan = (bad) => { const P = evenPlan, w = want(), t = (v, n, small) => `<div><small>${n}</small><b>${v}</b><small>${small}</small></div>`;
+    f.querySelector('.cp-even-p').innerHTML = !P ? `<p class="cp-hint">${bad ? T('คำนวณไม่ได้ตอนนี้ ลองเปิดใหม่อีกครั้ง หรือเลือกชุดเอง', 'Could not work it out just now. Open this again, or pick the sets') : T('กำลังคำนวณจากการ์ดที่ใช้ไป…', 'Working it out from the cards used…')}</p>` : `<em>${T('การ์ดถูกใช้ไปเท่าไหร่', 'How fast the cards go')}</em>
+      <div class="cp-even-u">${t(num(left), T('เหลือตอนนี้', 'Left now'), T('ใบ', 'cards'))}${t(num(P.day), T('ใช้วันละราว', 'A day, about'), T('ไม่รวมซองเสาร์', 'Saturdays apart'))}${t(num(P.w * 5), T('ทุกวันเสาร์ราว', 'Each Saturday'), T(`${num(P.w)} คน × 5 ใบ`, `${num(P.w)} readers × 5`))}</div>
+      <em>${T('อยากให้พอใช้กี่วัน', 'To last how many days')}</em><div class="cp-gf-p" role="radiogroup">${[3, 7, 14].map((d) => pill('days', d, d === at.days, T(`${d} วัน`, `${d} days`))).join('')}</div>
+      <p class="cp-even-r">${w ? `${T('ควรปล่อยราว', 'Let out about')} <b>${num(w)}</b> ${T('ใบ', 'cards')}${w > full ? `<small>${T(`เท่ากับ ${(w / full).toFixed(1)} รอบ แต่กดได้ครั้งละ 1 รอบ (${num(full)} ใบ)`, `${(w / full).toFixed(1)} rounds; one goes out at a time (${num(full)} cards)`)}</small>` : ''}` : T('การ์ดที่เหลือพอแล้ว ยังไม่ต้องปล่อย', 'What is left is enough: nothing to let out yet')}</p>`; };
+  const from = (p) => (p.l.reduce((a, L) => a + sum3(L.left), 0) + p.all) / (sum3(p.left) + p.all);   // a few sets let out fill most of what is left
+  const sum = () => { const p = evenSum(picked()), row = (t, v, c) => `<tr class="${c}"><th scope="row">${t}</th>${[...'ghc'].map((k) => `<td${v[k] ? '' : ' class="is-0"'}>${v[k] ? num(v[k]) : '–'}</td>`).join('')}</tr>`;
+    f.classList.toggle('is-some', at.mode === 'pick'); f.querySelector('.is-big').disabled = !p.all;
+    f.querySelector('.cp-even').innerHTML = !p.all ? `${at.mode === 'pick' ? `<p class="cp-hint">${T('เลือกอย่างน้อย 1 ชุด', 'Pick at least one set')}</p>` : ''}` : `${evenBal(p)[0]}<div class="cp-runs"><table><thead><tr><td></td>${[...'ghc'].map((k) => `<th scope="col" class="is-${k}">${FIN[k][1]} ${FIN[k][0]}</th>`).join('')}</tr></thead><tbody>${Object.keys(p.lots).map((n) => row(lotName(n), p.lots[n], '')).join('')}${row(T('รวม', 'Total'), p.add, 'is-to')}</tbody></table></div>${evenBal(p)[1]}<p class="cp-hint">${T(`รวม ${num(p.all)} ใบ ใน ${p.l.length} ชุด`, `${num(p.all)} cards in ${p.l.length} ${p.l.length === 1 ? 'set' : 'sets'}`)}${p.l.length < l.length ? `<br>${T(`การ์ดที่แกะได้ราว ${pct(from(p))} จะมาจากชุดเหล่านี้`, `About ${pct(from(p))} of cards drawn will be from these sets`)}` : ''}</p>`; };
+  plan(); sum();
+  api('/plan').then((r) => { evenPlan = r; if (el.isConnected) { plan(); sum(); } }, () => { if (!el.isConnected) return; plan(true); if (!evenPlan && at.mode === 'rec') f.querySelector('[value="all"]').click(); });
+  f.addEventListener('input', (e) => { if (e.target.name === 'days') { at.days = Number(e.target.value); plan(); f.querySelector('[name="days"]:checked').focus(); } else if (e.target.name === 'mode') { if (e.target.value === 'pick') { at.ids = picked().map((L) => L.id); f.querySelectorAll('[name="set"]').forEach((x) => { x.checked = at.ids.includes(x.value); }); } at.mode = e.target.value; } else at.ids = [...f.querySelectorAll('[name="set"]:checked')].map((x) => x.value); sum(); });
+  f.onsubmit = (e) => { e.preventDefault(); const p = evenSum(picked()); if (p.all) askEven({ ...p, even: true, at: { ...at, ids: [...at.ids] } }); };
+}
+function askEven(p) {
+  moreAsk = p;
+  sheet(`<h2 class="cp-sh">${T(`ปล่อยรอบสมดุล ${p.l.length} ชุดเลยไหม?`, `Release a balanced round of ${p.l.length} sets?`)}</h2>
+    <div class="cp-lot-g is-ask">${['g', 'h', 'c'].map((f) => `<div class="is-${f}${p.add[f] ? '' : ' is-0'}"><em>${FIN[f][1]} ${FIN[f][0]}</em><strong>${p.add[f] ? '+' + num(p.add[f]) : '–'}</strong></div>`).join('')}</div>
+    <p class="cp-hint">${T(`รวม ${num(p.all)} ใบ ปล่อยพร้อมกันในครั้งเดียว<br>ซองทุกแบบสุ่มเจอได้ทันที`, `${num(p.all)} cards, all in one go. Every pack can draw them straight away.`)}<br><b>${T('ปล่อยแล้วเอาคืนไม่ได้', 'Once released, they cannot be taken back.')}</b></p>
+    <div class="cp-acts"><button class="cp-btn" data-cp="more-go">${T('ปล่อยเลย', 'Release')}</button><button class="cp-btn is-quiet" data-cp="more-edit">${T('กลับไปแก้', 'Change it')}</button></div>`, 'is-lots');
+}
 async function saveMore(b) {
   const p = moreAsk, made = p.l.reduce((a, L) => a + (L.of ? sum3(L.of) : 0), 0); b.disabled = true;
-  try { const r = await api('/lot/more', { lot: p.at.lot, ids: p.l.map((L) => L.id), ...p.v, made }); moreAsk = null; me.lot = r.lot; me.packs = { ...r.packs, ckOk: me.packs.ckOk }; X.badge(me.packs, me.album, me.badges); closeSheet(); draw(); X.toast(T(`ปล่อยล็อต ${p.at.lot} แล้ว ${num(r.n)} ใบ`, `Lot ${p.at.lot}: ${num(r.n)} cards released`)); }
+  try { const r = await api('/lot/more', { ...(p.even ? { even: true } : { lot: p.at.lot, ...p.v }), ids: p.l.map((L) => L.id), made }); moreAsk = null; me.lot = r.lot; me.packs = { ...r.packs, ckOk: me.packs.ckOk }; X.badge(me.packs, me.album, me.badges); closeSheet(); draw(); X.toast(p.even ? T(`ปล่อยรอบสมดุลแล้ว ${num(r.n)} ใบ`, `${num(r.n)} cards released`) : T(`ปล่อยล็อต ${p.at.lot} แล้ว ${num(r.n)} ใบ`, `Lot ${p.at.lot}: ${num(r.n)} cards released`)); }
   catch (e) { b.disabled = false;
     if (e.message !== 'changed') { X.toast(T('บันทึกไม่ได้ ลองใหม่อีกครั้ง', 'Could not save, try again')); return; }
     moreAsk = null; try { me = await api('/me'); } catch (x) { /* the old figures stay until the next look */ } closeSheet(); draw(); X.toast(T('ล็อตนี้เพิ่งเปลี่ยนไป ดูจำนวนล่าสุดก่อน', 'This lot has just changed: look at the new figures first')); }
@@ -1737,6 +1808,8 @@ function onClick(e) {
   if (a === 'gave-back') { askGave(b.dataset.a); return; }
   if (a === 'gave-go') { takeGave(b); return; }
   if (a === 'more') { moreForm(b.dataset.id); return; }
+  if (a === 'even') { evenForm(); return; }
+  if (a === 'more-edit' && moreAsk && moreAsk.even) { evenForm(moreAsk.at); return; }
   if (a === 'more-edit') { moreForm('', moreAsk && moreAsk.at); return; }
   if (a === 'ctr') { ctrForm(); return; }
   if (a === 'ctr-edit') { ctrForm(ctrAsk); return; }
