@@ -27,7 +27,7 @@ const YT_KEY = 'https://live.state/youtube-v1';
 const YT_TTL_MS = 30000;              // one look per channel per half minute, shared by everyone
 const KEEP_MS = 5 * 60 * 1000;        // how long a refused check may stand on the last answer
 
-import { pushRoute, pushTick } from './push.js';
+import { pushRoute, pushTick, clipTick } from './push.js';
 import { checkinRoute } from './checkin.js';
 import { roomRoute } from './room.js';
 import { socialRoute } from './social.js';
@@ -958,7 +958,7 @@ export default {
     if (online) return online;
     const camp = await campaignRoute(request, env, new URL(request.url), JSON_HEADERS);   // the birthday campaigns in iAM48 (campaign.js)
     if (camp) return camp;
-    const pushed = await pushRoute(request, env, new URL(request.url));
+    const pushed = await pushRoute(request, env, new URL(request.url), { owner: isOwner });
     if (pushed) return pushed;
     const checked = await checkinRoute(request, env, new URL(request.url), { claims: firebaseClaims, owner: isOwner, headers: JSON_HEADERS });
     if (checked) return checked;
@@ -1135,7 +1135,7 @@ export default {
     // the timeline walk has a cron of its own, so its requests have a budget of their own. Any
     // schedule but the main one is the walk's: after a change of schedule Cloudflare kept firing
     // the old one for over half an hour, under its old name
-    if (event.cron === PUSH_CRON) { ctx.waitUntil(pushTick(env, event.scheduledTime).catch(() => {})); return; }
+    if (event.cron === PUSH_CRON) { ctx.waitUntil(pushTick(env, event.scheduledTime).catch(() => {})); ctx.waitUntil(clipTick(env).catch((e) => console.log('clips', String(e)))); return; }
     if (event.cron === CHECK_CRON) { ctx.waitUntil(checkClock(env)); return; }
     if (event.cron === BACK_CRON) { ctx.waitUntil(backTick(env, event.scheduledTime).catch((e) => console.log('card back', String(e)))); return; }   // the cards' copies (cardback.js)
     if (event.cron !== MAIN_CRON) { ctx.waitUntil(tlScan(env).catch(() => {})); return; }

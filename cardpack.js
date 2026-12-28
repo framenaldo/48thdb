@@ -356,7 +356,7 @@ function draw() {
       `<button role="tab" aria-selected="${view === k}" class="${view === k ? 'is-on' : ''}" data-cp="tab" data-v="${k}">${l}${k === 'badges' && view !== 'badges' && newBadges().length ? `<i class="cp-tab-n" aria-label="${T('มีตราใหม่', 'New badges')}"></i>` : ''}</button>`).join('')}</div></header>
     ${view === 'packs' ? drawPacks() : view === 'album' ? drawAlbum() : view === 'badges' ? drawBadges() : drawTrades()}
   </div>`;
-  lotWatch(); histLoad();
+  lotWatch(); histLoad(); actTell();
   const code = root.querySelector('.cp-code'); if (code) code.onsubmit = (e) => { e.preventDefault(); useCode(code); };
 }
 /* สมุดตรา (the owner, 27 Dec 2026): cardbadges.js draws it, badges.js says what each badge asks for */
@@ -407,9 +407,10 @@ const lotOn = () => !!(root && root.isConnected && !document.hidden && view === 
 function lotWatch() { clearTimeout(lotT); lotT = lotOn() ? setTimeout(lotLook, 3000 * 2 ** lotBad) : 0; }
 async function lotLook() {
   if (lotOn() && !busy) {
-    try { const r = await api('/left?v=' + encodeURIComponent(lotV)); lotBad = 0; if (!busy && lotOn()) { if (r.lot) { me.lot = r.lot; lotPaint(); } lotV = r.v; } }
+    try { const r = await api('/left?v=' + encodeURIComponent(lotV)); lotBad = 0; if (!busy && lotOn()) { if (r.lot) { me.lot = r.lot; lotPaint(); } if (r.acts) { me.acts = r.acts; actPaint(); } lotV = r.v; } }
     catch (e) { lotBad = Math.min(4, lotBad + 1); }
   }
+  if (lotOn() && !root.querySelector('.cp-bell') && X.bell && X.bell() !== 'wait') actPaint();   // the switch, once it is known what this device can do
   lotWatch();
 }
 /* which of them have been found: the card and its song, never whose it is (the owner, 28 Dec 2026) */
@@ -635,7 +636,8 @@ function drawPacks() {
   if (me.badges) badges();   // the badges a pack may bring are shown under its cards
   if (packList().some((p) => p.on)) SND.load();
   if (!RM && packList().some((p) => p.on)) setTimeout(lib3d, 600);   // on its way before a pack is picked up
-  const own = lotCard() + actCard() + giftCard() + alikeCard() + gaveCard() + foundCard() + netCard();   // on a computer the owner's own figures stand in a column beside the packs
+  const clips = me.lot && (me.acts || []).some((a) => a.n && a.n.wait);   // clips waiting come first of all
+  const own = (clips ? actCard() + lotCard() : lotCard() + actCard()) + giftCard() + alikeCard() + gaveCard() + foundCard() + netCard();   // on a computer the owner's own figures stand in a column beside the packs
   return `<div class="cp-cols is-packs${own ? ' has-own' : ''}">${own ? `<aside class="cp-aside">${own}</aside>` : ''}<div class="cp-main">${actZone()}<div class="cp-packs">${packList().map((p) => `<button class="cp-pk${p.on ? ' is-on' : ''}${p.play ? ' is-play' : ''}${p.sum || p.book || p.how ? ' is-sum' : ''}" data-cp="${p.play ? 'play' : p.on ? 'open' : p.sum ? 'sum' : p.book ? 'tab' : p.how ? 'ck-how' : 'nop'}"${p.book ? ' data-v="badges"' : ''} data-kind="${p.kind}"${p.d ? ` data-d="${esc(p.d)}" data-e="${esc(p.e)}"` : ''}${p.c ? ` data-c="${esc(p.c)}" data-n="${p.each}"` : ''}
       style="--p1:${PACK_COLORS[p.kind][0]};--p2:${PACK_COLORS[p.kind][1]}">
       <span class="cp-pk-ic">${p.on ? '<i class="cp-dot"></i>' : ''}${{ wk: '✦', ch: '✎', cat: '🐾', ck: '📍', gift: '🎁', bd: '<img src="/bg/badges/pin-1.webp" width="110" height="110" alt="">' }[p.kind]}</span>
@@ -1255,8 +1257,21 @@ function actCard() {
     <div class="cp-act-u">${[['wait', T('รอตรวจ', 'Waiting')], ['ok', T('ผ่าน', 'Passed')], ['no', T('ไม่ผ่าน', 'Turned down')]].map(([k, t]) => `<div class="is-${k}${a.n[k] ? '' : ' is-0'}"><b>${num(a.n[k])}</b><small>${t}</small></div>`).join('')}</div>
     <div class="cp-gv-a"><button class="cp-btn${a.n.wait ? '' : ' is-quiet'}" data-cp="act-look" data-c="${a.c}">${T('ตรวจคลิป', 'Look at clips')}</button>${a.open ? `<button class="cp-btn is-quiet" data-cp="act-end" data-c="${a.c}">${T('ปิดรับ', 'Close')}</button>` : ''}</div></div>`;
   return `<section class="cp-lot is-gv is-acts"><div class="cp-lot-h"><b>${T('กิจกรรมรับการ์ด', 'Activities')}</b><span>🔒 ${T('เห็นเฉพาะคุณ', 'Only you see this')}</span></div>${on.map(row).join('')}
-    <button class="cp-btn cp-gv-new${on.length ? ' is-quiet' : ''}" data-cp="act-new">${T('สร้างกิจกรรม', 'Make an activity')}</button>
+    ${actBell()}<button class="cp-btn cp-gv-new${on.length ? ' is-quiet' : ''}" data-cp="act-new">${T('สร้างกิจกรรม', 'Make an activity')}</button>
     ${off.length ? `<details class="cp-lot-each" data-fold="acts"${folds.acts ? ' open' : ''}><summary>${T(`ที่จบแล้ว (${off.length})`, `Finished (${off.length})`)}</summary>${off.map(row).join('')}</details>` : ''}</section>`;
+}
+/* told on this device when a clip comes (the owner, 28 Dec 2026) */
+function actBell() {
+  const st = X.bell ? X.bell() : 'none', say = { home: T('บน iPhone เปิดเว็บจากไอคอนหน้าโฮมก่อน จึงจะเปิดแจ้งเตือนได้', 'On an iPhone, open the site from its Home Screen icon to turn this on'), no: T('เครื่องนี้ปิดการแจ้งเตือนของเว็บไว้ เปิดได้ในการตั้งค่าเครื่อง', 'This device blocks notifications from the site: allow them in its settings'), none: T('เบราว์เซอร์นี้รับแจ้งเตือนไม่ได้', 'This browser cannot show notifications') }[st];
+  return st === 'wait' ? '' : `<button class="cp-bell" role="switch" aria-checked="${st === 'on'}" data-cp="act-bell"${say ? ' disabled' : ''}><span><b>${T('แจ้งเตือนเมื่อมีคนส่งคลิป', 'Tell me when a clip comes')}</b><small>${say || (st === 'on' ? T('เปิดอยู่บนเครื่องนี้', 'On, for this device') : T('เตือนเข้าเครื่องนี้ แม้ปิดเว็บอยู่', 'On this device, even with the site closed'))}</small></span><i aria-hidden="true"></i></button>`;
+}
+function actPaint() { const old = root && root.querySelector('.is-acts'); if (old && old.outerHTML !== actCard()) old.outerHTML = actCard(); actTell(); }
+const actTell = () => { if (me && me.lot && X.clips) X.clips((me.acts || []).reduce((a, x) => a + (x.n ? x.n.wait : 0), 0)); };
+async function ringBell(b) {
+  const on = b.getAttribute('aria-checked') !== 'true'; b.disabled = true;
+  try { const st = await X.bellSet(on, true); X.toast(st === 'on' ? T('เปิดแจ้งเตือนแล้ว', 'Notifications are on') : on ? T('ยังไม่ได้อนุญาตการแจ้งเตือน', 'Notifications were not allowed') : T('ปิดแจ้งเตือนแล้ว', 'Notifications are off')); }
+  catch (e) { X.toast(T('ตั้งแจ้งเตือนไม่ได้ ลองใหม่อีกครั้ง', 'Could not set it, try again')); }
+  const now = root && root.querySelector('.cp-bell'); if (now) now.outerHTML = actBell();
 }
 function actForm() {
   const el = sheet(`<h2 class="cp-sh">${T('สร้างกิจกรรม', 'Make an activity')}</h2><form class="cp-gf cp-act-f">
@@ -1939,6 +1954,7 @@ function onClick(e) {
   if (a === 'stab') { setTab = b.dataset.v; draw(); return; }
   if (a === 'atab') { albumTab = b.dataset.v; draw(); return; }
   if (a === 'open') { closeSheet(); openPack(b.dataset.kind, b.dataset); return; }
+  if (a === 'act-bell') { ringBell(b); return; }
   if (a === 'act-send') { actSend(b.dataset.c); return; }
   if (a === 'act-new') { actForm(); return; }
   if (a === 'act-look') { actLook(b.dataset.c); return; }

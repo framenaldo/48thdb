@@ -66,7 +66,7 @@
  *        one way; a: which account, for the next line; by: how many accounts gave, of which 30 are listed; can: how many can be taken back)
  *   POST /cards/gave/back { a, sum }       -> { n, lot }     (the owner: those cards back in the lot; sum: what the page showed, so nothing is taken twice)
  *   GET  /cards/sets -> { sets }         which sets are out, signed out too; never how many
- *   GET  /cards/left?v= -> { v, lot? }                                    (the owner: the lots as they stand now; `lot` only when they moved since `v`)
+ *   GET  /cards/left?v= -> { v, lot?, acts? }                             (the owner: the lots as they stand now, and the clips; only when something moved since `v`)
  *   POST /cards/lot/more { lot, ids, g, h, c, made } -> { n, lot }         (the owner: the next lot, for the sets and the levels chosen, up to a lot's ceiling)
  *   POST /cards/lot/more { even:true, ids, made } -> { n, lot }          (the owner: one lot's worth of each of these sets, all levels at once: what is still to go
  *        out of the lot under way, the rest off the next. In one write, so no pack is ever drawn between the two)
@@ -495,8 +495,8 @@ export class CardBank {
     const me = async () => {
       const offers = (await this.openOf(u, h)).map((t) => ({ c: t.c, give: t.give, want: t.want, any: t.any || '', exp: t.exp }));
       u.of = offers.map((o) => o.c);
-      const L = await this.lot(D); this.oshi(u, D, url.searchParams.get('o'), day); const bd = this.award(u, h, D, L);
-      return { album: u.c, badges: bd, ...(own ? { lot: await this.lotSum(D), gifts: await this.gifts() } : {}), acts: await this.acts(h, own), packs: this.packs(u, day, L), offers, today: day, opened: u.n, same: await sameBox(true) };
+      const L = await this.lot(D); this.oshi(u, D, url.searchParams.get('o'), day); const bd = this.award(u, h, D, L), acts = await this.acts(h, own);
+      return { album: u.c, badges: bd, ...(own ? { lot: await this.lotSum(D), gifts: await this.gifts() } : {}), acts, packs: { ...this.packs(u, day, L), ...(own ? { act: acts.reduce((a, x) => a + x.n.wait, 0) } : {}) }, offers, today: day, opened: u.n, same: await sameBox(true) };
     };
 
     if (path === '/me' && em && !own) {
@@ -513,7 +513,7 @@ export class CardBank {
     }
     if (path === '/left') {
       if (!own) return say({ error: 'owner' }, 403);
-      const s = await this.leftNow(D); return say(s.v === url.searchParams.get('v') ? { v: s.v } : s);
+      const s = await this.leftNow(D); return say(s.v === url.searchParams.get('v') ? { v: s.v } : { ...s, acts: await this.acts(h, own) });
     }
     if (path === '/plan') { if (!own) return say({ error: 'owner' }, 403); return say(await this.plan(D, day)); }
     if (path === '/find') {
@@ -659,7 +659,9 @@ export class CardBank {
       if (!a || a.end || a.exp < Date.now()) return say({ error: 'ended' }, 409);
       if (was && was.st === 'ok') return say({ error: 'had' }, 409);
       if (!url) return say({ error: 'link' }, 400);
-      await this.state.storage.put(k, { url, uh: await uidHash('clip:' + url), at: Date.now(), st: 'wait' });
+      const put = { [k]: { url, uh: await uidHash('clip:' + url), at: Date.now(), st: 'wait' } };
+      if (!was || was.st !== 'wait') put.actNew = ((await this.state.storage.get('actNew')) || 0) + 1;   // for the owner's bell (push.js, clipTick); a link changed while it waits is not a new clip
+      await this.state.storage.put(put); this.moves++;
       return say({ acts: await this.acts(h, own) });
     }
     if (path === '/act/seen') {

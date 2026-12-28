@@ -8,6 +8,9 @@
  * The wake-up carries no payload, so nothing has to be encrypted: the service worker (sw.js) asks
  * POST /push/msg for its message and shows it. VAPID signs the wake-up (ES256 with the secret VAPID_PRIVATE;
  * the public half is the var VAPID_PUBLIC). Subscriptions live in KV as ps:<hash>, queued messages as pm:<hash>.
+ *
+ * The owner's bell (their word, 28 Dec 2026): a device of theirs that asked for it (POST /push/own, the owner's sign-in only; po:<hash>) is told
+ * within five minutes when a clip has been sent to an activity of the cards (clipTick). Several in that time are one message.
  */
 
 const SITE = 'https://48thdb.com';
@@ -18,7 +21,7 @@ const MAX_SENDS = 400;                        // Workers Paid allows 1,000 subre
 const HOSTS = [/(^|\.)fcm\.googleapis\.com$/, /(^|\.)push\.services\.mozilla\.com$/, /(^|\.)push\.apple\.com$/, /(^|\.)notify\.windows\.com$/];
 const HEADERS = {
   'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*', 'cache-control': 'no-store',
-  'access-control-allow-headers': 'content-type', 'access-control-allow-methods': 'GET, POST, OPTIONS',
+  'access-control-allow-headers': 'content-type, authorization', 'access-control-allow-methods': 'GET, POST, OPTIONS',
 };
 
 const b64u = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -47,8 +50,8 @@ async function vapidHeader(endpoint, env) {
 const configured = (env) => !!(env.VAPID_PUBLIC && env.VAPID_PRIVATE);
 
 /* wake a browser; its service worker then asks /push/msg what to show */
-async function wake(sub, env) {
-  const res = await fetch(sub.endpoint, { method: 'POST', headers: { Authorization: await vapidHeader(sub.endpoint, env), TTL: String(HEAD_MIN * 60), Urgency: 'high' } });
+async function wake(sub, env, ttl = HEAD_MIN * 60) {
+  const res = await fetch(sub.endpoint, { method: 'POST', headers: { Authorization: await vapidHeader(sub.endpoint, env), TTL: String(ttl), Urgency: 'high' } });
   return res.status;
 }
 
@@ -58,7 +61,23 @@ const cleanPrefs = (p) => ({
   ev: (p && Array.isArray(p.ev) ? p.ev : []).filter((id) => typeof id === 'string' && /^ev-[\w-]{1,100}$/.test(id)).slice(0, 100),   // events the reader said they are going to
 });
 
-export async function pushRoute(request, env, url) {
+const badSub = (sub) => { let host = ''; try { host = new URL(sub.endpoint).hostname; } catch (e) { /* below */ } return !sub || typeof sub.endpoint !== 'string' || !sub.endpoint.startsWith('https://') || !HOSTS.some((r) => r.test(host)) || sub.endpoint.length > 1000; };
+/* one message to a device, queued and then woken for. A device that is gone is forgotten */
+const OWN_TTL = 12 * 3600;
+async function tell(k, sub, m, env) {
+  await env.IAM.put(`pm:${k}`, JSON.stringify([...((await env.IAM.get(`pm:${k}`, 'json')) || []), m].slice(-5)), { expirationTtl: OWN_TTL });
+  const st = await wake(sub, env, OWN_TTL).catch(() => 0); if (st === 404 || st === 410) { await env.IAM.delete(`po:${k}`); await env.IAM.delete(`pm:${k}`); } return st;
+}
+/* every five minutes, for the owner alone: clips sent since the last look */
+export async function clipTick(env) {
+  if (!configured(env) || !env.IAM || !env.CARDS) return { skipped: 'not-configured' };
+  const l = (await env.IAM.list({ prefix: 'po:' })).keys; if (!l.length) return { devices: 0 };
+  const r = await (await env.CARDS.get(env.CARDS.idFromName('bank')).fetch('https://bank/job/clips', { method: 'POST', headers: { 'x-job': '1' } })).json(); if (!r.n || !r.wait) return { n: 0 };
+  let sent = 0; for (const { name } of l) { const sub = await env.IAM.get(name, 'json'); if (!sub) continue; const st = await tell(name.slice(3), sub, { title: r.n > 1 ? `มีคนส่งคลิปมา ${r.n} คลิป` : 'มีคนส่งคลิปมาใหม่', body: `${r.name ? r.name + ' · ' : ''}รอตรวจ ${r.wait} คลิป`, url: '/cards', tag: 'clips' }, env); if (st >= 200 && st < 300) sent++; }
+  return { n: r.n, sent };
+}
+
+export async function pushRoute(request, env, url, o = {}) {
   if (!url.pathname.startsWith('/push/')) return null;
   if (request.method === 'OPTIONS') return new Response(null, { headers: { ...HEADERS, 'access-control-max-age': '86400' } });
   if (url.pathname === '/push/key') return configured(env) ? say({ key: env.VAPID_PUBLIC }) : say({ error: 'not-configured' }, 503);
@@ -70,11 +89,18 @@ export async function pushRoute(request, env, url) {
 
   if (url.pathname === '/push/sub') {
     const sub = body && body.sub;
-    let host = ''; try { host = new URL(sub.endpoint).hostname; } catch (e) { /* below */ }
-    if (!sub || typeof sub.endpoint !== 'string' || !sub.endpoint.startsWith('https://') || !HOSTS.some((r) => r.test(host)) || sub.endpoint.length > 1000) return say({ error: 'bad subscription' }, 400);
+    if (badSub(sub)) return say({ error: 'bad subscription' }, 400);
     const k = await hashOf(sub.endpoint), prefs = cleanPrefs(body.prefs);
     const old = await env.IAM.get(`ps:${k}`, 'json');
     await env.IAM.put(`ps:${k}`, JSON.stringify({ endpoint: sub.endpoint, prefs, sent: old && old.sent || {} }), { expirationTtl: SUB_TTL });
+    return say({ ok: true, k });
+  }
+  if (url.pathname === '/push/own') {          // the owner's bell on this device, on or off; turning it on sends one at once, so they see that it works
+    if (!o.owner || !(await o.owner(request, env))) return say({ error: 'owner' }, 403);
+    if (body.off) { if (typeof body.k === 'string' && /^[0-9a-f]{32}$/.test(body.k)) await env.IAM.delete(`po:${body.k}`); return say({ ok: true }); }
+    if (badSub(body.sub)) return say({ error: 'bad subscription' }, 400);
+    const k = await hashOf(body.sub.endpoint), sub = { endpoint: body.sub.endpoint }; await env.IAM.put(`po:${k}`, JSON.stringify(sub), { expirationTtl: SUB_TTL });
+    if (body.hello) await tell(k, sub, { title: 'เปิดแจ้งเตือนคลิปแล้ว', body: 'มีคนส่งคลิปเมื่อไหร่ จะเตือนที่เครื่องนี้', url: '/cards', tag: 'clips' }, env);
     return say({ ok: true, k });
   }
   if (url.pathname === '/push/unsub') {
