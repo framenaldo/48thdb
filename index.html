@@ -39952,6 +39952,9 @@ const meowAwakeOdds = (p, t) => {
   const v = meowHabit(p.mem && p.mem.visits); if(v != null && meowHDist(meowHourF(t), v) < 1) o += .35;   // up and waiting for you at the hour you usually come
   return Math.min(.95, o);
 };
+// how much sleep she is short of, 0 when rested (85 of พลัง) to 1 when spent: the more, the sooner she lies down and the longer she sleeps
+// (the owner, 28 Dec 2026: naps of four minutes and 12 an hour hardly brought พลัง back)
+const meowSleepy = p => Math.max(0, Math.min(1, (85 - p.energy) / 60)), meowNapSec = p => meowRand(90, 420) * (1 + meowSleepy(p) * 2) * (p.lazy ? 1.6 : 1);
 const meowNightOwl = t => { const h = meowThaiHour(t); return h >= 21 || h < 6; };
 const meowAsleep = p => !!p.asleep;
 // is she out of sight (another page, kept home, or the page closed)? then she lives on by herself: sleeps, wakes, drinks
@@ -39964,10 +39967,10 @@ function meowAdvance(to = meowNow()){
     const step = Math.min(MEOW_HR, to - t), h = step / MEOW_HR, sl = p.asleep || (!away && _meowWalk && _meowWalk.act === 'sleep');
     p.full = meowClamp(p.full - 3 * h); p.fun = meowClamp(p.fun - 2.5 * h); p.clean = meowClamp(p.clean - 1.5 * h);
     p.water = meowClamp(p.water - (sl ? 1.2 : 3) * h);
-    p.energy = meowClamp(p.energy + (sl ? 12 : -5) * h);
+    p.energy = meowClamp(p.energy + (sl ? 20 : -5) * h);
     if(p.fat != null){ meowBurn(p, meowT(p, 'act') * 25 * h / 24); if(p.full <= 0) meowGain(p, -60 * h / 24); }
     // a wheel left out for her she runs on by herself, a few minutes at a time, more the livelier she is
-    if(away && !p.asleep && p.energy > 30 && meowHasWheel()){ p.energy = meowClamp(p.energy - 2 * h); meowRan(p, h * (6 + meowT(p, 'act') * 12), t); }
+    if(away && !p.asleep && p.energy > 50 && meowHasWheel()){ p.energy = meowClamp(p.energy - 2 * h); meowRan(p, h * (6 + meowT(p, 'act') * 12), t); }
     if(away){
       // she goes to her bowl by herself when thirsty; water a day old she drinks only when really thirsty
       const fb = _meow.food;
@@ -39975,7 +39978,7 @@ function meowAdvance(to = meowNow()){
       if(!p.asleep && bw && bw.lvl > 0 && p.water < (t - bw.at > MEOW_D ? 30 : 55)){ const d = Math.min(bw.lvl * 1.5, 100 - p.water); p.water += d; bw.lvl = Math.max(0, bw.lvl - d / 1.5); }
       // falls asleep and wakes in bouts, by the hour and how tired she is
       const a = meowAwakeOdds(p, t); let wk = 1.6 * a, sp = 1.6 * (1 - a);
-      if(p.energy < 25){ sp *= 2.5; wk *= .4; } else if(p.energy > 90) wk *= 1.3;
+      const need = meowSleepy(p); sp *= 1 + need * 1.5; wk *= 1 - need * .6; if(p.energy > 90) wk *= 1.3;
       if(Math.random() < 1 - Math.exp(-(p.asleep ? wk : sp) * h)) p.asleep = !p.asleep;
     }
     t += step;
@@ -40532,7 +40535,7 @@ class MeowRoamer extends MeowWalker {
     if(!p) return [{ act:'sit', dur:3 }];
     const base = this.base(), now = meowSec();
     // asleep while out of sight: found asleep here, and she sleeps the bout out
-    if(p.asleep){ p.asleep = false; meowSave(); return [{ act:'sleep', dur:meowRand(90, 420), pose:meowPick(['sleep', 'curl', 'curl']) }, { act:'stretch', dur:1.8 }, { act:'yawn', dur:1.3 }]; }
+    if(p.asleep){ p.asleep = false; meowSave(); return [{ act:'sleep', dur:meowNapSec(p), pose:meowPick(['sleep', 'curl', 'curl']) }, { act:'stretch', dur:1.8 }, { act:'yawn', dur:1.3 }]; }
     if(MEOW_STILL) return [{ act:Math.random() < .5 ? 'sit' : 'loaf', dur:8 }];
     if(_meowBug && _meowBug.alive && !_meowBug.gone && (this.hunts || 0) < 3) return this.planHunt();
     this.hunts = 0;
@@ -40551,7 +40554,7 @@ class MeowRoamer extends MeowWalker {
     // by the hour: sleepy at midday, lively at dusk and dawn, and at night up for a run
     const AW = meowAwakeOdds(p, meowNow()), owl = meowNightOwl(meowNow());
     const lazy = (p.lazy ? 2.6 : 1) * (1.6 - A) * (1.5 - AW), go = (p.lazy ? .35 : 1) * (.4 + A * 1.2) * (.5 + AW);
-    const toys = _meowToyEls.filter(el => el.isConnected && el.L && el.toy.k !== 'water' && el.toy.k !== 'food' && this.near(meowLedgeBox(el.L), .9));
+    const toys = _meowToyEls.filter(el => el.isConnected && el.L && el.toy.k !== 'water' && el.toy.k !== 'food' && (el.toy.k !== 'wheel' || p.energy > 50) && this.near(meowLedgeBox(el.L), .9));
     // a mouse out on a card, or its hole just after it ducked: she goes and stares at it
     const mo = _meowMouse && _meowMouse.alive && !_meowMouse.spot.pop && _meowMouse.up > .3 && _meowMouse.st !== 'flee' && _meowMouse.st !== 'down' ? _meowMouse : null,
       hole = !mo && _meowHole && !_meowHole.pop && meowSec() - _meowHole.at < 40 && _meowHole.L && meowLedgeBox(_meowHole.L) && this.near(meowLedgeBox(_meowHole.L)) ? _meowHole : null,
@@ -40568,7 +40571,7 @@ class MeowRoamer extends MeowWalker {
       ['toy', toys.length && !tired ? (.7 * go + (p.fun < 40 ? .8 : 0)) * (.4 + PL * 1.4) : 0],
       ['chew', BT > .55 ? (BT - .4) * 1.4 : 0],
       ['poke', !tired ? (.5 + CU * .6 + PL * .6) * go : 0],
-      ['nap', (tired ? 4 : .9) * lazy], ['groom', p.clean < 60 ? 1.4 : .5],
+      ['nap', (tired ? 4 : .9 * (1 + meowSleepy(p) * 2)) * lazy], ['groom', p.clean < 60 ? 1.4 : .5],
       ['stretch', .3], ['yawn', tired ? .6 : .2], ['loaf', (tired ? 1.6 : 1.2) * lazy], ['watch', .35], ['wander', .3 * go],
       ['zoom', p.fun > (owl ? 35 : 65) && p.energy > (owl ? 35 : 55) && others.length > 1 ? .28 * PL * 2 * A * 1.5 * (owl ? 3 : AW > .7 ? 1.8 : 1) : 0],
       ['eat', fed && p.full < 55 && !meowWontEat(p, MEOW_FOODS[0]) ? 1.5 + (55 - p.full) / 10 : 0],
@@ -40610,7 +40613,7 @@ class MeowRoamer extends MeowWalker {
         const bed = toys.find(el => el.toy.k === 'bed'); if(bed && Math.random() < .7) return meowToyPlan(this, bed);
         const cards = _meowLedges.filter(L => L.el && this.near(meowLedgeBox(L), .8));
         const L = Math.random() < .5 ? this.ledge : cards.length ? meowWeighted(cards.map(c => [c, this.favScore(c)])) : this.ledge;
-        return [{ act:'go', L, rx:rxOn(L), spd:.8 }, { act:'knead', dur:meowRand(2, 4) }, { act:'loaf', dur:2 }, { act:'sleep', dur:meowRand(90, 420) * (p.lazy ? 1.6 : 1) }, { act:'stretch', dur:1.8 }, { act:'yawn', dur:1.3 }, { act:'shake', dur:.4 }];
+        return [{ act:'go', L, rx:rxOn(L), spd:.8 }, { act:'knead', dur:meowRand(2, 4) }, { act:'loaf', dur:2 }, { act:'sleep', dur:meowNapSec(p) }, { act:'stretch', dur:1.8 }, { act:'yawn', dur:1.3 }, { act:'shake', dur:.4 }];
       }
       case 'toy': { const tf = M.toyFav || {}; return meowToyPlan(this, meowWeighted(toys.map(el => [el, (el.toy.k === 'wheel' ? .6 + A * 1.8 : 1) * (1 + Math.min(5, (tf[el.toy.k] || 0) / 2))]))); }
       case 'poke': {
@@ -41703,7 +41706,7 @@ function meowToyPlan(w, el){
   if(o.k === 'ball' || o.k === 'yarn') return [{ ...go, rx:rx - w.cw * .35 }, { act:'stalk', dur:.7 }, { act:'bat', dur:meowRand(2.5, 4) }, fun(10), { act:'sit', dur:2 }, { act:'groom', dur:2 }];
   if(o.k === 'mouse') return [{ ...go, rx:rx - w.cw * .4 }, { act:'stalk', dur:1.2 }, { act:'bat', dur:2 }, { act:'say', text:t('จับได้แล้ว!', 'Got it!'), soft:true }, fun(8), { act:'front', dur:2 }];
   if(o.k === 'box') return [go, { act:'fn', fn:() => { el.style.visibility = 'hidden'; } }, { act:'box', dur:meowRand(12, 45) }, { act:'fn', fn:() => { el.style.visibility = ''; } }, fun(6), { act:'sit', dur:1.5 }];
-  if(o.k === 'bed') return [go, { act:'knead', dur:meowRand(2.5, 4) }, { act:'loaf', dur:2 }, { act:'sleep', dur:meowRand(120, 600), pose:'curl' }, { act:'stretch', dur:1.8 }, { act:'yawn', dur:1.3 }];
+  if(o.k === 'bed') return [go, { act:'knead', dur:meowRand(2.5, 4) }, { act:'loaf', dur:2 }, { act:'sleep', dur:meowNapSec(p) * 1.3, pose:'curl' }, { act:'stretch', dur:1.8 }, { act:'yawn', dur:1.3 }];
   return [go, { act:'sniff', dur:1.2 }, { act:'nip', dur:meowRand(4, 6) }, { act:'say', text:t('ฟินนน~', 'Bliss~'), soft:true }, { act:'roll', dur:3 }, fun(12), { act:'loaf', dur:4 }];
 }
 function meowToyTray(){ meowNavGap();
@@ -41884,8 +41887,8 @@ const MEOW_TIPS = {
   fun:['#E4457E', ['กัญชาแมว +25 · ไม้ตกแมว +20 · บอล +18 · กล่อง +12', 'วิ่งวงล้อก็สนุก และช่วยลดน้ำหนัก', 'ลดชั่วโมงละ 2.5'],
     ['Catnip +25 · Wand +20 · Ball +18 · Box +12', 'A run on the wheel is fun too, and takes weight off', 'Goes down 2.5 an hour']],
   clean:['#4FA9DE', ['แปรงขนครั้งเดียว เต็ม 100 ทันที', 'ลดชั่วโมงละ 1.5'], ['One brush and it is full', 'Goes down 1.5 an hour']],
-  energy:['#2E8C82', ['เพิ่มตอนน้องหลับเท่านั้น ชั่วโมงละ +12', 'ตอนตื่นลดชั่วโมงละ 5', 'น้องนอนเองวันละ 12–16 ชั่วโมงเป็นช่วง ๆ', 'กลางวันหลับเยอะ เช้ามืดกับหัวค่ำตื่นบ่อย', 'อย่าเพิ่งลูบตอนหลับ น้องอาจตื่น', 'เก็บวงล้อก่อน น้องชอบขึ้นไปวิ่งเอง', 'ปิดเว็บไปได้เลย น้องยังนอนต่อ'],
-    ['Only sleep fills it, +12 an hour', 'Awake it goes down 5 an hour', 'She sleeps by herself, 12–16 hours a day in bouts', 'Much of the day; seldom at dawn and dusk', 'A stroke may wake her: let her lie', 'Put the wheel away, or she runs', 'You can close the site: she sleeps on']] };
+  energy:['#2E8C82', ['เพิ่มตอนน้องหลับเท่านั้น ชั่วโมงละ +20', 'ตอนตื่นลดชั่วโมงละ 5', 'น้องนอนเองวันละ 12–16 ชั่วโมงเป็นช่วง ๆ ยิ่งเหนื่อยยิ่งหลับนาน', 'กลางวันหลับเยอะ เช้ามืดกับหัวค่ำตื่นบ่อย', 'อย่าเพิ่งลูบตอนหลับ น้องอาจตื่น', 'ถ้าพลังไม่เกิน 50 น้องจะไม่ขึ้นวงล้อเอง', 'ปิดเว็บไปได้เลย น้องยังนอนต่อ'],
+    ['Only sleep fills it, +20 an hour', 'Awake it goes down 5 an hour', 'She sleeps by herself, 12–16 hours a day in bouts, longer the more tired she is', 'Much of the day; seldom at dawn and dusk', 'A stroke may wake her: let her lie', 'At 50 or less she stays off the wheel by herself', 'You can close the site: she sleeps on']] };
 const meowTips = k => `<ul style="--c:${MEOW_TIPS[k][0]}">${MEOW_TIPS[k][isEN() ? 2 : 1].map(l => `<li>${l}</li>`).join('')}</ul>`;
 /* her weight, against what is right for her: a scale with where she stands on it, what is left to lose, what helps, and today's running */
 function meowWeightCard(p, sleeping, t){
