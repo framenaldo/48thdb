@@ -633,7 +633,7 @@ function levels() {
     <p class="cp-tier-n">${lines([T('การ์ดในภาพเป็นตัวอย่าง', 'These cards are samples.'), four ? T('เมมเบอร์ทุกคนมี Gold, Holo และ Common เท่ากันทุกคน', 'Every member comes in Gold, Holo and Common, and none is rarer than another.') : T('เมมเบอร์ทุกคนมีครบ 3 ระดับ ผลิตเท่ากันทุกคน', 'Every member comes in all three, and none is rarer than another.'), ...(four ? [T('Center มีเฉพาะเพลงที่น้องเป็นเซ็นเตอร์ นับแยกจากชุดปกติ', 'Center is only for the songs she led, and is counted apart.')] : []), T('ทุกซองสุ่มจากการ์ดที่เหลือในล็อต', 'Every pack draws from what is left of the lot.')])}</p></div>`;
 }
 /* every card let out is in an album: said once, big, over the packs (the owner, 28 Dec 2026, who asked for the face) */
-const soldOut = () => me.packs.out !== 'gone' ? '' : `<section class="cp-out"><div class="cp-out-a" aria-hidden="true"><span>😏</span><img src="/bg/card-pack-1.webp" width="260" height="372" alt="" decoding="async"></div>
+const soldOut = () => me.packs.out !== 'gone' ? '' : `<section class="cp-out"><div class="cp-out-a" aria-hidden="true"><span>😏</span><img src="/bg/card-pack-2.webp" width="260" height="371" alt="" decoding="async"></div>
     <div class="cp-out-t"><h2>${T('การ์ดหมดคลังแล้ว', 'The cards are all gone')}</h2><p><b>${T('รอปล่อย', 'More are on the way')}</b>${T('ระหว่างนี้แลกการ์ดกับเพื่อนได้', 'Until then you can still trade with friends')}</p><button class="cp-btn" data-cp="tab" data-v="trade">${T('ไปแลกการ์ด', 'Go to trades')}</button></div></section>`;
 function drawPacks() {
   if (me.badges) badges();   // the badges a pack may bring are shown under its cards
