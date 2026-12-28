@@ -9,7 +9,7 @@
  *
  * What is checked, in this order, and none of it is explained to the reader:
  *   1. a signed-in account (the token is verified here, so the uid is real)
- *   2. the event is in data/push-schedule.json and now is within 45 minutes before its start and 7 hours after it
+ *   2. the event is in data/push-schedule.json and now is within 90 minutes before its start and 7 hours after it
  *   3. this account has not checked in to this event yet, and has not asked too often this hour
  *   4. nobody else checked in to this event with the same picture
  *   5. a vision model says the picture shows the BNK48 or CGM48 logo or name on a sign, banner, backdrop or screen
@@ -20,7 +20,7 @@
 
 const SITE = 'https://48thdb.com';
 const SCHEDULE_URL = `${SITE}/data/push-schedule.json`;
-const BEFORE = 45 * 60000, AFTER = 7 * 3600000;
+const BEFORE = 90 * 60000, AFTER = 7 * 3600000;
 const KEEP = 120 * 86400;
 const MAX_B64 = 900000;                        // ~650 KB of JPEG: the page sends about 150 KB
 const PER_HOUR = 8;

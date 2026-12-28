@@ -338,7 +338,7 @@ subrequest limit). Not sent yet: live-now and election results.
 
 At an official event with a venue (not online, not a period) a signed-in reader photographs a sign, backdrop or screen that
 carries the BNK48 or CGM48 logo (the owner's rule, 9 Nov 2026) and the event is stamped in their book. The button is
-`renderCheckinBtn`, a small pill right after the date and time on the event sheet (the owner's choice, 9 Nov; once stamped it reads เช็กอินแล้ว), open from 45 minutes before the start to 30 minutes after the end
+`renderCheckinBtn`, a small pill right after the date and time on the event sheet (the owner's choice, 9 Nov; once stamped it reads เช็กอินแล้ว), open from 90 minutes before the start (45 until the owner's word, 28 Dec 2026) to 30 minutes after the end
 (`ckOpenNow`); the owner may try it on any physical event at any time. The sheet is `openCheckin`; the book is the profile zone
 `stamps` (`renderStampBook`, a row in `LAYOUT_ZONES.profile`); a stamp is an ink stamp in the colour of the kind of event
 (`ckStampHtml`, `ckColor`; the owner chose this look over a gradient coin and a ticket, 9 Nov). Hidden until `GET api.48thdb.com/checkin`
@@ -346,7 +346,7 @@ answers 405 (`checkCheckin`), so the page can ship before the Worker. **Never te
 the sheet says to show the logo clearly, a refusal says no sign was found, nothing more. The photo is shrunk in the browser
 (1024px JPEG), sent to `worker/checkin.js` and **never kept**; the Worker keeps only `ck:<event>:<uid>` and `ckh:<event>:<hash>` in KV
 IAM for 120 days. It verifies the Firebase token (`firebaseClaims`, shared with `isOwner`), the event's window in
-`data/push-schedule.json` (45 min before to 7 h after a start, no online event), one stamp per account per event, one
+`data/push-schedule.json` (90 min before to 7 h after a start, no online event), one stamp per account per event, one
 picture per event (SHA-256), 8 tries an hour, and asks a vision model (`MODELS` in checkin.js, tried in order) whether the picture
 shows the logo or name. The model has not been tried on real event photos: the owner can test it from their own account (the answer
 shows `[model: word]` after a refusal) and change `MODELS`/`PROMPT`. The logo alone is not proof of being there (it is on every
