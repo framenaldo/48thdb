@@ -41911,7 +41911,7 @@ function meowSheetPaint(){
     <div class="meow-head${S.ren ? ' is-ren' : ''}" data-noloc>${meowNameHtml(p, S.ren, t)}<span class="meow-snack" title="${t('ขนม', 'Snacks')}">🍪 ${_meow.snacks || 0}</span><span class="is-sub">${en ? B.en : B.th} · ${en ? st[2] : st[1]} · ${t(`อายุ ${meowAge(p)} วัน`, `${meowAge(p)} days old`)}</span></div>
     <div class="meow-home"><div class="m-l">
     <div class="m-1 meow-room${sleeping || meowNight(meowNow()) ? ' is-night' : ''}"><span class="meow-win"></span><span class="meow-prop" data-meow-prop="bowl" style="left:8px"></span><span class="meow-prop" data-meow-prop="water" style="left:48px"></span><div class="meow-stage"></div></div>
-    <div class="m-3"><div class="meow-acts">${A.map(([k, th]) => `<button class="meow-act" data-meow-a="${k}"${sleeping && k !== 'pet' ? ' disabled' : ''}${k === 'feed' && S.tray ? ' aria-pressed="true"' : ''}><span data-meow-ic="${k}"></span>${th}</button>`).join('')}</div>
+    <div class="m-3"><div class="meow-acts">${A.map(([k, th]) => `<button class="meow-act" data-meow-a="${k}"${sleeping && k !== 'pet' && k !== 'water' && !(k === 'feed' && MEOW_BOWL) ? ' disabled' : ''}${k === 'feed' && S.tray && !sleeping ? ' aria-pressed="true"' : ''}><span data-meow-ic="${k}"></span>${th}</button>`).join('')}</div>
     ${S.tray && !sleeping ? `<div class="meow-foods">${MEOW_FOODS.map(f => `<button class="meow-act" data-meow-food="${f.k}"><span data-meow-ic="${f.k}"></span>${f.k === 'kibble' && MEOW_BOWL ? t('เติมชามข้าว', 'Fill her bowl') : en ? f.en : f.th}<small>${f.k === 'kibble' && MEOW_BOWL ? t('กินเองตอนหิว', 'when hungry') : f.any ? t('ให้ได้ตลอด', 'any time') : f.cost ? t(`ขนม ${f.cost}`, `${f.cost} snack${f.cost > 1 ? 's' : ''}`) : t('ฟรี', 'free')}</small></button>`).join('')}</div>` : ''}</div>
     <div class="m-4">${meowWeightCard(p, sleeping, t)}</div>
     </div><div class="m-r">
@@ -42048,8 +42048,14 @@ function meowBoxPaint(into){
 function meowSheetAct(a){
   const S = _meowSheet, p = _meow.pet, w = S && S.walker; if(!p || !w) return;
   const en = isEN(), t = (th, e) => en ? e : th, room = S.el.querySelector('.meow-room');
-  if(a === 'feed'){ S.tray = !S.tray; meowSheetPaint(); return; }
   const napping = meowNapping(p);
+  // asleep: her bowls can be filled all the same, and she goes to them once she is up (the owner, 29 Dec 2026)
+  if(napping && (a === 'water' || (a === 'feed' && MEOW_BOWL))){
+    const k = a === 'water' ? 'bowl' : 'food', b = _meow[k] || (_meow[k] = { page:p.page || state.view, fx:.5, fy:.2, lvl:0, at:0 }); b.lvl = 100; b.at = meowNow();
+    const old = room.querySelector(`[data-meow-prop="${a === 'water' ? 'water' : 'bowl'}"] canvas`); if(old){ const c = meowPix(a === 'water' ? 'water' : 'kibble'); c.style.width = c.style.height = '36px'; old.replaceWith(c); }
+    meowSheetSay(a === 'water' ? t('เติมน้ำไว้แล้ว น้องตื่นมากินเอง', 'Water’s in: she’ll drink when she wakes') : t('เติมชามไว้แล้ว น้องตื่นมากินเอง', 'Bowl filled: she’ll eat when she wakes'));
+    meowSave(); meowToysPaint(); return; }
+  if(a === 'feed'){ S.tray = !S.tray; meowSheetPaint(); return; }
   if(a === 'water' && !napping){ const bw = _meow.bowl || (_meow.bowl = { page:p.page || state.view, fx:.5, fy:.2, lvl:0, at:0 }); bw.lvl = 100; bw.at = meowNow();
     const wb = room.querySelector('[data-meow-prop="water"] canvas'); if(wb){ const c = meowPix('water'); c.style.width = c.style.height = '36px'; wb.replaceWith(c); }
     if((p.water || 0) < 70){ const d = Math.min(100 - p.water, 60); p.water = meowClamp(p.water + d); bw.lvl -= d / 1.5; w.plan([{ act:'walk', x:30 }, { act:'drink', dur:4 }, { act:'groom', dur:1.5 }]); meowSheetSay(t('แผล็บ แผล็บ', 'Lap lap')); }
