@@ -42223,7 +42223,7 @@ function cardStreak(days){
 }
 function cardsCount(p){
   if(p.out) return 0;   // no lot open, or this one sold out: nothing opens till the next
-  return (p.wk ? 1 : 0) + (p.ch === 'passed' ? 1 : 0) + (cardStreak(cardCatDays()) >= 5 && p.cat <= cardThDay() ? 1 : 0)
+  return (p.wk ? 1 : 0) + (p.ch === 'passed' ? 1 : 0) + (p.bx === 'won' ? 1 : 0) + (cardStreak(cardCatDays()) >= 5 && p.cat <= cardThDay() ? 1 : 0)
     + (p.ckOk || []).filter(x => !(p.ck || []).includes(x.d)).length + (p.gift || []).length + (p.bdOn ? 1 : 0);
 }
 /* what the bank last said of the reader's own cards, kept on the device (48thdb-cards:<uid>) so the tile and the row on a
@@ -42310,12 +42310,12 @@ function cardsCtx(){
     openCards:() => { state.view = 'cards'; state.cardTab = 'album'; state.cardSet = ''; state.selectedId = null; state.selectedEvent = null; render(); pushHistory(); window.scrollTo(0, 0); },
     openMember:id => { state.selectedId = id; state.editingId = null; renderMain(); pushHistory(); },
     openEv:id => { const e = SEED_SCHEDULE.find(x => x.id === id); if(!e) return; if(e.parts){ openEvParts(id); return; } state.selectedEvent = id; renderMain(); pushHistory(); }, ckNext:() => ckNext(),
-    toast, badge:(p, album, b) => cardsPaint(p, album, b), clips:n => cardsClips(n), bell:bellState, bellSet };
+    toast, badge:(p, album, b) => cardsPaint(p, album, b), clips:n => cardsClips(n), bell:bellState, bellSet, catPic:() => { try{ catLoad(); return meowPic((_meow && _meow.pet) || { sp:'orange', col:'#E4457E' }, 'curl', 'closed'); }catch(e){ return null; } } };   // the reader's own cat, else a ginger one
 }
 function cardsLoad(){
   return _cardsLoad || (_cardsLoad = new Promise((ok, no) => {
-    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/cardpack.css?v=58'; document.head.appendChild(css);
-    const js = document.createElement('script'); js.src = '/cardpack.js?v=72'; js.onload = ok; js.onerror = no; document.head.appendChild(js);
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/cardpack.css?v=59'; document.head.appendChild(css);
+    const js = document.createElement('script'); js.src = '/cardpack.js?v=73'; js.onload = ok; js.onerror = no; document.head.appendChild(js);
   }));
 }
 /* one of her cards held up, from her page */
