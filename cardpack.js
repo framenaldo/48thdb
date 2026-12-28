@@ -32,7 +32,7 @@ const still = () => !!(me && X && X.uid && root && root.isConnected && !busy && 
 async function freshen() {
   if (!still() || Date.now() - freshAt < 4000) return; freshAt = Date.now();
   const was = me, m = await api('/me').catch(() => null); if (!m || me !== was || !still()) return;
-  const open = (l) => (l || []).map((o) => o.c).join(), got = more(was.album, m.album); if (open(was.offers) === open(m.offers) && JSON.stringify([was.album, was.acts]) === JSON.stringify([m.album, m.acts])) return;
+  const open = (l) => (l || []).map((o) => o.c).join(), got = more(was.album, m.album); if (open(was.offers) === open(m.offers) && JSON.stringify([was.album, was.acts, was.packs.out]) === JSON.stringify([m.album, m.acts, m.packs.out])) return;
   const taken = (was.offers || []).filter((o) => o.exp > Date.now() && !(m.offers || []).some((x) => x.c === o.c)), swap = taken.some((o) => o.want.length || o.any) && got.length;
   me = m; if (got.length) just = got; X.badge(me.packs, me.album, me.badges); draw();
   if (swap) X.toast(T('เพื่อนรับแลกแล้ว การ์ดใหม่อยู่ในอัลบั้ม', 'Your friend took the trade: the new card is in your album')); else if (taken.length && more(m.album, was.album).length) X.toast(T('เพื่อนรับการ์ดที่คุณให้แล้ว', 'Your friend took your gift'));
@@ -290,7 +290,7 @@ function totals() {
 }
 function packList() {
   const p = me.packs, out = [], today = thDay();
-  const gone = p.out === 'soon' ? T('ยังไม่เปิดให้แกะ เร็ว ๆ นี้', 'Not open yet: coming soon') : T('การ์ดหมดแล้ว', 'No cards are left');
+  const gone = p.out === 'soon' ? T('ยังไม่เปิดให้แกะ เร็ว ๆ นี้', 'Not open yet: coming soon') : T('รอปล่อยการ์ด', 'Waiting for more cards');
   out.push({ kind: 'wk', on: p.wk, title: T('ซองประจำสัปดาห์', 'Weekly pack'), sub: p.wk ? T('เปิดได้ 1 ซอง มี 5 ใบ', '1 pack to open, five cards') : T('ซองใหม่มาทุกวันเสาร์', 'A new one every Saturday') });
   if (p.bd !== undefined) { const n = (me.badges || {}).n || 0, less = 5 - n % 5;
     out.push({ kind: 'bd', on: p.bdOn, n: p.bdOn ? p.bd : 0, book: !p.bdOn, title: T('ซองจากสมุดตรา', 'Badge pack'), sub: p.bdOn ? p.bd > 1 ? T(`มี ${p.bd} ซอง เปิดได้วันละ 1 ซอง`, `${p.bd} waiting: one a day`) : T('เปิดได้ 1 ซอง มี 1 ใบ', '1 pack to open, one card') : p.bd ? T(`วันนี้เปิดแล้ว เหลือ ${p.bd} ซอง เปิดได้อีกพรุ่งนี้`, `Opened today: ${p.bd} left, the next one tomorrow`) : T(`อีก ${less} ตรา ได้ 1 ซอง`, `${less} more badge${less === 1 ? '' : 's'} for a pack`) }); }
@@ -309,7 +309,7 @@ function packList() {
   const cks = ckLeft(p);
   out.push({ kind: 'ck', how: true, on: cks.length > 0, d: cks[0] && cks[0].d, e: cks[0] && cks[0].e, n: cks.length, title: T('ซองเช็กอินงาน', 'Check-in pack'),
     sub: cks.length ? T(`เช็กอิน ${X.evTitle(cks[0].e) || ''}`, `Checked in at ${X.evTitle(cks[0].e) || ''}`) : T('เช็กอินด้วยรูปที่งานจริง ได้วันละ 1 ใบ สุ่มทุกระดับ', 'Check in with a photo at an event: a card a day, of any level') });
-  if (p.out) out.forEach((x) => { x.on = false; x.play = false; x.n = 0; x.sub = x.kind === 'bd' && p.bd ? T(`การ์ดหมดแล้ว เก็บไว้ให้ ${p.bd} ซอง ไม่หายไปไหน`, `No cards are left: ${p.bd} kept for you`) : x.kind === 'bd' ? x.sub : gone; });
+  if (p.out) out.forEach((x) => { x.on = false; x.play = false; x.n = 0; x.sub = x.kind === 'bd' && p.bd ? T(`รอปล่อยการ์ด เก็บไว้ให้ ${p.bd} ซอง ไม่หายไปไหน`, `Waiting for more cards: ${p.bd} kept for you`) : x.kind === 'bd' ? x.sub : gone; });
   return out;
 }
 /* the days checked in on whose pack is still to open: one a day (the owner, 24 Dec 2026) */
@@ -632,13 +632,16 @@ function levels() {
     <div class="cp-tier-g">${[songs[0], songs[n >> 1], songs[n - 1]].map((s) => `<div>${cardHtml(`${s.id}:${id}:c`)}<strong data-noloc>${esc(setName(s))}</strong></div>`).join('')}</div></div>` : ''}</div>
     <p class="cp-tier-n">${lines([T('การ์ดในภาพเป็นตัวอย่าง', 'These cards are samples.'), four ? T('เมมเบอร์ทุกคนมี Gold, Holo และ Common เท่ากันทุกคน', 'Every member comes in Gold, Holo and Common, and none is rarer than another.') : T('เมมเบอร์ทุกคนมีครบ 3 ระดับ ผลิตเท่ากันทุกคน', 'Every member comes in all three, and none is rarer than another.'), ...(four ? [T('Center มีเฉพาะเพลงที่น้องเป็นเซ็นเตอร์ นับแยกจากชุดปกติ', 'Center is only for the songs she led, and is counted apart.')] : []), T('ทุกซองสุ่มจากการ์ดที่เหลือในล็อต', 'Every pack draws from what is left of the lot.')])}</p></div>`;
 }
+/* every card let out is in an album: said once, big, over the packs (the owner, 28 Dec 2026, who asked for the face) */
+const soldOut = () => me.packs.out !== 'gone' ? '' : `<section class="cp-out"><div class="cp-out-a" aria-hidden="true"><span>😏</span><img src="/bg/card-pack-1.webp" width="260" height="372" alt="" decoding="async"></div>
+    <div class="cp-out-t"><h2>${T('การ์ดหมดคลังแล้ว', 'The cards are all gone')}</h2><p><b>${T('รอปล่อย', 'More are on the way')}</b>${T('ระหว่างนี้แลกการ์ดกับเพื่อนได้', 'Until then you can still trade with friends')}</p><button class="cp-btn" data-cp="tab" data-v="trade">${T('ไปแลกการ์ด', 'Go to trades')}</button></div></section>`;
 function drawPacks() {
   if (me.badges) badges();   // the badges a pack may bring are shown under its cards
   if (packList().some((p) => p.on)) SND.load();
   if (!RM && packList().some((p) => p.on)) setTimeout(lib3d, 600);   // on its way before a pack is picked up
   const clips = me.lot && (me.acts || []).some((a) => a.n && a.n.wait);   // clips waiting come first of all
   const own = (clips ? actCard() + lotCard() : lotCard() + actCard()) + giftCard() + alikeCard() + gaveCard() + foundCard() + netCard();   // on a computer the owner's own figures stand in a column beside the packs
-  return `<div class="cp-cols is-packs${own ? ' has-own' : ''}">${own ? `<aside class="cp-aside">${own}</aside>` : ''}<div class="cp-main">${actZone()}<div class="cp-packs">${packList().map((p) => `<button class="cp-pk${p.on ? ' is-on' : ''}${p.play ? ' is-play' : ''}${p.sum || p.book || p.how ? ' is-sum' : ''}" data-cp="${p.play ? 'play' : p.on ? 'open' : p.sum ? 'sum' : p.book ? 'tab' : p.how ? 'ck-how' : 'nop'}"${p.book ? ' data-v="badges"' : ''} data-kind="${p.kind}"${p.d ? ` data-d="${esc(p.d)}" data-e="${esc(p.e)}"` : ''}${p.c ? ` data-c="${esc(p.c)}" data-n="${p.each}"` : ''}
+  return `<div class="cp-cols is-packs${own ? ' has-own' : ''}">${own ? `<aside class="cp-aside">${own}</aside>` : ''}<div class="cp-main">${soldOut()}${actZone()}<div class="cp-packs">${packList().map((p) => `<button class="cp-pk${p.on ? ' is-on' : ''}${p.play ? ' is-play' : ''}${p.sum || p.book || p.how ? ' is-sum' : ''}" data-cp="${p.play ? 'play' : p.on ? 'open' : p.sum ? 'sum' : p.book ? 'tab' : p.how ? 'ck-how' : 'nop'}"${p.book ? ' data-v="badges"' : ''} data-kind="${p.kind}"${p.d ? ` data-d="${esc(p.d)}" data-e="${esc(p.e)}"` : ''}${p.c ? ` data-c="${esc(p.c)}" data-n="${p.each}"` : ''}
       style="--p1:${PACK_COLORS[p.kind][0]};--p2:${PACK_COLORS[p.kind][1]}">
       <span class="cp-pk-ic">${p.on ? '<i class="cp-dot"></i>' : ''}${{ wk: '✦', ch: '✎', cat: '🐾', ck: '📍', gift: '🎁', bd: '<img src="/bg/badges/pin-1.webp" width="110" height="110" alt="">' }[p.kind]}</span>
       <span class="cp-pk-t"><b>${p.title}${p.n > 1 ? ` ×${p.n}` : ''}</b><small>${esc(p.sub)}</small>
@@ -1687,6 +1690,7 @@ function pour(el, at) {
   requestAnimationFrame(tick);
 }
 
+const noOpen = (e) => e.message === 'sold-out' ? T('การ์ดเพิ่งหมดคลัง ซองนี้ยังไม่ถูกใช้', 'The cards have just run out: this pack is not used up') : T('เปิดซองไม่ได้ ลองใหม่อีกครั้ง', "Couldn't open it, try again");
 async function openPack(kind, ck, flat) {
   if (me.same) { boxSheet(); return; }
   SND.wake();   // an iPhone lets sound begin only from a tap, and a finger put down to tear is not one
@@ -1736,7 +1740,7 @@ async function openPack(kind, ck, flat) {
   pack.addEventListener('pointerleave', () => { over = null; });
   const done = async () => {
     await fetched;
-    if (res.error) { closeSheet(); busy = false; X.toast(T('เปิดซองไม่ได้ ลองใหม่อีกครั้ง', "Couldn't open it, try again")); me = await api('/me').catch(() => me); draw(); return; }
+    if (res.error) { closeSheet(); busy = false; X.toast(noOpen(res.error)); me = await api('/me').catch(() => me); draw(); return; }
     got(res); reveal(el, res.cards);
   };
   const finish = () => {
@@ -1803,7 +1807,7 @@ async function pack3(el, kind, body) {
   const label = packLabel(kind);
   let g = null, list = null, late = false;
   const stageOf = () => el.querySelector('.cp-stage'), guide = document.createElement('i'); guide.className = 'cp-guide is-3d';
-  const fail = async () => { closeSheet(); busy = false; X.toast(T('เปิดซองไม่ได้ ลองใหม่อีกครั้ง', "Couldn't open it, try again")); me = await api('/me').catch(() => me); draw(); };
+  const fail = async (e) => { closeSheet(); busy = false; X.toast(noOpen(e)); me = await api('/me').catch(() => me); draw(); };
   const on = {
     moved: (r) => { guide.style.cssText = `left:${r.left + 6}px;top:${r.top - 7}px;--pw:${r.width}px`; },   // the dot that shows where to tear
     hold: (near) => { if (near) guide.hidden = true; SND.wake(); }, free: (begun) => { if (!begun) guide.hidden = false; },
@@ -1812,7 +1816,7 @@ async function pack3(el, kind, body) {
       guide.remove(); el.querySelector('.cp-tear-hint').hidden = true; SND.rip(); pour(el, at); if (navigator.vibrate) navigator.vibrate([8, 30, 18]);
       const [res] = await Promise.all([api('/open', body).catch((error) => ({ error })), new Promise((ok) => setTimeout(ok, 620))]);
       if (!el.isConnected) { busy = false; if (!res.error) got(res); return; }
-      if (res.error) { fail(); return; }
+      if (res.error) { fail(res.error); return; }
       got(res); list = pile(res.cards); el._keys = list.map((c) => c.k);
       if (el._gl) el._gl.deal(list.map((c) => ({ ...spec3(c.k), fresh: c.fresh }))).then(() => SND.swish()); else reveal(el, res.cards);
     },
