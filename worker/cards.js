@@ -399,7 +399,7 @@ export class CardBank {
       const L = await this.heap(set, each, ctr[set.id]), of = {}, left = { g: 0, h: 0, c: 0 };
       for (const f of 'ghc') of[f] = each[f] * set.members.length;
       for (const x of L.rest) left[x.f] += each[x.f] - (L.out[x.k] || 0);
-      all.push({ id: set.id, n: set.members.length, each, of, left, ...more, ...(set.x ? { x: { who: set.x, each: ctr[set.id] || 0, left: L.xs.reduce((a, x) => a + x.n, 0) } } : {}) });
+      all.push({ id: set.id, n: set.members.length, each, of, left, ...more, ...(set.x ? { x: { who: set.x, each: ctr[set.id] || 0, left: L.xs.reduce((a, x) => a + x.n, 0), out: set.x.map((id) => L.out[`${set.id}:${id}:x`] || 0) } } : {}) });
     }
     return all;
   }

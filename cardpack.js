@@ -412,13 +412,15 @@ async function lotLook() {
   }
   lotWatch();
 }
+/* which of them have been found: the card and its song, never whose it is (the owner, 28 Dec 2026) */
+const ctrOut1 = (on) => { const l = on.flatMap((L) => L.x.who.map((id, i) => ({ L, id, n: (L.x.out || [])[i] || 0 }))).filter((x) => x.n); return l.length ? `<div class="cp-ctr-o"><em>${T('มีคนเจอแล้ว', 'Found')}</em><div>${l.map(({ L, id, n }) => `<div>${cardHtml(`${L.id}:${id}:x`)}<b data-noloc>${esc(X.nick(X.member(id)))}</b><small data-noloc>${esc(setName(data.series.find((x) => x.id === L.id)))}</small>${L.x.each > 1 ? `<small>${T(`${n} จาก ${L.x.each} ใบ`, `${n} of ${L.x.each}`)}</small>` : ''}</div>`).join('')}</div></div>` : ''; };
 /* the Center cards, let out a few songs at a time (the owner's word, 27 Dec 2026): how many of each is typed once and is theirs alone, as every
    figure here is. Once out, a song's are never changed */
 const ctrSets = () => me.lot.filter((L) => L.each && L.x);
 function ctrLot() {
   const l = ctrSets(), on = l.filter((L) => L.x.each), who = (q) => q.reduce((a, L) => a + L.x.who.length, 0); if (!l.length) return '';
   return `<div class="cp-ctr"><div class="cp-lot-h"><b>${FIN.x[1]} ${T('การ์ด Center', 'Center cards')}</b><span>${on.length ? T(`ปล่อยแล้ว ${on.length}/${l.length} เพลง`, `${on.length} of ${l.length} songs`) : T('ยังไม่ปล่อย', 'not released yet')}</span></div>
-    ${on.length ? `<div class="cp-lot-g is-one"><div class="is-x"><strong>${num(on.reduce((a, L) => a + L.x.left, 0))}</strong><small>${T('ยังไม่มีใครเจอ จาก', 'not found yet, of')} ${num(on.reduce((a, L) => a + L.x.who.length * L.x.each, 0))}</small><i><u style="transform:scaleX(${(on.reduce((a, L) => a + L.x.left, 0) / on.reduce((a, L) => a + L.x.who.length * L.x.each, 0)).toFixed(4)})"></u></i></div></div>` : ''}
+    ${on.length ? `<div class="cp-lot-g is-one"><div class="is-x"><strong>${num(on.reduce((a, L) => a + L.x.left, 0))}</strong><small>${T('ยังไม่มีใครเจอ จาก', 'not found yet, of')} ${num(on.reduce((a, L) => a + L.x.who.length * L.x.each, 0))}</small><i><u style="transform:scaleX(${(on.reduce((a, L) => a + L.x.left, 0) / on.reduce((a, L) => a + L.x.who.length * L.x.each, 0)).toFixed(4)})"></u></i></div></div>${ctrOut1(on)}` : ''}
     ${on.length < l.length ? `<button class="cp-btn is-quiet cp-more-b" data-cp="ctr">${T(`ปล่อยการ์ด Center (เหลือ ${who(l.filter((L) => !L.x.each))} แบบ)`, `Release Center cards (${who(l.filter((L) => !L.x.each))} to go)`)}</button>` : ''}</div>`;
 }
 let ctrAsk = null;
