@@ -1410,11 +1410,27 @@ async function openOffer(c) {
     ${pay ? `<p class="cp-step">${need < 2 ? T(`เลือก ${FIN[o.any][0]} ของคุณใบไหนก็ได้ 1 ใบ`, `Pick any one of your ${FIN[o.any][0]} cards`) : T(`เลือก ${FIN[o.any][0]} ของคุณ 3 ใบ`, `Pick three of your ${FIN[o.any][0]} cards`)}</p>${many ? `<input class="cp-find" type="search" placeholder="${T('พิมพ์ชื่อเมมเบอร์', 'Type a name')}" autocomplete="off" autocorrect="off">` : ''}<div class="cp-found is-give">${Object.entries(me.album).filter(([k, n]) => n > 0 && parse(k).f === o.any).sort((a, b) => b[1] - a[1]).map(([k, n]) => ownTile(k, n)).join('')}</div>` : ''}
     ${o.mine ? `<p class="cp-hint">${T('นี่คือโค้ดของคุณเอง ส่งให้เพื่อนเพื่อให้เขากดรับ', 'This is your own offer: send it to a friend')}</p>`
       : !o.still ? `<p class="cp-hint">${o.give.length > 1 ? T('เจ้าของลิงก์มีการ์ดไม่ครบแล้ว', 'They no longer have all of these cards') : T('เจ้าของลิงก์ไม่มีการ์ดใบนี้แล้ว', 'They no longer have this card')}</p>`
-      : full ? `<p class="cp-hint is-full">${o.free ? T(`สัปดาห์นี้คุณรับการ์ดฟรีได้อีก ${o.free} ใบ<br>แต่ลิงก์นี้มี ${o.give.length} ใบ`, `You can take ${o.free} more free card${o.free > 1 ? 's' : ''} this week,<br>and this link has ${o.give.length}.`) : T(`สัปดาห์นี้คุณรับการ์ดฟรีครบ ${GET_FREE} ใบแล้ว`, `You have taken your ${GET_FREE} free cards this week.`)}<br><b>${T('ให้ใช้การแลกแทน', 'Swap for it instead')}</b><br>${T(`บอกเพื่อนให้ส่งโค้ดแลกมา${o.free ? `<br>หรือส่งลิงก์ใหม่ไม่เกิน ${o.free} ใบ` : ''}`, `Ask your friend for a trade code${o.free ? `,<br>or for a new link of up to ${o.free}` : ''}.`)}<br>${T('รับฟรีได้ใหม่วันเสาร์', 'Free cards start again on Saturday.')}</p>`
+      : full ? `<p class="cp-hint is-full">${o.free ? T(`สัปดาห์นี้คุณรับการ์ดฟรีได้อีก ${o.free} ใบ<br>แต่ลิงก์นี้มี ${o.give.length} ใบ`, `You can take ${o.free} more free card${o.free > 1 ? 's' : ''} this week,<br>and this link has ${o.give.length}.`) : T(`สัปดาห์นี้คุณรับการ์ดฟรีครบ ${GET_FREE} ใบแล้ว`, `You have taken your ${GET_FREE} free cards this week.`)}<br><b>${T('ให้ใช้การแลกแทน', 'Swap for it instead')}</b>${o.free ? `<br>${T(`หรือให้เพื่อนส่งลิงก์ใหม่ไม่เกิน ${o.free} ใบ`, `Or ask for a new link of up to ${o.free}.`)}` : ''}<br>${T('รับฟรีได้ใหม่วันเสาร์', 'Free cards start again on Saturday.')}</p>`
       : !o.can ? `<p class="cp-hint">${o.any ? T(`ต้องใช้ ${FIN[o.any][0]} ${need} ใบ ตอนนี้คุณมี ${ownCount(o.any)} ใบ`, `It takes ${need} ${FIN[o.any][0]}: you have ${ownCount(o.any)}`) : T('คุณยังไม่มีการ์ดที่เขาขอ', "You don't have the card they asked for")}</p>` : ''}
-    <div class="cp-acts cp-alb-go">${!o.mine && o.still && o.can && !full ? `<button class="cp-btn" data-cp="accept" data-c="${esc(c)}"${pay ? ' disabled' : ''}>${gift ? (o.give.length > 1 ? T(`รับทั้ง ${o.give.length} ใบ`, `Take all ${o.give.length}`) : T('รับการ์ด', 'Take it')) : T('ตกลงแลก', 'Trade')}</button>` : ''}
+    <div class="cp-acts cp-alb-go">${!o.mine && o.still && o.can && !full ? `<button class="cp-btn" data-cp="accept" data-c="${esc(c)}"${pay ? ' disabled' : ''}>${gift ? (o.give.length > 1 ? T(`รับทั้ง ${o.give.length} ใบ`, `Take all ${o.give.length}`) : T('รับการ์ด', 'Take it')) : T('ตกลงแลก', 'Trade')}</button>` : full ? `<button class="cp-btn" data-cp="swap-for">${T('แลกการ์ดแทน', 'Swap instead')}</button>` : ''}
     <button class="cp-btn is-quiet" data-cp="close">${T('ปิด', 'Close')}</button></div>`, `is-trade is-take${pay ? ` is-pay${many ? '' : ' is-few'}` : ''}`);
-  if (pay) { el._pick = []; el._room = need; el._any = o.any; }
+  if (pay) { el._pick = []; el._room = need; el._any = o.any; } if (full) el._gift = o.give;
+  const q = el.querySelector('.cp-find'); if (q) { kbFit(el, q); findOwn(el, q); }
+}
+
+/* past the week's free cards: a swap for a card in the friend's link, made there and then (the owner, 28 Dec 2026). The card first, when the link has several;
+   then one of the reader's own of the same finish, or three of the one below when they have none. It ends in a code to send back */
+function swapFor(ks) {
+  const l = [...new Set(ks)].sort((a, b) => byHi(parse(a).f, parse(b).f));
+  if (l.length > 1) { sheet(`<h2 class="cp-sh">${T('อยากแลกใบไหน', 'Which card do you want?')}</h2><p class="cp-hint">${T('โค้ดแลก 1 อัน แลกได้ 1 ใบ', 'One card for each trade code')}</p><div class="cp-found is-give">${l.map((k) => ownTile(k, 1, 0, 'swap-k')).join('')}</div>
+    <div class="cp-acts cp-alb-go"><button class="cp-btn is-quiet" data-cp="close">${T('ปิด', 'Close')}</button></div>`, 'is-trade is-take'); return; }
+  const k = l[0], f = parse(k).f, low = { x: 'g', g: 'h', h: 'c' }[f], mine = (x) => Object.entries(me.album).filter(([y, n]) => n > 0 && y !== k && parse(y).f === x).sort((a, b) => b[1] - a[1]), same = mine(f), enough = low && ownCount(low) >= 3, w = same.length ? f : enough ? low : '', own = w ? w === f ? same : mine(w) : [], need = w === f ? 1 : 3;
+  const el = sheet(`<h2 class="cp-sh">${T('แลกการ์ดกับเพื่อน', 'Swap with your friend')}</h2>
+    <div class="cp-offer-row is-center"><div><small>${T('คุณจะได้', 'You get')}</small>${sideHtml([k], '', 'is-l')}</div>${w ? `<span>⇄</span><div class="cp-pay"><small>${T('คุณให้', 'You give')}</small>${anyHtml(w, need, 'is-l')}</div>` : ''}</div>
+    ${w ? `<p class="cp-step">${need < 2 ? T(`เลือก ${FIN[w][0]} ของคุณ 1 ใบ`, `Pick one of your ${FIN[w][0]} cards`) : T(`เลือก ${FIN[w][0]} ของคุณ 3 ใบ`, `Pick three of your ${FIN[w][0]} cards`)}</p>${own.length > 6 ? `<input class="cp-find" type="search" placeholder="${T('พิมพ์ชื่อเมมเบอร์', 'Type a name')}" autocomplete="off" autocorrect="off">` : ''}<div class="cp-found is-give">${own.map(([x, n]) => ownTile(x, n)).join('')}</div>`
+      : `<p class="cp-hint">${T(`ต้องใช้ ${FIN[f][0]} ใบอื่น 1 ใบ${low ? ` หรือ ${FIN[low][0]} 3 ใบ` : ''}<br>ตอนนี้คุณมีไม่พอ`, `It takes another ${FIN[f][0]}${low ? `, or three ${FIN[low][0]} cards` : ''}.<br>You don't have enough yet.`)}</p>`}
+    <div class="cp-acts cp-alb-go">${w ? `<button class="cp-btn" data-cp="mktrade" disabled>${T('สร้างโค้ดแลก', 'Make the code')}</button>` : ''}<button class="cp-btn is-quiet" data-cp="close">${T('ปิด', 'Close')}</button></div>`, `is-trade is-take${w ? ` is-pay${own.length > 6 ? '' : ' is-few'}` : ''}`);
+  if (w) { el._pick = []; el._room = need; el._any = w; el._for = k; }
   const q = el.querySelector('.cp-find'); if (q) { kbFit(el, q); findOwn(el, q); }
 }
 
@@ -1878,9 +1894,11 @@ function onClick(e) {
     const ov = b.closest('.cp-ov'); if (ov._want) { lookTap(ov, b.dataset.k); return; } ownTap(ov, b);
     if (ov._give) giveRow(ov);
     else if (ov._k) tradeRow(ov);
-    else { const l = ov._pick; (ov.querySelector('.cp-pay .cp-stack') || ov.querySelector('.cp-pay > div')).outerHTML = ov._room < 2 ? (l[0] ? `<div class="cp-mini is-l">${cardHtml(l[0])}</div>` : anyHtml(ov._any, 1, 'is-l')) : `<div class="cp-stack">${[0, 1, 2].map((i) => `<div class="cp-mini">${l[i] ? cardHtml(l[i]) : `<div class="cp-ghost">${i < 2 ? '' : FIN[ov._any][1]}</div>`}</div>`).join('')}</div>`; ov.querySelector('[data-cp="accept"]').disabled = l.length !== ov._room; }
+    else { const l = ov._pick; (ov.querySelector('.cp-pay .cp-stack') || ov.querySelector('.cp-pay > div')).outerHTML = ov._room < 2 ? (l[0] ? `<div class="cp-mini is-l">${cardHtml(l[0])}</div>` : anyHtml(ov._any, 1, 'is-l')) : `<div class="cp-stack">${[0, 1, 2].map((i) => `<div class="cp-mini">${l[i] ? cardHtml(l[i]) : `<div class="cp-ghost">${i < 2 ? '' : FIN[ov._any][1]}</div>`}</div>`).join('')}</div>`; ov.querySelector('[data-cp="accept"], [data-cp="mktrade"]').disabled = l.length !== ov._room; if (ov._for) ov._offer = { give: [...l], want: [ov._for] }; }
     return;
   }
+  if (a === 'swap-for') { swapFor(b.closest('.cp-ov')._gift); return; }
+  if (a === 'swap-k') { swapFor([b.dataset.k]); return; }
   if (a === 'mktrade') { b.disabled = true; makeOffer(b.closest('.cp-ov')._offer).then(() => { b.disabled = false; }); return; }
   if (a === 'tag') { copyText(TAG, T('คัดลอกแท็กแล้ว', 'Tag copied')); return; }
   if (a === 'copy') { copyCode(b.dataset.c); return; }
