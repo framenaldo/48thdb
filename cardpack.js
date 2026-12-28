@@ -356,7 +356,7 @@ function draw() {
       `<button role="tab" aria-selected="${view === k}" class="${view === k ? 'is-on' : ''}" data-cp="tab" data-v="${k}">${l}${k === 'badges' && view !== 'badges' && newBadges().length ? `<i class="cp-tab-n" aria-label="${T('มีตราใหม่', 'New badges')}"></i>` : ''}</button>`).join('')}</div></header>
     ${view === 'packs' ? drawPacks() : view === 'album' ? drawAlbum() : view === 'badges' ? drawBadges() : drawTrades()}
   </div>`;
-  lotWatch();
+  lotWatch(); histLoad();
   const code = root.querySelector('.cp-code'); if (code) code.onsubmit = (e) => { e.preventDefault(); useCode(code); };
 }
 /* สมุดตรา (the owner, 27 Dec 2026): cardbadges.js draws it, badges.js says what each badge asks for */
@@ -802,6 +802,37 @@ const lv = (f, n) => `<span class="cp-lv is-${f}"><b data-noloc>${FIN[f][1]} ${F
 const needOf = (give, any) => STEP[any] < STEP[parse(give[0]).f] ? 3 : 1;
 const anyHtml = (f, n = 3, cls = '') => n < 2 ? `<div class="cp-mini ${cls}"><div class="cp-ghost">${FIN[f][1]}<small>${FIN[f][0]}<br>${T('ใบไหนก็ได้', 'any one')}</small></div></div>` : `<div class="cp-stack">${[0, 1, 2].map((i) => `<div class="cp-mini"><div class="cp-ghost">${i < 2 ? '' : `${FIN[f][1]}<small>${FIN[f][0]} 3${T(' ใบ', '')}</small>`}</div></div>`).join('')}</div>`;
 const sideHtml = (ks, any, cls = '', n = 3) => any ? anyHtml(any, n, cls) : ks.length > 1 ? `<div class="cp-stack">${ks.map((k) => `<div class="cp-mini">${cardHtml(k)}</div>`).join('')}</div>` : ks.map((k) => `<div class="cp-mini ${cls}">${cardHtml(k)}</div>`).join('');
+/* what became of the reader's swaps and gifts (the owner, 28 Dec 2026): theirs alone to see, the cards and when, never with whom. Asked for when the trades
+   tab is drawn, and again when anything has changed; it lies under the offers, so nothing is pushed down as it comes. NEW: a friend took it since the last look */
+let hist = null, histFor = null, histAll = false, histSeen = 0;
+const HIST_N = 6, histKey = () => '48thdb-card-hist:' + X.uid, histDay = (t) => new Date(t).toLocaleString(X.en ? 'en-GB' : 'th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Bangkok' }) + (X.en ? '' : ' น.');
+const HIST = { swap: ['แลกแล้ว', 'Traded'], gave: ['เพื่อนรับแล้ว', 'Gift taken'], got: ['ได้รับการ์ด', 'Received'], off: ['ยกเลิกแล้ว', 'Cancelled'], end: ['หมดอายุ', 'Expired'] };
+const histNames = (ks) => { const l = [...new Set([...ks].sort((a, b) => byHi(parse(a).f, parse(b).f)).map((k) => X.nick(X.member(parse(k).id) || {})))]; return `<span data-noloc>${esc(l.slice(0, 3).join(', '))}</span>${l.length > 3 ? T(` +${l.length - 3} คน`, ` +${l.length - 3}`) : ''}`; };
+const histSide = (ks, any) => any ? `<span class="cp-lv">${lv(any)}</span>` : `<div class="cp-hs">${[...new Set(ks)].sort((a, b) => byLo(parse(a).f, parse(b).f)).slice(-3).map((k) => `<div class="cp-mini">${cardHtml(k)}</div>`).join('')}${ks.length > 1 ? `<i>${ks.length}</i>` : ''}</div>`;
+function histRow(x, i) {
+  const swap = !!(x.in && x.out) || x.any, done = !/^(off|end)$/.test(x.t), what = x.t === 'swap' ? `${T('ให้', 'Gave')} ${histNames(x.out)}<br>${T('ได้', 'Got')} ${histNames(x.in)}` : x.t === 'got' ? histNames(x.in) : histNames(x.out);
+  return `<button type="button" class="cp-hr is-${x.t}" data-cp="hist" data-i="${i}"><div class="cp-hr-c">${histSide(x.out || x.in)}${swap && done ? `<span class="cp-hr-a" aria-hidden="true">→</span>${histSide(x.in)}` : ''}</div>
+    <div class="cp-hr-t"><b>${T(...HIST[x.t])}${x.f && x.at > histSeen ? `<em>${T('ใหม่', 'NEW')}</em>` : ''}</b><span>${what}</span><small>${histDay(x.at)}</small></div></button>`;
+}
+function histHtml() {
+  const l = hist && hist.l;
+  return `<div class="cp-hist-h"><h2>${T('ประวัติการแลก', 'Your trades')}</h2><span>🔒 ${T('เห็นเฉพาะคุณ', 'Only you see this')}</span></div>${!hist ? `<p class="cp-hist-e">${T('กำลังโหลด…', 'Loading…')}</p>` : hist.err ? `<p class="cp-hist-e">${T('โหลดประวัติไม่ได้ ลองเปิดแท็บนี้ใหม่', "Couldn't load it: open this tab again")}</p>`
+    : l.length ? `<div class="cp-hist-l">${(histAll ? l : l.slice(0, HIST_N)).map(histRow).join('')}</div>${l.length > HIST_N && !histAll ? `<button class="cp-btn is-quiet cp-hist-m" data-cp="hist-all">${T(`ดูทั้งหมด ${l.length} รายการ`, `See all ${l.length}`)}</button>` : ''}` : `<p class="cp-hist-e">${T('ยังไม่มีรายการ<br>เริ่มจดตั้งแต่ 28 ธ.ค. 2569', 'Nothing yet<br>Kept since 28 Dec 2026')}</p>`}`;
+}
+function histPaint() { const el = root && root.querySelector('.cp-hist'); if (el) el.innerHTML = histHtml(); }
+async function histLoad() {
+  if (view !== 'trade' || !me || histFor === me) return; const at = histFor = me, uid = X.uid;
+  let r; try { r = await api('/trade/log'); } catch (e) { r = hist && !hist.err && hist.uid === uid ? hist : { err: 1 }; if (histFor === at) histFor = null; }
+  if (X.uid !== uid) return; if (!hist || hist.uid !== uid) histSeen = Number(localStorage.getItem(histKey())) || 0;
+  hist = { ...r, uid }; histPaint();
+  if (hist.l && hist.l.length) try { localStorage.setItem(histKey(), hist.l[0].at); } catch (e) { /* no room: NEW shows once more */ }
+}
+function histOpen(x) {
+  const part = (h, ks, any, n) => (ks && ks.length) || any ? `<h3 class="cp-step">${h}${ks && ks.length > 1 ? ` <small>${ks.length}${T(' ใบ', '')}</small>` : ''}</h3>${ks && ks.length ? pileHtml(ks) : `<p class="cp-hint">${lv(any, n)} ${T('ใบไหนก็ได้', 'of any kind')}</p>`}` : '', done = !/^(off|end)$/.test(x.t), gift = !x.in && !x.any;
+  sheet(`<h2 class="cp-sh">${T(...HIST[x.t])}</h2><p class="cp-hint">${histDay(x.at)}</p>
+    ${x.t === 'got' ? part(T('ได้รับ', 'Received'), x.in) : part(done ? T('ให้ไป', 'Given') : gift ? T('การ์ดที่จะให้ ยังอยู่กับคุณ', 'Still yours') : T('การ์ดของคุณ ยังอยู่กับคุณ', 'Yours, and still with you'), x.out) + part(done ? T('ได้มา', 'Received') : T('ที่ขอแลก', 'Asked for'), x.in, x.any, x.any ? needOf(x.out, x.any) : 0)}
+    ${x.fee ? part(T('คืนกองกลางของเว็บ', "Put back in the site's lot"), x.fee) : ''}<div class="cp-acts"><button class="cp-btn is-quiet" data-cp="close">${T('ปิด', 'Close')}</button></div>`, 'is-hist');
+}
 const RULES = () => `<dl class="cp-rules">${anyCtr() ? `<div><dt>${lv('x', 1)}</dt><dd>${T('แลกกับ', 'for')} ${lv('x', 1)} ${T('หรือ', 'or')} ${lv('g', 3)} <span class="cp-lv">${T('หรือให้เพื่อนฟรี', 'or as a gift')}</span></dd></div>` : ''}<div><dt>${lv('g', 1)}</dt><dd>${T('แลกกับ', 'for')} ${lv('g', 1)} ${T('หรือ', 'or')} ${lv('h', 3)} <span class="cp-lv">${T('หรือให้เพื่อนฟรี', 'or as a gift')}</span></dd></div>
   <div><dt>${lv('h', 1)}</dt><dd>${T('แลกกับ', 'for')} ${lv('h', 1)} ${T('หรือ', 'or')} ${lv('c', 3)} <span class="cp-lv">${T('หรือให้เพื่อนฟรี', 'or as a gift')}</span></dd></div>
   <div><dt>${lv('c', 1)}</dt><dd>${T('แลกกับ', 'for')} ${lv('c', 1)} <span class="cp-lv">${T('หรือให้เพื่อนฟรี', 'or as a gift')}</span></dd></div></dl>`;
@@ -811,7 +842,7 @@ function drawTrades() {
     ${offers.length ? offers.map((o) => `<div class="cp-offer"><div class="cp-offer-row"><span>${T('ให้', 'Give')}</span>${sideHtml(o.want.length || o.any ? o.give : [...new Set(o.give)].sort((a, b) => byLo(parse(a).f, parse(b).f)).slice(-3))}
       ${o.want.length || o.any ? `<span>${T('แลกกับ', 'For')}</span>${sideHtml(o.want, o.any, '', o.any ? needOf(o.give, o.any) : 0)}` : `<span class="cp-gift">🎁 ${T('ให้ฟรี', 'A gift')}${o.give.length > 1 ? ` ${o.give.length}${T(' ใบ', ' cards')}` : ''}</span>`}</div>
       ${codeHtml(o.c)}<div class="cp-offer-go"><button class="cp-btn" data-cp="share" data-c="${o.c}" data-g="${o.want.length || o.any ? '' : o.give.length}">${T('ส่งลิงก์', 'Send link')}</button><button class="cp-btn is-quiet" data-cp="cancel" data-c="${o.c}">${T('ยกเลิก', 'Cancel')}</button></div></div>`).join('')
-      : `<p class="cp-empty">${T('ยังไม่มีข้อเสนอที่เปิดอยู่', 'No open offers')}</p>`}</div></div>`;
+      : `<p class="cp-empty">${T('ยังไม่มีข้อเสนอที่เปิดอยู่', 'No open offers')}</p>`}<section class="cp-hist">${histHtml()}</section></div></div>`;
 }
 
 /* ---------- the card as a real thing (lib/three/card3d.js, the owner's word, 23 Dec 2026) ----------
@@ -1858,6 +1889,8 @@ function onClick(e) {
   if (a === 'find-k') { findK(b.dataset.k); return; }
   if (a === 'gave-back') { askGave(b.dataset.a); return; }
   if (a === 'gave-go') { takeGave(b); return; }
+  if (a === 'hist') { const x = hist && hist.l && hist.l[+b.dataset.i]; if (x) histOpen(x); return; }
+  if (a === 'hist-all') { histAll = true; histPaint(); return; }
   if (a === 'net') { netForm(); return; }
   if (a === 'net-copy') { netCopy(b); return; }
   if (a === 'net-undo') { askNet({ act: 'undo', at: +b.dataset.at }); return; }

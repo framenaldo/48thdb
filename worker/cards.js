@@ -103,6 +103,7 @@ const DAY = 86400e3, TRADE_TTL = 7 * DAY, OPEN_MAX = 5, NEW_PER_DAY = 10, TAKE_P
    offers nor towards the day's. These two are only what the storage can bear, far past what anyone gives */
 const GAVE_KEEP = 120 * DAY, GAVE_MIN = 3;   // one-way giving is shown to the owner from three cards on, or any at all between addresses that look alike
 const GET_FREE = 10;   // a week, and so in one link (the page has it too)
+const LOG_MAX = 100, ended = (t, o, at) => ({ t, c: o.c, out: o.give, ...(o.want.length ? { in: o.want } : {}), ...(o.any ? { any: o.any } : {}), at });
 const GIVE_MAX = 500, GIVE_OPEN = 50, isGift = (t) => !t.want.length && !t.any;
 const weekOf = (d) => addDays(d, -((new Date(d + 'T00:00:00Z').getUTCDay() + 1) % 7));   // its Saturday
 const hadWeek = (u, day) => u.wk === weekOf(day) || (u.wk === '2026-12-21' && weekOf(day) === '2026-12-26');   // the first packs, opened on 26 and 27 Dec, were noted under that week's Monday
@@ -306,6 +307,20 @@ export class CardBank {
     return Object.fromEntries(Object.entries(sets).flatMap(([id, x]) => [['lot:' + id, x.out], ['back:' + id, x.back]]));
   }
 
+  /* what became of the reader's own swaps and gifts, the last LOG_MAX of them, the newest first (the owner, 28 Dec 2026; `hs:`): the cards and when, never
+     with whom. Read by that reader alone (GET /cards/trade/log). `f`: the friend did it, while they may have been away. Returns what to store */
+  async noted(h, ...l) {
+    const had = (await this.state.storage.get('hs:' + h)) || [], fresh = l.filter((e) => !had.some((x) => x.c === e.c && x.t === e.t));
+    return fresh.length ? { ['hs:' + h]: [...fresh, ...had].sort((a, b) => b.at - a.at).slice(0, LOG_MAX) } : {};
+  }
+  /* the offers of theirs still open; those that ran out go down in the log */
+  async openOf(u, h) {
+    const open = [], over = [], now = Date.now();
+    for (const c of u.of || []) { const t = await this.state.storage.get('o:' + c); if (t) (t.exp > now ? open : over).push({ c, ...t }); }
+    if (over.length) await this.state.storage.put(await this.noted(h, ...over.map((t) => ended('end', t, t.exp))));
+    return open;
+  }
+
   packs(u, day, L) {
     const ch = u.ch && u.ch.day === day ? u.ch.st : 'ready';
     return { wk: !hadWeek(u, day), ch, chType: chType(), chSum: !!(ch !== 'ready' && ch !== 'playing' && u.ch.log), cat: u.cat ? addDays(u.cat, CAT_EVERY) : day, ck: u.ck, gift: (u.gf || []).map((g) => ({ c: g.c, each: g.each, name: g.name })), bd: this.due(u), bdOn: this.due(u) > 0 && u.bo !== day, x: L.x, out: L.none ? 'soon' : L.left ? '' : 'gone', sets: L.sets };
@@ -448,8 +463,7 @@ export class CardBank {
     /* the mailbox belongs to the first account that opened a pack with it */
     const sameBox = async (ask) => { if (!box || own) return false; const had = await this.state.storage.get('box:' + box); if (!had && !ask) await this.state.storage.put('box:' + box, h); return !!had && had !== h; };
     const me = async () => {
-      const offers = [];
-      for (const c of u.of || []) { const t = await this.state.storage.get('o:' + c); if (t && t.exp > Date.now()) offers.push({ c, give: t.give, want: t.want, any: t.any || '', exp: t.exp }); }
+      const offers = (await this.openOf(u, h)).map((t) => ({ c: t.c, give: t.give, want: t.want, any: t.any || '', exp: t.exp }));
       u.of = offers.map((o) => o.c);
       const L = await this.lot(D); this.oshi(u, D, url.searchParams.get('o'), day); const bd = this.award(u, h, D, L);
       return { album: u.c, badges: bd, ...(own ? { lot: await this.lotSum(D), gifts: await this.gifts() } : {}), packs: this.packs(u, day, L), offers, today: day, opened: u.n, same: await sameBox(true) };
@@ -689,6 +703,7 @@ export class CardBank {
     }
 
     /* trades and gifts, by a link */
+    if (path === '/trade/log') return say({ l: ((await this.state.storage.get('hs:' + h)) || []).map(({ c, ...x }) => x) });
     if (path === '/trade/new') {
       const give = (Array.isArray(body.give) ? body.give : []).map(String), want = (Array.isArray(body.want) ? body.want : []).map(String);
       if (!give.length || give.length > GIVE_MAX || want.length > 5 || ![...give, ...want].every((k) => KEY.test(k))) return say({ error: 'bad' }, 400);
@@ -699,7 +714,7 @@ export class CardBank {
       if (Object.entries(need).some(([k, n]) => (u.c[k] || 0) < n)) return say({ error: 'not-yours' }, 409);
       u.tn = u.tn && u.tn.d === day ? u.tn : { d: day, n: 0 };
       const gift = isGift({ want, any }); let same = 0;   // how many of its own kind are open
-      const open = [], out = {}; for (const c of u.of || []) { const t = await this.state.storage.get('o:' + c); if (t && t.exp > Date.now()) { open.push(c); same += isGift(t) === gift; t.give.forEach((k, i) => { (out[k] = out[k] || []).push(t.gn[i]); }); } }
+      const open = [], out = {}; for (const t of await this.openOf(u, h)) { open.push(t.c); same += isGift(t) === gift; t.give.forEach((k, i) => { (out[k] = out[k] || []).push(t.gn[i]); }); }
       /* which one of several goes: the highest number not already in another open offer, so the low ones stay */
       const mineN = {}, gn = give.map((k) => { const own = [...u.s[k]].reverse().filter((x) => !(mineN[k] || []).includes(x)), n = own.find((x) => !(out[k] || []).includes(x)) || own[0]; (mineN[k] = mineN[k] || []).push(n); return n; });
       if (gift ? same >= GIVE_OPEN : same >= OPEN_MAX || u.tn.n >= NEW_PER_DAY) return say({ error: 'busy' }, 429);
@@ -752,12 +767,13 @@ export class CardBank {
       const L = await this.lot(D); this.award(from, t.from, D, L); const bd = this.award(u, h, D, L), log = {};
       const nil = due ? due.at : t.give.map((k, i) => i);   // those paid for were not for nothing
       if (isGift(t) && !own && nil.length) { const at = `gv:${h}:${t.from}`, x = (await this.state.storage.get(at)) || { g: 0, h: 0, c: 0 }; nil.forEach((i) => { const f = fin(t.give[i]); x[f] = (x[f] || 0) + 1; }); x.k = [...(x.k || []), ...nil.map((i) => [t.give[i], t.gn[i]])]; x.at = Date.now(); log[at] = x; }
-      await this.state.storage.put({ ['m:' + t.from]: from, ['m:' + h]: u, ...lots, ...log });
+      const now = Date.now(), theirs = await this.noted(t.from, isGift(t) ? { t: 'gave', c, out: t.give, at: now, f: 1 } : { t: 'swap', c, out: t.give, in: want, at: now, f: 1 }), mine = await this.noted(h, isGift(t) ? { t: 'got', c, in: t.give, at: now, ...(fee.length ? { fee: fee.map((x) => x[0]) } : {}) } : { t: 'swap', c, out: want, in: t.give, at: now });
+      await this.state.storage.put({ ['m:' + t.from]: from, ['m:' + h]: u, ...lots, ...log, ...theirs, ...mine });
       return say({ ok: true, album: u.c, badges: bd, packs: this.packs(u, day, L), got: t.give, gave: want, ...(fee.length ? { paid: fee.map((x) => x[0]) } : {}) });
     }
     if (path === '/trade/cancel') {
       const c = String(body.c || ''), t = await this.state.storage.get('o:' + c);
-      if (t && t.from === h) await this.state.storage.delete('o:' + c);
+      if (t && t.from === h) { await this.state.storage.put(await this.noted(h, t.exp > Date.now() ? ended('off', { c, ...t }, Date.now()) : ended('end', { c, ...t }, t.exp))); await this.state.storage.delete('o:' + c); }
       u.of = (u.of || []).filter((x) => x !== c); await this.saveUser(h, u);
       return say({ ok: true });
     }
