@@ -42263,13 +42263,13 @@ function cardsTile(){
   const foot = !u ? (en ? 'Sign in to start. Every pack is free.' : 'เข้าสู่ระบบเพื่อเริ่ม ฟรีทุกซอง') : got ? (en ? `Collected ${got} / ${of}` : `สะสมแล้ว ${got} / ${of}`) : (en ? 'Free, and you can trade with friends' : 'ฟรีทุกซอง แลกกับเพื่อนได้');
   return `<a class="dash-t nu-t nu-cards" href="/cards" draggable="false" data-tile="cards" data-kind="cards" data-action="nav-cards">
     <span class="nu-t-l">${en ? 'Member cards' : 'การ์ดเมมเบอร์'}</span><b>${head}</b><span class="nu-t-f">${foot}</span>
-    <span class="nu-c-art" aria-hidden="true">${pick.map(([s, id, f]) => miniCard(CARD_SERIES.find(x => x.id === s), id, f)).join('')}<img src="/bg/card-pack-1.webp" width="260" height="372" alt="" decoding="async">${n ? '<i class="nu-c-dot"></i>' : ''}</span></a>`;
+    <span class="nu-c-art" aria-hidden="true">${pick.map(([s, id, f]) => miniCard(CARD_SERIES.find(x => x.id === s), id, f)).join('')}<img src="/bg/card-pack-2.webp" width="260" height="371" alt="" decoding="async">${n ? '<i class="nu-c-dot"></i>' : ''}</span></a>`;
 }
 /* her cards on her page: the reader's own, the newest single first, then the singles still to find. Never whose anyone else's are */
 function renderMemberCards(m){
   const K = cardsKept(), en = isEN(), u = ckUid(), has = CARD_SERIES.filter(s => s.members.includes(m.id)); if(!has.length || (u && K && !has.some(s => K.sets.includes(s.id)) && !K.sets.length)) return '';
   const nm = `<span data-noloc>${escapeHtml(nickName(m))}</span>`, head = n => `<div class="mcs-h"><h3 class="section-label">${en ? `${nm} cards` : `การ์ดของ ${nm}`}</h3>${n ? `<span>${n}</span>` : ''}</div>`;
-  const go = (b, s) => `<a class="mcs-go" href="/cards" data-action="nav-cards"><img src="/bg/card-pack-1.webp" width="260" height="372" alt="" loading="lazy"><span><b>${b}</b><small>${s}</small></span><i aria-hidden="true">›</i></a>`;
+  const go = (b, s) => `<a class="mcs-go" href="/cards" data-action="nav-cards"><img src="/bg/card-pack-2.webp" width="260" height="371" alt="" loading="lazy"><span><b>${b}</b><small>${s}</small></span><i aria-hidden="true">›</i></a>`;
   if(!u) return head('') + go(en ? 'Collect her cards' : `สะสมการ์ดของ ${nm}`, en ? 'Sign in and open packs. Every pack is free.' : 'เข้าสู่ระบบแล้วแกะซองได้เลย ฟรีทุกซอง');
   if(!K) return head('') + go(en ? 'Open the album' : 'เปิดอัลบั้ม', en ? 'See the cards you hold' : 'ดูการ์ดที่คุณสะสมไว้');
   const al = K.album, cnt = (s, f) => al[`${s.id}:${m.id}:${f}`] || 0, sets = has.filter(s => K.sets.includes(s.id) || 'xghc'.split('').some(f => cnt(s, f))).reverse();
@@ -42315,7 +42315,7 @@ function cardsCtx(){
 function cardsLoad(){
   return _cardsLoad || (_cardsLoad = new Promise((ok, no) => {
     const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/cardpack.css?v=58'; document.head.appendChild(css);
-    const js = document.createElement('script'); js.src = '/cardpack.js?v=71'; js.onload = ok; js.onerror = no; document.head.appendChild(js);
+    const js = document.createElement('script'); js.src = '/cardpack.js?v=72'; js.onload = ok; js.onerror = no; document.head.appendChild(js);
   }));
 }
 /* one of her cards held up, from her page */
