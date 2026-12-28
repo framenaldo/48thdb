@@ -588,7 +588,7 @@ export class CardBank {
     }
     if (path === '/hold' || path === '/hold/see' || path === '/hold/back') {
       if (!own) return say({ error: 'owner' }, 403);
-      const st = this.state.storage, ids = [...new Set((Array.isArray(body.ids) ? body.ids : []).map(String))]; if (!ids.length || ids.length > 500 || ids.includes(h)) return say({ error: 'bad' }, 400);
+      const st = this.state.storage, ids = [...new Set((Array.isArray(body.ids) ? body.ids : []).map(String))]; if (!ids.length || ids.length > 5000 || ids.includes(h)) return say({ error: 'bad' }, 400);
       for (const a of ids) if (!/^[0-9a-f]{8,64}$/.test(a) || !(await st.get('em:' + a))) return say({ error: 'bad' }, 400);
       if (path === '/hold') {
         if (typeof body.ok !== 'boolean') return say({ error: 'bad' }, 400);
@@ -597,7 +597,7 @@ export class CardBank {
       }
       const c = { x: 0, g: 0, h: 0, c: 0 }; let sum = 0; for (const a of ids) for (const [k, l] of Object.entries((await this.user(a)).s)) { c[fin(k)] += l.length; sum += l.length; }
       if (path === '/hold/see') {   // whom a swap was made with is noted nowhere, so only what went for nothing is told
-        const to = {}; for (const [k, x] of await st.list({ prefix: 'gv:' })) { const [, a, b] = k.split(':'); if (ids.includes(b) && !ids.includes(a)) to[a] = (to[a] || 0) + x.g + x.h + x.c + (x.x || 0); }
+        const to = {}, mine = new Set(ids); for (const [k, x] of await st.list({ prefix: 'gv:' })) { const [, a, b] = k.split(':'); if (mine.has(b) && !mine.has(a)) to[a] = (to[a] || 0) + x.g + x.h + x.c + (x.x || 0); }
         return say({ n: ids.length, sum, c, to: await Promise.all(Object.entries(to).sort((a, b) => b[1] - a[1]).map(async ([a, n]) => ({ m: ((await st.get('em:' + a)) || {}).m || '', n }))) });
       }
       /* all they hold goes back where it was drawn from, and they are held first, so nothing moves meanwhile. `sum` is what the owner was shown */
