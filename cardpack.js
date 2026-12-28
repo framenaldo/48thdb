@@ -1552,26 +1552,39 @@ function alikeCard() {
     : `${gateHtml()}${l.map((g, i) => { const h = g.filter((x) => x.st === 'hold').length; return `<div class="cp-al-g is-alike"><b>${T(`${num(g.length)} บัญชี`, `${num(g.length)} accounts`)}${h ? ` · ${T(`พักอยู่ ${num(h)}`, `${num(h)} on hold`)}` : ''}</b>${g.slice(0, 5).map((x) => `<div>${alRow(x)}</div>`).join('')}${g.length > 5 ? `<div><small>${T(`และอีก ${num(g.length - 5)} บัญชี`, `and ${num(g.length - 5)} more`)}</small></div>` : ''}<button class="cp-btn is-quiet cp-gvb" data-cp="al-g" data-i="${i}">${T('จัดการกลุ่มนี้', 'Manage')}</button></div>`; }).join('') || `<p><b>${T('ยังไม่พบ', 'None so far')}</b></p>`}
       <p>${T(`ดูจาก ${num(alike.seen)} บัญชีที่เข้ามาในระบบการ์ด ชื่ออีเมลเหมือนกันเมื่อตัดตัวเลข จุด และขีดออก 2 บัญชีแรกเล่นได้ปกติ ตั้งแต่บัญชีที่ 3 พักให้เอง เปิดซองใหม่ไม่ได้ แต่ยังให้ รับ และแลกการ์ดได้ แต่ละบัญชีรับฟรีได้สัปดาห์ละ 10 ใบ ถ้าเป็นคนละคนกัน กดอนุญาตได้`, `From ${num(alike.seen)} accounts seen here. The names match once digits, dots and dashes are left out. The first two play on; from the third they are held: they open no new packs, but still give, take and trade. An account takes 10 free cards a week. Let one through if it is somebody else.`)}</p>`}</details></section>`;
 }
-/* which mail services may play: off till the owner has seen how many accounts it touches */
+/* which mail services may play (the owner, 29 Dec 2026: one by one, rather than all the unknown ones at once), and every account of each to look at */
 function gateHtml() {
-  const g = alike.gate;
-  return `<div class="cp-al-g is-gate"><b>${T('รับเฉพาะอีเมลที่รู้จัก', 'Only known mail services')} <i class="${g.on ? 'is-on' : ''}">${g.on ? T('เปิดอยู่', 'On') : T('ยังไม่เปิด', 'Off')}</i></b>
-    <div><small>${g.n ? T(`${g.on ? 'เปิดซองไม่ได้' : 'ถ้าเปิด จะเปิดซองไม่ได้'} ${num(g.n)} บัญชี เคยแกะซองแล้ว ${num(g.open)}`, `${g.on ? 'Stopped' : 'Would stop'} ${num(g.n)} accounts; ${num(g.open)} have opened a pack`) : T('ไม่มีบัญชีไหนได้รับผลกระทบ', 'It touches no account')}${g.maybe ? `<br>${T(`อาจน้อยกว่านี้ ยังไม่รู้ว่า ${num(g.maybe)} บัญชีผูก Google ไว้หรือไม่ จะรู้เมื่อเขาเข้ามาอีกครั้ง`, `Maybe fewer: ${num(g.maybe)} have not been back since, so whether they have Google is not known`)}` : ''}</small></div>
-    ${g.doms.length ? `<div class="cp-doms">${g.doms.map(([d, n]) => `<span data-noloc>${esc(d)} <b>${num(n)}</b></span>`).join('')}</div>` : ''}
-    <button class="cp-btn is-quiet cp-gvb" data-cp="gate">${g.on ? T('ปิด', 'Turn off') : T('เปิดใช้', 'Turn on')}</button></div>`;
+  const g = alike.gate, no = g.list.filter((x) => x.no), n = no.reduce((a, x) => a + x.n, 0);
+  return `<div class="cp-al-g is-gate"><b>${T('เมลที่ระบบไม่รู้จัก', 'Mail services not known')} <i class="${no.length || g.all ? 'is-hold' : ''}">${no.length || g.all ? T(`พัก ${num(no.length)} เมล`, `${num(no.length)} on hold`) : T('ยังไม่พักเมลไหน', 'None on hold')}</i></b>
+    <div><small>${g.list.length ? T(`มี ${num(g.list.length)} เมล ${num(g.list.reduce((a, x) => a + x.l.length, 0))} บัญชี${n ? ` พักด้วยข้อนี้ ${num(n)} บัญชี` : ''}`, `${num(g.list.length)} services, ${num(g.list.reduce((a, x) => a + x.l.length, 0))} accounts${n ? `; ${num(n)} held by this` : ''}`) : T('ทุกบัญชีใช้เมลที่รู้จัก', 'Every account is at a known one')}${g.all ? `<br>${T('เมลใหม่ที่ไม่เคยเห็นพักให้เอง', 'One never seen before is held at once')}` : ''}</small></div>
+    ${g.list.length ? `<div class="cp-doms">${g.list.slice(0, 24).map((x) => `<span${x.no ? ' class="is-no"' : ''} data-noloc>${esc(x.d)} <b>${num(x.l.length)}</b></span>`).join('')}${g.list.length > 24 ? `<span>+${num(g.list.length - 24)}</span>` : ''}</div>` : ''}
+    <button class="cp-btn is-quiet cp-gvb" data-cp="gate">${T('เลือกเมลที่จะพัก', 'Choose which to hold')}</button></div>`;
 }
 function askGate() {
   const g = alike.gate;
-  sheet(`<h2 class="cp-sh">${g.on ? T('รับทุกอีเมลเหมือนเดิมไหม?', 'Take any address again?') : T('รับเฉพาะอีเมลที่รู้จักไหม?', 'Only take known mail services?')}</h2><p class="cp-hint">${g.on ? T('บัญชีที่ถูกหยุดเพราะข้อนี้จะเปิดซองได้ทันที<br>กลุ่มชื่อคล้ายกันที่พักไว้ยังพักเหมือนเดิม', 'Those it stopped can open packs at once.<br>Accounts on hold for their name stay so.')
-    : T(`Gmail, Hotmail, Outlook, iCloud, Yahoo และอีเมลสถานศึกษาไทย เล่นได้เหมือนเดิม<br>อีเมลอื่น ${num(g.n)} บัญชี ต้องเชื่อม Google ก่อนจึงเปิดซองได้ การ์ดไม่หาย<br>ส่วนอื่นของเว็บใช้ได้ปกติ`, `Gmail, Hotmail, Outlook, iCloud, Yahoo and Thai schools play as before.<br>${num(g.n)} accounts elsewhere must link Google before opening a pack. Their cards stay.<br>The rest of the site is untouched.`)}</p>
-    <div class="cp-acts"><button class="cp-btn" data-cp="gate-go">${g.on ? T('ปิดกฎนี้', 'Turn it off') : T('เปิดใช้', 'Turn it on')}</button><button class="cp-btn is-quiet" data-cp="close">${T('ยังก่อน', 'Not yet')}</button></div>`, 'is-gift');
+  const el = sheet(`<h2 class="cp-sh">${T('พักเมลไหนบ้าง?', 'Which to hold?')}</h2><p class="cp-hint">${T('เมลที่ติ๊กจะเปิดซองใหม่ไม่ได้ จนกว่าจะเชื่อมบัญชี Google<br>ยังให้ รับ และแลกการ์ดได้ การ์ดไม่หาย', 'Those ticked open no new packs till they link Google.<br>They still give, take and trade, and keep their cards.')}</p>
+    ${g.list.length > 1 ? `<div class="cp-alb-h"><span></span><button class="cp-link" data-cp="gate-all"></button></div>` : ''}
+    <div class="cp-al-l">${g.list.map((x, i) => `<label class="cp-al-p"><input type="checkbox" value="${esc(x.d)}"${x.no ? ' checked' : ''}><div><span data-noloc>${esc(x.d)}</span><small>${T(`${num(x.l.length)} บัญชี · แกะซองแล้ว ${num(x.open)}`, `${num(x.l.length)} account${x.l.length > 1 ? 's' : ''} · ${num(x.open)} opened a pack`)}${x.l.some((y) => y.st === 'hold') ? T(` · พักอยู่ก่อนแล้ว ${num(x.l.filter((y) => y.st === 'hold').length)}`, ` · ${num(x.l.filter((y) => y.st === 'hold').length)} already on hold`) : ''}</small></div>${x.l.length ? `<button type="button" class="cp-link cp-al-see" data-cp="gate-see" data-i="${i}">${T('ดูบัญชี ›', 'Accounts ›')}</button>` : ''}</label>`).join('')}
+    <label class="cp-al-p is-new"><input type="checkbox" data-all${g.all ? ' checked' : ''}><div><span>${T('เมลใหม่ที่ไม่เคยเห็น', 'Any not seen before')}</span><small>${T('พักให้เองทันทีที่มีคนใช้เมลที่ไม่อยู่ในรายการนี้', 'Held at once when somebody comes with one that is not listed here')}</small></div></label></div>
+    <p class="cp-hint">${T('Gmail, Hotmail, Outlook, iCloud, Yahoo<br>และอีเมลสถานศึกษาไทย เปิดซองได้เสมอ', 'Gmail, Hotmail, Outlook, iCloud, Yahoo and Thai schools<br>always play.')}</p>
+    <div class="cp-acts cp-alb-go"><button class="cp-btn" data-cp="gate-go">${T('บันทึก', 'Save')}</button><button class="cp-btn is-quiet" data-cp="close">${T('ยกเลิก', 'Cancel')}</button></div>`, 'is-alm');
+  el.querySelector('.cp-al-l').onchange = () => gateCount(el); gateCount(el);
+}
+const gateBox = (el) => [...el.querySelectorAll('.cp-al-p input:not([data-all])')];
+function gateCount(el) {
+  const l = gateBox(el), on = l.filter((x) => x.checked).map((x) => x.value), n = alike.gate.list.filter((x) => on.includes(x.d)).reduce((a, x) => a + x.n, 0), h = el.querySelector('.cp-alb-h'); if (!h) return;
+  h.querySelector('span').textContent = T(`เลือก ${num(on.length)} เมล · พักด้วยข้อนี้ ${num(n)} บัญชี`, `${num(on.length)} picked · holds ${num(n)} accounts`); h.querySelector('button').textContent = on.length === l.length ? T('ไม่เลือกเลย', 'None') : T('เลือกทั้งหมด', 'All');
+}
+function gateSave(b) {
+  const el = b.closest('.cp-ov'), l = gateBox(el), of = (v) => l.filter((x) => x.checked === v).map((x) => x.value); b.disabled = true;
+  api('/gate', { no: of(true), yes: of(false), all: el.querySelector('[data-all]').checked }).then((r) => { alike = r; closeSheet(); if (view === 'packs') draw(); X.toast(T('บันทึกแล้ว', 'Saved')); }, () => { b.disabled = false; X.toast(T('ทำไม่สำเร็จ ลองใหม่อีกครั้ง', 'It did not go through, try again')); });
 }
 /* one group: which accounts, and what to do with them. Those on hold are picked to begin with */
-function alSheet(i, one) {   // `one`: a group of sameCard, where the oldest account is left out to begin with
-  const g = one ? same && same.groups && same.groups[i] && same.groups[i].l : alike && alike.groups && alike.groups[i]; if (!g) return;
+function alSheet(i, one, dom) {   // `one`: a group of sameCard, where the oldest account is left out to begin with
+  const g = one ? same && same.groups && same.groups[i] && same.groups[i].l : dom ? alike.gate.list[i].l : alike && alike.groups && alike.groups[i]; if (!g) return;
   const some = g.some((x) => x.st === 'hold');
-  const el = sheet(`<h2 class="cp-sh">${one ? T(`${num(g.length)} บัญชี น่าจะคนเดียวกัน`, `${num(g.length)} accounts, probably one person`) : T(`${num(g.length)} บัญชีที่ชื่อคล้ายกัน`, `${num(g.length)} accounts of one name`)}</h2><div class="cp-alb-h"><span></span><button class="cp-link" data-cp="al-all"></button></div>
-    <div class="cp-al-l">${(one ? `<p class="cp-hint cp-sm-w">${sameWhy(same.groups[i])}</p>` : '') + g.map((x, j) => `<label class="cp-al-p"><input type="checkbox" value="${esc(x.a)}"${(!some && !(one && !j)) || x.st === 'hold' ? ' checked' : ''}><div>${alRow(x)}</div></label>`).join('')}</div>
+  const el = sheet(`<h2 class="cp-sh">${one ? T(`${num(g.length)} บัญชี น่าจะคนเดียวกัน`, `${num(g.length)} accounts, probably one person`) : dom ? `<span data-noloc>${esc(alike.gate.list[i].d)}</span>` : T(`${num(g.length)} บัญชีที่ชื่อคล้ายกัน`, `${num(g.length)} accounts of one name`)}</h2><div class="cp-alb-h"><span></span><button class="cp-link" data-cp="al-all"></button></div>
+    <div class="cp-al-l">${(one ? `<p class="cp-hint cp-sm-w">${sameWhy(same.groups[i])}</p>` : '') + g.map((x, j) => `<label class="cp-al-p"><input type="checkbox" value="${esc(x.a)}"${(!some && !dom && !(one && !j)) || x.st === 'hold' ? ' checked' : ''}><div>${alRow(x)}</div></label>`).join('')}</div>
     <div class="cp-acts cp-alb-go"><button class="cp-btn" data-cp="al-hold">${T('พัก', 'Hold')}</button><button class="cp-btn is-quiet" data-cp="al-ok">${T('อนุญาต', 'Let through')}</button><button class="cp-btn is-quiet" data-cp="al-back">${T('ดึงการ์ดคืน', 'Take cards back')}</button></div>`, 'is-alm');
   el._g = g; el.querySelector('.cp-al-l').onchange = () => alCount(el); alCount(el);
 }
@@ -2099,7 +2112,9 @@ function onClick(e) {
   if (a === 'al-back') { alBack(b); return; }
   if (a === 'al-back-go') { alBackGo(b); return; }
   if (a === 'gate') { askGate(); return; }
-  if (a === 'gate-go') { b.disabled = true; api('/gate', { on: !alike.gate.on }).then((r) => { alike = r; closeSheet(); if (view === 'packs') draw(); X.toast(r.gate.on ? T('เปิดใช้แล้ว', 'On') : T('ปิดแล้ว', 'Off')); }, () => { b.disabled = false; X.toast(T('ทำไม่สำเร็จ ลองใหม่อีกครั้ง', 'It did not go through, try again')); }); return; }
+  if (a === 'gate-go') { gateSave(b); return; }
+  if (a === 'gate-all') { const el = b.closest('.cp-ov'), l = gateBox(el), v = !l.every((x) => x.checked); l.forEach((x) => { x.checked = v; }); gateCount(el); return; }
+  if (a === 'gate-see') { alSheet(+b.dataset.i, false, true); return; }
   if (a === 'signin') { closeSheet(); return X.signIn(); }
   if (a === 'tab') { albumQ = ''; view = b.dataset.v; draw(); return; }
   if (a === 'amem') { step = true; albumSet = 'm-' + b.dataset.v; draw(); return; }   // a page of its own, so going back lands on the piles where they were
