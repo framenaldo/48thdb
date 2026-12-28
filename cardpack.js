@@ -32,7 +32,7 @@ const still = () => !!(me && X && X.uid && root && root.isConnected && !busy && 
 async function freshen() {
   if (!still() || Date.now() - freshAt < 4000) return; freshAt = Date.now();
   const was = me, m = await api('/me').catch(() => null); if (!m || me !== was || !still()) return;
-  const open = (l) => (l || []).map((o) => o.c).join(), got = more(was.album, m.album); if (open(was.offers) === open(m.offers) && JSON.stringify(was.album) === JSON.stringify(m.album)) return;
+  const open = (l) => (l || []).map((o) => o.c).join(), got = more(was.album, m.album); if (open(was.offers) === open(m.offers) && JSON.stringify([was.album, was.acts]) === JSON.stringify([m.album, m.acts])) return;
   const taken = (was.offers || []).filter((o) => o.exp > Date.now() && !(m.offers || []).some((x) => x.c === o.c)), swap = taken.some((o) => o.want.length || o.any) && got.length;
   me = m; if (got.length) just = got; X.badge(me.packs, me.album, me.badges); draw();
   if (swap) X.toast(T('เพื่อนรับแลกแล้ว การ์ดใหม่อยู่ในอัลบั้ม', 'Your friend took the trade: the new card is in your album')); else if (taken.length && more(m.album, was.album).length) X.toast(T('เพื่อนรับการ์ดที่คุณให้แล้ว', 'Your friend took your gift'));
@@ -601,7 +601,7 @@ async function saveMore(b) {
 function lotRuns() {
   const most = Math.max(1, ...me.lot.map((L) => (L.runs || []).length)), cap = (me.lot.find((L) => L.cap) || {}).cap; if (!cap) return '';
   const row = (n) => { const l = me.lot.filter((L) => (L.runs || []).length >= n), out = {}, to = {};
-    for (const f of 'ghc') { out[f] = l.reduce((a, L) => a + Math.min(L.runs[n - 1][f], cap[f]) * L.n, 0); to[f] = me.lot.reduce((a, L) => a + cap[f] * L.n, 0) - out[f]; }
+    for (const f of 'ghc') { out[f] = l.reduce((a, L) => a + Math.min(L.runs[n - 1][f], cap[f]) * L.n, 0); to[f] = me.lot.reduce((a, L) => a + cap[f] * L.n, 0) - out[f]; if (f !== 'c') { const sp = me.lot.reduce((a, L) => a + (L.sp && L.lot === n ? L.sp[f] : 0), 0); out[f] += sp; to[f] -= sp; } }   // `sp`: given for an activity
     const o = sum3(out), r = sum3(to), line = (t, v, c, none) => `<tr class="${c}"><th scope="row">${t}</th>${[...'ghc'].map((f) => `<td${v[f] ? '' : ' class="is-0"'}>${v[f] ? num(v[f]) : none}</td>`).join('')}</tr>`;
     return `<div><p><b>${lotName(n)}</b><span>${r ? T(`ปล่อยแล้ว ${num(o)} จาก ${num(o + r)} ใบ`, `${num(o)} of ${num(o + r)} cards out`) : T(`ปล่อยครบแล้ว ${num(o)} ใบ`, `all ${num(o)} cards out`)}</span></p>${r ? `<table><thead><tr><td></td>${[...'ghc'].map((f) => `<th scope="col" class="is-${f}">${FIN[f][1]} ${FIN[f][0]}</th>`).join('')}</tr></thead>
       <tbody>${line(T('ปล่อยแล้ว', 'Released'), out, '', '0')}${line(T('ยังไม่ปล่อย', 'Not released'), to, 'is-to', T('ครบแล้ว', 'full'))}</tbody></table>${l.length < me.lot.length ? `<small>${T(`เริ่มปล่อยแล้ว ${l.length} จาก ${me.lot.length} ชุด`, `begun in ${l.length} of ${me.lot.length} sets`)}</small>` : ''}` : ''}</div>`; };
@@ -635,8 +635,8 @@ function drawPacks() {
   if (me.badges) badges();   // the badges a pack may bring are shown under its cards
   if (packList().some((p) => p.on)) SND.load();
   if (!RM && packList().some((p) => p.on)) setTimeout(lib3d, 600);   // on its way before a pack is picked up
-  const own = lotCard() + giftCard() + alikeCard() + gaveCard() + foundCard() + netCard();   // on a computer the owner's own figures stand in a column beside the packs
-  return `<div class="cp-cols is-packs${own ? ' has-own' : ''}">${own ? `<aside class="cp-aside">${own}</aside>` : ''}<div class="cp-main"><div class="cp-packs">${packList().map((p) => `<button class="cp-pk${p.on ? ' is-on' : ''}${p.play ? ' is-play' : ''}${p.sum || p.book || p.how ? ' is-sum' : ''}" data-cp="${p.play ? 'play' : p.on ? 'open' : p.sum ? 'sum' : p.book ? 'tab' : p.how ? 'ck-how' : 'nop'}"${p.book ? ' data-v="badges"' : ''} data-kind="${p.kind}"${p.d ? ` data-d="${esc(p.d)}" data-e="${esc(p.e)}"` : ''}${p.c ? ` data-c="${esc(p.c)}" data-n="${p.each}"` : ''}
+  const own = lotCard() + actCard() + giftCard() + alikeCard() + gaveCard() + foundCard() + netCard();   // on a computer the owner's own figures stand in a column beside the packs
+  return `<div class="cp-cols is-packs${own ? ' has-own' : ''}">${own ? `<aside class="cp-aside">${own}</aside>` : ''}<div class="cp-main">${actZone()}<div class="cp-packs">${packList().map((p) => `<button class="cp-pk${p.on ? ' is-on' : ''}${p.play ? ' is-play' : ''}${p.sum || p.book || p.how ? ' is-sum' : ''}" data-cp="${p.play ? 'play' : p.on ? 'open' : p.sum ? 'sum' : p.book ? 'tab' : p.how ? 'ck-how' : 'nop'}"${p.book ? ' data-v="badges"' : ''} data-kind="${p.kind}"${p.d ? ` data-d="${esc(p.d)}" data-e="${esc(p.e)}"` : ''}${p.c ? ` data-c="${esc(p.c)}" data-n="${p.each}"` : ''}
       style="--p1:${PACK_COLORS[p.kind][0]};--p2:${PACK_COLORS[p.kind][1]}">
       <span class="cp-pk-ic">${p.on ? '<i class="cp-dot"></i>' : ''}${{ wk: '✦', ch: '✎', cat: '🐾', ck: '📍', gift: '🎁', bd: '<img src="/bg/badges/pin-1.webp" width="110" height="110" alt="">' }[p.kind]}</span>
       <span class="cp-pk-t"><b>${p.title}${p.n > 1 ? ` ×${p.n}` : ''}</b><small>${esc(p.sub)}</small>
@@ -1212,6 +1212,100 @@ function giftCard() {
   return `<section class="cp-lot is-gv"><div class="cp-lot-h"><b>${T('แจกซองด้วยลิงก์', 'Give packs by a link')}</b><span>🔒 ${T('เห็นเฉพาะคุณ', 'Only you see this')}</span></div>
     ${on.map(row).join('')}<button class="cp-btn cp-gv-new${on.length ? ' is-quiet' : ''}" data-cp="gift-new">${T('สร้างลิงก์แจก', 'Make a link')}</button>
     ${off.length ? `<details class="cp-lot-each" data-fold="gifts"${folds.gifts ? ' open' : ''}><summary>${T(`ที่จบแล้ว (${off.length})`, `Finished (${off.length})`)}</summary>${off.map(row).join('')}</details>` : ''}</section>`;
+}
+/* activities (the owner, 28 Dec 2026): do something the owner asks for (a dance clip first), put it up in public, send its link. The owner looks at it
+   and has a card drawn for it, a Gold or a Holo that is not in the packs. The reader sees where theirs stands and, when it is passed, the card */
+const actDay = (ms) => new Date(ms).toLocaleDateString(X.en ? 'en-GB' : 'th-TH', { day: 'numeric', month: 'short', timeZone: 'Asia/Bangkok' });
+const ACT_AT = { tiktok: 'TikTok', instagram: 'Instagram', facebook: 'Facebook', 'fb.watch': 'Facebook', youtu: 'YouTube', 'x.com': 'X', twitter: 'X' };
+const actWhere = (u) => { const h = (/^https:\/\/([^/]+)/.exec(u) || [])[1] || ''; return (Object.entries(ACT_AT).find(([k]) => h.includes(k)) || [])[1] || h; };
+const actSafe = (u) => /^https:\/\/[^\s"'<>]+$/.test(u || '');   // the bank checks it too: only ever a plain https address
+/* only a clip put up on this day or after it counts (the owner, 28 Dec 2026) */
+const actFrom = (a) => `<p class="cp-act-d1">${T(`นับเฉพาะคลิปที่ลงตั้งแต่ ${actDay(Date.parse(a.from + 'T12:00:00+07:00'))}`, `Only clips posted from ${actDay(Date.parse(a.from + 'T12:00:00+07:00'))}`)}</p>`;
+function actZone() {
+  return (me.acts || []).filter((a) => a.open || a.mine).map((a) => {
+    const m = a.mine, st = m ? m.st : '', done = st === 'ok' || st === 'no';
+    return `<section class="cp-act${st ? ' is-' + st : ''}"><div class="cp-act-h"><span>${T('กิจกรรม', 'Activity')}</span><small>${a.open ? T(`ส่งได้ถึง ${actDay(a.exp)}`, `Until ${actDay(a.exp)}`) : T('ปิดรับแล้ว', 'Closed')}</small></div>
+      <h2 data-noloc>${esc(a.name)}</h2>${st === 'ok' ? '' : `<p data-noloc>${esc(a.how)}</p><p class="cp-act-r">${FIN.g[1]} ${FIN.h[1]} ${T('ผ่านแล้วสุ่มการ์ด Gold หรือ Holo ให้ 1 ใบ', 'Pass for a Gold or a Holo card, drawn at random')}</p>${a.open ? actFrom(a) : ''}`}
+      ${m ? `<ol class="cp-act-s">${[T('ส่งแล้ว', 'Sent'), done ? T('ตรวจแล้ว', 'Looked at') : T('รอตรวจ', 'Being looked at'), st === 'ok' ? T('ผ่าน', 'Passed') : st === 'no' ? T('ยังไม่ผ่าน', 'Not yet') : T('ผลตรวจ', 'Answer')].map((t, i) => `<li class="${i < (done ? 3 : 1) ? 'is-done' : i === 1 ? 'is-now' : ''}"><i></i>${t}</li>`).join('')}</ol>` : ''}
+      ${st === 'ok' ? `<div class="cp-act-ok"><button data-cp="card" data-k="${esc(m.k)}" data-act="${a.c}" aria-label="${T('ดูการ์ดที่ได้', 'See the card')}">${cardHtml(m.k)}</button><div><b>${T('คลิปผ่านแล้ว', 'Your clip passed')}</b><span>${T('การ์ดใบนี้เป็นของคุณ อยู่ในอัลบั้มแล้ว', 'This card is yours, and in your album')}</span><button class="cp-btn" data-cp="card" data-k="${esc(m.k)}" data-act="${a.c}">${T('ดูการ์ด', 'See the card')}</button></div></div>`
+      : st === 'wait' ? `<p class="cp-act-n">${T(`ส่งคลิปจาก ${actWhere(m.url)} เมื่อ ${giftDay(m.at)}`, `Your ${actWhere(m.url)} clip, sent ${giftDay(m.at)}`)}<br>${T('ผลตรวจจะขึ้นตรงนี้', 'The answer will show here')}</p>${a.open ? `<button class="cp-btn is-quiet" data-cp="act-send" data-c="${a.c}">${T('เปลี่ยนลิงก์', 'Change the link')}</button>` : ''}`
+      : st === 'no' ? `<div class="cp-act-no"><b>${T('คลิปนี้ยังไม่ผ่าน', 'This clip did not pass')}</b>${m.why ? `<span data-noloc>${esc(m.why)}</span>` : ''}</div>${a.open ? `<button class="cp-btn" data-cp="act-send" data-c="${a.c}">${T('ส่งคลิปใหม่', 'Send another')}</button>` : ''}`
+      : `<button class="cp-btn" data-cp="act-send" data-c="${a.c}">${T('ส่งลิงก์คลิป', 'Send your clip')}</button>`}</section>`; }).join('');
+}
+function actSend(c) {
+  const a = (me.acts || []).find((x) => x.c === c); if (!a) return; if (me.same) { boxSheet(); return; }
+  const el = sheet(`<h2 class="cp-sh">${T('ส่งลิงก์คลิป', 'Send your clip')}</h2><p class="cp-hint" data-noloc>${esc(a.name)}</p><form class="cp-gf cp-act-f">
+    <label><em>${T('ลิงก์คลิป', 'Link to the clip')}</em><input name="url" type="text" inputmode="url" maxlength="600" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://" value="${esc((a.mine && a.mine.url) || '')}" required></label>
+    <p class="cp-act-e" role="alert" hidden></p>
+    <ul>${[T(`ต้องเป็นคลิปที่ลงตั้งแต่ ${actDay(Date.parse(a.from + 'T12:00:00+07:00'))}`, `Posted on ${actDay(Date.parse(a.from + 'T12:00:00+07:00'))} or later`), T('ตั้งคลิปเป็นสาธารณะ ไม่อย่างนั้นแอดมินเปิดดูไม่ได้', 'Make it public, or it cannot be looked at'), T('ลงได้ที่ TikTok, Instagram, Facebook, YouTube หรือ X', 'On TikTok, Instagram, Facebook, YouTube or X')].map((t) => `<li>${t}</li>`).join('')}</ul>
+    <button class="cp-btn is-big">${T('ส่งให้ตรวจ', 'Send')}</button></form>`, 'is-act'), f = el.querySelector('form'), q = f.elements.url, err = f.querySelector('.cp-act-e'), go = f.querySelector('.is-big');
+  kbFit(el, q); q.addEventListener('input', () => { err.hidden = true; });
+  f.onsubmit = async (e) => { e.preventDefault(); go.disabled = true;
+    try { me.acts = (await api('/act/send', { c, url: q.value })).acts; closeSheet(); draw(); X.toast(T('ส่งแล้ว รอแอดมินตรวจ', 'Sent. The answer will show here')); }
+    catch (x) { go.disabled = false; err.hidden = false; err.textContent = x.message === 'link' ? T('ลิงก์นี้ใช้ไม่ได้ ก๊อปลิงก์คลิปจากแอปมาวางอีกครั้ง', 'That link will not do: copy it from the app once more') : x.message === 'ended' ? T('กิจกรรมนี้ปิดรับแล้ว', 'This one has closed') : x.message === 'had' ? T('คลิปของคุณผ่านไปแล้ว', 'Your clip has passed already') : T('ส่งไม่ได้ ลองใหม่อีกครั้ง', 'Could not send it, try again'); } };
+}
+const actSeen = (c) => { const a = (me.acts || []).find((x) => x.c === c); if (a && a.mine && a.mine.nw) { a.mine.nw = 0; api('/act/seen', { c }).catch(() => {}); } };
+
+/* the owner's side: make one, look at the clips, have a card drawn */
+let actGot = null, actC = '';   // what was sent to the activity being looked at, and how many cards there are to give
+function actCard() {
+  if (!me.lot) return '';
+  const on = (me.acts || []).filter((a) => a.open || (a.n && a.n.wait)), off = (me.acts || []).filter((a) => !on.includes(a));
+  const row = (a) => `<div class="cp-gv"><div class="cp-lot-h"><b data-noloc>${esc(a.name)}</b><small>${a.open ? T(`ถึง ${actDay(a.exp)}`, `Until ${actDay(a.exp)}`) : T('ปิดรับแล้ว', 'Closed')}</small></div>
+    <div class="cp-act-u">${[['wait', T('รอตรวจ', 'Waiting')], ['ok', T('ผ่าน', 'Passed')], ['no', T('ไม่ผ่าน', 'Turned down')]].map(([k, t]) => `<div class="is-${k}${a.n[k] ? '' : ' is-0'}"><b>${num(a.n[k])}</b><small>${t}</small></div>`).join('')}</div>
+    <div class="cp-gv-a"><button class="cp-btn${a.n.wait ? '' : ' is-quiet'}" data-cp="act-look" data-c="${a.c}">${T('ตรวจคลิป', 'Look at clips')}</button>${a.open ? `<button class="cp-btn is-quiet" data-cp="act-end" data-c="${a.c}">${T('ปิดรับ', 'Close')}</button>` : ''}</div></div>`;
+  return `<section class="cp-lot is-gv is-acts"><div class="cp-lot-h"><b>${T('กิจกรรมรับการ์ด', 'Activities')}</b><span>🔒 ${T('เห็นเฉพาะคุณ', 'Only you see this')}</span></div>${on.map(row).join('')}
+    <button class="cp-btn cp-gv-new${on.length ? ' is-quiet' : ''}" data-cp="act-new">${T('สร้างกิจกรรม', 'Make an activity')}</button>
+    ${off.length ? `<details class="cp-lot-each" data-fold="acts"${folds.acts ? ' open' : ''}><summary>${T(`ที่จบแล้ว (${off.length})`, `Finished (${off.length})`)}</summary>${off.map(row).join('')}</details>` : ''}</section>`;
+}
+function actForm() {
+  const el = sheet(`<h2 class="cp-sh">${T('สร้างกิจกรรม', 'Make an activity')}</h2><form class="cp-gf cp-act-f">
+    <label><em>${T('ชื่อกิจกรรม', 'Its name')}</em><input name="name" type="text" maxlength="60" autocomplete="off" value="เต้น Myujikkii" required></label>
+    <label><em>${T('ให้ทำอะไร', 'What to do')}</em><textarea name="how" rows="3" maxlength="300" required>ถ่ายคลิปใหม่ เต้นเพลง Myujikkii ลงโซเชียลแบบสาธารณะ แล้วส่งลิงก์มาที่นี่</textarea></label>
+    <label><em>${T('นับคลิปที่ลงตั้งแต่วันที่', 'Count clips posted from')}</em><input name="from" type="date" value="${thDay() < '2026-12-29' ? '2026-12-29' : thDay()}" required></label>
+    <div><em>${T('เปิดรับนานแค่ไหน', 'Open for')}</em><div class="cp-gf-p" role="radiogroup">${[3, 7, 14, 30].map((d) => `<label><input type="radio" name="days" value="${d}"${d === 14 ? ' checked' : ''}><span>${T(`${d} วัน`, `${d} days`)}</span></label>`).join('')}</div></div>
+    <p class="cp-hint">${T('ส่งได้บัญชีละ 1 คลิป คุณตรวจแล้วกดสุ่มการ์ดให้', 'One clip an account. You look at it, then draw a card')}</p><button class="cp-btn is-big">${T('เปิดรับเลย', 'Open it')}</button></form>`, 'is-act'), f = el.querySelector('form'), go = f.querySelector('.is-big');
+  f.onsubmit = async (e) => { e.preventDefault(); go.disabled = true;
+    try { me.acts = (await api('/act/new', { name: f.elements.name.value, how: f.elements.how.value, from: f.elements.from.value, days: Number(f.elements.days.value) })).acts; closeSheet(); draw(); X.toast(T('เปิดรับแล้ว', 'It is open')); }
+    catch (x) { go.disabled = false; X.toast(T('สร้างไม่ได้ ลองใหม่อีกครั้ง', 'Could not make it, try again')); } };
+}
+function actEndAsk(c) {
+  sheet(`<h2 class="cp-sh">${T('ปิดรับคลิปเลยไหม?', 'Close it now?')}</h2><p class="cp-hint">${T('จะส่งคลิปเพิ่มไม่ได้อีก และเปิดใหม่ไม่ได้<br>คลิปที่ส่งมาแล้วยังตรวจต่อได้', 'No more clips can be sent, and it cannot be opened again.<br>Those already sent can still be looked at.')}</p>
+    <div class="cp-acts"><button class="cp-btn" data-cp="act-end-go" data-c="${c}">${T('ปิดรับ', 'Close it')}</button><button class="cp-btn is-quiet" data-cp="close">${T('ยังก่อน', 'Not yet')}</button></div>`, 'is-gift');
+}
+async function actLook(c, still) {
+  actC = c; const a = me.acts.find((x) => x.c === c);
+  if (!still) { sheet(`<h2 class="cp-sh">${T('ตรวจคลิป', 'Look at clips')}</h2><p class="cp-hint">${T('กำลังโหลด…', 'Loading…')}</p>`, 'is-act is-list'); try { actGot = await api('/act/list?c=' + c); } catch (e) { closeSheet(); X.toast(T('โหลดไม่ได้ ลองใหม่อีกครั้ง', 'Could not load it, try again')); return; } }
+  const w = actGot.list.filter((x) => x.st === 'wait'), d = actGot.list.filter((x) => x.st !== 'wait'), who = (x) => `<b data-noloc>${esc(x.m || T('ไม่ทราบอีเมล', 'No address'))}</b><small>${giftDay(x.at)}</small>`;
+  sheet(`<h2 class="cp-sh">${T('ตรวจคลิป', 'Look at clips')}</h2><p class="cp-hint"><span data-noloc>${esc(a.name)}</span></p>${actFrom(a)}<p class="cp-act-g">${T('การ์ดที่สุ่มให้ได้', 'Cards to draw from')} <b>${FIN.g[1]} Gold ${num(actGot.stock.g)}</b> <b>${FIN.h[1]} Holo ${num(actGot.stock.h)}</b></p>
+    ${w.length ? w.map((x) => `<div class="cp-act-i"><div class="cp-act-w">${who(x)}</div>${x.twin ? `<p class="cp-act-t">${T('มีอีกบัญชีส่งลิงก์เดียวกัน', 'Another account sent the same link')}</p>` : ''}
+      <a class="cp-act-a" href="${actSafe(x.url) ? esc(x.url) : '#'}" target="_blank" rel="noopener noreferrer nofollow"><b>▶ ${T(`เปิดคลิปใน ${actWhere(x.url)}`, `Open on ${actWhere(x.url)}`)}</b><small data-noloc>${esc(x.url.replace(/^https:\/\/(www\.)?/, ''))}</small></a>
+      <div class="cp-gv-a"><button class="cp-btn" data-cp="act-ok" data-a="${x.a}">${T('ผ่าน', 'Pass')}</button><button class="cp-btn is-quiet" data-cp="act-no" data-a="${x.a}">${T('ไม่ผ่าน', 'Turn down')}</button></div></div>`).join('') : `<p class="cp-empty">${T('ไม่มีคลิปรอตรวจ', 'No clip is waiting')}</p>`}
+    ${d.length ? `<h3 class="cp-step">${T(`ตรวจแล้ว ${num(d.length)}`, `Answered ${num(d.length)}`)}</h3>${d.map((x) => `<div class="cp-act-d">${x.k ? cardHtml(x.k) : '<i aria-hidden="true">✕</i>'}<div class="cp-act-x">${who(x)}<span>${x.st === 'ok' ? `${T('ผ่าน', 'Passed')} · ${FIN[parse(x.k).f][0]} <span data-noloc>${esc(X.nick(X.member(parse(x.k).id)))} · ${esc(setName(setOf(x.k)))}</span>` : `${T('ไม่ผ่าน', 'Turned down')}${x.why ? ` · <span data-noloc>${esc(x.why)}</span>` : ''}`}</span>${actSafe(x.url) ? `<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer nofollow">${T('ดูคลิป', 'See the clip')}</a>` : ''}</div></div>`).join('')}` : ''}`, 'is-act is-list');
+}
+/* passed: a card is drawn by the bank, Gold and Holo together, and is theirs at once (the owner, 28 Dec 2026: drawn, not picked) */
+function actAsk(a) {
+  const x = actGot.list.find((y) => y.a === a), n = actGot.stock.g + actGot.stock.h;
+  sheet(`<h2 class="cp-sh">${T('ให้คลิปนี้ผ่าน', 'Pass this clip')}</h2><div class="cp-act-2" aria-hidden="true"><i class="is-h">${FIN.h[1]}</i><i class="is-g">${FIN.g[1]}</i></div>
+    <p class="cp-hint">${n ? `${T('สุ่ม 1 ใบ จาก Gold และ Holo รวมกัน', 'One card, from the Gold and the Holo together')}<br>${T('ส่งให้', 'To')} <span data-noloc>${esc(x.m || T('ไม่ทราบอีเมล', 'No address'))}</span> ${T('ทันที เปลี่ยนใบไม่ได้', 'at once; it cannot be changed')}` : T('ไม่มี Gold หรือ Holo ที่ยังไม่ปล่อยเหลือให้สุ่ม', 'No Gold or Holo is waiting to go out')}</p>
+    <div class="cp-acts"><button class="cp-btn is-big" data-cp="act-go" data-a="${a}"${n ? '' : ' disabled'}>${T('สุ่มการ์ดให้', 'Draw a card')}</button><button class="cp-btn is-quiet is-big" data-cp="act-list">${T('ยังก่อน', 'Not yet')}</button></div>`, 'is-gift is-act');
+}
+function actGave(k, x) {
+  const { id, f } = parse(k), left = actGot.list.filter((y) => y.st === 'wait').length;
+  sheet(`<h2 class="cp-sh">${T('สุ่มได้ใบนี้', 'This card came')}</h2><div class="cp-act-1">${cardHtml(k)}</div><p class="cp-hint"><b>${FIN[f][1]} ${FIN[f][0]} <span data-noloc>${esc(X.nick(X.member(id)))} · ${esc(setName(setOf(k)))}</span></b><br>${T('ส่งให้', 'Sent to')} <span data-noloc>${esc(x.m || '')}</span> ${T('แล้ว', '')}</p>
+    <div class="cp-acts"><button class="cp-btn is-big" data-cp="act-list">${left ? T(`ตรวจต่อ (${num(left)})`, `Next (${num(left)})`) : T('เสร็จแล้ว', 'Done')}</button></div>`, 'is-gift is-act');
+}
+function actNo(a) {
+  const say = ['เปิดคลิปไม่ได้ ตั้งเป็นสาธารณะแล้วส่งใหม่', 'คลิปไม่ตรงกับกิจกรรม', 'คลิปนี้ลงก่อนวันที่กำหนด'];
+  const el = sheet(`<h2 class="cp-sh">${T('ไม่ผ่านเพราะอะไร', 'Why not?')}</h2><form class="cp-gf cp-act-f"><div class="cp-act-y">${say.map((t) => `<button type="button" data-noloc>${esc(t)}</button>`).join('')}</div>
+    <label><em>${T('ข้อความที่คนส่งจะเห็น', 'What they will read')}</em><textarea name="why" rows="2" maxlength="160" required></textarea></label><button class="cp-btn is-big">${T('ส่งผล', 'Send the answer')}</button></form>`, 'is-act'), f = el.querySelector('form');
+  f.querySelectorAll('.cp-act-y button').forEach((b) => { b.onclick = () => { f.elements.why.value = b.textContent; }; }); kbFit(el, f.elements.why);
+  f.onsubmit = (e) => { e.preventDefault(); actJudge(f.querySelector('.is-big'), a, { ok: false, why: f.elements.why.value }); };
+}
+async function actJudge(b, a, body) {
+  const x = actGot.list.find((y) => y.a === a); b.disabled = true;
+  try { const r = await api('/act/judge', { c: actC, a, at: x.at, ...body }); actGot = { list: r.list, stock: r.stock }; me.lot = r.lot; me.acts = r.acts; draw(); if (r.k) { actGave(r.k, x); return; } actLook(actC, true); X.toast(T('ส่งผลแล้ว', 'The answer is sent')); }
+  catch (e) { b.disabled = false; X.toast(e.message === 'none-left' ? T('ไม่มีการ์ดเหลือให้สุ่ม', 'No card is left to draw') : e.message === 'changed' ? T('คลิปนี้เพิ่งเปลี่ยน โหลดรายการใหม่ให้แล้ว', 'This one has just changed: here is the list again') : T('บันทึกไม่ได้ ลองใหม่อีกครั้ง', 'Could not save, try again')); if (e.message === 'changed') actLook(actC); }
 }
 function giftForm() {
   const left = me.lot.reduce((a, L) => a + (L.left ? sum3(L.left) : 0), 0), pills = (name, l, at) => `<div class="cp-gf-p" role="radiogroup">${l.map(([v, t]) => `<label><input type="radio" name="${name}" value="${v}"${v === at ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div>`;
@@ -1845,6 +1939,15 @@ function onClick(e) {
   if (a === 'stab') { setTab = b.dataset.v; draw(); return; }
   if (a === 'atab') { albumTab = b.dataset.v; draw(); return; }
   if (a === 'open') { closeSheet(); openPack(b.dataset.kind, b.dataset); return; }
+  if (a === 'act-send') { actSend(b.dataset.c); return; }
+  if (a === 'act-new') { actForm(); return; }
+  if (a === 'act-look') { actLook(b.dataset.c); return; }
+  if (a === 'act-end') { actEndAsk(b.dataset.c); return; }
+  if (a === 'act-end-go') { b.disabled = true; api('/act/end', { c: b.dataset.c }).then((r) => { me.acts = r.acts; closeSheet(); draw(); X.toast(T('ปิดรับแล้ว', 'Closed')); }).catch(() => { b.disabled = false; X.toast(T('ปิดไม่ได้ ลองใหม่อีกครั้ง', 'Could not close it, try again')); }); return; }
+  if (a === 'act-ok') { actAsk(b.dataset.a); return; }
+  if (a === 'act-no') { actNo(b.dataset.a); return; }
+  if (a === 'act-list') { actLook(actC, true); return; }
+  if (a === 'act-go') { actJudge(b, b.dataset.a, { ok: true }); return; }
   if (a === 'gift-new') { giftForm(); return; }
   if (a === 'gift-copy') { copyText(giftLink(b.dataset.c), T('คัดลอกลิงก์แล้ว', 'Link copied')); return; }
   if (a === 'gift-send') { sendGift(b.dataset.c); return; }
@@ -1853,6 +1956,7 @@ function onClick(e) {
   if (a === 'gift-take') { takeGift(b); return; }
   if (a === 'play') { play(); return; }
   if (a === 'sum') { b.disabled = true; api('/ch/sum').then((s) => sumSheet(s)).catch(() => X.toast(T('ยังไม่มีสรุปของวันนี้', 'No summary for today yet'))).finally(() => { b.disabled = false; }); return; }
+  if (a === 'card' && b.dataset.act) actSeen(b.dataset.act);
   if (a === 'card') { openCard(b.dataset.k); return; }
   if (a === 'flip') { b.classList.toggle('is-back'); return; }
   if (a === 'turn-all') { const ov = b.closest('.cp-ov'); SND.wake(); if (ov && ov._gl) ov._gl.all(); else if (ov && ov._all) ov._all(); return; }

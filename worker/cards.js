@@ -74,6 +74,12 @@
  *   GET  /cards/gift?c=<code>              -> { name, each, st }     (st: ok, out, ended, or had: this account has taken its pack)
  *   POST /cards/gift/take { c }            -> { packs }     (the pack waits in the reader's own list; opened with kind 'gift')
  *   POST /cards/gift/end  { c }            -> { gifts }     (the owner: nobody more can take one; packs taken stay)
+ *   GET  /cards/me also has                -> { acts:[{ c, name, how, from, exp, open, mine:{ st, at, why, k, nw } }] }     (activities: a dance clip and the like; the owner, 28 Dec 2026)
+ *   POST /cards/act/new  { name, how, from, days } -> { acts }     (the owner)      POST /cards/act/end { c } -> { acts }     (the owner: no more clips; those sent can still be looked at)
+ *   POST /cards/act/send { c, url }        -> { acts }     (a link to a public clip; one an account, changed while it waits, sent again when turned down)
+ *   POST /cards/act/seen { c }             -> { acts }     (the answer has been read)
+ *   GET  /cards/act/list?c=                -> { list:[{ a, m, at, st, url, why, k, twin }], stock:{ g, h } }     (the owner: what was sent, and how many Gold and Holo there are to give)
+ *   POST /cards/act/judge { c, a, at, ok, why? } -> { k?, list, stock, lot }     (the owner: passed, and a card is drawn for it, or turned down and why)
  *   POST /cards/ch/start                   -> { type, n, i, q, limit }
  *   POST /cards/ch/answer { a }            -> { ok, i, next?, passed?, right? }
  *   GET  /cards/ch/sum                     -> { type, day, n, pass, list }     (today's, once it is done)
@@ -100,6 +106,11 @@ import { dealQuiz, dealPhoto, dealOrder } from './quiz.js';
 import { badges, tally, uses, EVERY } from '../badges.js';
 const DAY = 86400e3, TRADE_TTL = 7 * DAY, CAT_EVERY = 5, GIFT_MAX = 1000, GIFT_KEEP = 30;
 const GAVE_KEEP = 120 * DAY, GAVE_MIN = 3;   // one-way giving is shown to the owner from three cards on, or any at all between addresses that look alike
+/* activities: where a clip may be, so what the owner opens is never just any address */
+const ACT_KEEP = 20, ACT_SHOW = 30 * DAY, ACT_HOSTS = /(^|\.)(tiktok\.com|instagram\.com|facebook\.com|fb\.watch|youtube\.com|youtu\.be|x\.com|twitter\.com)$/;
+const clipUrl = (t) => { try { const u = new URL(/^https?:\/\//i.test(t) ? t : 'https://' + t); if (!/^https?:$/.test(u.protocol) || u.username || u.port || !ACT_HOSTS.test(u.hostname) || u.pathname.length < 2) return '';
+  u.protocol = 'https:'; u.hash = ''; for (const k of [...u.searchParams.keys()]) if (/^(utm_|si$|igsh|igshid|fbclid|_r$|_t$|s$|t$|feature$|mibextid|is_from|sender_)/.test(k)) u.searchParams.delete(k); return u.href.length > 300 ? '' : u.href; } catch (e) { return ''; } };
+const line = (t, n) => String(t || '').replace(/\s+/g, ' ').trim().slice(0, n);
 const GET_FREE = 10;   // a week, and so in one link (the page has it too)
 const LOG_MAX = 500, ended = (t, o, at) => ({ t, c: o.c, out: o.give, ...(o.want.length ? { in: o.want } : {}), ...(o.any ? { any: o.any } : {}), at });
 /* cards are given to a friend many at once and with no limit on sending (the owner, 27 Dec 2026, from a reader's wish), and swaps are made and taken as often
@@ -346,10 +357,34 @@ export class CardBank {
     return { none: !all.length, all, sets: all.map((x) => x.set.id), rest: all.flatMap((x) => x.rest), left: all.reduce((a, x) => a + x.left, 0), xs: all.flatMap((x) => x.xs), x: all.filter((x) => x.nx).map((x) => x.set.id) };
   }
   async heap(set, of, nx = 0) {
-    const out = (await this.state.storage.get('lot:' + set.id)) || {}, back = (await this.state.storage.get('back:' + set.id)) || {}, rest = [], xs = [];
+    const out = (await this.state.storage.get('lot:' + set.id)) || {}, back = (await this.state.storage.get('back:' + set.id)) || {}, rest = [], xs = [], sp = (await this.state.storage.get('sp')) || {};   // `sp`: cards the owner gave for an activity out of what is not let out yet. They were never in this heap, so they take nothing from it
     for (const id of nx ? set.x || [] : []) { const k = `${set.id}:${id}:x`, n = nx - (out[k] || 0); if (n > 0) xs.push({ k, id, f: 'x', n, out, back }); }
-    for (const id of set.members) for (const f of 'ghc') { const k = `${set.id}:${id}:${f}`, n = of[f] - (out[k] || 0); if (n > 0) rest.push({ k, id, f, n, out, back }); }
-    return { set, of, out, back, rest, xs, nx, left: rest.reduce((a, x) => a + x.n, 0) };
+    for (const id of set.members) for (const f of 'ghc') { const k = `${set.id}:${id}:${f}`, n = of[f] + (sp[k] || 0) - (out[k] || 0); if (n > 0) rest.push({ k, id, f, n, out, back }); }
+    return { set, of, out, back, rest, xs, nx, sp, left: rest.reduce((a, x) => a + x.n, 0) };
+  }
+  /* activities (the owner, 28 Dec 2026): a clip sent by its link, looked at by the owner alone, who has a card drawn for it, Gold and Holo in one heap. `ac:<code>` the activity,
+     `as:<code>:<reader>` what was sent. `uh`, a hash of the link, shows when two accounts send the same clip */
+  async acts(h, own) {
+    const all = [], now = Date.now();
+    for (const c of (await this.state.storage.get('acts')) || []) {
+      const a = await this.state.storage.get('ac:' + c); if (!a) continue; const open = !a.end && a.exp > now, e = await this.state.storage.get(`as:${c}:${h}`);
+      if (!own && !open && !(e && now - Math.max(e.done || e.at, a.exp) < ACT_SHOW)) continue;
+      const mine = e && { st: e.st, at: e.at, url: e.url || '', why: e.why || '', k: e.k || '', nw: e.nw ? 1 : 0 }, n = { wait: 0, ok: 0, no: 0 };
+      if (own) for (const [, x] of await this.state.storage.list({ prefix: `as:${c}:` })) n[x.st]++;
+      all.push({ c, name: a.name, how: a.how, from: a.from, exp: a.exp, open, ...(mine ? { mine } : {}), ...(own ? { n } : {}) });
+    }
+    return all;
+  }
+  async actList(c) {
+    const l = [...await this.state.storage.list({ prefix: `as:${c}:` })].map(([k, x]) => ({ a: k.split(':')[2], ...x })), by = {}; for (const x of l) by[x.uh] = (by[x.uh] || 0) + 1;
+    const top = (x) => (x.st === 'wait' ? 0 : 1);   // those waiting first, the one who sent it first on top; then the answered, the latest first
+    return Promise.all(l.sort((x, y) => top(x) - top(y) || (top(x) ? y.done - x.done : x.at - y.at)).slice(0, 300).map(async (x) => ({ a: x.a, m: ((await this.state.storage.get('em:' + x.a)) || {}).m || '', at: x.at, st: x.st, url: x.url || '', why: x.why || '', k: x.k || '', twin: by[x.uh] > 1 })));
+  }
+  /* the Gold and Holo of the lot each set is in that have not been let out: how many of each member, less those given already */
+  async actStock(D) {
+    const B = await this.runs(), sets = {}; for (const x of D.series) { const at = B.at(x.id); if (B.lots[x.id] && at.lot === at.runs.length && at.room.g + at.room.h > 0) sets[x.id] = { g: at.room.g, h: at.room.h }; }
+    const sp = (await this.state.storage.get('sp')) || {}, l = D.series.filter((x) => sets[x.id]).flatMap((x) => x.members.flatMap((id) => [...'gh'].map((f) => { const k = `${x.id}:${id}:${f}`; return { k, f, n: sets[x.id][f] - (sp[k] || 0) }; }))).filter((x) => x.n > 0);
+    return { l, sp, n: Object.fromEntries([...'gh'].map((f) => [f, l.reduce((a, x) => a + (x.f === f ? x.n : 0), 0)])) };
   }
   /* the links the owner has made, the newest first, with how many packs each has handed out: never who took them */
   async gifts() {
@@ -399,8 +434,9 @@ export class CardBank {
       const each = B.lots[set.id], more = B.cap ? { cap: B.cap, ...B.at(set.id) } : {}; if (!each) { all.push({ id: set.id, n: set.members.length, ...more }); continue; }
       const L = await this.heap(set, each, ctr[set.id]), of = {}, left = { g: 0, h: 0, c: 0 };
       for (const f of 'ghc') of[f] = each[f] * set.members.length;
-      for (const x of L.rest) left[x.f] += each[x.f] - (L.out[x.k] || 0);
-      all.push({ id: set.id, n: set.members.length, each, of, left, ...more, ...(set.x ? { x: { who: set.x, each: ctr[set.id] || 0, left: L.xs.reduce((a, x) => a + x.n, 0), out: set.x.map((id) => L.out[`${set.id}:${id}:x`] || 0) } } : {}) });
+      for (const x of L.rest) left[x.f] += x.n;
+      const sp = { g: 0, h: 0 }; for (const [k, n] of Object.entries(L.sp)) if (k.startsWith(set.id + ':')) sp[fin(k)] += n;   // given for activities: out of what is still to go out
+      all.push({ id: set.id, n: set.members.length, each, of, left, ...more, ...(sp.g + sp.h ? { sp } : {}), ...(set.x ? { x: { who: set.x, each: ctr[set.id] || 0, left: L.xs.reduce((a, x) => a + x.n, 0), out: set.x.map((id) => L.out[`${set.id}:${id}:x`] || 0) } } : {}) });
     }
     return all;
   }
@@ -460,7 +496,7 @@ export class CardBank {
       const offers = (await this.openOf(u, h)).map((t) => ({ c: t.c, give: t.give, want: t.want, any: t.any || '', exp: t.exp }));
       u.of = offers.map((o) => o.c);
       const L = await this.lot(D); this.oshi(u, D, url.searchParams.get('o'), day); const bd = this.award(u, h, D, L);
-      return { album: u.c, badges: bd, ...(own ? { lot: await this.lotSum(D), gifts: await this.gifts() } : {}), packs: this.packs(u, day, L), offers, today: day, opened: u.n, same: await sameBox(true) };
+      return { album: u.c, badges: bd, ...(own ? { lot: await this.lotSum(D), gifts: await this.gifts() } : {}), acts: await this.acts(h, own), packs: this.packs(u, day, L), offers, today: day, opened: u.n, same: await sameBox(true) };
     };
 
     if (path === '/me' && em && !own) {
@@ -557,15 +593,16 @@ export class CardBank {
       if (even && sets.some((x) => !B.lots[x.id])) return say({ error: 'number' }, 400);
       if ((!even && sets.some((x) => B.at(x.id).lot !== Number(body.lot))) || sets.reduce((a, x) => a + x.members.length * sum3(B.lots[x.id] || NONE), 0) !== Number(body.made)) return say({ error: 'changed' }, 409);
       if (!even && [...'ghc'].some((f) => add[f] > Math.max(...sets.map((x) => B.at(x.id).room[f])))) return say({ error: 'cap' }, 400);
-      let n = 0;
+      let n = 0; const sp = (await this.state.storage.get('sp')) || {};
       for (const x of sets) {
-        const at = B.at(x.id), run = { ...(at.runs[at.lot - 1] || NONE) }, all = { ...(B.lots[x.id] || NONE) }, next = { ...NONE };
+        const at = B.at(x.id), was = B.lots[x.id] || NONE, run = { ...(at.runs[at.lot - 1] || NONE) }, all = { ...(B.lots[x.id] || NONE) }, next = { ...NONE };
         for (const f of 'ghc') { const k = Math.min(even ? B.cap[f] : add[f], at.room[f]), m = even ? B.cap[f] - k : 0; run[f] += k; next[f] = m; all[f] += k + m; n += (k + m) * x.members.length; }
         if (sum3(all) === sum3(B.lots[x.id] || NONE)) continue;
         at.runs[at.lot - 1] = run; if (sum3(next)) at.runs[at.lot] = next; B.all[x.id] = at.runs; B.lots[x.id] = all;
+        for (const id of x.members) for (const f of 'gh') { const k = `${x.id}:${id}:${f}`, y = Math.min(sp[k] || 0, all[f] - was[f]); if (y) { sp[k] -= y; n -= y; if (!sp[k]) delete sp[k]; } }   // given already, so it does not go out a second time
       }
       if (!n) return say({ error: 'number' }, 400);
-      this.moves++; await this.state.storage.put({ lots: B.lots, runs: B.all, cap: B.cap });
+      this.moves++; await this.state.storage.put({ lots: B.lots, runs: B.all, cap: B.cap, sp });
       return say({ n, lot: await this.lotSum(D), packs: this.packs(u, day, await this.lot(D)) });
     }
 
@@ -596,6 +633,56 @@ export class CardBank {
       out[k] -= n; back[k] = [...(back[k] || []), ...go];
       this.moves++; await this.state.storage.put({ ['m:' + h]: u, ['lot:' + set.id]: out, ['back:' + set.id]: back });
       return say({ n, album: u.c, lot: await this.lotSum(D), packs: this.packs(u, day, await this.lot(D)) });
+    }
+
+    /* activities */
+    if (path === '/act/new') {
+      if (!own) return say({ error: 'owner' }, 403);
+      const name = line(body.name, 60), how = line(body.how, 300), from = String(body.from || ''), days = Number(body.days), old = (await this.state.storage.get('acts')) || [];
+      if (!name || !how || !/^\d{4}-\d{2}-\d{2}$/.test(from) || Number.isNaN(Date.parse(from)) || ![3, 7, 14, 30].includes(days)) return say({ error: 'bad' }, 400);
+      if (old.length >= ACT_KEEP) {   // the oldest finished one goes, with what was sent to it, but never one with a clip still waiting
+        let drop = ''; for (const c of [...old].reverse()) { const a = await this.state.storage.get('ac:' + c), l = [...await this.state.storage.list({ prefix: `as:${c}:` })]; if ((!a || a.end || a.exp < Date.now()) && !l.some(([, x]) => x.st === 'wait')) { drop = c; for (const [k] of l) await this.state.storage.delete(k); break; } }
+        if (!drop) return say({ error: 'many' }, 409); await this.state.storage.delete('ac:' + drop); old.splice(old.indexOf(drop), 1);
+      }
+      const c = code8(); await this.state.storage.put({ ['ac:' + c]: { name, how, from, at: Date.now(), exp: Date.now() + days * DAY }, acts: [c, ...old] });
+      return say({ acts: await this.acts(h, own) });
+    }
+    if (path === '/act/end') {
+      if (!own) return say({ error: 'owner' }, 403);
+      const k = 'ac:' + String(body.c || ''), a = await this.state.storage.get(k); if (a) { a.end = 1; await this.state.storage.put(k, a); }
+      return say({ acts: await this.acts(h, own) });
+    }
+    if (path === '/act/send') {
+      if (!ev) return say({ error: 'verify' }, 403);
+      if (await sameBox()) return say({ error: 'same-box' }, 403);
+      const c = String(body.c || ''), a = await this.state.storage.get('ac:' + c), k = `as:${c}:${h}`, was = await this.state.storage.get(k), url = clipUrl(line(body.url, 600));
+      if (!a || a.end || a.exp < Date.now()) return say({ error: 'ended' }, 409);
+      if (was && was.st === 'ok') return say({ error: 'had' }, 409);
+      if (!url) return say({ error: 'link' }, 400);
+      await this.state.storage.put(k, { url, uh: await uidHash('clip:' + url), at: Date.now(), st: 'wait' });
+      return say({ acts: await this.acts(h, own) });
+    }
+    if (path === '/act/seen') {
+      const k = `as:${String(body.c || '')}:${h}`, e = await this.state.storage.get(k); if (e && e.nw) { delete e.nw; await this.state.storage.put(k, e); }
+      return say({ acts: await this.acts(h, own) });
+    }
+    if (path === '/act/list') { if (!own) return say({ error: 'owner' }, 403); return say({ list: await this.actList(String(url.searchParams.get('c') || '')), stock: (await this.actStock(D)).n }); }
+    /* the owner's answer. A clip passed has a card drawn for it, any Gold or Holo not let out as likely as any other, and it is in the reader's album at once; all in one write */
+    if (path === '/act/judge') {
+      if (!own) return say({ error: 'owner' }, 403);
+      const c = String(body.c || ''), a = String(body.a || ''), key = `as:${c}:${a}`, e = /^[0-9a-z]+$/i.test(a) && await this.state.storage.get(key);
+      if (!e || e.st !== 'wait' || e.at !== Number(body.at)) return say({ error: 'changed' }, 409);   // answered already, or another clip has come since the owner looked
+      let drawn = ''; const put = {}, mark = { url: e.url, uh: e.uh, at: e.at, done: Date.now(), nw: 1 };
+      if (body.ok === true) {
+        const st = await this.actStock(D); let i = Math.floor(Math.random() * (st.n.g + st.n.h)); const x = st.l.find((y) => (i -= y.n) < 0);
+        if (!x) return say({ error: 'none-left' }, 409);
+        const { k, n } = x, sid = k.split(':')[0]; drawn = k;
+        const out = (await this.state.storage.get('lot:' + sid)) || {}, back = (await this.state.storage.get('back:' + sid)) || {}, got = this.take({ k, n, out, back }), v = a === h ? u : await this.user(a);
+        v.c[k] = (v.c[k] || 0) + 1; v.s[k] = [...(v.s[k] || []), got.no].sort((x, y) => x - y); st.sp[k] = (st.sp[k] || 0) + 1; this.moves++;
+        Object.assign(put, { ['m:' + a]: v, ['lot:' + sid]: out, ['back:' + sid]: back, sp: st.sp, [key]: { ...mark, st: 'ok', k } }, await this.noted(a, { t: 'act', c: 'act:' + c, in: [k], at: Date.now(), f: 1 }));
+      } else put[key] = { ...mark, st: 'no', why: line(body.why, 160) };
+      await this.state.storage.put(put);
+      return say({ ...(drawn ? { k: drawn } : {}), list: await this.actList(c), stock: (await this.actStock(D)).n, lot: await this.lotSum(D), acts: await this.acts(h, own) });
     }
 
     /* packs handed out by a link (the owner, 27 Dec 2026): as many as the owner says, one an account, the first to come. Taking one and
@@ -857,7 +944,7 @@ export async function cardsRoute(request, env, url, o) {
     if (o.owner && await o.owner(request, env)) headers['x-own'] = '1';
     else if (await tooFast(env.RATE_ME, h)) return slow();
     if (sub === '/back') { if (!headers['x-own']) return say({ error: 'owner' }, 403); return say(...await backRoute(env, request.method === 'POST' ? await request.json() : null)); }
-    if ((sub === '/open' || sub === '/gift/take') && await settled(claims, request)) headers['x-ev'] = '1';
+    if ((sub === '/open' || sub === '/gift/take' || sub === '/act/send') && await settled(claims, request)) headers['x-ev'] = '1';
     const mail = await mailOf(claims); if (mail) { if (mail.box) headers['x-box'] = mail.box; if (mail.stem) headers['x-stem'] = mail.stem; headers['x-mask'] = encodeURIComponent(mail.mask); }
     let text = request.method === 'POST' ? await request.text() : '';
     if (sub === '/open') {
