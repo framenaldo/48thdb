@@ -111,7 +111,13 @@ async function pageFirst(request, event) {
 async function staleWhileRevalidate(request) {
   const cache = await caches.open(ASSETS);
   const hit = await cache.match(request);
-  const network = fetch(request)
+  // The account scripts (www.gstatic.com) are asked for with CORS, which that host allows: a script tag's own request gives an answer that
+  // cannot be told from an error page, and one was kept and served as the script. With no copy kept, a line that drops is asked once more:
+  // without them nobody can sign in until the page is opened again (28 Dec 2026).
+  const sdk = new URL(request.url).hostname === 'www.gstatic.com';
+  const ask = () => sdk ? fetch(request.url, { mode: 'cors', credentials: 'omit', cache: request.cache === 'reload' ? 'reload' : 'default', signal: request.signal }) : fetch(request);
+  const network = ask()
+    .catch(err => { if (hit || !sdk || request.signal.aborted) throw err; return new Promise(r => setTimeout(r, 400)).then(ask); })
     .then(res => { if (res && (res.ok || res.type === 'opaque')) cache.put(request, res.clone()); return res; })
     .catch(() => null);
   return hit || (await network) || Response.error();

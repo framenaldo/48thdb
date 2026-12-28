@@ -26,7 +26,7 @@ empty answer from its own cache, is never taken for "nothing there" (`loadOshiDa
 the device's copy, says so or asks again (`accountLater`), and sends nothing of theirs up before their own copy has been read (`_acctRead`,
 `accountIn`). A change goes up as the change itself, not as the whole list (oshi: `saveOshiData`, `arrayUnion`/`arrayRemove`; going: `goSave`; hearts
 one at a time: `favSend`), and waits on the device until it has arrived. Never put an empty map in a merged write: it replaces the stored one (it had
-wiped the tag counts). What others write or a server sends is printed through `escapeHtml`/`escapeAttr`, a zone fed by a server is drawn inside
+wiped the tag counts). When Firebase's own scripts do not arrive (a dropped line), a stand-in runs and everyone looks signed out: the page asks for them again and opens anew by itself, three times a visit at most (`fbFetch`, `fbCalm`; the owner's screenshot, 28 Dec 2026: Sign in only said "offline"). What others write or a server sends is printed through `escapeHtml`/`escapeAttr`, a zone fed by a server is drawn inside
 `zoneSafe`, and a list that could not be loaded says so (`loadAgainNote`), never "none yet".
 
 ## 48thForum (forum/)
