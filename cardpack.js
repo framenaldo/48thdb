@@ -14,11 +14,13 @@ let X = null, root = null, me = null, view = 'packs', albumTab = 'all', busy = f
 
 const T = (th, en) => (X && X.en ? en : th);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+/* a random number of this device's own, sent with what the cards page asks (never by the other pages): worker/gate.js, "probably one person" (the owner, 29 Dec 2026) */
+const DEV = (() => { let d = ''; try { d = localStorage.getItem('48thdb-card-dev') || ''; if (!/^[a-z0-9]{16}$/.test(d)) { d = [...crypto.getRandomValues(new Uint8Array(16))].map((x) => (x % 36).toString(36)).join(''); localStorage.setItem('48thdb-card-dev', d); } } catch (e) { d = ''; } return d; })();
 async function api(path, body, turn = 0) {
   const tok = await X.token();
-  const ask = path; if (path === '/me') path += '?ck=' + encodeURIComponent(ckIds().join(',')) + '&o=' + encodeURIComponent(X.oshi().join(','));   // the Worker says which stamps will open a pack; two of the secret badges are about an oshi
+  const ask = path; if (path === '/me') path += '?ck=' + encodeURIComponent(ckIds().join(',')) + '&o=' + encodeURIComponent(X.oshi().join(',')) + '&dv=' + DEV;   // the Worker says which stamps will open a pack; two of the secret badges are about an oshi
   const r = await fetch(`${X.api}/cards${path}`, { method: body ? 'POST' : 'GET', cache: 'no-store',
-    headers: { authorization: `Bearer ${tok}`, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
+    headers: { authorization: `Bearer ${tok}`, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify({ ...body, dv: DEV }) : undefined });
   const j = await r.json().catch(() => ({}));
   if (r.status === 429 && j.error === 'slow' && turn < 3) { await new Promise((ok) => setTimeout(ok, 5000 * (turn + 1))); return api(ask, body, turn + 1); }   // asked too often: turned away before anything was done, so it is safe to ask again in a while
   if (r.status === 403 && j.error === 'hold') { if (me) me.hold = j.why; if (document.visibilityState !== 'hidden') setTimeout(() => { busy = false; if (root && root.isConnected) draw(); holdSheet(); }); }   // whatever was asked for, the reader is told why
@@ -662,7 +664,7 @@ function drawPacks() {
   if (packList().some((p) => p.on)) SND.load();
   if (!RM && packList().some((p) => p.on)) setTimeout(lib3d, 600);   // on its way before a pack is picked up
   const clips = me.lot && (me.acts || []).some((a) => a.n && a.n.wait);   // clips waiting come first of all
-  const own = (clips ? actCard() + lotCard() : lotCard() + actCard()) + giftCard() + alikeCard() + gaveCard() + foundCard() + netCard();   // on a computer the owner's own figures stand in a column beside the packs
+  const own = (clips ? actCard() + lotCard() : lotCard() + actCard()) + giftCard() + alikeCard() + sameCard() + gaveCard() + foundCard() + netCard();   // on a computer the owner's own figures stand in a column beside the packs
   return `<div class="cp-cols is-packs${own ? ' has-own' : ''}">${own ? `<aside class="cp-aside">${own}</aside>` : ''}<div class="cp-main">${holdCard()}${soldOut()}${actZone()}<div class="cp-packs">${packList().map((p) => `<button class="cp-pk${p.on ? ' is-on' : ''}${p.play ? ' is-play' : ''}${p.sum || p.book || p.how ? ' is-sum' : ''}" data-cp="${p.play ? p.kind === 'bx' ? 'box' : 'play' : p.on ? 'open' : p.sum ? 'sum' : p.book ? 'tab' : p.how ? 'ck-how' : 'nop'}"${p.book ? ' data-v="badges"' : ''} data-kind="${p.kind}"${p.d ? ` data-d="${esc(p.d)}" data-e="${esc(p.e)}"` : ''}${p.c ? ` data-c="${esc(p.c)}" data-n="${p.each}"` : ''}
       style="--p1:${PACK_COLORS[p.kind][0]};--p2:${PACK_COLORS[p.kind][1]}">
       <span class="cp-pk-ic">${p.on ? '<i class="cp-dot"></i>' : ''}${{ wk: '✦', bx: '?', ch: '✎', cat: '🐾', ck: '📍', gift: '🎁', bd: '<img src="/bg/badges/pin-1.webp" width="110" height="110" alt="">' }[p.kind]}</span>
@@ -1422,7 +1424,7 @@ function boxSheet() {
    It keeps its album, gives, takes and swaps. How many of one name may play is never said here */
 const HOLD = new Set(['open', 'play', 'box', 'gift-take', 'act-send']);
 const holdSay = () => (me.hold === 'mail' ? [T('ใช้อีเมลนี้เปิดซองยังไม่ได้', 'This address cannot open packs yet'), T('ระบบการ์ดรับ Gmail, Hotmail, Outlook, iCloud, Yahoo และอีเมลสถานศึกษาไทย อีเมลอื่นให้เชื่อมบัญชี Google ก่อน การ์ดที่มีอยู่ไม่หาย และยังให้ รับ และแลกกับเพื่อนได้', 'The cards take Gmail, Hotmail, Outlook, iCloud, Yahoo and Thai school addresses. With any other, link a Google account first. The cards you have stay yours, and you can still give, take and trade.')]
-  : [T('บัญชีนี้เปิดซองใหม่ไม่ได้', 'This account cannot open new packs'), T('มีหลายบัญชีที่ชื่ออีเมลคล้ายกับบัญชีนี้ ตอนนี้เปิดซองใหม่ไม่ได้ แต่ยังให้ รับ และแลกการ์ดกับเพื่อนได้ตามปกติ ถ้าคุณใช้บัญชีเดียว แจ้งอีเมลนี้มาทางช่องความคิดเห็นในหน้าโปรไฟล์', 'Several accounts have an address much like this one. You cannot open new packs for now, but you can still give, take and trade cards with friends. If this is your only account, tell us this address in the feedback box on your profile.')]);
+  : [T('บัญชีนี้เปิดซองใหม่ไม่ได้', 'This account cannot open new packs'), (me.hold === 'many' ? T('ดูเหมือนบัญชีนี้เป็นหนึ่งในหลายบัญชีของคนเดียวกัน ', 'This looks like one of several accounts of one person. ') : T('มีหลายบัญชีที่ชื่ออีเมลคล้ายกับบัญชีนี้ ', 'Several accounts have an address much like this one. ')) + T('ตอนนี้เปิดซองใหม่ไม่ได้ แต่ยังให้ รับ และแลกการ์ดกับเพื่อนได้ตามปกติ ถ้าคุณใช้บัญชีเดียว แจ้งอีเมลนี้มาทางช่องความคิดเห็นในหน้าโปรไฟล์', 'You cannot open new packs for now, but you can still give, take and trade cards with friends. If this is your only account, tell us this address in the feedback box on your profile.')]);
 const holdGo = () => (me.hold === 'mail' ? `<button class="cp-btn" data-cp="google">${T('เชื่อมบัญชี Google', 'Link Google')}</button>` : '');
 const holdCard = () => { if (!me.hold) return ''; const [h, p] = holdSay(); return `<section class="cp-held"><h2>${h}</h2><p>${p}</p>${holdGo()}</section>`; };
 function holdSheet() { if (!me || !me.hold) return; const [h, p] = holdSay(); sheet(`<h2 class="cp-sh">${h}</h2><p class="cp-vf-m" data-noloc>${esc(X.mail())}</p><p class="cp-hint">${p}</p><div class="cp-acts">${holdGo()}<button class="cp-btn is-quiet" data-cp="close">${T('ปิด', 'Close')}</button></div>`, 'is-gift'); }
@@ -1530,6 +1532,19 @@ async function takeGave(b) {
 const alDay = (t) => new Date(t).toLocaleDateString(X.en ? 'en-GB' : 'th-TH', { day: 'numeric', month: 'short', timeZone: 'Asia/Bangkok' });
 const alSt = (x) => (x.st === 'hold' ? ` <i class="is-hold">${T('พักอยู่', 'on hold')}</i>` : x.st === 'ok' ? ` <i>${T('อนุญาตแล้ว', 'let through')}</i>` : '');
 const alRow = (x) => `<span data-noloc>${esc(x.m)}${alSt(x)}</span><small>${T(`แกะ ${num(x.n)} ซอง`, `${num(x.n)} opened`)} · ${T(`มี ${num(x.c)} ใบ`, `${num(x.c)} cards`)} · ${T('มา', 'since')} ${alDay(x.t)}</small>`;
+/* probably one person (the owner, 29 Dec 2026): accounts on one device, or on one network at one time, whatever they are called. Clues to look at: nobody is held by it */
+let same = null, sameOpen = false;
+const sameLoad = () => { if (!sameOpen) { same = null; return Promise.resolve(); } return api('/same').then((r) => { same = r; }, () => { same = { err: 1 }; }).then(() => { if (view === 'packs' && !document.querySelector('.cp-ov')) draw(); }); };
+const sameWhy = (g) => [g.dev ? T('เครื่องเดียวกัน', 'One device') : '', g.ip ? T('เน็ตเดียวกันในเวลาใกล้กัน', 'One network, close in time') : '', g.name ? T('ชื่ออีเมลคล้ายกัน', 'Names alike') : '', g.odd ? T(`เมลที่ระบบไม่รู้จัก ${num(g.odd)}`, `${num(g.odd)} at unknown mail services`) : '',
+  ...g.to.map((x) => T(`${num(x.n)} บัญชีให้การ์ดฟรีกับ `, `${num(x.n)} gave cards to `) + `<b data-noloc>${esc(x.m || T('ไม่ทราบอีเมล', 'no address'))}</b>`)].filter(Boolean).map((x) => `<span>${x}</span>`).join('');
+function sameCard() {
+  if (!me.lot) return '';
+  const row = (g, i) => { const h = g.l.filter((x) => x.st === 'hold').length; return `<div class="cp-al-g is-alike"><b>${T(`${num(g.l.length)} บัญชี`, `${num(g.l.length)} accounts`)}${h ? ` · ${T(`พักอยู่ ${num(h)}`, `${num(h)} on hold`)}` : ''}</b><div class="cp-doms cp-sm-w">${sameWhy(g)}</div>${g.l.slice(0, 5).map((x) => `<div>${alRow(x)}</div>`).join('')}${g.l.length > 5 ? `<div><small>${T(`และอีก ${num(g.l.length - 5)} บัญชี`, `and ${num(g.l.length - 5)} more`)}</small></div>` : ''}<button class="cp-btn is-quiet cp-gvb" data-cp="sm-g" data-i="${i}">${T('จัดการกลุ่มนี้', 'Manage')}</button></div>`; };
+  const l = (same && same.groups) || [], sure = l.map((g, i) => (g.sure ? row(g, i) : '')).join(''), weak = l.map((g, i) => (g.sure ? '' : row(g, i))).join(''), nw = l.filter((g) => !g.sure).length;
+  return `<section class="cp-lot"><details class="cp-lot-each cp-al" data-al="same"${sameOpen ? ' open' : ''}><summary>${T('น่าจะเป็นคนเดียวกัน', 'Probably one person')}<span>🔒 ${T('เห็นเฉพาะคุณ', 'Only you see this')}</span></summary>${!same ? `<p>${T('กำลังโหลด…', 'Loading…')}</p>` : same.err ? `<p>${T('โหลดไม่ได้ ปิดแล้วเปิดใหม่อีกครั้ง', "Couldn't load it: fold and unfold to try again")}</p>`
+    : `${sure || `<p><b>${T('ยังไม่พบ', 'None so far')}</b></p>`}${weak ? `<details class="cp-sm-l" data-fold="same"${folds.same ? ' open' : ''}><summary>${T(`เน็ตเดียวกันอย่างเดียว ${num(nw)} กลุ่ม`, `One network and nothing more (${num(nw)})`)}</summary><p>${T('เบาะแสนี้อ่อน คนละคนก็ใช้เน็ตมือถือ เน็ตบ้าน หรือ Wi‑Fi ที่งานร่วมกันได้', 'A weak clue: strangers share a phone company, a home or the Wi‑Fi at an event.')}</p>${weak}</details>` : ''}
+      <p>${T(`${same.from ? `เริ่มจดตั้งแต่ ${alDay(same.from)} ` : ''}เก็บไว้ 14 วัน พี่น้องหรือเพื่อนที่ใช้เครื่องเดียวกันก็ขึ้นที่นี่ได้ ระบบจึงไม่พักให้ คุณเป็นคนเลือก`, `${same.from ? `Noted since ${alDay(same.from)}, ` : ''}kept 14 days. Family or friends on one device show here too, so nobody is held by it: that is yours to decide.`)}</p>`}</details></section>`;
+}
 function alikeCard() {
   if (!me.lot) return '';
   const l = alike && alike.groups, held = alike && !alike.err ? alike.held : me.held || 0;
@@ -1552,12 +1567,12 @@ function askGate() {
     <div class="cp-acts"><button class="cp-btn" data-cp="gate-go">${g.on ? T('ปิดกฎนี้', 'Turn it off') : T('เปิดใช้', 'Turn it on')}</button><button class="cp-btn is-quiet" data-cp="close">${T('ยังก่อน', 'Not yet')}</button></div>`, 'is-gift');
 }
 /* one group: which accounts, and what to do with them. Those on hold are picked to begin with */
-function alSheet(i) {
-  const g = alike && alike.groups && alike.groups[i]; if (!g) return;
+function alSheet(i, one) {   // `one`: a group of sameCard, where the oldest account is left out to begin with
+  const g = one ? same && same.groups && same.groups[i] && same.groups[i].l : alike && alike.groups && alike.groups[i]; if (!g) return;
   const some = g.some((x) => x.st === 'hold');
-  const el = sheet(`<h2 class="cp-sh">${T(`${num(g.length)} บัญชีที่ชื่อคล้ายกัน`, `${num(g.length)} accounts of one name`)}</h2><div class="cp-alb-h"><span></span><button class="cp-link" data-cp="al-all"></button></div>
-    <div class="cp-al-l">${g.map((x) => `<label class="cp-al-p"><input type="checkbox" value="${esc(x.a)}"${!some || x.st === 'hold' ? ' checked' : ''}><div>${alRow(x)}</div></label>`).join('')}</div>
-    <div class="cp-acts cp-alb-go"><button class="cp-btn" data-cp="al-back">${T('ดึงการ์ดคืน', 'Take cards back')}</button><button class="cp-btn is-quiet" data-cp="al-hold">${T('พัก', 'Hold')}</button><button class="cp-btn is-quiet" data-cp="al-ok">${T('อนุญาต', 'Let through')}</button></div>`, 'is-alm');
+  const el = sheet(`<h2 class="cp-sh">${one ? T(`${num(g.length)} บัญชี น่าจะคนเดียวกัน`, `${num(g.length)} accounts, probably one person`) : T(`${num(g.length)} บัญชีที่ชื่อคล้ายกัน`, `${num(g.length)} accounts of one name`)}</h2><div class="cp-alb-h"><span></span><button class="cp-link" data-cp="al-all"></button></div>
+    <div class="cp-al-l">${(one ? `<p class="cp-hint cp-sm-w">${sameWhy(same.groups[i])}</p>` : '') + g.map((x, j) => `<label class="cp-al-p"><input type="checkbox" value="${esc(x.a)}"${(!some && !(one && !j)) || x.st === 'hold' ? ' checked' : ''}><div>${alRow(x)}</div></label>`).join('')}</div>
+    <div class="cp-acts cp-alb-go"><button class="cp-btn" data-cp="al-hold">${T('พัก', 'Hold')}</button><button class="cp-btn is-quiet" data-cp="al-ok">${T('อนุญาต', 'Let through')}</button><button class="cp-btn is-quiet" data-cp="al-back">${T('ดึงการ์ดคืน', 'Take cards back')}</button></div>`, 'is-alm');
   el._g = g; el.querySelector('.cp-al-l').onchange = () => alCount(el); alCount(el);
 }
 const alIds = (el) => [...el.querySelectorAll('.cp-al-p input:checked')].map((x) => x.value);
@@ -1569,7 +1584,7 @@ function alCount(el) {
 async function alSet(b, ok) {
   const ids = alIds(b.closest('.cp-ov')); b.disabled = true;
   try { alike = await api('/hold', { ids, ok }); me.held = alike.held; } catch (e) { b.disabled = false; X.toast(T('ทำไม่สำเร็จ ลองใหม่อีกครั้ง', 'It did not go through, try again')); return; }
-  closeSheet(); if (view === 'packs') draw(); X.toast(ok ? T(`อนุญาตแล้ว ${num(ids.length)} บัญชี`, `${num(ids.length)} let through`) : T(`พักแล้ว ${num(ids.length)} บัญชี`, `${num(ids.length)} on hold`));
+  closeSheet(); sameLoad(); if (view === 'packs') draw(); X.toast(ok ? T(`อนุญาตแล้ว ${num(ids.length)} บัญชี`, `${num(ids.length)} let through`) : T(`พักแล้ว ${num(ids.length)} บัญชี`, `${num(ids.length)} on hold`));
 }
 /* what they hold, and where cards have gone already; then once more before it is done, since it cannot be undone */
 let alTake = null;
@@ -1587,13 +1602,14 @@ async function alBackGo(b) {
   if (!alTake) return; b.disabled = true; b.textContent = T('กำลังดึงคืน…', 'Working…'); let said;
   try { const r = await api('/hold/back', alTake); me.lot = r.lot; me.held = r.held; alike = r; said = T(`ดึงคืนเข้าล็อตแล้ว ${num(r.n)} ใบ`, `${num(r.n)} back in the lot`); }
   catch (e) { said = e.message === 'changed' ? T('จำนวนเพิ่งเปลี่ยนไป ดูรายการล่าสุดก่อน', 'The figures have just changed: look again first') : T('ทำไม่สำเร็จ ดูรายการล่าสุดก่อนลองใหม่', 'It did not go through: look again before trying'); alike = await api('/alike').catch(() => ({ err: 1 })); }
-  alTake = null; gave = null; closeSheet(); if (view === 'packs') draw(); X.toast(said);
+  alTake = null; gave = null; sameLoad(); closeSheet(); if (view === 'packs') draw(); X.toast(said);
 }
 document.addEventListener('toggle', (e) => {
   if (!e.target.classList || !e.target.classList.contains('cp-al')) return;
   if (e.target.dataset.al === 'find') { if (e.target.open === foundOpen) return; foundOpen = e.target.open; if (foundOpen) api('/find').then((r) => { found = r; foundK = ''; }, () => { found = { err: 1 }; }).then(() => { if (view === 'packs') draw(); }); return; }
   if (e.target.dataset.al === 'net') { if (e.target.open === netOpen) return; netOpen = e.target.open; if (netOpen) api('/back').then((r) => { net = r; }, () => { net = { err: 1 }; }).then(() => { if (view === 'packs') draw(); }); return; }
   if (e.target.dataset.al === 'gave') { if (e.target.open === gaveOpen) return; gaveOpen = e.target.open; if (gaveOpen && (!gave || gave.err)) api('/gave').then((r) => { gave = r; }, () => { gave = { err: 1 }; }).then(() => { if (view === 'packs') draw(); }); return; }
+  if (e.target.dataset.al === 'same') { if (e.target.open === sameOpen) return; sameOpen = e.target.open; if (sameOpen) sameLoad(); return; }
   if (e.target.open === alikeOpen) return;
   alikeOpen = e.target.open; if (!alikeOpen || (alike && !alike.err)) return;
   api('/alike').then((r) => { alike = r; }, () => { alike = { err: 1 }; }).then(() => { if (view === 'packs') draw(); });
@@ -2077,6 +2093,7 @@ function onClick(e) {
   if (me && me.hold && HOLD.has(a)) { holdSheet(); return; }
   if (a === 'google') { holdGoogle(b); return; }
   if (a === 'al-g') { alSheet(+b.dataset.i); return; }
+  if (a === 'sm-g') { alSheet(+b.dataset.i, true); return; }
   if (a === 'al-all') { const el = b.closest('.cp-ov'), l = [...el.querySelectorAll('.cp-al-p input')], v = !l.every((x) => x.checked); l.forEach((x) => { x.checked = v; }); alCount(el); return; }
   if (a === 'al-hold' || a === 'al-ok') { alSet(b, a === 'al-ok'); return; }
   if (a === 'al-back') { alBack(b); return; }
