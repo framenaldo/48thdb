@@ -98,12 +98,12 @@ import BUILT from '../data/cards.json';
 import { picture, words } from './cardog.js';
 import { dealQuiz, dealPhoto, dealOrder } from './quiz.js';
 import { badges, tally, uses, EVERY } from '../badges.js';
-const DAY = 86400e3, TRADE_TTL = 7 * DAY, OPEN_MAX = 5, NEW_PER_DAY = 10, TAKE_PER_DAY = 10, CAT_EVERY = 5, GIFT_MAX = 1000, GIFT_KEEP = 30;
-/* cards given to a friend (the owner, 27 Dec 2026, from a reader's wish: many at once, and no limit on sending): they count neither towards the open
-   offers nor towards the day's. These two are only what the storage can bear, far past what anyone gives */
+const DAY = 86400e3, TRADE_TTL = 7 * DAY, TAKE_PER_DAY = 10, CAT_EVERY = 5, GIFT_MAX = 1000, GIFT_KEEP = 30;
 const GAVE_KEEP = 120 * DAY, GAVE_MIN = 3;   // one-way giving is shown to the owner from three cards on, or any at all between addresses that look alike
 const GET_FREE = 10;   // a week, and so in one link (the page has it too)
 const LOG_MAX = 500, ended = (t, o, at) => ({ t, c: o.c, out: o.give, ...(o.want.length ? { in: o.want } : {}), ...(o.any ? { any: o.any } : {}), at });
+/* cards are given to a friend many at once and with no limit on sending (the owner, 27 Dec 2026, from a reader's wish), and swaps are made as often as one likes (the owner, 28 Dec 2026; five open and ten a day before, and calling one off did not give it back): fifty open at a
+   time, gifts and swaps apart, is only what the storage bears */
 const GIVE_MAX = 500, GIVE_OPEN = 50, isGift = (t) => !t.want.length && !t.any;
 const weekOf = (d) => addDays(d, -((new Date(d + 'T00:00:00Z').getUTCDay() + 1) % 7));   // its Saturday
 const hadWeek = (u, day) => u.wk === weekOf(day) || (u.wk === '2026-12-21' && weekOf(day) === '2026-12-26');   // the first packs, opened on 26 and 27 Dec, were noted under that week's Monday
@@ -705,15 +705,14 @@ export class CardBank {
       if (!own && isGift({ want, any }) && give.length > GET_FREE) return say({ error: 'many' }, 400);
       const need = {}; give.forEach((k) => { need[k] = (need[k] || 0) + 1; });
       if (Object.entries(need).some(([k, n]) => (u.c[k] || 0) < n)) return say({ error: 'not-yours' }, 409);
-      u.tn = u.tn && u.tn.d === day ? u.tn : { d: day, n: 0 };
       const gift = isGift({ want, any }); let same = 0;   // how many of its own kind are open
       const open = [], out = {}; for (const t of await this.openOf(u, h)) { open.push(t.c); same += isGift(t) === gift; t.give.forEach((k, i) => { (out[k] = out[k] || []).push(t.gn[i]); }); }
       /* which one of several goes: the highest number not already in another open offer, so the low ones stay */
       const mineN = {}, gn = give.map((k) => { const own = [...u.s[k]].reverse().filter((x) => !(mineN[k] || []).includes(x)), n = own.find((x) => !(out[k] || []).includes(x)) || own[0]; (mineN[k] = mineN[k] || []).push(n); return n; });
-      if (gift ? same >= GIVE_OPEN : same >= OPEN_MAX || u.tn.n >= NEW_PER_DAY) return say({ error: 'busy' }, 429);
+      if (same >= GIVE_OPEN) return say({ error: 'busy' }, 429);
       const c = code8();
       await this.state.storage.put('o:' + c, { from: h, give, gn, want, any, exp: Date.now() + TRADE_TTL });
-      u.of = [...open, c]; if (!gift) u.tn.n++;
+      u.of = [...open, c];
       await this.saveUser(h, u);
       return say({ code: c });
     }
