@@ -307,7 +307,7 @@ function packList() {
       : p.cat > today ? T(`ซองถัดไปได้ตั้งแต่ ${p.cat}`, `Next one from ${p.cat}`)
       : T(`ทุกหลอด 85 ขึ้นไป ติดกัน ${Math.min(5, streak.length)}/5 วัน`, `Every bar at 85 or more: ${Math.min(5, streak.length)}/5 days`) });
   const cks = ckLeft(p);
-  out.push({ kind: 'ck', on: cks.length > 0, d: cks[0] && cks[0].d, e: cks[0] && cks[0].e, n: cks.length, title: T('ซองเช็กอินงาน', 'Check-in pack'),
+  out.push({ kind: 'ck', how: true, on: cks.length > 0, d: cks[0] && cks[0].d, e: cks[0] && cks[0].e, n: cks.length, title: T('ซองเช็กอินงาน', 'Check-in pack'),
     sub: cks.length ? T(`เช็กอิน ${X.evTitle(cks[0].e) || ''}`, `Checked in at ${X.evTitle(cks[0].e) || ''}`) : T('เช็กอินด้วยรูปที่งานจริง ได้วันละ 1 ใบ สุ่มทุกระดับ', 'Check in with a photo at an event: a card a day, of any level') });
   if (p.out) out.forEach((x) => { x.on = false; x.play = false; x.n = 0; x.sub = x.kind === 'bd' && p.bd ? T(`การ์ดหมดแล้ว เก็บไว้ให้ ${p.bd} ซอง ไม่หายไปไหน`, `No cards are left: ${p.bd} kept for you`) : x.kind === 'bd' ? x.sub : gone; });
   return out;
@@ -634,12 +634,12 @@ function drawPacks() {
   if (packList().some((p) => p.on)) SND.load();
   if (!RM && packList().some((p) => p.on)) setTimeout(lib3d, 600);   // on its way before a pack is picked up
   const own = lotCard() + giftCard() + alikeCard() + gaveCard() + foundCard() + netCard();   // on a computer the owner's own figures stand in a column beside the packs
-  return `<div class="cp-cols is-packs${own ? ' has-own' : ''}">${own ? `<aside class="cp-aside">${own}</aside>` : ''}<div class="cp-main"><div class="cp-packs">${packList().map((p) => `<button class="cp-pk${p.on ? ' is-on' : ''}${p.play ? ' is-play' : ''}${p.sum || p.book ? ' is-sum' : ''}" data-cp="${p.play ? 'play' : p.on ? 'open' : p.sum ? 'sum' : p.book ? 'tab' : 'nop'}"${p.book ? ' data-v="badges"' : ''} data-kind="${p.kind}"${p.d ? ` data-d="${esc(p.d)}" data-e="${esc(p.e)}"` : ''}${p.c ? ` data-c="${esc(p.c)}" data-n="${p.each}"` : ''}
+  return `<div class="cp-cols is-packs${own ? ' has-own' : ''}">${own ? `<aside class="cp-aside">${own}</aside>` : ''}<div class="cp-main"><div class="cp-packs">${packList().map((p) => `<button class="cp-pk${p.on ? ' is-on' : ''}${p.play ? ' is-play' : ''}${p.sum || p.book || p.how ? ' is-sum' : ''}" data-cp="${p.play ? 'play' : p.on ? 'open' : p.sum ? 'sum' : p.book ? 'tab' : p.how ? 'ck-how' : 'nop'}"${p.book ? ' data-v="badges"' : ''} data-kind="${p.kind}"${p.d ? ` data-d="${esc(p.d)}" data-e="${esc(p.e)}"` : ''}${p.c ? ` data-c="${esc(p.c)}" data-n="${p.each}"` : ''}
       style="--p1:${PACK_COLORS[p.kind][0]};--p2:${PACK_COLORS[p.kind][1]}">
       <span class="cp-pk-ic">${p.on ? '<i class="cp-dot"></i>' : ''}${{ wk: '✦', ch: '✎', cat: '🐾', ck: '📍', gift: '🎁', bd: '<img src="/bg/badges/pin-1.webp" width="110" height="110" alt="">' }[p.kind]}</span>
       <span class="cp-pk-t"><b>${p.title}${p.n > 1 ? ` ×${p.n}` : ''}</b><small>${esc(p.sub)}</small>
       ${p.kind === 'cat' ? `<span class="cp-days">${[0, 1, 2, 3, 4].map((i) => `<i class="${i < p.days ? 'is-on' : ''}"></i>`).join('')}</span>` : ''}</span>
-      <span class="cp-pk-go${p.sum || p.book ? ' is-sum' : ''}">${p.play ? T('เล่น', 'Play') : p.on ? T('เปิด', 'Open') : p.sum ? T('ดูสรุป', 'Summary') : p.book ? T('ดูตรา', 'Badges') : ''}</span></button>`).join('')}</div>
+      <span class="cp-pk-go${p.sum || p.book || (p.how && !p.on) ? ' is-sum' : ''}">${p.play ? T('เล่น', 'Play') : p.on ? T('เปิด', 'Open') : p.sum ? T('ดูสรุป', 'Summary') : p.book ? T('ดูตรา', 'Badges') : p.how ? T('ดูวิธี', 'How') : ''}</span></button>`).join('')}</div>
     ${levels() || `<p class="cp-note">${T('เมมเบอร์ทุกคนผลิตเท่ากัน ความหายากอยู่ที่ลายการ์ดเท่านั้น ทุกซองสุ่มจากการ์ดที่เหลือในล็อต', 'Every member in a set has the same number made; only the finish is rare. Every pack draws from what is left of the lot.')}</p>`}</div></div>`;
 }
 function bestOf(id, set) {
@@ -832,6 +832,20 @@ function histOpen(x) {
   sheet(`<h2 class="cp-sh">${T(...HIST[x.t])}</h2><p class="cp-hint">${histWhen(x)}</p>
     ${x.t === 'got' ? part(T('ได้รับ', 'Received'), x.in) : part(done ? T('ให้ไป', 'Given') : gift ? T('การ์ดที่จะให้ ยังอยู่กับคุณ', 'Still yours') : T('การ์ดของคุณ ยังอยู่กับคุณ', 'Yours, and still with you'), x.out) + part(done ? T('ได้มา', 'Received') : T('ที่ขอแลก', 'Asked for'), x.in, x.any, x.any ? needOf(x.out, x.any) : 0)}
     ${x.fee ? part(T('คืนกองกลางของเว็บ', "Put back in the site's lot"), x.fee) : ''}<div class="cp-acts"><button class="cp-btn is-quiet" data-cp="close">${T('ปิด', 'Close')}</button></div>`, 'is-hist');
+}
+/* how to check in at an event (the owner, 28 Dec 2026), from the pack's row: what to press, what comes of it, and the next event it can be done at.
+   It never says how a photo is looked at (the owner's word): only to show the logo clearly */
+function ckHow() {
+  const nx = X.ckNext && X.ckNext(), li = (a, b) => `<li><b>${a}</b>${b ? `<span>${b}</span>` : ''}</li>`;
+  sheet(`<h2 class="cp-sh">${T('วิธีเช็กอินหน้างาน', 'How to check in')}</h2>
+    <ol class="cp-ckh">${li(T('เปิดหน้างานที่คุณไป', "Open the event's page"), T('จากหน้าแรกหรือปฏิทิน', 'From the home page or the calendar'))}
+      ${li(`${T('กด', 'Press')} <i class="cp-ckh-b">📸 ${T('เช็กอิน', 'Check in')}</i>`, T('อยู่ข้างวันและเวลาของงาน', "Beside the event's date and time"))}
+      ${li(T('ถ่ายรูปที่มีโลโก้วง', "Photograph the group's logo"), T('ป้ายงาน แบ็กดรอป หรือจอ ให้เห็นโลโก้ BNK48 หรือ CGM48 ชัด ๆ', 'On a sign, backdrop or screen, with BNK48 or CGM48 easy to see'))}
+      ${li(T('กลับมาแกะซอง', 'Come back for your pack'), T('ซองเช็กอินจะรออยู่ในหน้านี้', 'It waits on this page'))}</ol>
+    <div class="cp-ckh-g"><div><span>🎴</span><b>${T('การ์ด 1 ใบ', '1 card')}</b><small>${T('สุ่มทุกระดับ', 'Any level')}</small></div><div><span>🔖</span><b>${T('แสตมป์งาน', 'A stamp')}</b><small>${T('ในโปรไฟล์', 'On your profile')}</small></div><div><span>🍪</span><b>${T('ขนมแมว', 'Cat snacks')}</b><small>${T('ให้เหมียว', 'For your cat')}</small></div></div>
+    ${nx ? `<button type="button" class="cp-ckh-n" data-cp="ck-ev" data-id="${esc(nx.id)}"><span><small>${nx.open ? T('เช็กอินได้ตอนนี้', 'Open for check-in now') : T('งานถัดไปที่เช็กอินได้', 'Next event to check in at')}</small><b>${esc(nx.title)}</b><small>${nx.open ? T('ถึง ', 'Until ') + histDay(nx.to) : nx.from ? T('เปิดให้กด ', 'Opens ') + histDay(nx.from) : new Date(nx.day).toLocaleDateString(X.en ? 'en-GB' : 'th-TH', { day: 'numeric', month: 'short' }) + T(' · รอประกาศเวลา', ' · time to be announced')}</small></span><i aria-hidden="true">›</i></button>` : ''}
+    <ul class="cp-ckh-f"><li>${T('กดได้ 1 ชั่วโมงครึ่งก่อนเริ่ม ถึงครึ่งชั่วโมงหลังจบ', 'Open from an hour and a half before the start to half an hour after the end')}</li><li>${T('ได้ซองวันละ 1 ซอง งานหลายวันเช็กอินได้ทุกวัน', 'One pack a day; an event of several days can be checked in at on each')}</li><li>${T('งานออนไลน์เช็กอินไม่ได้', 'Not for online events')}</li><li>${T('รูปใช้ตรวจแล้วลบทิ้ง ไม่เก็บและไม่แสดงบนเว็บ', 'Your photo is checked and thrown away: never kept or shown')}</li></ul>
+    <div class="cp-acts"><button class="cp-btn is-quiet" data-cp="close">${T('ปิด', 'Close')}</button></div>`, 'is-ckh');
 }
 const RULES = () => `<dl class="cp-rules">${anyCtr() ? `<div><dt>${lv('x', 1)}</dt><dd>${T('แลกกับ', 'for')} ${lv('x', 1)} ${T('หรือ', 'or')} ${lv('g', 3)} <span class="cp-lv">${T('หรือให้เพื่อนฟรี', 'or as a gift')}</span></dd></div>` : ''}<div><dt>${lv('g', 1)}</dt><dd>${T('แลกกับ', 'for')} ${lv('g', 1)} ${T('หรือ', 'or')} ${lv('h', 3)} <span class="cp-lv">${T('หรือให้เพื่อนฟรี', 'or as a gift')}</span></dd></div>
   <div><dt>${lv('h', 1)}</dt><dd>${T('แลกกับ', 'for')} ${lv('h', 1)} ${T('หรือ', 'or')} ${lv('c', 3)} <span class="cp-lv">${T('หรือให้เพื่อนฟรี', 'or as a gift')}</span></dd></div>
@@ -1889,6 +1903,8 @@ function onClick(e) {
   if (a === 'find-k') { findK(b.dataset.k); return; }
   if (a === 'gave-back') { askGave(b.dataset.a); return; }
   if (a === 'gave-go') { takeGave(b); return; }
+  if (a === 'ck-how') { ckHow(); return; }
+  if (a === 'ck-ev') { closeSheet(); X.openEv(b.dataset.id); return; }
   if (a === 'hist') { const x = hist && hist.l && hist.l[+b.dataset.i]; if (x) histOpen(x); return; }
   if (a === 'hist-all') { histN += 40; histPaint(); return; }
   if (a === 'net') { netForm(); return; }
