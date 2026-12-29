@@ -6,7 +6,7 @@
 const PRE = 'cb:', KEEP = 14 * 86400, PART = 20e6, DAY = 864e5, REACH = 29 * DAY, PAGE = 500;
 export const BACK_CRON = '17 0,6,12,18 * * *', BACK_FROM = Date.parse('2026-12-26T18:00:00+07:00');
 /* not copied: the masked addresses (`em:`, written again at the reader's next visit), what gate.js notes for 14 days (`nt:`), a photo question's tokens, and the first server part's leavings */
-const SKIP = /^(em:|nt:|ntsalt$|pt:|u:|t:|drill$|actNew$)/;
+const SKIP = /^(em:|nt:|ntsalt$|pt:|u:|t:|drill$|actNew$|actRe$)/;
 /* Cloudflare writes its record of the changes in batches, up to about two minutes apart (seen 28 Dec 2026): a turn lands on the last batch before the minute asked for */
 const SETTLE = 170e3;
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
@@ -60,9 +60,9 @@ export async function bankJob(bank, path, request) {
   }
   /* clips sent to an activity since this was last asked, and how many are waiting (push.js tells the owner) */
   if (path === '/job/clips') {
-    const n = (await st.get('actNew')) || 0; if (!n) return say({ n: 0 }); await st.delete('actNew');
+    const n = (await st.get('actNew')) || 0; if (!n) return say({ n: 0 }); const again = (await st.get('actRe')) || 0; await st.delete('actNew'); if (again) await st.delete('actRe');
     let wait = 0, last = null; for (const [k, x] of await st.list({ prefix: 'as:' })) if (x.st === 'wait') { wait++; if (!last || x.at > last.at) last = { at: x.at, c: k.split(':')[1] }; }
-    return say({ n, wait, name: last ? ((await st.get('ac:' + last.c)) || {}).name || '' : '' });
+    return say({ n, again, wait, name: last ? ((await st.get('ac:' + last.c)) || {}).name || '' : '' });
   }
   /* the spare bank's own: never on one that holds cards */
   if (path === '/job/begin') { if (await st.get('lots') && !(await st.get('drill'))) return say({ error: 'real' }, 409); await st.deleteAll(); await st.put('drill', 1); return say({ ok: 1 }); }

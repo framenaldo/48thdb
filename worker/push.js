@@ -73,7 +73,7 @@ export async function clipTick(env) {
   if (!configured(env) || !env.IAM || !env.CARDS) return { skipped: 'not-configured' };
   const l = (await env.IAM.list({ prefix: 'po:' })).keys; if (!l.length) return { devices: 0 };
   const r = await (await env.CARDS.get(env.CARDS.idFromName('bank')).fetch('https://bank/job/clips', { method: 'POST', headers: { 'x-job': '1' } })).json(); if (!r.n || !r.wait) return { n: 0 };
-  let sent = 0; for (const { name } of l) { const sub = await env.IAM.get(name, 'json'); if (!sub) continue; const st = await tell(name.slice(3), sub, { title: r.n > 1 ? `มีคนส่งคลิปมา ${r.n} คลิป` : 'มีคนส่งคลิปมาใหม่', body: `${r.name ? r.name + ' · ' : ''}รอตรวจ ${r.wait} คลิป`, url: '/cards', tag: 'clips' }, env); if (st >= 200 && st < 300) sent++; }
+  let sent = 0; for (const { name } of l) { const sub = await env.IAM.get(name, 'json'); if (!sub) continue; const st = await tell(name.slice(3), sub, { title: r.n > 1 ? `มีคนส่งคลิปมา ${r.n} คลิป` : r.again ? 'คนเดิมส่งคลิปมาอีกรอบ' : 'มีคนส่งคลิปมาใหม่', body: `${r.name ? r.name + ' · ' : ''}${r.n > 1 && r.again ? `คนเดิมส่งอีกรอบ ${r.again} คลิป · ` : ''}รอตรวจ ${r.wait} คลิป`, url: '/cards', tag: 'clips' }, env); if (st >= 200 && st < 300) sent++; }
   return { n: r.n, sent };
 }
 

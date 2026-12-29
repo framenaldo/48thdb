@@ -455,7 +455,7 @@ export class CardBank {
   async actList(c) {
     const l = [...await this.state.storage.list({ prefix: `as:${c}:` })].map(([k, x]) => ({ a: k.split(':')[2], ...x })), by = {}; for (const x of l) by[x.uh] = (by[x.uh] || 0) + 1;
     const top = (x) => (x.st === 'wait' ? 0 : 1);   // those waiting first, the one who sent it first on top; then the answered, the latest first
-    return Promise.all(l.sort((x, y) => top(x) - top(y) || (top(x) ? y.done - x.done : x.at - y.at)).slice(0, 300).map(async (x) => ({ a: x.a, m: ((await this.state.storage.get('em:' + x.a)) || {}).m || '', at: x.at, st: x.st, url: x.url || '', why: x.why || '', k: x.k || '', twin: by[x.uh] > 1 })));
+    return Promise.all(l.sort((x, y) => top(x) - top(y) || (top(x) ? y.done - x.done : x.at - y.at)).slice(0, 300).map(async (x) => ({ a: x.a, m: ((await this.state.storage.get('em:' + x.a)) || {}).m || '', at: x.at, st: x.st, url: x.url || '', why: x.why || '', k: x.k || '', twin: by[x.uh] > 1, ...(x.tries ? { tries: x.tries, old: x.old || [] } : {}) })));
   }
   /* the Gold and Holo of the lots each set has begun that have not been let out: how many of each member, less those given already */
   async actStock(D) {
@@ -778,8 +778,11 @@ export class CardBank {
       if (!a || a.end || a.exp < Date.now()) return say({ error: 'ended' }, 409);
       if (was && was.st === 'ok') return say({ error: 'had' }, 409);
       if (!url) return say({ error: 'link' }, 400);
-      const put = { [k]: { url, uh: await uidHash('clip:' + url), at: Date.now(), st: 'wait' } };
+      /* the same reader once more after being turned down (the owner, 29 Dec 2026): the clips before stay with the new one, the last three of them with why, and `tries` says which time this is */
+      const again = !!was && was.st === 'no', old = again ? [...(was.old || []), { url: was.url || '', why: was.why || '', at: was.at }].slice(-3) : (was && was.old) || [], tries = again ? (was.tries || 1) + 1 : (was && was.tries) || 1;
+      const put = { [k]: { url, uh: await uidHash('clip:' + url), at: Date.now(), st: 'wait', ...(tries > 1 ? { old, tries } : {}) } };
       if (!was || was.st !== 'wait') put.actNew = ((await this.state.storage.get('actNew')) || 0) + 1;   // for the owner's bell (push.js, clipTick); a link changed while it waits is not a new clip
+      if (again) put.actRe = ((await this.state.storage.get('actRe')) || 0) + 1;
       await this.state.storage.put(put); this.moves++;
       return say({ acts: await this.acts(h, own) });
     }
@@ -793,7 +796,7 @@ export class CardBank {
       if (!own) return say({ error: 'owner' }, 403);
       const c = String(body.c || ''), a = String(body.a || ''), key = `as:${c}:${a}`, e = /^[0-9a-z]+$/i.test(a) && await this.state.storage.get(key);
       if (!e || e.st !== 'wait' || e.at !== Number(body.at)) return say({ error: 'changed' }, 409);   // answered already, or another clip has come since the owner looked
-      let drawn = ''; const put = {}, mark = { url: e.url, uh: e.uh, at: e.at, done: Date.now(), nw: 1 };
+      let drawn = ''; const put = {}, mark = { url: e.url, uh: e.uh, at: e.at, done: Date.now(), nw: 1, ...(e.tries ? { old: e.old, tries: e.tries } : {}) };
       if (body.ok === true) {
         const st = await this.actStock(D); let i = Math.floor(Math.random() * (st.n.g + st.n.h)); const x = st.l.find((y) => (i -= y.n) < 0);
         if (!x) return say({ error: 'none-left' }, 409);
