@@ -41,8 +41,8 @@
  *   cat  one card, Holo and Gold likelier, every five days, for five days in a row with all the cat's bars at 85 or more (told by
  *        the page: the cat lives on the reader's device, so this one can be fibbed; at most one in five days, which is why
  *        it is allowed)
- *   ch   one card for the daily challenge passed: the quiz (10 of 10), on Mondays the photo game (5 in a row), on Thursdays
- *        the ordering game (2 of 2). Each reader has questions of their own, one try a day, answers checked and timed here.
+ *   ch   one card for the daily challenge passed: the quiz (10 of 10), on Mondays the photo game (5 in a row), on Wednesdays
+ *        the shadow game (5 in a row; the owner, 29 Dec 2026), on Thursdays the ordering game (2 of 2). Each reader has questions of their own, one try a day, answers checked and timed here.
  *
  *   gift one card or five, from a link the owner made (the owner, 27 Dec 2026): drawn as a weekly pack's are, from the same lots
  *
@@ -109,7 +109,7 @@ const SITE = 'https://48thdb.com';
 import { bankJob, backRoute, backOk } from './cardback.js';
 import BUILT from '../data/cards.json';
 import { picture, words } from './cardog.js';
-import { dealQuiz, dealPhoto, dealOrder } from './quiz.js';
+import { dealQuiz, dealPhoto, dealShadow, dealOrder } from './quiz.js';
 import { badges, tally, uses, EVERY } from '../badges.js';
 import { FIRST, NOTED, SHUT, domOf, gateOf, hands, known, late, netOf, noteIn, odd, shutTo, THROW_URL, thrown } from './gate.js';
 const DAY = 86400e3, TRADE_TTL = 7 * DAY, CAT_EVERY = 5, GIFT_MAX = 1000, GIFT_KEEP = 30;
@@ -165,8 +165,9 @@ const CH = {
   quiz: { n: 10, limit: 12, need: 10 },
   photo: { n: 5, limit: 15, need: 5 },
   order: { n: 2, limit: 45, need: 2 },
+  shadow: { n: 5, limit: 15, need: 5, rest: 1.2 },   // `rest`: the page shows her in colour this long before the next question, and it is not counted
 };
-export const chType = (ms = Date.now()) => ({ 1: 'photo', 4: 'order' }[thWeekday(ms)] || 'quiz');
+export const chType = (ms = Date.now()) => ({ 1: 'photo', 3: 'shadow', 4: 'order' }[thWeekday(ms)] || 'quiz');
 
 /* These three made a day's questions from the day alone, with nothing remembered. Kept only for a game begun before quiz.js took over (27 Dec 2026),
    so it ends and is gone over on the questions it began with; they can go once that day is past. */
@@ -244,6 +245,7 @@ export function orderQuestions(D, day) {
 function showQ(type, q, order, imgToken) {
   if (type === 'order') return { q: q.q, qEn: q.qEn, items: q.items };
   const o = order.map((i) => q.opts[i]);
+  if (type === 'shadow') return { q: q.q, qEn: q.qEn, img: imgToken, from: q.from, opts: o };
   return type === 'photo' ? { q: q.q, qEn: q.qEn, img: imgToken, zoom: q.zoom, opts: o } : { q: q.q, qEn: q.qEn, opts: o };
 }
 
@@ -254,7 +256,7 @@ function summary(c, D, qs) {
   if (!c || !c.log || c.st === 'playing') return null;
   return { type: c.type, day: c.day, n: CH[c.type].n, limit: CH[c.type].limit, pass: c.st !== 'failed', list: c.log.map(([a, ms, ok, late], i) => { const q = qs[i], o = c.orders[i], e = { q: q.q, qEn: q.qEn, a, ms, ok: !!ok, late: !!late };
     if (c.type === 'order') return { ...e, kd: i ? 'h' : 'a', right: q.right };
-    return { ...e, kd: q.kd || 'photo', who: q.photo || q.who || (/^(gen|home)$/.test(q.kd) ? q.id : ''), opts: o.map((x) => q.opts[x]), right: o.indexOf(0) }; }) };
+    return { ...e, kd: q.kd || 'photo', ...(q.from ? { from: q.from } : {}), who: q.photo || q.who || (/^(gen|home)$/.test(q.kd) ? q.id : ''), opts: o.map((x) => q.opts[x]), right: o.indexOf(0) }; }) };
 }
 
 /* ---------- the bank ---------- */
@@ -546,8 +548,8 @@ export class CardBank {
       const t = await this.state.storage.get('pt:' + url.searchParams.get('t'));
       if (!t || t.exp < Date.now()) return new Response('gone', { status: 404 });
       const D = await this.site(), m = D.members[t.id];
-      const r = await fetch(`${SITE}/${m.ph}`, { cf: { cacheTtl: 86400 } });
-      return new Response(r.body, { headers: { 'content-type': 'image/jpeg', 'cache-control': 'private, max-age=300' } });
+      const r = await fetch(`${SITE}/${t.cut || m.ph}`, { cf: { cacheTtl: 86400 } });
+      return new Response(r.body, { headers: { 'content-type': t.cut ? 'image/webp' : 'image/jpeg', 'cache-control': 'private, max-age=300' } });
     }
     if (path === '/peek') {   // what a link offers, for its picture and title in a chat: the cards only, never whose
       const t = await this.state.storage.get('o:' + String(url.searchParams.get('c') || ''));
@@ -880,12 +882,13 @@ export class CardBank {
     if (path === '/ch/sum') { const s = u.ch && u.ch.day === day && summary(u.ch, D, await this.chQs(u.ch.type, D, day, h)); return s ? say(s) : say({ error: 'none' }, 404); }
     if (path === '/ch/start') {
       if (u.ch && u.ch.day === day && u.ch.st === 'playing') {   // back after a reload: the same question, its clock still running
-        if (Date.now() - u.ch.t0 > (CH[u.ch.type].limit + 2) * 1000) { u.ch.log = [...(u.ch.log || []), [-1, CH[u.ch.type].limit * 1000, 0, 1]]; u.ch.st = 'failed'; await this.saveUser(h, u); return say({ error: 'tried', st: 'failed' }, 409); }
+        if (Date.now() - u.ch.t0 > (CH[u.ch.type].limit + 2 + (CH[u.ch.type].rest || 0) * 2) * 1000) { u.ch.log = [...(u.ch.log || []), [-1, CH[u.ch.type].limit * 1000, 0, 1]]; u.ch.st = 'failed'; await this.saveUser(h, u); return say({ error: 'tried', st: 'failed' }, 409); }
         const t = u.ch.type, qq = await this.chQs(t, D, day, h);
         return say({ ...(await this.ask(t, qq, u, u.ch.i)), left: Math.max(0, CH[t].limit * 1000 - (Date.now() - u.ch.t0)) });
       }
       if (u.ch && u.ch.day === day) return say({ error: 'tried', st: u.ch.st }, 409);
-      const type = chType(), qs = await this.chQs(type, D, day, h, true);
+      const type = chType() === 'shadow' && !body.sh ? 'quiz' : chType();   // a page left open from before the shadow game cannot draw it: the quiz, as it was
+      const qs = await this.chQs(type, D, day, h, true, (await this.lot(D)).sets);
       const r = rng(day + ':' + h);
       const orders = qs.map((q) => (q.opts ? shuffle(q.opts.map((_, i) => i), r) : null));
       u.ch = { day, st: 'playing', type, i: 0, orders, t0: Date.now(), log: [] };
@@ -895,7 +898,7 @@ export class CardBank {
     if (path === '/ch/answer') {
       if (!u.ch || u.ch.day !== day || u.ch.st !== 'playing') return say({ error: 'no' }, 409);
       const type = u.ch.type, qs = await this.chQs(type, D, day, h);
-      const i = u.ch.i, q = qs[i], late = Date.now() - u.ch.t0 > (CH[type].limit + 2) * 1000;
+      const i = u.ch.i, q = qs[i], rest = i ? (CH[type].rest || .45) * 1000 : 0, late = Date.now() - u.ch.t0 > (CH[type].limit + 2 + (CH[type].rest || 0) * 2) * 1000;
       let right, good;
       if (type === 'order') {
         right = q.right; const a = Array.isArray(body.a) ? body.a.map(String) : [];
@@ -903,8 +906,8 @@ export class CardBank {
       } else {
         right = u.ch.orders[i].indexOf(0); good = !late && Number(body.a) === right;
       }
-      /* the time they took: the page rests .45 s on a right answer before the next question */
-      const took = Math.min(CH[type].limit * 1000, Math.max(100, Date.now() - u.ch.t0 - (i ? 450 : 0))), said = type === 'order' ? (Array.isArray(body.a) ? body.a : []).map(String).slice(0, right.length) : Number.isInteger(body.a) ? body.a : -1;
+      /* the time they took, without the moment the page rests on a right answer before the next question */
+      const took = Math.min(CH[type].limit * 1000, Math.max(100, Date.now() - u.ch.t0 - rest)), said = type === 'order' ? (Array.isArray(body.a) ? body.a : []).map(String).slice(0, right.length) : Number.isInteger(body.a) ? body.a : -1;
       u.ch.log = [...(u.ch.log || []), [said, took, good ? 1 : 0, late || said === -1 || (type === 'order' && said.length < right.length) ? 1 : 0]];
       if (!good) { u.ch.st = 'failed'; await this.saveUser(h, u); return say({ ok: false, late, right, i, sum: summary(u.ch, D, qs) }); }
       u.ch.i = i + 1;
@@ -982,19 +985,19 @@ export class CardBank {
 
   /* a reader's questions of the day: dealt when they start, then kept as they are till their next. What they have been asked, and when, is remembered
      for each reader (`aq:`), so none comes round to them again before the rest have (quiz.js) */
-  async chQs(type, D, day, h, start) {
+  async chQs(type, D, day, h, start, sets) {
     const at = 'cq:' + h, had = await this.state.storage.get(at); if (had && had.day === day && had.type === type) return had.qs;
     if (!start) return chOld(type, D, day);   // begun before the change
-    const asked = (await this.state.storage.get('aq:' + h)) || {}, qs = (type === 'photo' ? dealPhoto : type === 'order' ? dealOrder : dealQuiz)(D, day, asked);
+    const asked = (await this.state.storage.get('aq:' + h)) || {}, qs = type === 'shadow' ? dealShadow(D, day, asked, CH.shadow.n, sets) : (type === 'photo' ? dealPhoto : type === 'order' ? dealOrder : dealQuiz)(D, day, asked);
     await this.state.storage.put({ [at]: { day, type, qs }, ['aq:' + h]: asked });
     return qs;
   }
 
   async ask(type, qs, u, i) {
     let tok = null;
-    if (type === 'photo') {
+    if (type === 'photo' || type === 'shadow') {
       tok = code8() + code8();
-      await this.state.storage.put('pt:' + tok, { id: qs[i].photo, exp: Date.now() + 5 * 60e3 });
+      await this.state.storage.put('pt:' + tok, { id: qs[i].photo, ...(qs[i].cut ? { cut: qs[i].cut } : {}), exp: Date.now() + 5 * 60e3 });
     }
     return { type, n: CH[type].n, i, limit: CH[type].limit, q: showQ(type, qs[i], u.ch.orders[i], tok) };
   }

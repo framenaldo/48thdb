@@ -79,6 +79,21 @@ export function dealPhoto(D, day, asked, n = 5) {
     return { q: 'นี่คือใคร?', qEn: 'Who is this?', photo: id, opts: with3(id, ids.filter((x) => M[x].g === M[id].g)).map((x) => ({ t: M[x].n, th: M[x].th })), zoom: { x: .3 + Math.random() * .4, y: .2 + Math.random() * .3 } }; });
 }
 
+/* the shadow game (the owner, 29 Dec 2026): a card's cut-out as a shadow, with the song it is from. The four are of one group and all in that set, so the
+   song gives nobody away. The set her profile photo is from (FACE) is left out while there is another: the answers show that very photo. No member twice in a day; a member comes back in another song before the same one again */
+const FACE = { bnk: 'kimi', cgm: 'cnx' };
+export function dealShadow(D, day, asked, n = 5, sets) {
+  const S = D.series.filter((s) => s.cut && s.members.length > 3 && (!sets || !sets.length || sets.includes(s.id))), M = D.members, now = dayNo(day), out = [];
+  const mates = (s, id) => { const l = s.members.filter((x) => M[x]), g = l.filter((x) => M[x].g === M[id].g); return g.length > 3 ? g : l; };
+  for (const id of longest(uniq(S.flatMap((s) => s.members)).filter((x) => M[x]), (x) => 'shadow:' + x, asked)) {
+    const l = longest(S.filter((x) => x.members.includes(id) && mates(x, id).length > 3), (x) => `shadow:${x.id}/${id}`, asked), s = l.find((x) => x.id !== FACE[M[id].g]) || l[0]; if (!s) continue;
+    asked['shadow:' + id] = now; asked[`shadow:${s.id}/${id}`] = now;
+    out.push({ q: 'เงานี้คือใคร?', qEn: 'Whose shadow is this?', photo: id, cut: s.cut + id + '.webp', from: s.name, opts: faces(with3(id, mates(s, id))), kd: 'shadow' });
+    if (out.length === n) break;
+  }
+  return out;
+}
+
 export function dealOrder(D, day, asked) {
   const M = D.members, ids = Object.keys(M), used = new Set();
   return [

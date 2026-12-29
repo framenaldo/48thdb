@@ -1,11 +1,13 @@
 // the daily challenge's questions: a year of them eight times over (what comes back, and when), then a day of each kind played through the bank
 import { CardBank, quizQuestions } from './cards.js';
-import { dealQuiz, dealPhoto, dealOrder } from './quiz.js'; import { readFileSync } from 'node:fs';
+import { dealQuiz, dealPhoto, dealOrder, dealShadow } from './quiz.js'; import { readFileSync } from 'node:fs';
 const D = JSON.parse(readFileSync(new URL('../data/cards.json', import.meta.url))), M = D.members, nm = (o) => o.m ? M[o.m].n : o.t;
 let firstRep = [], gapMin = [], bad = 0, big = 0, ansNear = [];
 for (let run = 0; run < 8; run++) { const asked = {}, seen = new Map(); let first = 0, gap = 1e9, qd = 0, fact = 0, tot = 0;
   for (let i = 0; i < 365; i++) { const t = Date.parse('2026-12-28') + i * 864e5, w = new Date(t).getUTCDay(), day = new Date(t).toISOString().slice(0, 10);
     if (w === 1) { const p = dealPhoto(D, day, asked); if (p.length !== 5 || p.some((q) => q.opts.length !== 4 || new Set(q.opts.map((o) => o.t)).size !== 4 || q.opts[0].t !== M[q.photo].n)) { bad++; console.log('photo', day); } for (const q of p) { const k = 'p' + q.photo; if (seen.has(k)) gap = Math.min(gap, 1e9); seen.set(k, i); } continue; }
+    if (w === 3) { const p = dealShadow(D, day, asked); if (p.length !== 5 || new Set(p.map((q) => q.photo)).size !== 5) { bad++; console.log('shadow', day); }
+      for (const q of p) { const set = D.series.find((x) => q.cut.startsWith(x.cut)), k = 's' + q.cut; if (q.opts.length !== 4 || q.opts[0].m !== q.photo || new Set(q.opts.map((o) => o.m)).size !== 4 || !q.opts.every((o) => set.members.includes(o.m)) || q.from !== set.name || !q.cut.endsWith(`/${q.photo}.webp`)) { bad++; console.log('shadow wrong', q); } if (seen.has(k) && i - seen.get(k) < 70) { bad++; console.log('the same shadow again too soon', k, i - seen.get(k)); } seen.set(k, i); } continue; }
     if (w === 4) { const o = dealOrder(D, day, asked); if (o.length !== 2 || o.some((q) => q.right.length !== 6)) { bad++; console.log('order', day, o.map((q) => q.right.length)); }
       for (const [j, q] of o.entries()) for (let z = 1; z < 6; z++) { const a = M[q.right[z - 1]], b = M[q.right[z]]; if (j ? a.h - b.h < 2 : a.bd >= b.bd) { bad++; console.log('order wrong'); } } continue; }
     const qs = dealQuiz(D, day, asked); if (qs.length !== 10) { bad++; console.log('short', day, qs.length); } qd++; const who = new Set();
@@ -26,14 +28,15 @@ globalThis.fetch = async () => ({ ok: true, json: async () => D });
 const storage = { get: async (k) => structuredClone(mem.get(k)), put: async (k, v) => { if (typeof k === 'object') for (const [a, b] of Object.entries(k)) mem.set(a, structuredClone(b)); else mem.set(k, structuredClone(v)); }, delete: async (k) => mem.delete(k) };
 let bank = new CardBank({ storage }); const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; } else console.log('ok  ', m); }, real = Date.now;
 const call = async (who, path, body) => { const r = await bank.fetch(new Request('https://bank' + path, { method: body ? 'POST' : 'GET', headers: { 'x-ev': '1', 'x-u': who }, body: body ? JSON.stringify(body) : undefined })); return [r.status, await r.json()]; };
-for (const [type, date] of [['quiz', '2026-12-29'], ['photo', '2027-01-04'], ['order', '2027-01-07'], ['quiz', '2027-01-08']]) {
-  Date.now = () => Date.parse(date + 'T03:00:00Z'); let [s, r] = await call('A', '/ch/start', {}), q = r, last; const qs = mem.get('cq:A').qs;
+for (const [type, date] of [['quiz', '2026-12-29'], ['shadow', '2026-12-30'], ['photo', '2027-01-04'], ['order', '2027-01-07'], ['quiz', '2027-01-08']]) {
+  Date.now = () => Date.parse(date + 'T03:00:00Z'); let [s, r] = await call('A', '/ch/start', { sh: 1 }), q = r, last; const qs = mem.get('cq:A').qs;
   bank = new CardBank({ storage });   // the Worker restarted in the middle of a game
   while (q) { const x = qs[q.i]; [s, r] = await call('A', '/ch/answer', { a: type === 'order' ? x.right : q.q.opts.findIndex((o) => JSON.stringify(o) === JSON.stringify(x.opts[0])) }); if (!r.ok) break; last = r; q = r.next; }
   ok(last && last.passed && last.sum.list.length === qs.length && last.sum.list.every((x) => x.ok), type + ' ' + date + ' passed, summary right');
   ok(!JSON.stringify(q || {}).includes('"who"'), 'who it is about is not sent while playing');
   [s, r] = await call('A', '/ch/sum'); ok(JSON.stringify(r) === JSON.stringify(last.sum), 'the same summary later in the day');
-  [s, r] = await call('B', '/ch/start', {}); { const b = mem.get('cq:B').qs, two = (q) => q.photo || (q.right ? q.right.join() : q.q + q.opts.map((o) => o.m || o.t).sort()), same = b.filter((q) => qs.some((x) => two(x) === two(q))).length; ok(r.i === 0 && b.length === qs.length && same < qs.length / 2 && mem.get('aq:B') && JSON.stringify(mem.get('cq:A').qs) === JSON.stringify(qs), `another reader has others (${same} the same)`); }
+  [s, r] = await call('B', '/ch/start', { sh: 1 }); { const b = mem.get('cq:B').qs, two = (q) => q.photo || (q.right ? q.right.join() : q.q + q.opts.map((o) => o.m || o.t).sort()), same = b.filter((q) => qs.some((x) => two(x) === two(q))).length; ok(r.i === 0 && b.length === qs.length && same < qs.length / 2 && mem.get('aq:B') && JSON.stringify(mem.get('cq:A').qs) === JSON.stringify(qs), `another reader has others (${same} the same)`); }
+  if (type === 'shadow') { const c = (await call('Z', '/ch/start', {}))[1]; ok(c.type === 'quiz', 'a page from before it gets the quiz'); ok(!/cut|photo/.test(Object.keys(r.q).join()) && r.q.img && r.q.from, 'told the song, never whose'); }
   if (type === 'photo') ok(!JSON.stringify(r.q).includes(qs[0].photo), 'the photo does not name her');
 }
 // a game begun before the change goes on, and is gone over, on the questions it began with; one not begun that day gets the new ones
