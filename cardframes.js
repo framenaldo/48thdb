@@ -2,7 +2,7 @@
  * A a scrapbook with the badge book's stickers, B a gig poster, C a tarot card. A look dresses the whole picture, ground, heading, edge and foot; the cards go on between.
  * dress(look, { g, W, H, b, C, k, head, sub, what, bare }) → { ground(), front() }; b: the badge (badges.js, `kind`), k: loadImg, rr, fitText, font, tag, logo; `bare` leaves out what is
  * written, for the small pictures of the pages (scripts/cards/make-frames.mjs). Loaded by cardpack.js; raise its ?v= there with a change. */
-const PIC = (n) => `/bg/badges/${n}-1.webp`, TAU = Math.PI * 2;
+const PIC = (n) => `/bg/badges/${n}-${/^m-/.test(n) ? 1 : 2}.webp`, TAU = Math.PI * 2;
 const seed = (s) => () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296;
 export async function dress(look, o) {
   const { g, W, H, b, C, k, sub, bare } = o, K = b.kind, cg = b.g === 'cgm', nick = C.X.nick(C.X.member(b.who)), what = o.what, F = (w, s) => { g.font = `${w} ${s}px ${k.font}`; };

@@ -11,7 +11,9 @@ window.art = (ops, { size = 240, seed = 5, off = false, border = 5.2 } = {}) => 
   const poly = (g, p) => { g.beginPath(); p.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); };
   for (const [d, fill, w = 2.5, line = INK, still] of ops) for (const s of pts(d)) {
     const p = wob(s, still ? .2 : .55);
-    if (fill) { base.fillStyle = base.strokeStyle = '#fff'; base.lineWidth = border * 2; poly(base, p); base.fill(); base.stroke(); if (!off) { const q = wob(s, .7).map(([x, y]) => [x + .9, y + .8]); col.fillStyle = fill; poly(col, q); col.fill(); } }
+    if (fill) { base.fillStyle = base.strokeStyle = '#fff'; base.lineWidth = border * 2; poly(base, p); base.fill(); base.stroke();
+      /* what stands in front hides the lines behind it, not the colour alone (the owner, 29 Dec 2026: three cards seen through one another) */
+      ink.save(); ink.globalCompositeOperation = 'destination-out'; poly(ink, p); ink.fill(); ink.restore(); if (!off) { const q = wob(s, .7).map(([x, y]) => [x + .9, y + .8]); col.fillStyle = fill; poly(col, q); col.fill(); } }
     if (!w) continue; const pr = noise(++n), end = (l) => s.open ? s.L < 6 ? 1 : Math.min(1, .3 + Math.min(l, s.L - l) / 5) : 1; ink.fillStyle = off ? '#8d8794' : line; base.fillStyle = '#fff';
     for (const [x, y, l] of p) { const r = w / 2 * (still ? 1 : (1 + pr(l / 17) * .34) * end(l)); ink.beginPath(); ink.arc(x, y, r, 0, 7); ink.fill(); base.beginPath(); base.arc(x, y, r + border, 0, 7); base.fill(); } }
   /* crayon: the colour misses here and there, where the paper stands up */

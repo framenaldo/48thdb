@@ -189,7 +189,7 @@ async function cardShot(keys, own, alb, bare) {
   const n = keys.length, golds = keys.filter((k) => parse(k).f === 'g').length, top = [...HI].find((f) => keys.some((k) => parse(k).f === f)) || 'c';
   const ms = keys.map((k) => X.member(parse(k).id) || { nick: parse(k).id, nameTh: '' });
   const [ims, gds, logo] = await Promise.all([Promise.all(keys.map((k, i) => loadImg(cutOf(k) || X.photo(ms[i])))), Promise.all(keys.map((k) => cutOf(k) ? loadGround(k) : null)), loadImg(LOGO_URL)]);
-  const dr = alb && /^o-/.test(alb.frame || '') ? await (await import('/cardframes.js?v=2')).dress(alb.look, { g, W, H, ...badgeLib.dressed(alb.frame, badgeCtx()), C: badgeCtx(), head: alb.head, sub: alb.sub, k: { loadImg, rr, fitText, font: font3(), tag: TAG, logo } }) : null;
+  const dr = alb && /^o-/.test(alb.frame || '') ? await (await import('/cardframes.js?v=3')).dress(alb.look, { g, W, H, ...badgeLib.dressed(alb.frame, badgeCtx()), C: badgeCtx(), head: alb.head, sub: alb.sub, k: { loadImg, rr, fitText, font: font3(), tag: TAG, logo } }) : null;
   if (dr) dr.ground();
   /* the same night sky as the card backs: deep plum, pink from above, teal from below, a fine diamond weave */
   const cy = alb ? (H + 80) / 2 : 700;
@@ -376,7 +376,7 @@ function draw() {
 /* สมุดตรา (the owner, 27 Dec 2026): cardbadges.js draws it, badges.js says what each badge asks for */
 let badgeLib = null;
 const badgeCtx = () => ({ X, T, esc, D: data, cardHtml, setName, keys: mineKeys(), sets: mySets().map((s) => s.id), ctr: ((me && me.packs.x) || []).length > 0, did: [], bd: me && !me.packs.out ? me.packs.bd || 0 : 0, bdOn: !!(me && !me.packs.out && me.packs.bdOn), ...((me && me.badges) || {}), fresh: freshB });
-const badges = () => badgeLib && !badgeLib.page ? badgeLib : badgeLib ? Promise.resolve(badgeLib) : (badgeLib = import('/cardbadges.js?v=5').then((m) => (badgeLib = m)).catch(() => (badgeLib = null)));
+const badges = () => badgeLib && !badgeLib.page ? badgeLib : badgeLib ? Promise.resolve(badgeLib) : (badgeLib = import('/cardbadges.js?v=6').then((m) => (badgeLib = m)).catch(() => (badgeLib = null)));
 /* the badges come since the book was last open on this device: a dot on the tab, and NEW on each while the book is open */
 let freshB = []; const seenAt = () => '48thdb-badges-seen:' + X.uid;
 const newBadges = () => { const l = (me && me.badges && me.badges.got) || []; let seen = []; try { seen = JSON.parse(localStorage.getItem(seenAt()) || '[]'); } catch (e) { /* none seen, then */ } return l.filter((b) => !seen.includes(b)); };
@@ -676,7 +676,7 @@ function drawPacks() {
   const own = (clips ? actCard() + lotCard() : lotCard() + actCard()) + giftCard() + alikeCard() + sameCard() + gaveCard() + foundCard() + netCard();   // on a computer the owner's own figures stand in a column beside the packs
   return `<div class="cp-cols is-packs${own ? ' has-own' : ''}">${own ? `<aside class="cp-aside">${own}</aside>` : ''}<div class="cp-main">${holdCard()}${soldOut()}${actZone()}<div class="cp-packs">${packList().map((p) => `<button class="cp-pk${p.on ? ' is-on' : ''}${p.play ? ' is-play' : ''}${p.sum || p.book || p.how ? ' is-sum' : ''}" data-cp="${p.play ? p.kind === 'bx' ? 'box' : 'play' : p.on ? 'open' : p.sum ? 'sum' : p.book ? 'tab' : p.how ? 'ck-how' : 'nop'}"${p.book ? ' data-v="badges"' : ''} data-kind="${p.kind}"${p.d ? ` data-d="${esc(p.d)}" data-e="${esc(p.e)}"` : ''}${p.c ? ` data-c="${esc(p.c)}" data-n="${p.each}"` : ''}
       style="--p1:${PACK_COLORS[p.kind][0]};--p2:${PACK_COLORS[p.kind][1]}">
-      <span class="cp-pk-ic">${p.on ? '<i class="cp-dot"></i>' : ''}${{ wk: '✦', bx: '?', ch: '✎', cat: '🐾', ck: '📍', gift: '🎁', bd: '<img src="/bg/badges/pin-1.webp" width="110" height="110" alt="">' }[p.kind]}</span>
+      <span class="cp-pk-ic">${p.on ? '<i class="cp-dot"></i>' : ''}${{ wk: '✦', bx: '?', ch: '✎', cat: '🐾', ck: '📍', gift: '🎁', bd: '<img src="/bg/badges/pin-2.webp" width="110" height="110" alt="">' }[p.kind]}</span>
       <span class="cp-pk-t"><b>${p.title}${p.n > 1 ? ` ×${p.n}` : ''}</b><small>${esc(p.sub)}</small>
       ${p.kind === 'cat' ? `<span class="cp-days">${[0, 1, 2, 3, 4].map((i) => `<i class="${i < p.days ? 'is-on' : ''}"></i>`).join('')}</span>` : ''}</span>
       <span class="cp-pk-go${p.sum || p.book || (p.how && !p.on) ? ' is-sum' : ''}">${p.play ? p.kind === 'bx' ? T('เลือก', 'Pick') : T('เล่น', 'Play') : p.on ? T('เปิด', 'Open') : p.sum ? T('ดูสรุป', 'Summary') : p.book ? T('ดูตรา', 'Badges') : p.how ? T('ดูวิธี', 'How') : ''}</span></button>`).join('')}</div>
