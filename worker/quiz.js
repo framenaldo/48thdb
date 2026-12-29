@@ -76,9 +76,9 @@ export function dealQuiz(D, day, asked, n = 10) {
 /* where the photo is held close, five times over (the owner, 30 Dec 2026): the side of her, hair, ear, bow and the edge of a cheek, never the eyes, nose and mouth
    in the middle. Measured on all the profile photos: further out it is wall for the short-haired */
 const edge = () => ({ x: (Math.random() < .5 ? .26 : .71) + Math.random() * .06, y: .15 + Math.random() * .35 });
-/* the last of the five is the top of her head: a parting and a fringe, and hardly anything else (the owner, the same day, for the fun of it) */
+/* three photos, not five (the owner, 30 Dec 2026, now that they are held close), and the last is the top of her head: a parting and a fringe, and hardly anything else (the owner, the same day, for the fun of it) */
 const crown = () => ({ x: .38 + Math.random() * .24, y: .03 + Math.random() * .09 });
-export function dealPhoto(D, day, asked, n = 5) {
+export function dealPhoto(D, day, asked, n = 3) {
   const M = D.members, ids = Object.keys(M);
   return longest(ids, (x) => 'photo:' + x, asked).slice(0, n).map((id, i) => { asked['photo:' + id] = dayNo(day);
     return { q: 'นี่คือใคร?', qEn: 'Who is this?', photo: id, opts: with3(id, ids.filter((x) => M[x].g === M[id].g)).map((x) => ({ t: M[x].n, th: M[x].th })), zoom: i === n - 1 ? crown() : edge() }; });

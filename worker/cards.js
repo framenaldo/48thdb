@@ -41,7 +41,7 @@
  *   cat  one card, Holo and Gold likelier, every five days, for five days in a row with all the cat's bars at 85 or more (told by
  *        the page: the cat lives on the reader's device, so this one can be fibbed; at most one in five days, which is why
  *        it is allowed)
- *   ch   one card for the daily challenge passed: the quiz (10 of 10), on Mondays the photo game (5 in a row), on Wednesdays
+ *   ch   one card for the daily challenge passed: the quiz (10 of 10), on Mondays the photo game (3 in a row; 5 until the owner's word, 30 Dec 2026), on Wednesdays
  *        the shadow game (5 in a row, 2 from 6 Jan 2027: `shadowN`; the owner, 29 and 30 Dec 2026), on Thursdays the ordering game (2 of 2). Each reader has questions of their own, one try a day, answers checked and timed here.
  *
  *   gift one card or five, from a link the owner made (the owner, 27 Dec 2026): drawn as a weekly pack's are, from the same lots
