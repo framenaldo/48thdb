@@ -785,7 +785,7 @@ function openAlb() {
     <div class="cp-alb-fr" hidden></div>
     ${tagBtn()}<div class="cp-acts cp-alb-go">${all.length > ALB_MAX ? `<button class="cp-btn is-quiet" data-cp="alb-again">${T('สุ่มใหม่', 'Draw again')}</button>` : ''}${shareBtns('', T('แชร์รูป', 'Share'), ' disabled')}</div>`, 'is-alb');
   el._all = rare; el._how = 'rnd'; if ((me.badges || {}).got) badges().then((m) => m && el.isConnected && albFrames(el, who));
-  el._alb = (n) => ({ frame: el._fr || '', look: badgeLib && badgeLib.look ? badgeLib.look() : 'A', head: who ? T(`การ์ด ${X.nick(X.member(who))} ของฉัน`, `My ${X.nick(X.member(who))} cards`) : oshi ? T('การ์ดโอชิของฉัน', 'My oshi cards') : T('อัลบั้มการ์ดของฉัน', 'My card album'),
+  el._alb = (n) => ({ frame: el._fr || '', look: badgeLib && badgeLib.look ? badgeLib.look() : 'A', head: who ? T(`การ์ด ${X.nick(X.member(who))} ของฉัน`, `My ${X.nick(X.member(who))} Cards`) : oshi ? T('การ์ดโอชิของฉัน', 'My Oshi Cards') : T('อัลบั้มการ์ดของฉัน', 'My Card Album'),
     sub: `${set || grp ? (grp || setName(set)) + '  ·  ' : ''}${n < all.length ? T(`โชว์ ${n} จาก ${all.length} ใบ`, `${n} of ${all.length} cards`) : T(`${n} ใบ`, `${n} card${n > 1 ? 's' : ''}`)}` });
   el._keys = albDraw(rare); albPaint(el, 380);
   const q = el.querySelector('.cp-find'); if (q) kbFit(el, q);
