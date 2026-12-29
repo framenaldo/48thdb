@@ -2041,7 +2041,7 @@ async function play() {
   ch = { q, lives: 1 };
   showQ();
 }
-/* the shadow game (the owner, 29 Dec 2026): a card's cut-out all black, the light coming up a little as the time runs out, and her in colour once it is answered.
+/* the shadow game (the owner, 29 Dec 2026): a card's cut-out all black to the last second (the owner's word), and her in colour once it is answered.
    The picture is here before the question is shown, so a slow line does not eat the time */
 const shImg = (q) => `${X.api}/cards/img?t=${encodeURIComponent(q.q.img)}`;
 const shLoad = (q) => (q && q.type === 'shadow' ? Promise.race([loadImg(shImg(q)).catch(() => {}), new Promise((ok) => setTimeout(ok, 2500))]) : Promise.resolve());
@@ -2050,7 +2050,7 @@ function shTick(ms) {
   const b = document.querySelector('.cp-ov .cp-sec'), end = Date.now() + ms; if (!b) return;
   const go = () => { if (!b.isConnected || document.querySelector('.cp-ov .cp-shd.is-seen')) return; const s = Math.max(0, Math.ceil((end - Date.now()) / 1000)); b.textContent = T(`${s} วิ`, `${s}s`); b.classList.toggle('is-low', s <= 5); if (s) setTimeout(go, 200); }; go();
 }
-const shPic = (q) => { const u = esc(shImg(q)), ms = q.limit * 1000; return `<div class="cp-shd" style="--dur:${ms}ms;--at:${(q.left || ms) - ms}ms"><img src="${u}" alt="${T('เงาที่ต้องทาย', 'The shadow to guess')}" draggable="false"><img class="is-dark" src="${u}" alt="" draggable="false"></div><p class="cp-shd-n">${T('จากชุด', 'From')} <b data-noloc>${esc(q.q.from)}</b></p>`; };
+const shPic = (q) => { const u = esc(shImg(q)); return `<div class="cp-shd"><img src="${u}" alt="${T('เงาที่ต้องทาย', 'The shadow to guess')}" draggable="false"><img class="is-dark" src="${u}" alt="" draggable="false"></div><p class="cp-shd-n">${T('จากชุด', 'From')} <b data-noloc>${esc(q.q.from)}</b></p>`; };
 function showQ() {
   const q = ch.q, en = X.en, title = q.type === 'order' ? (en ? q.q.qEn : q.q.q) : (en ? q.q.qEn : q.q.q);
   const head = `<div class="cp-ch-h"><span>${q.i + 1} / ${q.n}</span><div class="cp-timer"><i style="animation-duration:${(q.left || q.limit * 1000)}ms"></i></div>${q.type === 'shadow' ? '<b class="cp-sec"></b>' : ''}</div><h2 class="cp-sh">${esc(title)}</h2>`;
