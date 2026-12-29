@@ -95,6 +95,20 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
     window.firebase = { initializeApp(){}, auth:Object.assign(() => auth, { GoogleAuthProvider:function(){}, EmailAuthProvider:{ credential:() => ({}) } }),
       firestore:Object.assign(() => db, { FieldValue:{ serverTimestamp:() => null, increment:n => n, arrayUnion:(...a) => a, arrayRemove:() => [], delete:() => null }, Timestamp:{ fromDate:d => d, now:() => new Date() } }) };
   }
+  /* Nobody is signed out by an accident (29 Dec 2026: readers said the site put them out after a while). As a page opens, Firebase asks
+     whether the account still stands and drops it for good on any answer but yes, a busy server's too: only an answer that says the
+     account or its sign-in is over counts now, anything else is a bad line, on which it is kept. And a guest's session that comes late,
+     asked for before the reader signed in, no longer takes the place of their account. */
+  else{ const ask = window.fetch.bind(window);
+    window.fetch = async (u, o) => {
+      const url = String((u && u.url) || u), kept = /\/\/(identitytoolkit\.googleapis\.com\/v1\/accounts:lookup|securetoken\.googleapis\.com\/)/.test(url);
+      const guest = !kept && /\/v1\/accounts:signUp/.test(url) && !/"(email|idToken)"/.test(String((o && o.body) || ''));
+      if(!kept && !guest) return ask(u, o);
+      const r = await ask(u, o);
+      if(guest && r.ok && firebase.auth().currentUser) throw new TypeError('signed in meanwhile');
+      if(kept && !r.ok){ const m = await r.clone().json().then(j => String(j.error.message), () => '');
+        if(!/^(USER_|TOKEN_EXPIRED|INVALID_|MISSING_|CREDENTIAL_TOO_OLD|PROJECT_NUMBER)/.test(m)) throw new TypeError('account server busy'); }
+      return r; }; }
   firebase.initializeApp(firebaseConfig);
   const fbAuth = firebase.auth();
   const fbDb = firebase.firestore();
@@ -43705,12 +43719,33 @@ async function init(){
         // Truly no session at all (first-ever visit) — start one.
         // This triggers another onAuthStateChanged call with the new user,
         // so just return here and let that call handle loading/rendering.
+        if(await stillIn()) return;
         try{ await fbAuth.signInAnonymously(); }catch(e){ render(); accountLater(); }
         return;
       }
     }
     onAuth(user);
   });
+}
+/* A phone's storage may not answer in the first moment the site is opened, and Firebase then says nobody is signed in, for the whole visit.
+   Where an account was in use (`48thdb-in`), the page looks for itself before it makes a guest: the account is there after all, and the page
+   opens anew, twice a visit at most (29 Dec 2026). */
+const IN_KEY = '48thdb-in';
+const inMark = on => { try{ if(on) localStorage.setItem(IN_KEY, '1'); else localStorage.removeItem(IN_KEY); }catch(e){} };
+const inStored = () => new Promise((res, rej) => { const q = indexedDB.open('firebaseLocalStorageDb'); q.onerror = q.onblocked = () => rej(q.error);
+  q.onupgradeneeded = () => { res(false); q.transaction.abort(); };   // not there at all: not ours to make
+  q.onsuccess = () => { const db = q.result; try{ const g = db.transaction('firebaseLocalStorage').objectStore('firebaseLocalStorage').get(`firebase:authUser:${firebaseConfig.apiKey}:[DEFAULT]`);
+    g.onerror = () => { db.close(); rej(g.error); }; g.onsuccess = () => { db.close(); res(!!(g.result && g.result.value && !g.result.value.isAnonymous)); }; }catch(e){ db.close(); rej(e); } }; });
+async function stillIn(){
+  let n = 0; try{ if(!localStorage.getItem(IN_KEY)) return false; n = +sessionStorage.getItem(IN_KEY) || 0; }catch(e){ return false; }
+  for(let i = 0; n < 2 && i < 12; i++){
+    let there = null; try{ there = await Promise.race([inStored(), new Promise((r, no) => setTimeout(no, 1500))]); }catch(e){}
+    if(fbAuth.currentUser) return true;   // signed in by hand meanwhile
+    if(there){ try{ sessionStorage.setItem(IN_KEY, n + 1); }catch(e){ return false; } location.reload(); return true; }
+    if(there === false) break;
+    await new Promise(r => setTimeout(r, 400));
+  }
+  return !!fbAuth.currentUser;
 }
 /* Who is signed in, and everything that comes with them. Firebase calls it when the reader changes. A guest who makes an account stays the
    same user to Firebase, which then says nothing, so sign-up calls it too: until 25 Dec 2026 the page went on saying "not signed in" to
@@ -43783,6 +43818,7 @@ async function onAuth(user){
 }
 async function authIn(user, late){   // late(): someone else has signed in meanwhile, and what was read is not theirs
   const uid = user ? user.uid : '', wasAccount = state.account && state.account.uid, wasOwner = state.isOwner;
+  if(user) inMark(!user.isAnonymous); else if(wasAccount) inMark(false);
   if(_acctRead !== uid) _acctRead = '';
   _oshiFor = uid;
   if(halfIn(user)){ await vfLook().catch(() => {}); if(late()) return; }   // the link may have been pressed in another tab, or on another device
