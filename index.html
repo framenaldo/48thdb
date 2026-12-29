@@ -5297,6 +5297,7 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
   @media (prefers-reduced-motion:reduce){ .mcs-it, .mcs-go{ transition:none; } }
   .inst-why{ margin:2px 0 14px; padding:0; list-style:none; display:grid; gap:7px; font-size:14px; line-height:1.45; }
   .inst-why li{ position:relative; padding-left:22px; } .inst-why li::before{ content:'✓'; position:absolute; left:2px; font-weight:800; color:var(--brand-b); }
+  .set-go.is-cat{ gap:5px; padding-inline:7px; font-size:12.5px; white-space:nowrap; } .is-cat .set-gi{ scale:.92; } .is-cat .set-two{ min-width:0; } .is-cat small{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .set-two{ display:grid; text-align:left; line-height:1.25; } .set-two small{ font-size:11.5px; font-weight:600; opacity:.7; }
   .inst-steps{ margin:4px 0 6px; padding:0 0 0 22px; display:grid; gap:10px; font-size:15px; line-height:1.5; }
   .inst-steps li::marker{ font-weight:800; color:var(--brand-a); }
@@ -8072,6 +8073,8 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
   .meow-head .meow-snack{ margin-left:auto; padding:3px 10px; border-radius:var(--r-pill); background:var(--paper-dim, var(--card)); border:1px solid var(--line); font-weight:800; font-size:13px; color:var(--ink); }
   .meow-home{ display:flex; flex-direction:column; gap:12px; } .m-l, .m-r{ display:contents; } .m-1{ order:1; } .m-2{ order:2; } .m-3{ order:3; } .m-4{ order:4; } .m-5{ order:5; } .m-6{ order:6; }
   .meow-home .meow-room, .meow-home .meow-wt, .meow-home .m-3 > :last-child{ margin-bottom:0; } .m-6 > .lay-sheet-note{ margin:10px 2px 0; }
+  .meow-door{ display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; margin:0; padding:12px 14px; border:1.5px solid var(--line); border-radius:var(--r-card); background:linear-gradient(90deg, var(--card) 34%, color-mix(in srgb, var(--card) 72%, transparent) 62%, transparent), var(--p) 9% 74% / auto 170px var(--card); image-rendering:pixelated; color:var(--ink); font:inherit; text-align:left; cursor:pointer; touch-action:manipulation; } .meow-door:active{ transform:scale(.985); }
+  .meow-door b{ display:block; font-size:15px; } .meow-door small{ display:block; font-size:12.5px; line-height:1.45; color:var(--ink-soft); } .meow-door i{ flex:none; padding:9px 16px; border-radius:var(--r-pill); background:#E4457E; color:#fff; font-style:normal; font-weight:700; font-size:14px; }
   .meow-card{ padding:12px 14px; border-radius:var(--r-card); border:1px solid var(--line); background:var(--card); } .meow-card p{ margin:6px 0 0; padding-top:9px; border-top:1px solid var(--line); font-size:12.5px; line-height:1.5; color:var(--ink-soft); }
   .meow-card-h{ display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin:0 0 4px; } .meow-card-h b, .meow-more summary b{ font-size:15px; } .meow-card-h small{ font-size:12px; color:var(--ink-soft); }
   .meow-stat button{ display:grid; grid-template-columns:50px minmax(0,1fr) 28px 20px; align-items:center; gap:8px; width:100%; min-height:38px; margin:0; padding:0; border:0; background:none; color:var(--ink); font:inherit; font-size:13.5px; font-weight:700; text-align:left; cursor:pointer; touch-action:manipulation; }
@@ -17695,7 +17698,8 @@ function renderSetMenu(){
       ${pushShown() ? `<button class="set-go is-quiz" data-action="open-push"><span class="set-gi">${ICONS.bell}</span><span class="set-two">${en ? 'Event reminders' : 'แจ้งเตือนงาน'}<small>${pushPrefs() ? (en ? 'On' : 'เปิดอยู่') : (en ? 'about 30 minutes before it starts' : 'เตือนก่อนงานเริ่มราว 30 นาที')}</small></span></button>` : ''}
       ${_cardsOn ? `<a class="set-go is-quiz" href="/cards" data-action="nav-cards"><span class="set-gi">${CARD_ICON}</span><span class="set-two">${en ? 'Member cards' : 'การ์ดเมมเบอร์'}<small>${clipsN() ? (en ? `${clipsN()} clip${clipsN() > 1 ? 's' : ''} to look at` : `มีคลิปรอตรวจ ${clipsN()} คลิป`) : _cardsN ? (en ? 'A new pack to open' : 'มีซองใหม่ให้เปิด') : (cardsKept() || {}).o ? (en ? 'All gone, more to come 😏' : 'การ์ดหมดคลัง รอปล่อย 😏') : (en ? 'Open packs, collect, trade' : 'แกะซอง สะสม แลกกับเพื่อน')}</small></span>${_cardsN + clipsN() ? `<span class="shop-dot cards-dot">${_cardsN + clipsN()}</span>` : ''}</a>` : ''}
       <button class="set-go is-quiz" data-action="nav-quiz"><span class="set-gi">${ICONS.star}</span>${en ? 'Find your oshi by the stars' : 'หาโอชิจากดวง'}</button>
-      <button class="set-go is-quiz" data-action="open-meow"><span class="set-gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 20V8l-1-5 5 3h6l5-3-1 5v12Z"/><path d="M9 12h.01M15 12h.01M11 15h2"/></svg></span><span class="set-two">${en ? 'My cat' : 'เหมียวของฉัน'}<small>${typeof _meow !== 'undefined' && _meow && _meow.pet ? escapeHtml(_meow.pet.name) : (en ? 'Adopt a pixel cat' : 'รับแมวพิกเซลมาเลี้ยง')}</small></span></button>
+      <button class="set-go is-cat" data-action="open-meow"><span class="set-gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 20V8l-1-5 5 3h6l5-3-1 5v12Z"/><path d="M9 12h.01M15 12h.01M11 15h2"/></svg></span><span class="set-two">${en ? 'My cat' : 'เหมียวของฉัน'}<small>${typeof _meow !== 'undefined' && _meow && _meow.pet ? escapeHtml(_meow.pet.name) : (en ? 'Adopt one' : 'รับมาเลี้ยง')}</small></span></button>
+      ${typeof roomOn !== 'undefined' && roomOn ? `<button class="set-go is-cat" data-action="open-catroom"><span class="set-gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11 12 4l8.5 7M5.5 9.5V20h13V9.5"/><path d="M9 17.5v-5l2 1.2h2l2-1.2v5Z"/></svg></span><span class="set-two">${en ? 'The cats’ room' : 'ห้องรวมแมว'}<small>${en ? 'Everyone’s cats' : 'น้องของทุกคน'}</small></span></button>` : ''}
     </div>
     <div class="set-h">${en ? 'Look' : 'หน้าตา'}</div>
     <div class="set-seg">${['light', 'dark'].map(t => `<button class="${state.theme === t ? 'is-on' : ''}" ${state.theme === t ? 'disabled' : 'data-action="toggle-theme"'}>${t === 'dark' ? ICONS.moon : ICONS.sun}${t === 'dark' ? (en ? 'Dark' : 'มืด') : (en ? 'Light' : 'สว่าง')}</button>`).join('')}</div>
@@ -36387,6 +36391,7 @@ function applyUrlToState(){
   if(view === 'results'){ state.view = 'timeline'; state.timelineId = 'ge2026'; state.geTab = 'results'; return; }
   if(view === 'vote'){ state.view = 'timeline'; state.timelineId = 'ge2026'; state.geTab = 'chain'; return; }
   if(view === 'gesongs'){ state.view = 'timeline'; state.timelineId = 'ge2026'; state.geTab = 'songs'; return; }
+  if(view === 'catroom'){ state.view = 'feed'; if(typeof roomOn === 'undefined' || roomOn) setTimeout(() => catRoomLink(), 900); return; }
   if(view === 'gelive'){ state.view = 'gelive'; return; }
   if(view === 'elections'){ const y = seg[1];
     if(y === '2026'){ state.view = 'timeline'; state.timelineId = 'ge2026'; state.geTab = 'overview'; return; }
@@ -41562,8 +41567,9 @@ function meowRingOpen(w){
   for(const [k, th, e] of items){ const b = document.createElement('button'); b.type = 'button'; b.className = 'meow-rb'; b.dataset.k = k; b.setAttribute('aria-label', en ? e : th);
     const c = meowPix(k === 'feed' ? 'kibble' : k === 'toys' ? 'mouse' : k, 12); if(c) b.appendChild(c); b.insertAdjacentHTML('beforeend', `<small>${en ? e : th}</small>`); el.appendChild(b); }
   const h = document.createElement('button'); h.type = 'button'; h.className = 'meow-rb is-home'; h.dataset.k = 'home'; h.textContent = '🏠'; h.setAttribute('aria-label', en ? 'Her home' : 'บ้านของน้อง'); el.appendChild(h);
+  if(typeof roomOn !== 'undefined' && roomOn){ const g = document.createElement('button'); g.type = 'button'; g.className = 'meow-rb is-home'; g.dataset.k = 'room'; g.innerHTML = `<svg viewBox="0 0 24 24" width="19" height="19" fill="#E4457E" aria-hidden="true"><ellipse cx="5" cy="11" rx="2.2" ry="2.9"/><ellipse cx="9.4" cy="6.4" rx="2.2" ry="3"/><ellipse cx="14.6" cy="6.4" rx="2.2" ry="3"/><ellipse cx="19" cy="11" rx="2.2" ry="2.9"/><path d="M12 11.5c-3.2 0-6 3.4-6 6 0 1.900 1.500 2.700 3 2.700 1.200 0 1.900-.5 3-.5s1.800.5 3 .5c1.500 0 3-.8 3-2.700 0-2.600-2.800-6-6-6Z"/></svg><small>${en ? 'Cats’ room' : 'ห้องรวม'}</small>`; g.setAttribute('aria-label', en ? 'The cats’ room' : 'ห้องรวมแมว'); el.appendChild(g); }
   el.addEventListener('click', e => { const b = e.target.closest('.meow-rb'); if(!b) return; e.stopPropagation(); const k = b.dataset.k; meowRingClose();
-    if(k === 'home'){ setTimeout(openMeowSheet, 120); return; } meowDo(k, w); });
+    if(k === 'home'){ setTimeout(openMeowSheet, 120); return; } if(k === 'room'){ setTimeout(goCatRoom, 120); return; } meowDo(k, w); });
   (w.layerEl() || _meowLayer).appendChild(el);
   _meowRing = { el, w, t:setTimeout(meowRingClose, 6500) };
   meowRingPos(w);
@@ -41579,9 +41585,9 @@ function meowRingPos(w){
   // near a screen edge the ring slides toward the middle rather than squashing its buttons against the side
   const rc = hi - lo > 2 * R + 40 ? Math.max(lo + R + 20, Math.min(hi - R - 20, cx)) : (lo + hi) / 2, dx = cx - rc;
   r.el.style.transform = `translate(${rc.toFixed(0)}px, ${cy.toFixed(0)}px)`;
-  const bs = [...r.el.children], n = bs.length - 1;
+  const bs = [...r.el.children], n = bs.filter(b => !b.classList.contains('is-home')).length;
   bs.forEach((b, i) => {
-    if(b.dataset.k === 'home'){ const sx = cx > (lo + hi) / 2 ? -1 : 1; b.style.left = (dx + sx * (w.cw * .5 + 30)) + 'px'; b.style.top = (below ? -10 : w.ch * .35) + 'px'; return; }
+    if(b.classList.contains('is-home')){ const sx = cx > (lo + hi) / 2 ? -1 : 1; b.style.left = (dx + sx * (w.cw * .5 + (b.dataset.k === 'room' ? 82 : 30))) + 'px'; b.style.setProperty('--ly', '27px'); b.style.top = (below ? -10 : w.ch * .35) + 'px'; return; }
     const a = (-175 + (n > 1 ? i * 170 / (n - 1) : 85)) * Math.PI / 180, x = Math.cos(a) * R, y = Math.sin(a) * R * (below ? -1 : 1) + (below ? w.ch * .55 : 0);
     b.style.left = Math.max(lo - rc, Math.min(hi - rc, x)).toFixed(0) + 'px'; b.style.top = y.toFixed(0) + 'px';
     // its name sits outside the ring, along the line from her to the button, clear of its neighbours
@@ -42021,6 +42027,7 @@ function meowSheetPaint(){
     <div class="meow-head${S.ren ? ' is-ren' : ''}" data-noloc>${meowNameHtml(p, S.ren, t)}<span class="meow-snack" title="${t('ขนม', 'Snacks')}">🍪 ${_meow.snacks || 0}</span><span class="is-sub">${en ? B.en : B.th} · ${en ? st[2] : st[1]} · ${t(`อายุ ${meowAge(p)} วัน`, `${meowAge(p)} days old`)}</span>${S.ren ? '' : `<button type="button" class="meow-lkb" data-meow="look">${t('เปลี่ยนลาย', 'New look')}${meowLookCost(p) ? '' : `<em>${t('ฟรี 1 ครั้ง', 'free once')}</em>`}</button>`}</div>
     <div class="meow-home"><div class="m-l">
     <div class="m-1 meow-room${sleeping || meowNight(meowNow()) ? ' is-night' : ''}"><span class="meow-win"></span><span class="meow-prop" data-meow-prop="bowl" style="left:8px"></span><span class="meow-prop" data-meow-prop="water" style="left:48px"></span><div class="meow-stage"></div></div>
+    ${roomOn ? `<button type="button" class="m-1 meow-door" data-meow="room" style="--p:url(/bg/catroom/room-px-${document.documentElement.dataset.theme === 'dark' ? 'night' : 'day'}-1.png)"><span><b>${t('ห้องรวมแมว', 'The cats’ room')}</b><small>${_meowAtRoom ? t('น้องอยู่ที่นั่นตอนนี้', 'She is there right now') : t('พาน้องไปเล่นกับน้องของคนอื่น', 'Take her to play with other readers’ cats')}</small></span><i>${t('เข้าห้อง', 'Go in')}</i></button>` : ''}
     <div class="m-3"><div class="meow-acts">${A.map(([k, th]) => `<button class="meow-act" data-meow-a="${k}"${sleeping && k !== 'pet' && k !== 'water' && !(k === 'feed' && MEOW_BOWL) ? ' disabled' : ''}${k === 'feed' && S.tray && !sleeping ? ' aria-pressed="true"' : ''}><span data-meow-ic="${k}"></span>${th}</button>`).join('')}</div>
     ${S.tray && !sleeping ? `<div class="meow-foods">${MEOW_FOODS.map(f => `<button class="meow-act" data-meow-food="${f.k}"><span data-meow-ic="${f.k}"></span>${f.k === 'kibble' && MEOW_BOWL ? t('เติมชามข้าว', 'Fill her bowl') : en ? f.en : f.th}<small>${f.k === 'kibble' && MEOW_BOWL ? t('กินเองตอนหิว', 'when hungry') : f.any ? t('ให้ได้ตลอด', 'any time') : f.cost ? t(`ขนม ${f.cost}`, `${f.cost} snack${f.cost > 1 ? 's' : ''}`) : t('ฟรี', 'free')}</small></button>`).join('')}</div>` : ''}</div>
     <div class="m-4">${meowWeightCard(p, sleeping, t)}</div>
@@ -42031,7 +42038,6 @@ function meowSheetPaint(){
     <details class="m-5 meow-card meow-more"${(S.more == null ? innerWidth >= 960 : S.more) ? ' open' : ''}><summary><b>${t(`รู้จัก ${escapeHtml(p.name)}`, `About ${escapeHtml(p.name)}`)}</b><i aria-hidden="true"></i></summary><dl data-noloc>${more.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></details>
     <div class="m-6">${cardBadges() >= 25 ? `<div class="meow-cols"><b>${t('ปลอกคอ', 'Collar')}</b><div class="meow-sws">${[...MEOW_COLLARS, ...MEOW_COLLARS_B].map(c => `<button class="meow-sw" data-meow-col="${c}" style="--c:${c}" aria-pressed="${p.col === c}" aria-label="${c}"></button>`).join('')}</div></div>` : ''}
     ${_meow.home || sleeping ? '' : `<button class="lay-row" data-meow="call"><span><b>${t('เรียกน้องมาตรงนี้', 'Call her here')}</b><small>${t('น้องเดินเล่นอยู่ที่ไหนสักแห่งในหน้า กดแล้วน้องจะกระโดดมาหา', 'She roams the whole page; she will leap over to you')}</small></span><i>›</i></button>`}
-    ${roomOn ? `<button class="lay-row" data-meow="room"><span><b>${t('ห้องรวมแมว', 'The cats’ room')}</b><small>${t('พาน้องไปเจอน้องของคนอื่น เห็นกันสด ๆ', 'Take her to meet other readers’ cats, live')}</small></span><i>›</i></button>` : ''}
     <button class="lay-row" data-meow="home"><span>${_meow.home ? t('ให้น้องออกมาเดินเล่นบนเว็บ', 'Let her walk the site') : t('ให้น้องอยู่บ้าน ไม่เดินบนเว็บ', 'Keep her home, off the pages')}</span></button>
     <p class="lay-sheet-note">${t('ได้ขนมวันละ 3 ชิ้นเมื่อกลับมาเข้าเว็บ และอีกชิ้นทุกครั้งที่เปิดดูงานหรือเมมเบอร์ (วันละ 3)', 'Three snacks a day for coming back, one more for each event or member you open (three a day).')}</p>
     <p class="lay-sheet-note meow-sync"${meowSignedIn() ? ' data-meow="sync" role="button"' : ''}>${meowSyncText(t)}</p></div>
@@ -42324,6 +42330,10 @@ function roomIn(id, now){ return roomHash(id + '#' + Math.floor(now / ROOM_VISIT
 let _meowRoom = null, _roomLoad = null;
 function roomLoad(){ return _roomLoad || (_roomLoad = new Promise(ok => { const el = document.createElement('script'); el.src = '/catroom.js?v=7'; el.onload = () => ok(!!window.catRoom); el.onerror = () => { _roomLoad = null; el.remove(); ok(false); }; document.head.appendChild(el); })); }
 function closeMeowRoom(){ const R = _meowRoom; if(!R) return; _meowRoom = null; if(R.room) R.room.close(); meowRoomSync(); }
+// every way in: with no cat yet, to the adopting first
+function goCatRoom(){ if(_meow && _meow.pet) return openMeowRoom(); openMeowSheet(); toast(isEN() ? 'Adopt a cat first, then take her to the room' : 'รับน้องมาเลี้ยงก่อน แล้วพาไปห้องรวมได้เลย'); }
+// 48thdb.com/catroom opens straight into it, once the cat and the sign-in have come
+function catRoomLink(){ const t0 = Date.now(), f = () => { let was = false; try{ was = !!localStorage.getItem('48thdb-in'); }catch(e){} const inn = meowSignedIn() && typeof fbAuth !== 'undefined' && fbAuth.currentUser, late = Date.now() - t0 > 8000; if(_meow && ((_meow.pet && inn) || late || (!was && Date.now() - t0 > 2500))) goCatRoom(); else setTimeout(f, 200); }; f(); }
 async function openMeowRoom(){
   closeShareSheet(); closeMeowSheet(); closeMeowRoom();
   const en = isEN(), t = (th, e) => en ? e : th, p = _meow && _meow.pet, ok = p && meowSignedIn() && typeof fbAuth !== 'undefined' && fbAuth.currentUser, R = _meowRoom = { me:'', room:null };
@@ -43373,6 +43383,7 @@ function bindDelegatedEvents(){
       meowPullCloud().then(r => { if(r === false) toast(isEN() ? 'No cat in this account yet. Open the cat on the device she is on, while signed in, and she goes up to your account.' : 'บัญชีนี้ยังไม่มีน้องบนคลาวด์ · ถ้าเคยเลี้ยงไว้ที่เครื่องอื่น ให้เปิดเว็บที่เครื่องนั้นตอนล็อกอินอยู่ แล้วน้องจะถูกส่งขึ้นบัญชี'); else if(r === null) toast(isEN() ? 'Could not reach your account. Try again.' : 'ติดต่อบัญชีไม่ได้ ลองใหม่อีกครั้ง'); });
     }
     else if(action==='open-meow'){ state.setMenuOpen = false; render(); openMeowSheet(); }
+    else if(action==='open-catroom'){ state.setMenuOpen = false; render(); goCatRoom(); }
     else if(action==='install-app'){ state.setMenuOpen = false; render(); installApp(); }
     else if(action==='toggle-theme'){
       applyTheme(state.theme==='dark' ? 'light' : 'dark');
