@@ -74,7 +74,7 @@ export async function poster(C, k) {
   g.fillStyle = '#E4457E'; g.fillRect(0, 0, W, H); g.fillStyle = 'rgba(255,255,255,.12)'; for (let y = 0; y < H; y += 54) for (let x = (y / 54 % 2) * 27; x < W; x += 54) { g.beginPath(); g.arc(x, y, 6, 0, 7); g.fill(); }
   g.save(); g.shadowColor = 'rgba(90,10,45,.45)'; g.shadowBlur = 40; g.shadowOffsetY = 14; g.fillStyle = '#fffdf8'; k.rr(g, 56, 56, W - 112, H - 222, 34); g.fill(); g.restore();
   g.fillStyle = '#e9dfd0'; for (let y = 96; y < H - 190; y += 34) for (let x = 96; x < W - 80; x += 34) { g.beginPath(); g.arc(x, y, 2.2, 0, 7); g.fill(); }
-  g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = '#2b1420'; const head = T('สมุดตราของฉัน', 'My badge book'); k.fitText(g, head, W - 260, 74, 800); k.midText(g, head, W / 2, 168);
+  g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = '#2b1420'; const head = T('สมุดตราของฉัน', 'My Badge Book'); k.fitText(g, head, W - 260, 74, 800); k.midText(g, head, W / 2, 168);
   g.font = `600 34px ${k.font}`; g.fillStyle = '#b5205f'; k.midText(g, T(`เก็บได้ ${on.length} จาก ${l.length} ตรา`, `${on.length} of ${l.length} badges`), W / 2, 222);
   const top = 256, bot = H - 196, cw = (W - 180) / cols, ch = Math.min((bot - top) / rows, cw * 1.14), y0 = top + (bot - top - ch * rows) / 2, z = Math.min(cw * .88, ch * .76);
   show.forEach((b, i) => { const r = Math.floor(i / cols), n = Math.min(cols, show.length - r * cols), x = W / 2 + (i % cols - (n - 1) / 2) * cw, y = y0 + r * ch + z / 2; let h = 7; for (const q of b.id) h = (h * 31 + q.charCodeAt(0)) % 997;

@@ -205,7 +205,7 @@ async function cardShot(keys, own, alb, bare) {
     for (let i = 0; i < 24; i++) { g.rotate(Math.PI / 12); g.beginPath(); g.moveTo(0, 0); g.lineTo(-34 * H / 1350, -H / 1.5); g.lineTo(34 * H / 1350, -H / 1.5); g.closePath(); g.fill(); } g.restore(); }
   /* the heading */
   g.textAlign = 'center'; g.textBaseline = 'alphabetic'; const fn = FIN[top][0];
-  const head = alb ? alb.head : own ? T(`การ์ด ${fn} ของฉัน`, `My ${fn} card`) : top === 'x' ? T('ได้การ์ด Center!', 'I pulled a Center!') : golds > 1 ? T(`ได้การ์ด Gold ${golds} ใบ!`, `${golds} Gold cards!`) : top === 'g' ? T('ได้การ์ด Gold!', 'I pulled a Gold!') : top === 'h' ? T('ได้การ์ด Holo!', 'I pulled a Holo!') : n > 1 ? T(`แกะซองได้ ${n} ใบ`, `My pack of ${n}`) : T('ได้การ์ดใหม่!', 'A new card!');
+  const head = alb ? alb.head : own ? T(`การ์ด ${fn} ของฉัน`, `My ${fn} Card`) : top === 'x' ? T('ได้การ์ด Center!', 'I Pulled a Center!') : golds > 1 ? T(`ได้การ์ด Gold ${golds} ใบ!`, `${golds} Gold Cards!`) : top === 'g' ? T('ได้การ์ด Gold!', 'I Pulled a Gold!') : top === 'h' ? T('ได้การ์ด Holo!', 'I Pulled a Holo!') : n > 1 ? T(`แกะซองได้ ${n} ใบ`, `My Pack of ${n}`) : T('ได้การ์ดใหม่!', 'A New Card!');
   fitText(g, head, W - 160, 76, 800); g.shadowColor = 'rgba(0,0,0,.4)'; g.shadowBlur = 18;
   hueText(g, head, W / 2 - wide(g, head) / 2, 150, 70, 160, top === 'g' ? [['#fff3c4', 0], ['#f2c862', .6], ['#d19a32', 1]] : [['#ffffff', 0], [top === 'h' ? '#dccbff' : top === 'x' ? '#ffb8d2' : '#ffd9e8', 1]]); g.shadowBlur = 0; g.shadowColor = 'transparent';
   g.font = `600 30px ${font3()}`; g.fillStyle = top === 'g' ? 'rgba(233,201,122,.85)' : 'rgba(255,255,255,.7)'; if (alb) fitText(g, alb.sub, W - 160, 32, 600); midText(g, alb ? alb.sub : '★  MEMBER CARDS  ★', W / 2, 208);
@@ -376,7 +376,7 @@ function draw() {
 /* สมุดตรา (the owner, 27 Dec 2026): cardbadges.js draws it, badges.js says what each badge asks for */
 let badgeLib = null;
 const badgeCtx = () => ({ X, T, esc, D: data, cardHtml, setName, keys: mineKeys(), sets: mySets().map((s) => s.id), ctr: ((me && me.packs.x) || []).length > 0, did: [], bd: me && !me.packs.out ? me.packs.bd || 0 : 0, bdOn: !!(me && !me.packs.out && me.packs.bdOn), ...((me && me.badges) || {}), fresh: freshB });
-const badges = () => badgeLib && !badgeLib.page ? badgeLib : badgeLib ? Promise.resolve(badgeLib) : (badgeLib = import('/cardbadges.js?v=6').then((m) => (badgeLib = m)).catch(() => (badgeLib = null)));
+const badges = () => badgeLib && !badgeLib.page ? badgeLib : badgeLib ? Promise.resolve(badgeLib) : (badgeLib = import('/cardbadges.js?v=7').then((m) => (badgeLib = m)).catch(() => (badgeLib = null)));
 /* the badges come since the book was last open on this device: a dot on the tab, and NEW on each while the book is open */
 let freshB = []; const seenAt = () => '48thdb-badges-seen:' + X.uid;
 const newBadges = () => { const l = (me && me.badges && me.badges.got) || []; let seen = []; try { seen = JSON.parse(localStorage.getItem(seenAt()) || '[]'); } catch (e) { /* none seen, then */ } return l.filter((b) => !seen.includes(b)); };
@@ -1145,7 +1145,7 @@ async function lookShot(want, have) {
   /* a side with few cards has them larger, up to the height the other side needs */
   const grow = (n) => { const q = fit(n); if (q.cols > 1 || !two) return q; const cw = Math.max(q.cw, Math.min(420, ((ph - 126 - (q.rows - 1) * 16) / q.rows - CAP) / 1.42)); return { ...q, cw, ch: cw * 1.42 }; };
   const all = [...want, ...have], ms = all.map((k) => X.member(parse(k).id) || { nick: parse(k).id, nameTh: '' });
-  const [{ bg: c }, ims, gds] = await Promise.all([cardShot([], false, { h: H, head: T('มาแลกการ์ดกัน', "Let's trade cards"), sub: T('ทักมาได้เลย', 'Message me') }, true), Promise.all(all.map((k, i) => loadImg(cutOf(k) || X.photo(ms[i])))), Promise.all(all.map((k) => (cutOf(k) ? loadGround(k) : null)))]);
+  const [{ bg: c }, ims, gds] = await Promise.all([cardShot([], false, { h: H, head: T('มาแลกการ์ดกัน', "Let's Trade Cards"), sub: T('ทักมาได้เลย', 'Message me') }, true), Promise.all(all.map((k, i) => loadImg(cutOf(k) || X.photo(ms[i])))), Promise.all(all.map((k) => (cutOf(k) ? loadGround(k) : null)))]);
   const g = c.getContext('2d'), top = 236 + (H - 236 - 186 - ph) / 2; let i = 0;
   sides.forEach(([kind, l], y) => {
     const x0 = 44 + y * (pw + 28), q = grow(l.length), gap = 14, h = q.rows * (q.ch + CAP) + (q.rows - 1) * 16, mint = kind === 'have';
