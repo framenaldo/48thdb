@@ -6,6 +6,7 @@
 const uniq = (l) => [...new Set(l)];
 export const EVERY = 5;   // a pack for every so many badges
 export const LADDER = [[10, 'pack'], [25, 'collar'], [50, 'toy']];   // and what dresses the pack and the cat, which takes nothing from the lots
+export const FRAMES = 'tschgxa';   // what one member's cards earn a frame for (the owner, 29 Dec 2026): all three levels, all three of one song, every song in Common, in Holo, in Gold, all her Centers, and every card of hers
 export const FAMS = ['start', 'song', 'gen', 'team', 'member', 'month', 'more', 'play', 'secret'];
 export function badges(D, sets, ctr) {
   const M = D.members, S = D.series.filter((s) => sets.includes(s.id)), ids = uniq(S.flatMap((s) => s.members)).filter((id) => M[id]), out = [];
@@ -34,6 +35,10 @@ export function badges(D, sets, ctr) {
   people('twin', 'more', twin, own);
   for (const s of ['ace', 'cat', 'act', 'ny']) add('p-' + s, 'play', 'both', [{ did: s }], own);
   add('p-ev', 'play', 'both', [...Array(10)].map((_, i) => ({ did: 'ev' + (i + 1) })), { ...own, steps: [1, 3, 10] });
+  /* a frame each for one member's cards: kept apart from the book's own count (`fam` oshi, not in FAMS), and towards no pack. Here a certain Gold is asked for, at the owner's word */
+  for (const id of ids) { const l = S.filter((s) => s.members.includes(id)), at = (f) => l.map((s) => ({ m: id, s: s.id, l: f })), cx = ctr ? S.filter((s) => (s.x || []).includes(id)).map((s) => ({ m: id, s: s.id, l: 'x' })) : [];
+    const q = { t: [...'chg'].map((f) => ({ m: id, l: f })), s: [...'chg'].map((f) => ({ best: f })), c: at('c'), h: at('h'), g: at('g'), x: cx, a: [...'chg'].flatMap(at) };
+    for (const k of FRAMES) add(`o-${k}-${id}`, 'oshi', M[id].g, q[k], { ...own, who: id, kind: k }); }
   for (const s of ['oshi', 'bday', 'swap', 'give']) add('s-' + s, 'secret', 'both', [{ did: s }]);
   return out;
 }
@@ -42,7 +47,8 @@ export function filled(b, keys, did = []) {
   const c = keys.map((k) => { const [s, id, f] = k.split(':'); return { s, id, f }; }), std = c.filter((x) => x.f !== 'x'), have = new Set(std.map((x) => x.id));
   if (b.id === 'three') { const by = {}; for (const x of std) (by[x.id] = by[x.id] || new Set()).add(x.f); const top = Object.values(by).sort((p, q) => q.size - p.size)[0]; return b.slots.map((s) => !!top && top.has(s.same)); }
   if (b.pairs) { const n = Math.max(...b.pairs.map((p) => p.l.filter((id) => std.some((x) => x.s === p.s && x.id === id)).length)); return b.slots.map((s) => s.duo < n); }
-  return b.slots.map((s) => s.set ? std.some((x) => x.s === s.set) : s.did ? did.includes(s.did) : s.f ? c.some((x) => x.f === s.f) : s.nth !== undefined ? s.any.filter((id) => have.has(id)).length > s.nth
+  if (b.kind === 's') { const by = {}; for (const x of std) if (x.id === b.who) (by[x.s] = by[x.s] || new Set()).add(x.f); const top = Object.values(by).sort((p, q) => q.size - p.size)[0]; return b.slots.map((s) => !!top && top.has(s.best)); }
+  return b.slots.map((s) => s.l ? c.some((x) => x.id === s.m && x.f === s.l && (!s.s || x.s === s.s)) : s.set ? std.some((x) => x.s === s.set) : s.did ? did.includes(s.did) : s.f ? c.some((x) => x.f === s.f) : s.nth !== undefined ? s.any.filter((id) => have.has(id)).length > s.nth
     : s.any ? s.any.some((id) => have.has(id)) : std.some((x) => x.id === s.m && (!(s.s || b.only) || x.s === (s.s || b.only))));
 }
 export function tally(list, keys, did) {

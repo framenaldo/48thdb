@@ -186,14 +186,18 @@ async function cardShot(keys, own, alb, bare) {
   const n = keys.length, golds = keys.filter((k) => parse(k).f === 'g').length, top = [...HI].find((f) => keys.some((k) => parse(k).f === f)) || 'c';
   const ms = keys.map((k) => X.member(parse(k).id) || { nick: parse(k).id, nameTh: '' });
   const [ims, gds, logo] = await Promise.all([Promise.all(keys.map((k, i) => loadImg(cutOf(k) || X.photo(ms[i])))), Promise.all(keys.map((k) => cutOf(k) ? loadGround(k) : null)), loadImg(LOGO_URL)]);
+  const dr = alb && /^o-/.test(alb.frame || '') ? await (await import('/cardframes.js?v=1')).dress(alb.look, { g, W, H, ...badgeLib.dressed(alb.frame, badgeCtx()), C: badgeCtx(), head: alb.head, sub: alb.sub, k: { loadImg, rr, fitText, font: font3(), tag: TAG, logo } }) : null;
+  if (dr) dr.ground();
   /* the same night sky as the card backs: deep plum, pink from above, teal from below, a fine diamond weave */
+  const cy = alb ? (H + 80) / 2 : 700;
+  if (!dr) {
   let gr = g.createLinearGradient(0, 0, W * .4, H); gr.addColorStop(0, '#3d2160'); gr.addColorStop(.55, '#1a1236'); gr.addColorStop(1, '#2b1548'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
   const glow = (x, y, r, col) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, col); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(0, 0, W, H); };
   glow(W / 2, -120, 900, 'rgba(228,69,126,.55)'); glow(W / 2, H + 140, 900, 'rgba(46,140,130,.6)');
   g.strokeStyle = 'rgba(255,255,255,.05)'; g.lineWidth = 1.5; g.beginPath();
   for (let i = -H; i < W + H; i += 22) { g.moveTo(i, 0); g.lineTo(i + H, H); g.moveTo(i, H); g.lineTo(i + H, 0); } g.stroke();
   /* light behind the cards, in the colour of the best one */
-  const cy = alb ? (H + 80) / 2 : 700; glow(W / 2, cy, alb ? 700 : 560, { x: 'rgba(255,205,225,.5)', g: 'rgba(255,200,80,.42)', h: 'rgba(180,140,255,.42)', c: 'rgba(255,190,220,.22)' }[top]);
+  glow(W / 2, cy, alb ? 700 : 560, { x: 'rgba(255,205,225,.5)', g: 'rgba(255,200,80,.42)', h: 'rgba(180,140,255,.42)', c: 'rgba(255,190,220,.22)' }[top]);
   if (top !== 'c') { g.save(); g.translate(W / 2, cy); g.fillStyle = top === 'g' ? 'rgba(255,222,120,.08)' : 'rgba(215,200,255,.07)';
     for (let i = 0; i < 24; i++) { g.rotate(Math.PI / 12); g.beginPath(); g.moveTo(0, 0); g.lineTo(-34 * H / 1350, -H / 1.5); g.lineTo(34 * H / 1350, -H / 1.5); g.closePath(); g.fill(); } g.restore(); }
   /* the heading */
@@ -202,19 +206,21 @@ async function cardShot(keys, own, alb, bare) {
   fitText(g, head, W - 160, 76, 800); g.shadowColor = 'rgba(0,0,0,.4)'; g.shadowBlur = 18;
   hueText(g, head, W / 2 - wide(g, head) / 2, 150, 70, 160, top === 'g' ? [['#fff3c4', 0], ['#f2c862', .6], ['#d19a32', 1]] : [['#ffffff', 0], [top === 'h' ? '#dccbff' : top === 'x' ? '#ffb8d2' : '#ffd9e8', 1]]); g.shadowBlur = 0; g.shadowColor = 'transparent';
   g.font = `600 30px ${font3()}`; g.fillStyle = top === 'g' ? 'rgba(233,201,122,.85)' : 'rgba(255,255,255,.7)'; if (alb) fitText(g, alb.sub, W - 160, 32, 600); midText(g, alb ? alb.sub : '★  MEMBER CARDS  ★', W / 2, 208);
+  }
   /* up to three side by side; a whole pack in two rows, the best of it last; an album in rows of two or three */
-  const cut = alb && { 4: [2, 2], 5: [2, 3], 7: [2, 3, 2], 8: [3, 2, 3], 9: [3, 3, 3] }[n], rows = cut ? cut.map((w, y) => { const a = cut.slice(0, y).reduce((q, v) => q + v, 0); return keys.slice(a, a + w); }) : n > 3 ? [keys.slice(0, 3), keys.slice(3)] : [keys],
-    most = Math.max(...rows.map((l) => l.length)), gap = n > 3 ? 26 : 34, cw = Math.min(560, n > 6 ? 276 : n > 4 ? 300 : n > 3 ? 318 : 999, (W - 120 - gap * (most - 1)) / most), ch = cw * 1.42, all = ch * rows.length + gap * (rows.length - 1);
+  const cut = alb && { 3: dr && [1, 2], 4: [2, 2], 5: [2, 3], 7: [2, 3, 2], 8: [3, 2, 3], 9: [3, 3, 3] }[n], rows = cut ? cut.map((w, y) => { const a = cut.slice(0, y).reduce((q, v) => q + v, 0); return keys.slice(a, a + w); }) : n > 3 ? [keys.slice(0, 3), keys.slice(3)] : [keys],
+    most = Math.max(...rows.map((l) => l.length)), gap = n > (dr ? 2 : 3) ? 26 : 34, cw = Math.min(560, dr && most > 2 ? 276 : dr && n > 2 ? 318 : dr && n > 1 ? 400 : n > 6 ? 276 : n > 4 ? 300 : n > 3 ? 318 : 999, (W - 120 - gap * (most - 1)) / most), ch = cw * 1.42, all = ch * rows.length + gap * (rows.length - 1);
   /* one card held up is the very card on the screen, in 3D; a device that cannot, and a pack or an album, has it drawn */
   let still = null; if (own && !alb && !bare && n === 1) try { const m = await lib3d(); if (m) still = await m.stillCard(spec3(keys[0]), { W, HH: H, cy, h: ch }); } catch (e) { /* the drawn card, then */ }
   if (still) g.drawImage(still, 0, 0); else if (!bare) { let i = 0; rows.forEach((l, y) => l.forEach((k, x) => { const wd = cw * l.length + gap * (l.length - 1), tilt = rows.length < 2 && n > 1 ? (x - (n - 1) / 2) * .035 : 0;
     g.save(); g.translate((W - wd) / 2 + x * (cw + gap) + cw / 2, cy - all / 2 + y * (ch + gap) + ch / 2); g.rotate(tilt); g.translate(-cw / 2, -ch / 2); paintCard(g, k, ms[i], ims[i], cw, gds[i]); g.restore(); i++; })); }
   /* sparkles round them, for a Holo or a Gold */
   const bw = cw * most + gap * (most - 1); let seed = 48; const rnd = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
-  for (let j = 0; top !== 'c' && j < 26; j++) { const x = rnd() * W, y = 240 + rnd() * 900, r = 4 + rnd() * 12; if (Math.abs(x - W / 2) < bw / 2 + 10 && Math.abs(y - cy) < all / 2 + 10) continue;
+  for (let j = 0; !dr && top !== 'c' && j < 26; j++) { const x = rnd() * W, y = 240 + rnd() * 900, r = 4 + rnd() * 12; if (Math.abs(x - W / 2) < bw / 2 + 10 && Math.abs(y - cy) < all / 2 + 10) continue;
     g.fillStyle = j % 3 ? (top === 'g' ? 'rgba(255,224,138,.9)' : top === 'x' ? 'rgba(255,196,218,.95)' : 'rgba(214,196,255,.9)') : 'rgba(255,255,255,.85)'; g.beginPath();
     for (let q = 0; q < 8; q++) { const a = q * Math.PI / 4, rad = q % 2 ? r * .28 : r; g.lineTo(x + Math.cos(a) * rad, y + Math.sin(a) * rad); } g.closePath(); g.fill(); }
   /* the site's mark and address */
+  if (dr) { dr.front(); return pngOf(c, '48thdb-album.png'); }
   if (logo) g.drawImage(logo, 64, H - 150, 160, 94);
   g.textAlign = 'right'; g.textBaseline = 'middle'; g.font = `600 32px ${font3()}`; g.fillStyle = 'rgba(255,255,255,.8)';
   g.fillText('48thdb.com/cards', W - 64, H - 80);
@@ -367,7 +373,7 @@ function draw() {
 /* สมุดตรา (the owner, 27 Dec 2026): cardbadges.js draws it, badges.js says what each badge asks for */
 let badgeLib = null;
 const badgeCtx = () => ({ X, T, esc, D: data, cardHtml, setName, keys: mineKeys(), sets: mySets().map((s) => s.id), ctr: ((me && me.packs.x) || []).length > 0, did: [], bd: me && !me.packs.out ? me.packs.bd || 0 : 0, bdOn: !!(me && !me.packs.out && me.packs.bdOn), ...((me && me.badges) || {}), fresh: freshB });
-const badges = () => badgeLib && !badgeLib.page ? badgeLib : badgeLib ? Promise.resolve(badgeLib) : (badgeLib = import('/cardbadges.js?v=3').then((m) => (badgeLib = m)).catch(() => (badgeLib = null)));
+const badges = () => badgeLib && !badgeLib.page ? badgeLib : badgeLib ? Promise.resolve(badgeLib) : (badgeLib = import('/cardbadges.js?v=4').then((m) => (badgeLib = m)).catch(() => (badgeLib = null)));
 /* the badges come since the book was last open on this device: a dot on the tab, and NEW on each while the book is open */
 let freshB = []; const seenAt = () => '48thdb-badges-seen:' + X.uid;
 const newBadges = () => { const l = (me && me.badges && me.badges.got) || []; let seen = []; try { seen = JSON.parse(localStorage.getItem(seenAt()) || '[]'); } catch (e) { /* none seen, then */ } return l.filter((b) => !seen.includes(b)); };
@@ -776,7 +782,7 @@ function openAlb() {
     <div class="cp-alb-fr" hidden></div>
     ${tagBtn()}<div class="cp-acts cp-alb-go">${all.length > ALB_MAX ? `<button class="cp-btn is-quiet" data-cp="alb-again">${T('สุ่มใหม่', 'Draw again')}</button>` : ''}${shareBtns('', T('แชร์รูป', 'Share'), ' disabled')}</div>`, 'is-alb');
   el._all = rare; el._how = 'rnd'; if ((me.badges || {}).got) badges().then((m) => m && el.isConnected && albFrames(el, who));
-  el._alb = (n) => ({ frame: el._fr || '', head: who ? T(`การ์ด ${X.nick(X.member(who))} ของฉัน`, `My ${X.nick(X.member(who))} cards`) : oshi ? T('การ์ดโอชิของฉัน', 'My oshi cards') : T('อัลบั้มการ์ดของฉัน', 'My card album'),
+  el._alb = (n) => ({ frame: el._fr || '', look: badgeLib && badgeLib.look ? badgeLib.look() : 'A', head: who ? T(`การ์ด ${X.nick(X.member(who))} ของฉัน`, `My ${X.nick(X.member(who))} cards`) : oshi ? T('การ์ดโอชิของฉัน', 'My oshi cards') : T('อัลบั้มการ์ดของฉัน', 'My card album'),
     sub: `${set || grp ? (grp || setName(set)) + '  ·  ' : ''}${n < all.length ? T(`โชว์ ${n} จาก ${all.length} ใบ`, `${n} of ${all.length} cards`) : T(`${n} ใบ`, `${n} card${n > 1 ? 's' : ''}`)}` });
   el._keys = albDraw(rare); albPaint(el, 380);
   const q = el.querySelector('.cp-find'); if (q) kbFit(el, q);
@@ -786,7 +792,9 @@ function openAlb() {
 function albFrames(el, who) {
   const C = badgeCtx(), l = badgeLib.frames(C), box = el.querySelector('.cp-alb-fr'); if (!l.length) return;
   if (who) l.sort((a, b) => (b.who === who) - (a.who === who));
-  box.innerHTML = `<b>${T('กรอบ', 'Frame')}</b><div><button class="is-on" aria-pressed="true" data-cp="alb-fr" data-v="">${T('ไม่ใส่', 'None')}</button>${l.map((b) => `<button aria-pressed="false" data-cp="alb-fr" data-v="${b.id}"><img src="${badgeLib.art(b.id, C)}" width="110" height="110" alt=""><span data-noloc>${esc(badgeLib.name(b, C))}</span></button>`).join('')}</div>`; box.hidden = false;
+  box.innerHTML = `<b>${T('กรอบ', 'Frame')}</b><div><button class="is-on" aria-pressed="true" data-cp="alb-fr" data-v="">${T('ไม่ใส่', 'None')}</button>${l.map((b) => `<button aria-pressed="false" data-cp="alb-fr" data-v="${b.id}">${badgeLib.frBtn(b, C)}</button>`).join('')}</div>`; box.hidden = false;
+  /* a member's frame comes in three looks; the one picked last is kept */
+  if (l.some((b) => b.fam === 'oshi')) box.insertAdjacentHTML('afterend', `<div class="cp-alb-fr is-look" hidden><b>${T('สไตล์', 'Look')}</b><div>${[['A', T('สติกเกอร์', 'Stickers')], ['B', T('โปสเตอร์', 'Poster')], ['C', T('ทาโรต์', 'Tarot')]].map(([v, t]) => `<button class="${v === badgeLib.look() ? 'is-on' : ''}" aria-pressed="${v === badgeLib.look()}" data-cp="alb-look" data-v="${v}">${t}</button>`).join('')}</div></div>`);
 }
 /* the badge book as a picture: the stickers themselves, on its own dotted page */
 function openBook() {
@@ -2189,7 +2197,8 @@ function onClick(e) {
   if (a === 'close') { closeSheet(); X.clearTrade(); return; }
   if (a === 'to-badges') { closeSheet(); view = 'badges'; draw(); scrollTo(0, 0); return; }
   if (a === 'badges-share') { openBook(); return; }
-  if (a === 'alb-fr') { const ov = b.closest('.cp-ov'); ov._fr = b.dataset.v; ov.querySelectorAll('[data-cp="alb-fr"]').forEach((x) => { const on = x === b; x.classList.toggle('is-on', on); x.setAttribute('aria-pressed', on); }); albPaint(ov); return; }
+  if (a === 'alb-fr') { const ov = b.closest('.cp-ov'); ov._fr = b.dataset.v; ov.querySelectorAll('[data-cp="alb-fr"]').forEach((x) => { const on = x === b; x.classList.toggle('is-on', on); x.setAttribute('aria-pressed', on); }); const lk = ov.querySelector('.is-look'); if (lk) lk.hidden = !/^o-/.test(ov._fr); albPaint(ov); return; }
+  if (a === 'alb-look') { const ov = b.closest('.cp-ov'); try { localStorage.setItem('48thdb-card-look', b.dataset.v); } catch (e) { /* not kept, then */ } ov.querySelectorAll('.mb-fr img:last-child').forEach((x) => { x.src = x.src.replace(/frames\/./, 'frames/' + b.dataset.v); }); ov.querySelectorAll('[data-cp="alb-look"]').forEach((x) => { const on = x === b; x.classList.toggle('is-on', on); x.setAttribute('aria-pressed', on); }); albPaint(ov); return; }
   if (a === 'close-pack') { closeSheet(); toMine(); draw(); return; }
   if (a === 'album') { closeSheet(); view = 'album'; X.openCards(); return; }
   if (a === 'member') { closeSheet(); X.openMember(b.dataset.id); return; }

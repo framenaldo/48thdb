@@ -16,7 +16,7 @@ const rec = async (who) => mem.get('m:' + await hash(who)), S = (id) => data.ser
 let s, r;
 
 /* what the badges ask for */
-const all = badges(data, data.series.map((x) => x.id), true), by = Object.fromEntries(all.map((b) => [b.id, b])), T = (keys, did) => Object.fromEntries(tally(all, keys, did).map((b) => [b.id, b]));
+const every = badges(data, data.series.map((x) => x.id), true), all = every.filter((b) => b.fam !== 'oshi'), by = Object.fromEntries(all.map((b) => [b.id, b])), T = (keys, did) => Object.fromEntries(tally(all, keys, did).map((b) => [b.id, b]));
 ok(all.length === 142 && new Set(all.map((b) => b.id)).size === 142, '142 badges, each its own'); ok(!badges(data, ['kimi'], false).some((b) => b.id === 'first-x'), 'no Center out: none is asked for');
 ok(T(song('s2565')).s2565 === undefined && T(song('s2565'))['song-s2565'].got && !T(song('s2565').slice(1))['song-s2565'].got, 'a song needs everyone in it');
 ok(!T(S('cnx').members.map((m) => `cnx:${m}:x`))['song-cnx'].have, 'a Center fills no place in a song'); ok(T(['cnx:cgm-prae:x'])['first-x'].got, 'but it is a first Center');
