@@ -75,6 +75,7 @@
  *   GET  /cards/left?v= -> { v, lot?, acts? }                             (the owner: the lots as they stand now, and the clips; only when something moved since `v`)
  *   POST /cards/lot/more { lot, ids, g, h, c, made } -> { n, lot }         (the owner: the next lot, for the sets and the levels chosen, up to a lot's ceiling)
  *   POST /cards/box { side:'l'|'r' }     -> { win, packs }                (once a day, Monday to Friday: a pack is in one of the two)
+ *   POST /cards/lot/rest { ids, till } -> { lot }          (the owner: packs leave these sets alone till then, 0 for as long as they like; `till` null: draw from them again)
  *   POST /cards/lot/more { even:true, only?:'c', amt?, ids, made } -> { n, lot }          (the owner: one lot's worth of each of these sets, all levels at once: what is still to go
  *        out of the lot under way, the rest off the next. In one write, so no pack is ever drawn between the two)
  *   POST /cards/gift/new { n, each, days, name? } -> { code, gifts }     (the owner: a link that hands out n packs of 1 or 5 cards, one an account)
@@ -428,10 +429,13 @@ export class CardBank {
     if (opened && ids.some((id) => (D.members[id].bd || '').slice(5) === day.slice(5))) this.did(u, 'bday');
   }
 
-  /* what packs draw from: everything left in every lot the owner has opened, as one heap; `none`: no lot is open yet */
+  /* sets the owner is resting (their word, 29 Dec 2026, after two went out sooner than meant): until when, 0 for till they say. They are out as they were, in
+     albums, swaps and badges; only nothing is drawn from them. A date gone by is as if it were not there */
+  async resting() { const o = (await this.state.storage.get('rest')) || {}, now = Date.now(); return Object.fromEntries(Object.entries(o).filter(([, t]) => !t || t > now)); }
+  /* what packs draw from: everything left in every lot the owner has opened, as one heap, but for the sets resting; `none`: no lot is open yet */
   async lot(D) {
-    const lots = (await this.state.storage.get('lots')) || {}, ctr = (await this.state.storage.get('ctr')) || {}, all = await Promise.all(D.series.filter((s) => lots[s.id]).map((s) => this.heap(s, lots[s.id], ctr[s.id])));
-    return { none: !all.length, all, sets: all.map((x) => x.set.id), rest: all.flatMap((x) => x.rest), left: all.reduce((a, x) => a + x.left, 0), xs: all.flatMap((x) => x.xs), x: all.filter((x) => x.nx).map((x) => x.set.id) };
+    const off = await this.resting(), lots = (await this.state.storage.get('lots')) || {}, ctr = (await this.state.storage.get('ctr')) || {}, all = await Promise.all(D.series.filter((s) => lots[s.id]).map((s) => this.heap(s, lots[s.id], ctr[s.id]))), on = all.filter((x) => off[x.set.id] === undefined);
+    return { none: !all.length, all, sets: all.map((x) => x.set.id), rest: on.flatMap((x) => x.rest), left: on.reduce((a, x) => a + x.left, 0), xs: on.flatMap((x) => x.xs), x: all.filter((x) => x.nx).map((x) => x.set.id) };
   }
   async heap(set, of, nx = 0) {
     const out = (await this.state.storage.get('lot:' + set.id)) || {}, back = (await this.state.storage.get('back:' + set.id)) || {}, rest = [], xs = [], sp = (await this.state.storage.get('sp')) || {};   // `sp`: cards the owner gave for an activity out of what is not let out yet. They were never in this heap, so they take nothing from it
@@ -459,7 +463,7 @@ export class CardBank {
   }
   /* the Gold and Holo of the lots each set has begun that have not been let out: how many of each member, less those given already */
   async actStock(D) {
-    const B = await this.runs(), sets = {}; for (const x of D.series) { const at = B.at(x.id); const to = (f) => at.runs.reduce((a, r) => a + Math.max(0, B.cap[f] - r[f]), 0); if (B.lots[x.id] && to('g') + to('h') > 0) sets[x.id] = { g: to('g'), h: to('h') }; }
+    const B = await this.runs(), off = await this.resting(), sets = {}; for (const x of D.series) if (off[x.id] === undefined) { const at = B.at(x.id); const to = (f) => at.runs.reduce((a, r) => a + Math.max(0, B.cap[f] - r[f]), 0); if (B.lots[x.id] && to('g') + to('h') > 0) sets[x.id] = { g: to('g'), h: to('h') }; }
     const sp = (await this.state.storage.get('sp')) || {}, l = D.series.filter((x) => sets[x.id]).flatMap((x) => x.members.flatMap((id) => [...'gh'].map((f) => { const k = `${x.id}:${id}:${f}`; return { k, f, n: sets[x.id][f] - (sp[k] || 0) }; }))).filter((x) => x.n > 0);
     return { l, sp, n: Object.fromEntries([...'gh'].map((f) => [f, l.reduce((a, x) => a + (x.f === f ? x.n : 0), 0)])) };
   }
@@ -507,14 +511,14 @@ export class CardBank {
   }
   /* for the owner's eyes only: every set, how many are made of each member, how many are left */
   async lotSum(D) {
-    const B = await this.runs(), ctr = (await this.state.storage.get('ctr')) || {}, all = [];
+    const B = await this.runs(), ctr = (await this.state.storage.get('ctr')) || {}, off = await this.resting(), all = [];
     for (const set of [...D.series].reverse()) {
       const each = B.lots[set.id], more = B.cap ? { cap: B.cap, ...B.at(set.id) } : {}; if (!each) { all.push({ id: set.id, n: set.members.length, ...more }); continue; }
       const L = await this.heap(set, each, ctr[set.id]), of = {}, left = { g: 0, h: 0, c: 0 };
       for (const f of 'ghc') of[f] = each[f] * set.members.length;
       for (const x of L.rest) left[x.f] += x.n;
       const sp = { g: 0, h: 0 }; for (const [k, n] of Object.entries(L.sp)) if (k.startsWith(set.id + ':')) sp[fin(k)] += n;   // given for activities: out of what is still to go out
-      all.push({ id: set.id, n: set.members.length, each, of, left, ...more, ...(sp.g + sp.h ? { sp } : {}), ...(set.x ? { x: { who: set.x, each: ctr[set.id] || 0, left: L.xs.reduce((a, x) => a + x.n, 0), out: set.x.map((id) => L.out[`${set.id}:${id}:x`] || 0) } } : {}) });
+      all.push({ id: set.id, n: set.members.length, each, of, left, ...more, ...(off[set.id] === undefined ? {} : { rest: off[set.id] }), ...(sp.g + sp.h ? { sp } : {}), ...(set.x ? { x: { who: set.x, each: ctr[set.id] || 0, left: L.xs.reduce((a, x) => a + x.n, 0), out: set.x.map((id) => L.out[`${set.id}:${id}:x`] || 0) } } : {}) });
     }
     return all;
   }
@@ -709,6 +713,16 @@ export class CardBank {
       if (!n) return say({ error: 'number' }, 400);
       this.moves++; await this.state.storage.put({ lots: B.lots, runs: B.all, cap: B.cap, sp });
       return say({ n, lot: await this.lotSum(D), packs: this.packs(u, day, await this.lot(D)) });
+    }
+
+    /* a few sets rested, or drawn from again: nothing is made and nothing taken back, so it can be done and undone as often as the owner likes */
+    if (path === '/lot/rest') {
+      if (!own) return say({ error: 'owner' }, 403);
+      const ids = Array.isArray(body.ids) ? body.ids : [], till = body.till === null ? null : Number(body.till), lots = (await this.state.storage.get('lots')) || {}, sets = D.series.filter((x) => ids.includes(x.id) && lots[x.id]);
+      if (!sets.length || sets.length !== ids.length || (till !== null && (!Number.isInteger(till) || till < 0 || (till && (till <= Date.now() || till > Date.now() + 60 * DAY))))) return say({ error: 'number' }, 400);
+      const off = await this.resting(); for (const x of sets) { if (till === null) delete off[x.id]; else off[x.id] = till; }
+      this.moves++; await this.state.storage.put('rest', off);
+      return say({ lot: await this.lotSum(D), packs: this.packs(u, day, await this.lot(D)) });
     }
 
     /* the Center cards of a few sets, or of all that are left to go out (the owner, 27 Dec 2026). Like a lot: once out, never changed */
