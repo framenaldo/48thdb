@@ -1,16 +1,20 @@
 /* The frames one member's cards earn for a shared album, each in three looks the reader picks from (the owner, 29 Dec 2026, who liked all three and had turned down raised metal):
  * A a scrapbook with the badge book's stickers, B a gig poster, C a tarot card. A look dresses the whole picture, ground, heading, edge and foot; the cards go on between.
- * dress(look, { g, W, H, b, C, k, head, sub, what, bare }) → { ground(), front() }; b: the badge (badges.js, `kind`), k: loadImg, rr, fitText, font, tag, logo; `bare` leaves out what is
+ * dress(look, { g, W, H, b, C, k, head, sub, what, bare }) → { ground(), front() }; b: the badge (badges.js, `kind`), k: loadImg, rr, fitText, wide, font, tag, logo; `bare` leaves out what is
  * written, for the small pictures of the pages (scripts/cards/make-frames.mjs). Loaded by cardpack.js; raise its ?v= there with a change. */
 const PIC = (n) => `/bg/badges/${n}-${/^m-/.test(n) ? 1 : 2}.webp`, TAU = Math.PI * 2;
 const seed = (s) => () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296;
 export async function dress(look, o) {
-  const { g, W, H, b, C, k, sub, bare } = o, K = b.kind, cg = b.g === 'cgm', nick = C.X.nick(C.X.member(b.who)), what = o.what, F = (w, s) => { g.font = `${w} ${s}px ${k.font}`; };
+  const { g, W, H, b, C, k, sub, bare } = o, K = b.kind, cg = b.g === 'cgm', nick = C.X.nick(C.X.member(b.who)), what = o.what, F = (w, s) => { g._f = `${w} ${s}px ${k.font}`; g.font = g._f; };
+  /* every line is placed by its own width and never by textAlign, and one in a run of colours is coloured on a sheet of its own: Safari on some phones takes a line with Thai in it
+     for one of no width, and the heading then began in the middle and ran under the star (a reader's album, 29 Dec 2026). a: 0 begins at x, .5 has its middle there, 1 ends there */
+  const wd = (t) => (k.wide ? k.wide(g, t) : g.measureText(t).width), say = (t, x, y, a = 0) => { const l = x - wd(t) * a; g.textAlign = 'left'; if (typeof g.fillStyle === 'string') return g.fillText(t, l, y);
+    const e = document.createElement('canvas'); e.width = W; e.height = H; const q = e.getContext('2d'); q.font = g._f; q.textBaseline = g.textBaseline; q.fillStyle = '#fff'; q.fillText(t, l, y); q.globalCompositeOperation = 'source-in'; q.fillStyle = g.fillStyle; q.fillRect(0, 0, W, H); g.drawImage(e, 0, 0); };
   const lin = (x0, y0, x1, y1, l) => { const q = g.createLinearGradient(x0, y0, x1, y1); l.forEach((c, i) => q.addColorStop(i / (l.length - 1), c)); return q; };
   const at = (x, y, r, s, f) => { g.save(); g.translate(x, y); g.rotate(r); g.scale(s, s); f(); g.restore(); };
   const logo = (x, y, w, col) => { if (!k.logo || bare) return; const h = w * .5875, c = document.createElement('canvas'); c.width = w * 2; c.height = h * 2; const q = c.getContext('2d'); q.drawImage(k.logo, 0, 0, c.width, c.height); q.globalCompositeOperation = 'source-in'; q.fillStyle = col; q.fillRect(0, 0, c.width, c.height); g.drawImage(c, x, y, w, h); };
   const grain = (a) => { const c = document.createElement('canvas'); c.width = c.height = 256; const q = c.getContext('2d'), d = q.createImageData(256, 256), R = seed(9); for (let i = 0; i < d.data.length; i += 4) { const v = R() * 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; } q.putImageData(d, 0, 0); g.save(); g.globalAlpha = a; g.globalCompositeOperation = 'overlay'; g.fillStyle = g.createPattern(c, 'repeat'); g.fillRect(0, 0, W, H); g.restore(); };
-  const foot = (x, y, c1, c2) => { if (bare) return; g.textAlign = 'right'; g.textBaseline = 'alphabetic'; F(800, 34); g.fillStyle = c1; g.fillText(k.tag, x, y - 40); F(600, 28); g.fillStyle = c2; g.fillText('48thdb.com/cards', x, y); };
+  const foot = (x, y, c1, c2) => { if (bare) return; g.textBaseline = 'alphabetic'; F(800, 34); g.fillStyle = c1; say(k.tag, x, y - 40, 1); F(600, 28); g.fillStyle = c2; say('48thdb.com/cards', x, y, 1); };
 
   if (look === 'A') {   /* a page of a fan's scrapbook: gingham, scalloped paper, the badge book's own hand-drawn stickers */
     const P = { c: cg ? ['#d6f3ec', '#8fd9ca', '#14786b'] : ['#ffe3ec', '#ff9fc0', '#c2185b'], h: ['#ece4ff', '#b9a4f5', '#6a45c9'], g: ['#fff1c2', '#ffc94d', '#9a6200'], a: cg ? ['#0f8a7b', '#ffffff', '#0b6b60'] : ['#ec4d88', '#ffffff', '#b5175a'],
@@ -30,15 +34,15 @@ export async function dress(look, o) {
         g.save(); g.shadowColor = 'rgba(70,20,50,.28)'; g.shadowBlur = 22; g.shadowOffsetY = 6; g.fillStyle = '#fffdf8'; scallop(58, 18); g.fill(); g.restore();
         g.save(); g.strokeStyle = P[2]; g.globalAlpha = .55; g.lineWidth = 2.6; g.setLineDash([11, 9]); g.lineCap = 'round'; k.rr(g, 64, 64, W - 128, H - 128, 16); g.stroke(); g.restore();
         g.fillStyle = '#efe5d8'; for (let y = 96; y < H - 80; y += 34) for (let x = 95; x < W - 80; x += 34) { g.beginPath(); g.arc(x, y, 2, 0, TAU); g.fill(); }
-        if (bare) return; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; k.fitText(g, o.head, W - 400, 66, 800); g.fillStyle = '#2b1420'; g.fillText(o.head, W / 2, 158); const w = Math.min(W - 400, g.measureText(o.head).width);
-        g.strokeStyle = P[2]; g.lineWidth = 7; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); for (let i = 0; i <= 40; i++) { const x = W / 2 - w * .42 + w * .84 * i / 40; g.lineTo(x, 182 + Math.sin(i * 1.25) * 5.5); } g.globalAlpha = .85; g.stroke(); g.globalAlpha = 1; F(600, 27); g.fillStyle = '#7b6472'; g.fillText(sub, W / 2, 226); },
+        if (bare) return; g.textBaseline = 'alphabetic'; k.fitText(g, o.head, W - 400, 66, 800); g.fillStyle = '#2b1420'; say(o.head, W / 2, 158, .5); const w = Math.min(W - 400, wd(o.head));
+        g.strokeStyle = P[2]; g.lineWidth = 7; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); for (let i = 0; i <= 40; i++) { const x = W / 2 - w * .42 + w * .84 * i / 40; g.lineTo(x, 182 + Math.sin(i * 1.25) * 5.5); } g.globalAlpha = .85; g.stroke(); g.globalAlpha = 1; F(600, 27); g.fillStyle = '#7b6472'; say(sub, W / 2, 226, .5); },
       front() { const hi = H > 1500, mid = hi ? [[61, H * .345, 108, -.2, 2], [W - 61, H * .335, 106, .2, 3], [60, H * .575, 104, .16, 4], [W - 61, H * .59, 108, -.16, 5], [61, H * .81, 102, -.12, 6], [W - 60, H * .80, 104, .16, 7]] : [[64, H * .33, 112, -.2, 2], [W - 64, H * .30, 112, .2, 3], [64, H * .74, 108, .16, 4], [W - 64, H * .77, 112, -.16, 5]];
         const put = (im, x, y, z, r) => { if (im) at(x, y, r, 1, () => { g.shadowColor = 'rgba(60,20,45,.28)'; g.shadowBlur = 8; g.shadowOffsetY = 3; g.drawImage(im, -z / 2, -z / 2, z, z); g.shadowColor = 'transparent'; }); };
         for (const [x, y, z, r, i] of mid) put(ims[i], x, y, z, r); put(ims[0], 112, 118, 178, -.2); put(ims[1], W - 112, 118, 172, .2);
         logo(92, H - 158, 132, '#2b1420'); foot(W - 92, H - 88, P[2], '#7b6472');
         /* a strip of washi tape with her sticker and what was collected */
         if (bare) return;
-        const n = nick, t = what; k.fitText(g, n, 230, 42, 800); const f1 = g._f, w1 = g.measureText(n).width; k.fitText(g, t, 230, 24, 600); const f2 = g._f, tw = Math.max(w1, g.measureText(t).width), pw = tw + 170;
+        const n = nick, t = what; k.fitText(g, n, 230, 42, 800); const f1 = g._f, w1 = wd(n); k.fitText(g, t, 230, 24, 600); const f2 = g._f, tw = Math.max(w1, wd(t)), pw = tw + 170;
         at(W / 2, H - 82, -.018, 1, () => { g.save(); g.shadowColor = 'rgba(60,20,45,.22)'; g.shadowBlur = 9; g.shadowOffsetY = 4; g.beginPath(); const x = -pw / 2, y = -45, h = 90; g.moveTo(x, y); g.lineTo(-x, y); for (let i = 0; i <= 9; i++) g.lineTo(-x + (i % 2 ? 7 : 0), y + h * i / 9); g.lineTo(x, y + h); for (let i = 9; i >= 0; i--) g.lineTo(x - (i % 2 ? 7 : 0), y + h * i / 9); g.closePath(); g.fillStyle = K === 't' ? lin(x, 0, -x, 0, ['#ffb7d0', '#cdbbfb', '#ffdc7d']) : { h: '#cbb8fb', g: '#ffd76b', s: '#a9d5ff' }[K] || (cg ? '#a7e6d9' : '#ffb7d0'); g.fill(); g.shadowColor = 'transparent'; g.clip(); g.fillStyle = 'rgba(255,255,255,.26)'; for (let i = x - 100; i < -x + 100; i += 26) { g.beginPath(); g.moveTo(i, y); g.lineTo(i + 13, y); g.lineTo(i - 32, y + h); g.lineTo(i - 45, y + h); g.fill(); } g.restore();
           g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = '#2b1420'; g.font = f1; g.fillText(n, x + 138, 0); g.font = f2; g.fillText(t, x + 138, 30); put(me, x + 66, -10, 146, -.05); }); },
     };
@@ -55,10 +59,10 @@ export async function dress(look, o) {
         /* one song: a record behind the cards; a Center: the light she stands in */
         if (K === 's') { g.strokeStyle = 'rgba(29,78,216,.13)'; g.lineWidth = 3; for (let r = 120; r < W * .66; r += 15) { g.beginPath(); g.arc(W / 2, H * .54, r, 0, TAU); g.stroke(); } }
         if (K === 'x') for (const [a, z] of [[.12, .5], [.88, .5], [.5, .5]]) { g.fillStyle = lin(0, 0, 0, H, ['rgba(255,236,190,.2)', 'rgba(255,236,190,.03)']); g.beginPath(); g.moveTo(W * a - 26, 0); g.lineTo(W * a + 26, 0); g.lineTo(W * z + 330, H); g.lineTo(W * z - 330, H); g.fill(); }
-        g.textBaseline = 'alphabetic'; g.textAlign = 'left'; F(900, 236); let fs = 236, w = g.measureText(big).width; const room = W - 2 * E - 56 - 262; if (w > room) { fs *= room / w; F(900, fs); w = room; } wide = w; g.save(); g.fillStyle = P.ink(); g.fillText(big, E + 24, 228); g.restore();
-        if (bare) return; const x = W - E - 30; g.textAlign = 'right'; g.fillStyle = P.text; F(800, 62); g.fillText(`${b.of}/${b.of}`, x, 128); k.fitText(g, what, 250, 29, 700); g.fillText(what, x, 172); F(500, 25); g.fillStyle = P.soft; g.fillText(sub, x, 207); },
+        g.textBaseline = 'alphabetic'; g.textAlign = 'left'; F(900, 236); let fs = 236, w = wd(big); const room = W - 2 * E - 56 - 262; if (w > room) { fs *= room / w; F(900, fs); w = room; } wide = w; g.save(); g.fillStyle = P.ink(); say(big, E + 24, 228); g.restore();
+        if (bare) return; const x = W - E - 30; g.fillStyle = P.text; F(800, 62); say(`${b.of}/${b.of}`, x, 128, 1); k.fitText(g, what, 250, 29, 700); say(what, x, 172, 1); F(500, 25); g.fillStyle = P.soft; say(sub, x, 207, 1); },
       front() { g.save(); g.lineWidth = E; g.strokeStyle = P.edge(); g.strokeRect(E / 2, E / 2, W - E, H - E); g.fillStyle = P.on; g.textBaseline = 'middle'; g.textAlign = 'left'; F(700, 20); const u = bare ? '48THDB CARD   ✦   ' : `${big}   ✦   ${what.toUpperCase()}   ✦   ${cg ? 'CGM48' : 'BNK48'}   ✦   48THDB CARD   ✦   `;
-        const run = (len) => { const w0 = g.measureText(u).width, n = Math.max(1, Math.round(len / w0)), s = len / (n * w0); g.save(); g.scale(s, 1); g.fillText(u.repeat(n), 0, 1); g.restore(); };
+        const run = (len) => { const w0 = wd(u), n = Math.max(1, Math.round(len / w0)), s = len / (n * w0); g.save(); g.scale(s, 1); g.fillText(u.repeat(n), 0, 1); g.restore(); };
         for (const [x, y, r, l] of [[E, E / 2, 0, W - 2 * E], [W - E / 2, E, Math.PI / 2, H - 2 * E], [W - E, H - E / 2, Math.PI, W - 2 * E], [E / 2, H - E, -Math.PI / 2, H - 2 * E]]) { g.save(); g.translate(x, y); g.rotate(r); run(l); g.restore(); }
         for (const x of [E / 2, W - E / 2]) for (const y of [E / 2, H - E / 2]) { g.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, r = i % 2 ? 4 : 14; g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } g.fill(); } g.restore();
         logo(E + 26, H - E - 104, 138, P.text); foot(W - E - 30, H - E - 34, P.text, P.soft); },
@@ -82,7 +86,7 @@ export async function dress(look, o) {
       g.save(); g.strokeStyle = foil(); g.globalAlpha = .2; g.lineWidth = 1.3; g.beginPath(); for (let i = 0; i < 96; i++) { const a = i * TAU / 96, r0 = i % 2 ? 150 : 112; g.moveTo(W / 2 + Math.cos(a) * r0, 86 + Math.sin(a) * r0); g.lineTo(W / 2 + Math.cos(a) * (i % 2 ? 560 : 1700), 86 + Math.sin(a) * (i % 2 ? 560 : 1700)); } g.stroke(); g.restore();
       g.fillStyle = foil(); for (let i = 0; i < 90; i++) { const x = 60 + R() * (W - 120), y = 60 + R() * (H - 120), z = R(); g.globalAlpha = .25 + R() * .6; if (z > .86) at(x, y, 0, 1, () => spark(5 + z * 8)); else { g.beginPath(); g.arc(x, y, .8 + z * 1.5, 0, TAU); g.fill(); } } g.globalAlpha = 1;
       /* the heading in the same foil */
-      if (bare) return; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; k.fitText(g, o.head, W - 300, 62, 700); g.fillStyle = P.bg[1]; g.save(); g.shadowColor = P.bg[1]; g.shadowBlur = 26; for (let i = 0; i < 3; i++) g.fillText(o.head, W / 2, 188); g.restore(); g.fillStyle = P.ink || foil(); g.fillText(o.head, W / 2, 188); F(500, 25); g.fillStyle = ink(.74); g.fillText(sub, W / 2, 228); },
+      if (bare) return; g.textBaseline = 'alphabetic'; k.fitText(g, o.head, W - 300, 62, 700); g.fillStyle = P.bg[1]; g.save(); g.shadowColor = P.bg[1]; g.shadowBlur = 26; for (let i = 0; i < 3; i++) say(o.head, W / 2, 188, .5); g.restore(); g.fillStyle = P.ink || foil(); say(o.head, W / 2, 188, .5); F(500, 25); g.fillStyle = ink(.74); say(sub, W / 2, 228, .5); },
     front() { g.save(); g.strokeStyle = g.fillStyle = foil(); notch(24, 0.01); line(2); notch(36, 46); line(3.2); notch(47, 46); line(1.3);
       for (const [x, y, a] of [[50, 50, 0], [W - 50, 50, 1], [W - 50, H - 50, 2], [50, H - 50, 3]]) at(x, y, 0, 1, () => { spark(20, 8, .42); });
       /* the moon goes through its phases down both sides */
@@ -95,8 +99,8 @@ export async function dress(look, o) {
       g.restore();
       logo(98, H - 164, 122, ink(1)); foot(W - 98, H - 98, ink(1), ink(.74)); if (bare) return;
       /* the card's name, as at the foot of a tarot card */
-      g.save(); g.strokeStyle = g.fillStyle = foil(); g.textAlign = 'center'; k.fitText(g, nick, 230, 40, 700); const f1 = g._f, w1 = g.measureText(nick).width; k.fitText(g, what, 250, 23, 500); const f2 = g._f, w = Math.max(w1, g.measureText(what).width) + 72, x = W / 2 - w / 2, y = H - 142, h = 94;
+      g.save(); g.strokeStyle = g.fillStyle = foil(); k.fitText(g, nick, 230, 40, 700); const f1 = g._f, w1 = wd(nick); k.fitText(g, what, 250, 23, 500); const f2 = g._f, w = Math.max(w1, wd(what)) + 72, x = W / 2 - w / 2, y = H - 142, h = 94;
       g.beginPath(); const c = 16; g.moveTo(x + c, y); g.lineTo(x + w - c, y); g.arc(x + w, y, c, Math.PI, Math.PI / 2, true); g.lineTo(x + w, y + h - c); g.arc(x + w, y + h, c, -Math.PI / 2, Math.PI, true); g.lineTo(x + c, y + h); g.arc(x, y + h, c, 0, -Math.PI / 2, true); g.lineTo(x, y + c); g.arc(x, y, c, Math.PI / 2, 0, true); g.closePath(); g.save(); g.fillStyle = P.bg[1]; g.fill(); g.restore(); line(2.2);
-      g.textBaseline = 'alphabetic'; g.font = f1; if (P.ink) g.fillStyle = P.ink; g.fillText(nick, W / 2, y + 48); g.font = f2; g.fillStyle = ink(.88); g.fillText(what, W / 2, y + 77); g.restore(); },
+      g.textBaseline = 'alphabetic'; g.font = g._f = f1; if (P.ink) g.fillStyle = P.ink; say(nick, W / 2, y + 48, .5); g.font = g._f = f2; g.fillStyle = ink(.88); say(what, W / 2, y + 77, .5); g.restore(); },
   };
 }

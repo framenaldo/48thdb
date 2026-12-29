@@ -189,7 +189,7 @@ async function cardShot(keys, own, alb, bare) {
   const n = keys.length, golds = keys.filter((k) => parse(k).f === 'g').length, top = [...HI].find((f) => keys.some((k) => parse(k).f === f)) || 'c';
   const ms = keys.map((k) => X.member(parse(k).id) || { nick: parse(k).id, nameTh: '' });
   const [ims, gds, logo] = await Promise.all([Promise.all(keys.map((k, i) => loadImg(cutOf(k) || X.photo(ms[i])))), Promise.all(keys.map((k) => cutOf(k) ? loadGround(k) : null)), loadImg(LOGO_URL)]);
-  const dr = alb && /^o-/.test(alb.frame || '') ? await (await import('/cardframes.js?v=3')).dress(alb.look, { g, W, H, ...badgeLib.dressed(alb.frame, badgeCtx()), C: badgeCtx(), head: alb.head, sub: alb.sub, k: { loadImg, rr, fitText, font: font3(), tag: TAG, logo } }) : null;
+  const dr = alb && /^o-/.test(alb.frame || '') ? await (await import('/cardframes.js?v=4')).dress(alb.look, { g, W, H, ...badgeLib.dressed(alb.frame, badgeCtx()), C: badgeCtx(), head: alb.head, sub: alb.sub, k: { loadImg, rr, fitText, wide, font: font3(), tag: TAG, logo } }) : null;
   if (dr) dr.ground();
   /* the same night sky as the card backs: deep plum, pink from above, teal from below, a fine diamond weave */
   const cy = alb ? (H + 80) / 2 : 700;
@@ -228,7 +228,7 @@ async function cardShot(keys, own, alb, bare) {
   g.textAlign = 'right'; g.textBaseline = 'middle'; g.font = `600 32px ${font3()}`; g.fillStyle = 'rgba(255,255,255,.8)';
   g.fillText('48thdb.com/cards', W - 64, H - 80);
   g.font = `700 36px ${font3()}`; g.fillStyle = '#fff'; g.fillText(TAG, W - 64, H - 126);
-  if (alb && alb.frame) await badgeLib.drawFrame(g, W, H, alb.frame, badgeCtx(), { loadImg, rr, fitText, midText, font: font3() });
+  if (alb && alb.frame) await badgeLib.drawFrame(g, W, H, alb.frame, badgeCtx(), { loadImg, rr, fitText, midText, wide, font: font3() });
   if (bare) return { bg: c, cy, h: ch };   // the ground of the clip: everything but the card
   return pngOf(c, alb ? '48thdb-album.png' : '48thdb-card.png');
 }
@@ -376,7 +376,7 @@ function draw() {
 /* สมุดตรา (the owner, 27 Dec 2026): cardbadges.js draws it, badges.js says what each badge asks for */
 let badgeLib = null;
 const badgeCtx = () => ({ X, T, esc, D: data, cardHtml, setName, keys: mineKeys(), sets: mySets().map((s) => s.id), ctr: ((me && me.packs.x) || []).length > 0, did: [], bd: me && !me.packs.out ? me.packs.bd || 0 : 0, bdOn: !!(me && !me.packs.out && me.packs.bdOn), ...((me && me.badges) || {}), fresh: freshB });
-const badges = () => badgeLib && !badgeLib.page ? badgeLib : badgeLib ? Promise.resolve(badgeLib) : (badgeLib = import('/cardbadges.js?v=7').then((m) => (badgeLib = m)).catch(() => (badgeLib = null)));
+const badges = () => badgeLib && !badgeLib.page ? badgeLib : badgeLib ? Promise.resolve(badgeLib) : (badgeLib = import('/cardbadges.js?v=8').then((m) => (badgeLib = m)).catch(() => (badgeLib = null)));
 /* the badges come since the book was last open on this device: a dot on the tab, and NEW on each while the book is open */
 let freshB = []; const seenAt = () => '48thdb-badges-seen:' + X.uid;
 const newBadges = () => { const l = (me && me.badges && me.badges.got) || []; let seen = []; try { seen = JSON.parse(localStorage.getItem(seenAt()) || '[]'); } catch (e) { /* none seen, then */ } return l.filter((b) => !seen.includes(b)); };

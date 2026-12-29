@@ -62,7 +62,7 @@ export async function drawFrame(g, W, H, id, C, k) {
   [[0, 0, 1, 1], [W, 0, -1, 1], [0, H, 1, -1], [W, H, -1, -1]].forEach(([x, y, a, c]) => { g.beginPath(); g.moveTo(x, y); g.lineTo(x + 30 * a, y); g.lineTo(x, y + 30 * c); g.closePath(); g.fill(); });
   g.lineWidth = 3; g.strokeStyle = 'rgba(255,255,255,.75)'; k.rr(g, w + 9, w + 9, W - 2 * w - 18, H - 2 * w - 18, 20); g.stroke();
   /* its sticker and its name, on a tab over the lower edge */
-  k.fitText(g, t, 420, 38, 800); const tw = Math.min(420, g.measureText(t).width), pw = tw + 178, x = (W - pw) / 2, y = H - 96; g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 14; g.shadowOffsetY = 4; g.fillStyle = '#fffdf8'; k.rr(g, x, y, pw, 76, 38); g.fill(); g.shadowColor = 'transparent';
+  k.fitText(g, t, 420, 38, 800); const tw = Math.min(420, k.wide(g, t)), pw = tw + 178, x = (W - pw) / 2, y = H - 96; g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 14; g.shadowOffsetY = 4; g.fillStyle = '#fffdf8'; k.rr(g, x, y, pw, 76, 38); g.fill(); g.shadowColor = 'transparent';
   if (im) g.drawImage(im, x + 14, y - 26, 118, 118); g.fillStyle = cg ? '#1f6f66' : '#b5205f'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(t, x + 142, y + 40); g.restore();
 }
 /* the book as a picture: its dotted page, the hardest stickers first */
