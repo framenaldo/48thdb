@@ -5280,6 +5280,7 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
   .mc > img{ position:absolute; inset:4cqw 0 auto 0; width:100%; height:80%; object-fit:cover; object-position:50% 0; -webkit-mask-image:linear-gradient(#000 66%, transparent 98%); mask-image:linear-gradient(#000 66%, transparent 98%); }
   .mc > .mc-gd{ z-index:-1; inset:0; height:100%; object-fit:fill; -webkit-mask-image:none; mask-image:none; }
   .mc::before{ content:""; position:absolute; inset:0; background:linear-gradient(transparent 50%, color-mix(in srgb, var(--b2) 66%, transparent) 78%); }
+  .mc.is-page > img{ inset:0; height:100%; object-fit:fill; -webkit-mask-image:none; mask-image:none; } .mc.is-page::before{ background:linear-gradient(transparent 62%, color-mix(in srgb, color-mix(in srgb, var(--b1) 55%, var(--b2)) 90%, transparent) 76%); }   /* a picture drawn for the whole card, its scene and all (`page`, 29 Dec 2026) */
   .mc::after{ content:""; position:absolute; inset:3.2cqw; border-radius:5cqw; padding:1.6cqw; background:var(--fr); pointer-events:none; -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor; mask:linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
   .mc > b{ position:absolute; z-index:1; left:8cqw; right:8cqw; bottom:9cqw; font:italic 800 15cqw/1 var(--font); letter-spacing:-.01em; text-transform:uppercase; white-space:nowrap; overflow:hidden; color:#fff; text-shadow:0 1px 4px rgba(0,0,0,.6); }
   .mc > b.is-long{ font-size:11cqw; } .mc.is-g > b{ color:#f7d680; }
@@ -21729,6 +21730,7 @@ const CARD_SERIES = [   // in the order the songs came out: the page shows the n
   { id:'totsuzen', x:['cgm-lookked'], name:'Totsuzen Do Love Me!', members:cardIds('cgm', 'lookked nana jingjing prae lingling ginna ploen kwan emma') },
   { id:'wink', x:['bnk-pancake'], name:'Colorcon Wink', members:cardIds('bnk', 'fame hoop janry marine micha monet patt wawa arlee berry emmy jew l palmmy pancake proud saonoi sindy yoghurt galeya khaimook mayji nall nammonn neen niya') },
   { id:'hokori', x:['cgm-nana', 'cgm-lingling'], name:'Hokori no Oka', members:cardIds('cgm', 'lookked nana jingjing prae lingling else ginna ploen kwan nisha valentine satangpound praifa shenae emma hongyok') },
+  { id:'kangaroo', page:true, x:['bnk-blythe', 'cgm-nisha'], name:'12-gatsu no Kangaroo', members:[...cardIds('bnk', 'marine arlee berry l blythe mayji mirin nammonn'), ...cardIds('cgm', 'lookked lingling ginna nisha')] },   // page: a picture for the whole card, she and the scene of its promotion round her (29 Dec 2026)
   { id:'lantern', x:['bnk-niya'], name:'Sky Lantern Wish', members:cardIds('bnk', 'hoop jew galeya nall niya') },
   { id:'masaka', x:['bnk-janry'], name:'Masaka no Confession', members:CARD_BNK },
   { id:'doushitemo', x:['bnk-luksorn'], name:'Doushitemo Kimi ga Suki da', members:cardIds('bnk', 'luksorn mail praew blythe cartoon grape inkcha khowjow mint mirin rose') },
@@ -21741,7 +21743,8 @@ const CARD_SERIES = [   // in the order the songs came out: the page shows the n
   { id:'koi', x:['cgm-jingjing'], name:'Koi Tsunjatta', members:CARD_CGM.filter(id => !/-(chifa|tara|punpon|lewlew|namphet)$/.test(id)) },
   { id:'kibou-ressha', x:['cgm-lewlew'], name:'Kibou Ressha', members:cardIds('cgm', 'chifa tara punpon lewlew namphet') },
   { id:'kimi', x:['cgm-prae', 'bnk-praew'], name:'Kimi to Doko ka e Ikitai', members:[...CARD_BNK, ...CARD_CGM] },
-  { id:'cnx', x:['cgm-lookked', 'cgm-prae'], name:'สถานีเชียงใหม่', en:'Chiang Mai Station', members:CARD_CGM }];
+  { id:'cnx', x:['cgm-lookked', 'cgm-prae'], name:'สถานีเชียงใหม่', en:'Chiang Mai Station', members:CARD_CGM },
+  { id:'sawmhuay', page:true, name:'สาวหมวย', en:'Saw Mhuay', members:cardIds('bnk', 'grape mail blythe mirin') }];
 
 const GE_HISTORY = [
   { id:'ge1', n:1, title:'BNK48 6th Single Senbatsu General Election', date:'2019-01-26', venue:'IMPACT Arena, Muang Thong Thani', single:'bnk-s6', unit:'votes', bands:[16,16],
@@ -42528,9 +42531,9 @@ function cardsPaint(p, album, b){
   else if(n === _cardsN) return;
   _cardsN = n; render();
 }
-const cardSm = (set, id) => `/photos/cardcut/${set.cut || set.id}/${id}-s.webp`;
+const cardSm = (set, id, f) => `/photos/cardcut/${set.cut || set.id}/${id}${set.page && f === 'x' ? '-x' : ''}-s.webp`;
 function miniCard(set, id, f, name){ const m = getMember(id), g = /^cgm/.test(id) ? 'cgm' : 'bnk';
-  return `<span class="mc is-${f} is-${g}"><img class="mc-gd" src="/bg/card-${f === 'g' ? f : f + '-' + g}-2.webp" alt=""><img src="${cardSm(set, id)}" alt="" loading="lazy" decoding="async">${f === 'x' ? `<img class="mc-ft" src="/bg/card-xf-${g}-2.webp" alt="">` : ''}${name && m ? `<b${nickName(m).length > 9 ? ' class="is-long"' : ''} data-noloc>${escapeHtml(nickName(m))}</b>` : ''}</span>`; }
+  return `<span class="mc is-${f} is-${g}${set.page ? ' is-page' : ''}"><img class="mc-gd" src="/bg/card-${f === 'g' ? f : f + '-' + g}-2.webp" alt=""><img src="${cardSm(set, id, f)}" alt="" loading="lazy" decoding="async">${f === 'x' ? `<img class="mc-ft" src="/bg/card-xf-${g}-2.webp" alt="">` : ''}${name && m ? `<b${nickName(m).length > 9 ? ' class="is-long"' : ''} data-noloc>${escapeHtml(nickName(m))}</b>` : ''}</span>`; }
 /* the home page's tile: packs waiting, or how far the album has come; two of the reader's own cards behind the pack, or two of the day's */
 /* the cards shown to a reader with none of their own: faces of their sets (card/sets.json), never one a pack would have shown first (the owner, 27 Dec 2026) */
 const CARD_FACES = [['kimi', 'bnk-praew'], ['cnx', 'cgm-lookked'], ['pony', 'bnk-pancake'], ['koi', 'cgm-jingjing']];
@@ -42601,8 +42604,8 @@ function cardsCtx(){
 }
 function cardsLoad(){
   return _cardsLoad || (_cardsLoad = new Promise((ok, no) => {
-    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/cardpack.css?v=67'; document.head.appendChild(css);
-    const js = document.createElement('script'); js.src = '/cardpack.js?v=94'; js.onload = ok; js.onerror = no; document.head.appendChild(js);
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/cardpack.css?v=68'; document.head.appendChild(css);
+    const js = document.createElement('script'); js.src = '/cardpack.js?v=95'; js.onload = ok; js.onerror = no; document.head.appendChild(js);
   }));
 }
 /* one of her cards held up, from her page */
