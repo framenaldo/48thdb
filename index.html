@@ -6255,6 +6255,9 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
   .fb-item-body p{ margin:0 0 4px; font-size:14px; line-height:1.5; white-space:pre-wrap; word-break:break-word; }
   .fb-item-body small{ font-size:11.5px; color:var(--ink-soft); }
   .fb-del{ border:0; background:none; color:var(--ink-soft); cursor:pointer; font-size:14px; padding:2px 4px; }
+  .fb-mute-b{ align-self:flex-start; padding-inline:2px; }
+  .fb-mute{ display:flex; flex-direction:column; max-height:360px; overflow:auto; }
+  .fb-mute > div{ display:flex; align-items:center; gap:10px; padding:7px 2px; border-top:1px solid var(--line); font-size:18px; line-height:1; } .fb-mute small{ flex:1; min-width:0; font-size:12.5px; line-height:1.4; color:var(--ink-soft); font-variant-numeric:tabular-nums; }
   .gec-thb{ margin:-6px 0 10px; font-size:13px; font-weight:700; color:var(--ink-soft); }
   .gec-thb label{ display:inline-flex; align-items:center; gap:4px; margin-left:4px; font-weight:600; }
   .gec-vs em + em{ margin-top:1px; }
@@ -30659,6 +30662,8 @@ const fbRateOf = f => Math.min(5, Math.max(1, Math.round(+f.rate) || 3));   // o
 function renderFeedbackInbox(){
   if(!state.isOwner) return '';
   const rateOf = fbRateOf, list = state.feedback || [];
+  // those who wrote something come first; a face tapped and no more is in the figures above, and folded away here (the owner, 30 Dec 2026: row after row of "nothing written" hid the words)
+  const said = list.filter(f => String(f.text || '').trim()), mute = list.filter(f => !said.includes(f)), muteOn = visitsOpen.has('fb-mute');
   const seen = [1, 2, 3, 4, 5].map(k => list.filter(f => rateOf(f) === k).length), by = fbTot ? fbTot.map((c, i) => Math.max(c, seen[i])) : seen;
   const n = by.reduce((t, c) => t + c, 0), left = n - list.length, more = fbTot ? left > 0 : list.length >= FB_PAGE && list.length % FB_PAGE === 0;
   const avg = n ? by.reduce((t, c, i) => t + c * (i + 1), 0) / n : 0;
@@ -30669,10 +30674,12 @@ function renderFeedbackInbox(){
     ${n ? `<div class="fb-inbox">
       <div class="fb-sum"><b>${avg.toFixed(2)}</b><span>${FB_FACES[Math.max(0, Math.round(avg) - 1)][0]} เฉลี่ยจาก ${n} ความเห็น</span></div>
       <div class="fb-dist">${by.map((c, i) => `<div class="fb-drow"><span>${FB_FACES[i][0]}</span><i><b style="width:${(c / top * 100).toFixed(1)}%"></b></i><em>${c}</em></div>`).reverse().join('')}</div>
-      <div class="fb-list">${list.map(f => `<article class="fb-item"><span class="fb-item-face">${FB_FACES[rateOf(f) - 1][0]}</span>
-        <div class="fb-item-body">${f.text ? `<p>${escapeHtml(f.text)}</p>` : '<p class="muted-note">ไม่ได้เขียนอะไร</p>'}
+      ${said.length ? `<div class="fb-list">${said.map(f => `<article class="fb-item"><span class="fb-item-face">${FB_FACES[rateOf(f) - 1][0]}</span>
+        <div class="fb-item-body"><p>${escapeHtml(f.text)}</p>
           <small>${when(f)}${f.view ? ` · จากหน้า ${escapeHtml(f.view)}` : ''}</small></div>
-        <button class="fb-del" data-action="fb-del" data-id="${f.id}" aria-label="ลบ">✕</button></article>`).join('')}</div>
+        <button class="fb-del" data-action="fb-del" data-id="${f.id}" aria-label="ลบ">✕</button></article>`).join('')}</div>` : ''}
+      ${mute.length ? `<button class="vis-more fb-mute-b" data-action="vis-fold" data-id="fb-mute" aria-expanded="${muteOn}">แตะหน้าอย่างเดียว ไม่ได้เขียน (${mute.length.toLocaleString()})<svg class="vis-ch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+      ${muteOn ? `<div class="fb-mute">${mute.map(f => `<div><span>${FB_FACES[rateOf(f) - 1][0]}</span><small>${when(f)}${f.view ? ` · จากหน้า ${escapeHtml(f.view)}` : ''}</small><button class="fb-del" data-action="fb-del" data-id="${f.id}" aria-label="ลบ">✕</button></div>`).join('')}</div>` : ''}` : ''}
       ${more ? `<button class="chip chip-link" style="align-self:center" data-action="fb-more">${fbTot ? `ดูเก่ากว่านี้ (อีก ${left.toLocaleString()})` : 'ดูเก่ากว่านี้'}</button>` : ''}</div>`
       : `<p class="muted-note">ยังไม่มีฟีดแบ็ก</p>`}`;
 }
