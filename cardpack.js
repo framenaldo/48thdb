@@ -1613,33 +1613,46 @@ function gateHtml() {
     ${g.list.length ? `<div class="cp-doms">${g.list.slice(0, 24).map((x) => `<span${x.no ? ' class="is-no"' : ''} ><span data-noloc>${esc(x.d)}</span> <b>${num(x.l.length)}</b>${x.tmp ? tmpTag() : ''}</span>`).join('')}${g.list.length > 24 ? `<span>+${num(g.list.length - 24)}</span>` : ''}</div>` : ''}
     <button class="cp-btn is-quiet cp-gvb" data-cp="gate">${T('เลือกเมลที่จะพัก', 'Choose which to hold')}</button></div>`;
 }
-function askGate() {
+/* going in to see a service's accounts and back again keeps the ticks not saved yet, and the place in the list; saving leaves the list open (the owner, 30 Dec 2026: to hold many quickly) */
+let gateAt = null;
+const gateNow = () => ({ on: alike.gate.list.filter((x) => x.no).map((x) => x.d), all: alike.gate.all, top: 0, saved: false });
+const gateSame = (at) => { const g = gateNow(); return at.all === g.all && at.on.length === g.on.length && at.on.every((d) => g.on.includes(d)); };   // the ticks are what the bank has
+function gateRows(on, all) {
+  const g = alike.gate;
+  return `${g.list.map((x, i) => `<label class="cp-al-p"><input type="checkbox" value="${esc(x.d)}"${on.includes(x.d) ? ' checked' : ''}><div><span><span data-noloc>${esc(x.d)}</span>${x.tmp ? tmpTag() : ''}</span><small>${T(`${num(x.l.length)} บัญชี · แกะซองแล้ว ${num(x.open)}`, `${num(x.l.length)} account${x.l.length > 1 ? 's' : ''} · ${num(x.open)} opened a pack`)}${x.l.some((y) => y.st === 'hold') ? T(` · พักอยู่ก่อนแล้ว ${num(x.l.filter((y) => y.st === 'hold').length)}`, ` · ${num(x.l.filter((y) => y.st === 'hold').length)} already on hold`) : ''}</small></div>${x.l.length ? `<button type="button" class="cp-link cp-al-see" data-cp="gate-see" data-i="${i}">${T('ดูบัญชี ›', 'Accounts ›')}</button>` : ''}</label>`).join('')}
+    <label class="cp-al-p is-new"><input type="checkbox" data-all${all ? ' checked' : ''}><div><span>${T('เมลใหม่ที่ไม่เคยเห็น', 'Any not seen before')}</span><small>${T('พักให้เองทันทีที่มีคนใช้เมลที่ไม่อยู่ในรายการนี้', 'Held at once when somebody comes with one that is not listed here')}</small></div></label>`;
+}
+function askGate(at = gateNow()) {
   const g = alike.gate;
   const el = sheet(`<h2 class="cp-sh">${T('พักเมลไหนบ้าง?', 'Which to hold?')}</h2><p class="cp-hint">${T('เมลที่ติ๊กจะเปิดซองใหม่ไม่ได้ จนกว่าจะเชื่อมบัญชี Google<br>ยังให้ รับ และแลกการ์ดได้ การ์ดไม่หาย', 'Those ticked open no new packs till they link Google.<br>They still give, take and trade, and keep their cards.')}</p>
     ${g.list.length ? `<p class="cp-hint cp-tmp-n">${g.tmp ? T('ป้าย “ใช้แล้วทิ้ง” มาจากรายชื่อสาธารณะ<br>เมลที่ไม่มีป้ายอาจแค่ยังไม่อยู่ในรายชื่อ', '“Throw-away” comes from a public list.<br>One with no mark may just not be on it yet.') : T('ตอนนี้โหลดรายชื่อเมลใช้แล้วทิ้งไม่ได้ เลยยังไม่มีป้าย', 'The list of throw-away services did not load, so none is marked.')}</p>` : ''}
     ${g.list.length > 1 ? `<div class="cp-alb-h"><span></span><button class="cp-link" data-cp="gate-all"></button></div>` : ''}
-    <div class="cp-al-l">${g.list.map((x, i) => `<label class="cp-al-p"><input type="checkbox" value="${esc(x.d)}"${x.no ? ' checked' : ''}><div><span><span data-noloc>${esc(x.d)}</span>${x.tmp ? tmpTag() : ''}</span><small>${T(`${num(x.l.length)} บัญชี · แกะซองแล้ว ${num(x.open)}`, `${num(x.l.length)} account${x.l.length > 1 ? 's' : ''} · ${num(x.open)} opened a pack`)}${x.l.some((y) => y.st === 'hold') ? T(` · พักอยู่ก่อนแล้ว ${num(x.l.filter((y) => y.st === 'hold').length)}`, ` · ${num(x.l.filter((y) => y.st === 'hold').length)} already on hold`) : ''}</small></div>${x.l.length ? `<button type="button" class="cp-link cp-al-see" data-cp="gate-see" data-i="${i}">${T('ดูบัญชี ›', 'Accounts ›')}</button>` : ''}</label>`).join('')}
-    <label class="cp-al-p is-new"><input type="checkbox" data-all${g.all ? ' checked' : ''}><div><span>${T('เมลใหม่ที่ไม่เคยเห็น', 'Any not seen before')}</span><small>${T('พักให้เองทันทีที่มีคนใช้เมลที่ไม่อยู่ในรายการนี้', 'Held at once when somebody comes with one that is not listed here')}</small></div></label></div>
+    <div class="cp-al-l">${gateRows(at.on, at.all)}</div>
     <p class="cp-hint">${T('Gmail, Hotmail, Outlook, iCloud, Yahoo<br>และอีเมลสถานศึกษาไทย เปิดซองได้เสมอ', 'Gmail, Hotmail, Outlook, iCloud, Yahoo and Thai schools<br>always play.')}</p>
-    <div class="cp-acts cp-alb-go"><button class="cp-btn" data-cp="gate-go">${T('บันทึก', 'Save')}</button><button class="cp-btn is-quiet" data-cp="close">${T('ยกเลิก', 'Cancel')}</button></div>`, 'is-alm');
-  el.querySelector('.cp-al-l').onchange = () => gateCount(el); gateCount(el);
+    <div class="cp-acts cp-alb-go"><button class="cp-btn" data-cp="gate-go"></button><button class="cp-btn is-quiet" data-cp="close">${T('ปิด', 'Close')}</button></div>`, 'is-alm');
+  el.querySelector('.cp-al-l').onchange = () => gateCount(el); gateCount(el, at.saved && gateSame(at));
+  if (at.top) { el.classList.add('is-on'); el.querySelector('.cp-sheet').scrollTop = at.top; }
 }
+const gateTicks = (el) => ({ on: gateBox(el).filter((x) => x.checked).map((x) => x.value), all: el.querySelector('[data-all]').checked, top: el.querySelector('.cp-sheet').scrollTop, saved: el.querySelector('[data-cp="gate-go"]').disabled });
 const gateBox = (el) => [...el.querySelectorAll('.cp-al-p input:not([data-all])')];
-function gateCount(el) {
+function gateCount(el, saved) {
+  const go = el.querySelector('[data-cp="gate-go"]'); go.disabled = !!saved; go.textContent = saved ? T('บันทึกแล้ว', 'Saved') : T('บันทึก', 'Save');
   const l = gateBox(el), on = l.filter((x) => x.checked).map((x) => x.value), n = alike.gate.list.filter((x) => on.includes(x.d)).reduce((a, x) => a + x.n, 0), h = el.querySelector('.cp-alb-h'); if (!h) return;
   h.querySelector('span').textContent = T(`เลือก ${num(on.length)} เมล · พักด้วยข้อนี้ ${num(n)} บัญชี`, `${num(on.length)} picked · holds ${num(n)} accounts`); h.querySelector('button').textContent = on.length === l.length ? T('ไม่เลือกเลย', 'None') : T('เลือกทั้งหมด', 'All');
 }
 function gateSave(b) {
   const el = b.closest('.cp-ov'), l = gateBox(el), of = (v) => l.filter((x) => x.checked === v).map((x) => x.value); b.disabled = true;
-  api('/gate', { no: of(true), yes: of(false), all: el.querySelector('[data-all]').checked }).then((r) => { alike = r; closeSheet(); if (view === 'packs') draw(); X.toast(T('บันทึกแล้ว', 'Saved')); }, () => { b.disabled = false; X.toast(T('ทำไม่สำเร็จ ลองใหม่อีกครั้ง', 'It did not go through, try again')); });
+  api('/gate', { no: of(true), yes: of(false), all: el.querySelector('[data-all]').checked }).then((r) => {
+    alike = r; if (view === 'packs') draw();
+    if (el.isConnected) { const at = gateTicks(el); el.querySelector('.cp-al-l').innerHTML = gateRows(at.on, at.all); gateCount(el, gateSame(at)); } X.toast(T('บันทึกแล้ว', 'Saved')); }, () => { b.disabled = false; X.toast(T('ทำไม่สำเร็จ ลองใหม่อีกครั้ง', 'It did not go through, try again')); });
 }
 /* one group: which accounts, and what to do with them. Those on hold are picked to begin with */
 function alSheet(i, one, dom) {   // `one`: a group of sameCard, where the oldest account is left out to begin with
   const g = one ? same && same.groups && same.groups[i] && same.groups[i].l : dom ? alike.gate.list[i].l : alike && alike.groups && alike.groups[i]; if (!g) return;
   const some = g.some((x) => x.st === 'hold');
-  const el = sheet(`<h2 class="cp-sh">${one ? T(`${num(g.length)} บัญชี น่าจะคนเดียวกัน`, `${num(g.length)} accounts, probably one person`) : dom ? `<span data-noloc>${esc(alike.gate.list[i].d)}</span>` : T(`${num(g.length)} บัญชีที่ชื่อคล้ายกัน`, `${num(g.length)} accounts of one name`)}</h2><div class="cp-alb-h"><span></span><button class="cp-link" data-cp="al-all"></button></div>
+  const el = sheet(`<h2 class="cp-sh">${one ? T(`${num(g.length)} บัญชี น่าจะคนเดียวกัน`, `${num(g.length)} accounts, probably one person`) : dom ? `<button class="back-btn is-cap" data-cp="gate-back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>${T('กลับ', 'Back')}</button><span data-noloc>${esc(alike.gate.list[i].d)}</span>` : T(`${num(g.length)} บัญชีที่ชื่อคล้ายกัน`, `${num(g.length)} accounts of one name`)}</h2><div class="cp-alb-h"><span></span><button class="cp-link" data-cp="al-all"></button></div>
     <div class="cp-al-l">${(one ? `<p class="cp-hint cp-sm-w">${sameWhy(same.groups[i])}</p>` : '') + g.map((x, j) => `<label class="cp-al-p"><input type="checkbox" value="${esc(x.a)}"${(!some && !dom && !(one && !j)) || x.st === 'hold' ? ' checked' : ''}><div>${alRow(x)}</div></label>`).join('')}</div>
-    <div class="cp-acts cp-alb-go"><button class="cp-btn" data-cp="al-hold">${T('พัก', 'Hold')}</button><button class="cp-btn is-quiet" data-cp="al-ok">${T('อนุญาต', 'Let through')}</button><button class="cp-btn is-quiet" data-cp="al-back">${T('ดึงการ์ดคืน', 'Take cards back')}</button></div>`, 'is-alm');
+    <div class="cp-acts cp-alb-go"><button class="cp-btn" data-cp="al-hold">${T('พัก', 'Hold')}</button><button class="cp-btn is-quiet" data-cp="al-ok">${T('อนุญาต', 'Let through')}</button><button class="cp-btn is-quiet" data-cp="al-back">${T('ดึงการ์ดคืน', 'Take cards back')}</button></div>`, dom ? 'is-alm is-dom' : 'is-alm'); if (dom) el.classList.add('is-on');
   el._g = g; el._at = { one, dom, a: g[0].a }; el.querySelector('.cp-al-l').onchange = () => alCount(el); alCount(el);
 }
 /* the same group once more, after the sheet about taking cards back: found by its first account, since the groups may have changed places. The same ones are picked */
@@ -2191,7 +2204,8 @@ function onClick(e) {
   if (a === 'gate') { askGate(); return; }
   if (a === 'gate-go') { gateSave(b); return; }
   if (a === 'gate-all') { const el = b.closest('.cp-ov'), l = gateBox(el), v = !l.every((x) => x.checked); l.forEach((x) => { x.checked = v; }); gateCount(el); return; }
-  if (a === 'gate-see') { alSheet(+b.dataset.i, false, true); return; }
+  if (a === 'gate-back') { askGate(gateAt || gateNow()); return; }
+  if (a === 'gate-see') { gateAt = gateTicks(b.closest('.cp-ov')); gateAt.top = gateAt.top || 1; alSheet(+b.dataset.i, false, true); return; }
   if (a === 'signin') { closeSheet(); return X.signIn(); }
   if (a === 'tab') { albumQ = ''; view = b.dataset.v; draw(); return; }
   if (a === 'amem') { step = true; albumSet = 'm-' + b.dataset.v; draw(); return; }   // a page of its own, so going back lands on the piles where they were
