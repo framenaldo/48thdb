@@ -412,7 +412,7 @@ function lotCard() {
     ${on.length ? `<div class="cp-lot-sum"><strong>${num(sum3(all.left))}</strong><span>${T(`ใบที่เหลือ จาก ${num(sum3(all.of))} ใบ`, `cards left of ${num(sum3(all.of))}`)}</span><em>${T(`อยู่ในอัลบั้มแล้ว ${num(sum3(all.of) - sum3(all.left))} ใบ`, `${num(sum3(all.of) - sum3(all.left))} in albums`)}</em></div>${lotBars(all)}` : ''}
     ${!on.length ? `${lotForm('*', T(`ปล่อยทุกชุด (${free.length} ชุด)`, `Release every set (${free.length})`))}
     <p>${T('จำนวนต่อเมมเบอร์ 1 คนในแต่ละชุด ปล่อยแล้วลดไม่ได้ และเป็นเพดานของทุกล็อตต่อไป', 'How many of each member in a set. Once released it cannot be cut, and it is the ceiling of every lot after.')}</p>` : ''}
-    ${on.length ? `${lotRuns()}<button class="cp-btn cp-more-b" data-cp="even">${T('ปล่อยรอบสมดุล', 'Release a balanced round')}</button><p class="cp-even-n">${T('เลือกได้ว่าจะปล่อยสมดุลทุกระดับ หรือ Common ล้วน', 'All the levels in balance, or Common alone')}</p><button class="cp-btn is-quiet cp-more-b" data-cp="more">${T(`ปล่อยล็อต ${openLots()[0]}`, `Release lot ${openLots()[0]}`)}</button>` : ''}
+    ${on.length ? `${lotRuns()}<button class="cp-btn cp-more-b" data-cp="even">${T('ปล่อยรอบสมดุล', 'Release a balanced round')}</button><p class="cp-even-n">${T('เลือกได้ว่าจะปล่อยสมดุลทุกระดับ หรือ Common ล้วน', 'All the levels in balance, or Common alone')}</p><button class="cp-btn is-quiet cp-more-b" data-cp="more">${T(`ปล่อยล็อต ${openLots()[0]}`, `Release lot ${openLots()[0]}`)}</button><p class="cp-even-n cp-more-w">${lotNames(me.lot.filter((L) => L.lot === openLots()[0]))}</p>` : ''}
     ${on.length ? ctrLot() + restLot() : ''}
     <details class="cp-lot-each" data-fold="lots"${folds.lots ? ' open' : ''}><summary>${T(`ดูทีละชุด (${me.lot.length})`, `One set at a time (${me.lot.length})`)}</summary>${me.lot.map(lotOne).join('')}</details></section>`;
 }
@@ -523,6 +523,12 @@ function askLots(form) {
 }
 /* the next lot: every set at once or some of them, as many as the lot before unless the owner takes a level down; asked about before it goes */
 const openLots = () => [...new Set(me.lot.map((L) => L.lot))].sort((a, b) => a - b), lotName = (n) => T(`ล็อต ${n}`, `Lot ${n}`);
+/* which songs a lot goes out for, by name (the owner, 29 Dec 2026: "lot 3, 2 sets" did not say which, and two had gone out by mistake). A few are named;
+   nearly all of them, those left out; anything between, the first few */
+function lotNames(l) {
+  const out = me.lot.filter((L) => !l.includes(L)), nm = (x) => x.map((L) => `<b data-noloc>${esc(lotNm(L))}</b>`).join(', ');
+  return l.length <= 6 ? nm(l) : !out.length ? T(`ทุกเพลง (${l.length})`, `Every song (${l.length})`) : out.length <= 6 ? T(`ทุกเพลง ยกเว้น ${nm(out)}`, `Every song but ${nm(out)}`) : T(`${nm(l.slice(0, 4))} และอีก ${l.length - 4} เพลง`, `${nm(l.slice(0, 4))} and ${l.length - 4} more`);
+}
 function moreForm(id, was) {
   const at = was ? { ...was } : { lot: id ? me.lot.find((L) => L.id === id).lot : openLots()[0], ids: id ? [id] : null, set: {} };
   const el = sheet(`<h2 class="cp-sh"></h2><form class="cp-gf cp-more"></form>`, 'is-lots is-more'), f = el.querySelector('form');
@@ -537,7 +543,7 @@ function moreForm(id, was) {
     hint.innerHTML = !p.l.length ? T('เลือกอย่างน้อย 1 ชุด', 'Pick at least one set') : !p.all ? T('ใส่จำนวนอย่างน้อย 1 ระดับ', 'Set a number for at least one level') : `${T(`รวม ${num(p.all)} ใบ ใน ${p.l.length} ชุด`, `${num(p.all)} cards in ${p.l.length} sets`)}${p.add.g && at.lot > 1 ? `<br>${T('Gold ที่แฟน ๆ มีอยู่แล้วจะหายากน้อยลง', 'The Gold cards readers hold become less rare')}` : ''}`; };
   const fill = () => { const l = pool(), lots = openLots(); el.querySelector('.cp-sh').textContent = T(`ปล่อยล็อต ${at.lot}`, `Release lot ${at.lot}`);
     f.innerHTML = `${lots.length > 1 ? `<div><em>${T('ล็อตไหน', 'Which lot')}</em><div class="cp-gf-p" role="radiogroup">${lots.map((n) => pill('lot', n, n === at.lot, `${lotName(n)} · ${T(`${me.lot.filter((L) => L.lot === n).length} ชุด`, `${me.lot.filter((L) => L.lot === n).length} sets`)}`)).join('')}</div></div>` : ''}
-    <div><em>${T('ชุดไหน', 'Which sets')}</em><div class="cp-gf-p" role="radiogroup">${pill('all', 1, !at.ids, T(`ทุกชุด (${l.length})`, `Every set (${l.length})`))}${pill('all', '', !!at.ids, T('เลือกชุดเอง', 'Pick the sets'))}</div>
+    <div><em>${T('ชุดไหน', 'Which sets')}</em><div class="cp-gf-p" role="radiogroup">${pill('all', 1, !at.ids, T(`ทุกชุด (${l.length})`, `Every set (${l.length})`))}${pill('all', '', !!at.ids, T('เลือกชุดเอง', 'Pick the sets'))}</div><p class="cp-more-w">${lotNames(l)}</p>
       <div class="cp-more-l">${l.map((L) => `<label><input type="checkbox" name="set" value="${esc(L.id)}"${at.ids && at.ids.includes(L.id) ? ' checked' : ''}><i></i><b data-noloc>${esc(setName(data.series.find((x) => x.id === L.id)) || L.id)}</b><small>${L.runs.length >= at.lot ? T('ปล่อยแล้วบางส่วน', 'released in part') : L.left ? T(`เหลือ ${num(sum3(L.left))}`, `${num(sum3(L.left))} left`) : ''}</small></label>`).join('')}</div></div>
     <div><em>${T('เมมเบอร์คนละกี่ใบ', 'How many of each member')}</em><div class="cp-lot-g cp-more-n">${['g', 'h', 'c'].map((k) => `<div class="is-${k}"><em>${FIN[k][1]} ${FIN[k][0]}</em><span class="cp-qty"><button type="button" data-d="-1" aria-label="${T('ลด', 'Less')} ${FIN[k][0]}">−</button><input name="${k}" type="number" inputmode="numeric" min="0" step="1" aria-label="${FIN[k][0]}"><button type="button" data-d="1" aria-label="${T('เพิ่ม', 'More')} ${FIN[k][0]}">+</button></span><small></small></div>`).join('')}</div></div>
     <p class="cp-hint"></p><button class="cp-btn is-big">${T('ต่อไป', 'Next')}</button>`; sum(); };
@@ -554,7 +560,7 @@ function moreForm(id, was) {
 }
 function askMore(p) {
   moreAsk = p; const one = p.l.length === 1 && data.series.find((x) => x.id === p.l[0].id), n = p.at.lot;
-  sheet(`<h2 class="cp-sh">${one ? T(`ปล่อยล็อต ${n} ของ <span data-noloc>${esc(setName(one))}</span> เลยไหม?`, `Release lot ${n} of <span data-noloc>${esc(setName(one))}</span>?`) : T(`ปล่อยล็อต ${n} จำนวน ${p.l.length} ชุดเลยไหม?`, `Release lot ${n} of ${p.l.length} sets?`)}</h2>
+  sheet(`<h2 class="cp-sh">${one ? T(`ปล่อยล็อต ${n} ของ <span data-noloc>${esc(setName(one))}</span> เลยไหม?`, `Release lot ${n} of <span data-noloc>${esc(setName(one))}</span>?`) : T(`ปล่อยล็อต ${n} จำนวน ${p.l.length} ชุดเลยไหม?`, `Release lot ${n} of ${p.l.length} sets?`)}</h2>${one ? '' : `<p class="cp-more-w">${lotNames(p.l)}</p>`}
     <div class="cp-lot-g is-ask">${['g', 'h', 'c'].map((f) => `<div class="is-${f}${p.add[f] ? '' : ' is-0'}"><em>${FIN[f][1]} ${FIN[f][0]}</em><strong>${p.add[f] ? '+' + num(p.add[f]) : '–'}</strong><small>${p.add[f] ? T(`คนละ ${num(p.v[f])} ใบ`, `${num(p.v[f])} of each`) : T('ไม่ปล่อย', 'none')}</small></div>`).join('')}</div>
     <p class="cp-hint">${T(`รวม ${num(p.all)} ใบ รวมกับที่เหลืออยู่ ซองทุกแบบสุ่มเจอได้ทันที`, `${num(p.all)} cards join what is left. Every pack can draw them straight away.`)}<br><b>${T('ปล่อยแล้วเอาคืนไม่ได้', 'Once released, they cannot be taken back.')}</b></p>
     <div class="cp-acts"><button class="cp-btn" data-cp="more-go">${T('ปล่อยเลย', 'Release')}</button><button class="cp-btn is-quiet" data-cp="more-edit">${T('กลับไปแก้', 'Change it')}</button></div>`, 'is-lots');
