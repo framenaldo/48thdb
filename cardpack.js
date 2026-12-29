@@ -300,7 +300,7 @@ function packList() {
   if (p.bd !== undefined) { const n = (me.badges || {}).n || 0, less = 5 - n % 5;
     out.push({ kind: 'bd', on: p.bdOn, n: p.bdOn ? p.bd : 0, book: !p.bdOn, title: T('ซองจากสมุดตรา', 'Badge pack'), sub: p.bdOn ? p.bd > 1 ? T(`มี ${p.bd} ซอง เปิดได้วันละ 1 ซอง`, `${p.bd} waiting: one a day`) : T('เปิดได้ 1 ซอง มี 1 ใบ', '1 pack to open, one card') : p.bd ? T(`วันนี้เปิดแล้ว เหลือ ${p.bd} ซอง เปิดได้อีกพรุ่งนี้`, `Opened today: ${p.bd} left, the next one tomorrow`) : T(`อีก ${less} ตรา ได้ 1 ซอง`, `${less} more badge${less === 1 ? '' : 's'} for a pack`) }); }
   (p.gift || []).forEach((g) => out.unshift({ kind: 'gift', on: true, c: g.c, each: g.each, title: g.name ? `<span data-noloc>${esc(g.name)}</span>` : T('ซองของขวัญ', 'Gift pack'), sub: T(`รับมาแล้ว ข้างในมีการ์ด ${g.each} ใบ`, `Yours to open: ${g.each} card${g.each > 1 ? 's' : ''}`) }));
-  const chName = { quiz: T('แบบทดสอบ 48', '48 quiz'), photo: T('ทายจากรูป', 'Guess the photo'), order: T('เรียงลำดับ', 'Put in order') }[p.chType];
+  const chName = { quiz: T('แบบทดสอบ 48', '48 quiz'), photo: T('ทายจากรูป', 'Guess the photo'), order: T('เรียงลำดับ', 'Put in order'), shadow: T('ทายเงา', 'Guess the shadow') }[p.chType];
   out.push({ kind: 'ch', sum: p.chSum && p.ch !== 'passed', on: p.ch === 'passed', play: p.ch === 'ready' || p.ch === 'playing', title: `${T('ภารกิจวันนี้', "Today's challenge")} · <span class="cp-nw">${chName}</span>`,
     sub: { ready: T('ผ่านครบทุกข้อ ได้การ์ด 1 ใบ · เล่นได้ครั้งเดียว', 'Get every one right for a card · one try'), playing: T('เล่นต่อ', 'Carry on'),
       passed: T('ผ่านแล้ว! เปิดซองได้', 'Passed! Open your pack'), failed: T('วันนี้ไม่ผ่าน พรุ่งนี้ลองใหม่', 'Not today — try again tomorrow'),
@@ -2036,14 +2036,24 @@ async function boxPick(b) {
 }
 async function play() {
   let q;
-  try { q = await api('/ch/start', {}); }
+  try { q = await api('/ch/start', { sh: 1 }); await shLoad(q); }
   catch (e) { me = await api('/me').catch(() => me); draw(); X.toast(T('วันนี้เล่นไปแล้ว', 'Already played today')); return; }
   ch = { q, lives: 1 };
   showQ();
 }
+/* the shadow game (the owner, 29 Dec 2026): a card's cut-out all black, the light coming up a little as the time runs out, and her in colour once it is answered.
+   The picture is here before the question is shown, so a slow line does not eat the time */
+const shImg = (q) => `${X.api}/cards/img?t=${encodeURIComponent(q.q.img)}`;
+const shLoad = (q) => (q && q.type === 'shadow' ? Promise.race([loadImg(shImg(q)).catch(() => {}), new Promise((ok) => setTimeout(ok, 2500))]) : Promise.resolve());
+/* the seconds left, beside the bar */
+function shTick(ms) {
+  const b = document.querySelector('.cp-ov .cp-sec'), end = Date.now() + ms; if (!b) return;
+  const go = () => { if (!b.isConnected || document.querySelector('.cp-ov .cp-shd.is-seen')) return; const s = Math.max(0, Math.ceil((end - Date.now()) / 1000)); b.textContent = T(`${s} วิ`, `${s}s`); b.classList.toggle('is-low', s <= 5); if (s) setTimeout(go, 200); }; go();
+}
+const shPic = (q) => { const u = esc(shImg(q)), ms = q.limit * 1000; return `<div class="cp-shd" style="--dur:${ms}ms;--at:${(q.left || ms) - ms}ms"><img src="${u}" alt="${T('เงาที่ต้องทาย', 'The shadow to guess')}" draggable="false"><img class="is-dark" src="${u}" alt="" draggable="false"></div><p class="cp-shd-n">${T('จากชุด', 'From')} <b data-noloc>${esc(q.q.from)}</b></p>`; };
 function showQ() {
   const q = ch.q, en = X.en, title = q.type === 'order' ? (en ? q.q.qEn : q.q.q) : (en ? q.q.qEn : q.q.q);
-  const head = `<div class="cp-ch-h"><span>${q.i + 1} / ${q.n}</span><div class="cp-timer"><i style="animation-duration:${(q.left || q.limit * 1000)}ms"></i></div></div><h2 class="cp-sh">${esc(title)}</h2>`;
+  const head = `<div class="cp-ch-h"><span>${q.i + 1} / ${q.n}</span><div class="cp-timer"><i style="animation-duration:${(q.left || q.limit * 1000)}ms"></i></div>${q.type === 'shadow' ? '<b class="cp-sec"></b>' : ''}</div><h2 class="cp-sh">${esc(title)}</h2>`;
   let body;
   if (q.type === 'order') {
     body = `<p class="cp-hint">${T('แตะตามลำดับ แตะซ้ำเพื่อเอาออก', 'Tap them in order; tap again to take one out')}</p><div class="cp-ord">${q.q.items.map((id) => { const m = X.member(id);
@@ -2052,11 +2062,12 @@ function showQ() {
   } else {
     const opt = (o, i) => o.m ? (() => { const m = X.member(o.m); return `<button data-cp="ans" data-a="${i}"><img src="${esc(X.photoSm(m))}" alt=""><span data-noloc>${esc(X.nick(m))}</span></button>`; })()
       : `<button data-cp="ans" data-a="${i}" class="is-text"><span>${esc(en && o.tEn ? o.tEn : o.t)}</span></button>`;
-    body = (q.type === 'photo' ? `<div class="cp-zoom" style="--zx:${(q.q.zoom.x * 100).toFixed(0)}%;--zy:${(q.q.zoom.y * 100).toFixed(0)}%;--dur:${q.limit * 1000}ms"><img src="${X.api}/cards/img?t=${esc(q.q.img)}" alt="${T('รูปที่ต้องทาย', 'The photo to guess')}"></div>` : '')
+    body = (q.type === 'photo' ? `<div class="cp-zoom" style="--zx:${(q.q.zoom.x * 100).toFixed(0)}%;--zy:${(q.q.zoom.y * 100).toFixed(0)}%;--dur:${q.limit * 1000}ms"><img src="${X.api}/cards/img?t=${esc(q.q.img)}" alt="${T('รูปที่ต้องทาย', 'The photo to guess')}"></div>` : q.type === 'shadow' ? shPic(q) : '')
       + `<div class="cp-opts${q.q.opts[0].m ? ' is-faces' : ''}">${q.q.opts.map(opt).join('')}</div>`;
   }
-  sheet(head + body, 'is-ch');
+  sheet(head + body, 'is-ch' + (q.type === 'shadow' ? ' is-shd' : ''));
   ch.order = [];
+  if (q.type === 'shadow') shTick(q.left || q.limit * 1000);
   clearTimeout(ch.to); ch.to = setTimeout(() => answer(q.type === 'order' ? ch.order : -1), (q.left || q.limit * 1000) + 400);
 }
 async function answer(a) {
@@ -2064,8 +2075,11 @@ async function answer(a) {
   document.querySelectorAll('.cp-ov [data-cp="ans"], .cp-ov [data-cp="ord"], .cp-ov [data-cp="ordok"]').forEach((b) => { b.disabled = true; });
   let r;
   try { r = await api('/ch/answer', { a }); } catch (e) { r = { ok: false }; }
+  if (ch.q.type === 'shadow') { const d = document.querySelector('.cp-ov .cp-shd'); if (d) d.classList.add('is-seen'); document.querySelectorAll('.cp-ov .cp-timer i').forEach((i) => { i.style.animationPlayState = 'paused'; }); }
+  if (r.ok && r.next && r.next.type === 'shadow') { const b = document.querySelector(`.cp-ov [data-a="${a}"]`), n = r.next; if (b) b.classList.add('is-good'); await Promise.all([shLoad(n), new Promise((ok) => setTimeout(ok, 1200))]); ch.q = n; showQ(); return; }
   if (r.ok && r.next) { const b = document.querySelector(`.cp-ov [data-a="${a}"]`); if (b) b.classList.add('is-good'); setTimeout(() => { ch.q = r.next; showQ(); }, 450); return; }
   if (r.ok && r.passed) {
+    if (ch.q.type === 'shadow') { const b = document.querySelector(`.cp-ov [data-a="${a}"]`); if (b) b.classList.add('is-good'); await new Promise((ok) => setTimeout(ok, 1200)); }
     if (r.sum) { sumSheet(r.sum, true); me = await api('/me').catch(() => me); X.badge(me.packs, me.album, me.badges); draw(); return; }
     sheet(`<h2 class="cp-sh">${T('ผ่านครบทุกข้อ! 🎉', 'Every one right! 🎉')}</h2><p class="cp-hint">${T('ได้การ์ด 1 ใบ เปิดซองได้เลย', 'You won a card: open the pack')}</p>
       <div class="cp-acts"><button class="cp-btn" data-cp="open" data-kind="ch">${T('เปิดซอง', 'Open it')}</button></div>`);
@@ -2079,12 +2093,12 @@ async function answer(a) {
     sheet(`<h2 class="cp-sh">${r.late ? T('หมดเวลา', "Time's up") : T('ยังไม่ถูก', 'Not quite')}</h2>${right}<p class="cp-hint">${T('วันนี้ยังไม่ได้ซองจากภารกิจ พรุ่งนี้มาลองใหม่นะ', 'No challenge pack today. Try again tomorrow!')}</p>
       <div class="cp-acts"><button class="cp-btn" data-cp="close">${T('ปิด', 'Close')}</button></div>`);
     after();
-  }, q.type === 'order' ? 0 : 1100);
+  }, q.type === 'order' ? 0 : q.type === 'shadow' ? 1800 : 1100);
 }
 
 /* ---------- the day's answers gone over (the owner, 27 Dec 2026) ----------
  * Only to look at: no share button and no picture of it (the owner, the same day). */
-const CHN = () => ({ quiz: T('แบบทดสอบ 48', 'The 48 quiz'), photo: T('ทายจากรูป', 'Guess the photo'), order: T('เรียงลำดับ', 'Put in order') });
+const CHN = () => ({ quiz: T('แบบทดสอบ 48', 'The 48 quiz'), photo: T('ทายจากรูป', 'Guess the photo'), order: T('เรียงลำดับ', 'Put in order'), shadow: T('ทายเงา', 'Guess the shadow') });
 const secs = (ms) => { const s = ms / 1000; return s < 10 ? s.toFixed(1) : String(Math.round(s)); }, clockOf = (ms) => (ms < 60e3 ? T(`${secs(ms)} วิ`, `${secs(ms)}s`) : `${Math.floor(ms / 60e3)}:${String(Math.round(ms / 1000) % 60).padStart(2, '0')}`);
 const dayOf = (d, o) => new Date(d + 'T12:00:00Z').toLocaleDateString(X.en ? 'en-GB' : 'th-TH', { timeZone: 'UTC', ...o });
 function sumOf(s) { const right = s.list.filter((x) => x.ok), all = s.list.reduce((a, x) => a + x.ms, 0), fast = right.reduce((a, x) => (a && a.ms <= x.ms ? a : x), null);
@@ -2094,7 +2108,7 @@ function factOf(kd, id) { const m = (data && data.members[id]) || {};
   return kd === 'h' ? (m.h ? T(`${m.h} ซม.`, `${m.h} cm`) : '') : (kd === 'a' || kd === 'bd') && m.bd ? dayOf(m.bd, { day: 'numeric', month: 'short', year: kd === 'a' ? 'numeric' : undefined }) : ''; }
 function sumRow(x, i) {
   const nick = (id) => X.nick(X.member(id) || { nick: id }), face = (id) => esc(X.photoSm(X.member(id) || {})), say = (o) => (o ? (o.m ? nick(o.m) : X.en && o.tEn ? o.tEn : o.t) : '');
-  const head = `<small>${i + 1}. ${esc(X.en ? x.qEn : x.q)}</small>`, end = `<span class="cp-sr-t">${x.late ? T('หมดเวลา', 'Time up') : clockOf(x.ms)}</span>`, mark = `<i class="is-${x.ok ? 'y' : 'n'}" aria-label="${x.ok ? T('ถูก', 'Right') : T('ผิด', 'Wrong')}">${x.ok ? '✓' : '✕'}</i>`;
+  const head = `<small>${i + 1}. ${esc(X.en ? x.qEn : x.q)}${x.from ? ` <span data-noloc>${esc(x.from)}</span>` : ''}</small>`, end = `<span class="cp-sr-t">${x.late ? T('หมดเวลา', 'Time up') : clockOf(x.ms)}</span>`, mark = `<i class="is-${x.ok ? 'y' : 'n'}" aria-label="${x.ok ? T('ถูก', 'Right') : T('ผิด', 'Wrong')}">${x.ok ? '✓' : '✕'}</i>`;
   if (Array.isArray(x.right)) return `<li class="is-line"><div class="cp-sr-h">${mark}<div>${head}</div>${end}</div><ol>${x.right.map((id, j) => `<li class="${x.a[j] === id ? '' : 'is-off'}"><u>${j + 1}</u><img src="${face(id)}" alt="" loading="lazy"><b data-noloc>${esc(nick(id))}</b><small>${esc(factOf(x.kd, id))}</small></li>`).join('')}</ol>${x.ok ? '' : `<p class="cp-sr-u">${T('กรอบแดงคือตำแหน่งที่วางไม่ตรง', 'Ringed in red: not where you put her')}</p>`}</li>`;
   const good = x.opts[x.right], bad = x.ok ? null : x.opts[x.a], id = x.who || (good && good.m) || '', fact = good && good.m ? factOf(x.kd, good.m) : '', bf = bad && bad.m ? factOf(x.kd, bad.m) : '';
   return `<li><span class="cp-sr-f">${id ? `<img src="${face(id)}" alt="" loading="lazy">` : ''}${mark}</span><div>${head}<b>${esc(say(good))}${fact ? ` <em>${esc(fact)}</em>` : ''}</b>${bad ? `<span class="cp-sr-u">${T('คุณตอบ', 'You said')} ${esc(say(bad))}${bf ? ` · ${esc(bf)}` : ''}</span>` : ''}</div>${end}</li>`;
