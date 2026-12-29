@@ -39887,20 +39887,27 @@ let _meowPush = 0, _meowCloudRead = false, _meowSync = null;   // _meowSync: how
    was put up over it — the two devices seemed to keep two cats (the owner, 25 Nov 2026). Now the account wins whenever it changed
    since this device last shared with it, and every upload checks first. */
 var _meowBase;   // var with no value: meowLoad may set it before this line runs, which must not undo it
+/* whose cat this device holds (localStorage 48thdb-meow-of: account:birth), written once she is known to be in that account. Signing out leaves her on the
+   device, and an account with no cat takes the device's: so whoever signed in there with another account, to open its packs, was given a copy of the first
+   one's cat (29 Dec 2026). Only a guest's cat goes with the account signed in to; one known to be another account's is put aside */
+const MEOW_OF = '48thdb-meow-of';
+function meowOfSet(uid){ const p = _meow && _meow.pet; if(p && uid) try{ localStorage.setItem(MEOW_OF, uid + ':' + p.born); }catch(e){} }
+function meowOthers(u){ const p = _meow && _meow.pet; if(!p || !u) return false; let v = ''; try{ v = localStorage.getItem(MEOW_OF) || ''; }catch(e){} const i = v.lastIndexOf(':'); return i > 0 && v.slice(i + 1) === String(p.born) && v.slice(0, i) !== u.uid; }
+const meowUser = () => { const u = typeof fbAuth !== 'undefined' && fbAuth.currentUser; return u && !u.isAnonymous ? u : null; };
 // upload her now; resolves true when the account holds her
 function meowPushNow(){
   const u = typeof fbAuth !== 'undefined' && fbAuth.currentUser;
-  if(!_meow || !_meow.pet || !u) return Promise.resolve(false);
+  if(!_meow || !_meow.pet || !u || meowOthers(u)) return Promise.resolve(false);
   const ref = fbDb.collection('users').doc(u.uid);
   // another device changed her since this one last shared with the account (a tab left open on the computer): take that copy, never put
   // this older one over it
   return ref.get().then(d => {
     const m = d.exists ? d.data().meow : null, c = m && m.pet, mine = _meow && _meow.pet;
     if(c && mine && (c.born !== mine.born || (m.saved || 0) > (_meowBase || 0))){ meowFromAccount(m); return 'took'; }
-    if(!_meow || !_meow.pet) return false;
+    if(!_meow || !_meow.pet || fbAuth.currentUser !== u) return false;   // signed out, or in to another account, meanwhile
     _meow.base = _meow.saved;
     let data; try{ data = JSON.parse(JSON.stringify(_meow)); }catch(e){ return false; }   // no undefined values, which Firestore refuses
-    return ref.set({ meow:data }, { merge:true }).then(() => { _meowBase = data.saved || 0; try{ localStorage.setItem(MEOW_KEY, JSON.stringify(_meow)); }catch(e){} return true; });
+    return ref.set({ meow:data }, { merge:true }).then(() => { if(!u.isAnonymous && _meow && _meow.pet && _meow.pet.born === data.pet.born) meowOfSet(u.uid); _meowBase = data.saved || 0; try{ localStorage.setItem(MEOW_KEY, JSON.stringify(_meow)); }catch(e){} return true; });
   })
     .then(r => { if(r) _meowSync = { ok:true, at:Date.now() }; return !!r; })
     .catch(e => { _meowSync = { ok:false, at:Date.now(), err:String((e && (e.code || e.message)) || e).slice(0, 80) }; try{ console.warn('meow sync', e); }catch(x){} return false; })
@@ -39944,10 +39951,18 @@ function meowSave(){
 function meowFromAccount(m){
   _meowCloudRead = true;
   const mine = _meow && _meow.pet, theirs = m && typeof m === 'object' ? m.pet : null;
+  const me = meowUser();
+  if(!theirs && mine && meowOthers(me)){   // another account's cat, safe in that account: this one has none yet
+    try{ localStorage.setItem(MEOW_KEY + '-aside', JSON.stringify(_meow)); localStorage.removeItem(MEOW_KEY); }catch(e){}
+    _meowBase = 0; _meow = meowLoad(); meowDaily(); meowMount(); if(_meowSheet) closeMeowSheet();
+    if(typeof state !== 'undefined' && state.view === 'profile' && typeof render === 'function') render();
+    return;
+  }
   if(!theirs){ if(mine) meowSave(); return; }
   const same = mine && mine.born === theirs.born;   // by her birth alone: she can be given another name (the owner, 29 Dec 2026)
   // the same cat: the account's copy wins when it changed since this device last shared with it; else this device's stands, and goes
   // up only if it holds something the account does not
+  if(same && me) meowOfSet(me.uid);
   if(same && !((m.saved || 0) > (_meowBase || 0))){ if((_meow.saved || 0) > (_meowBase || 0)) meowSave(); return; }
   // the name given last stands, whichever copy is newer in everything else, and so does how often she has been given one
   if(same && (mine.rn || 0) > (theirs.rn || 0)) theirs.rn = mine.rn;
@@ -39955,6 +39970,7 @@ function meowFromAccount(m){
   m.base = m.saved || 0; _meowBase = m.base;
   if(mine && !same){ try{ localStorage.setItem(MEOW_KEY + '-aside', JSON.stringify(_meow)); }catch(e){} }
   _meow = m; try{ localStorage.setItem(MEOW_KEY, JSON.stringify(m)); }catch(e){}
+  if(me) meowOfSet(me.uid);
   if(!same && typeof toast === 'function') toast(isEN() ? `${theirs.name} came along from your account` : `น้อง${theirs.name}ตามมาจากบัญชีของคุณแล้ว`);
   if(mineNamed) meowSave();
   meowMount();
@@ -41825,6 +41841,7 @@ function meowEdgeTick(w, dt){
 }
 function meowInit(){
   _meow = meowLoad();
+  if(_meow.pet) try{ if((localStorage.getItem('48thdb-cardcat') || '')[0] === '[') cardCatKeep(cardCatDays()); }catch(e){}   // the older list, before a list a cat: hers
   meowDaily();
   const p = _meow.pet, last = p && p.seen;
   if(p){ p.seen = meowNow(); }
@@ -42306,16 +42323,19 @@ function replaceHistory(){
 /* การ์ดเมมเบอร์ (the owner's word, 18 Dec 2026): the page itself is cardpack.js + cardpack.css, fetched only when /cards
    opens; the cards are kept by api.48thdb.com/cards (worker/cards.js). Here: the ☰ menu's row with a count of packs to
    open (a new one every day), the way in, and the cat's days with every bar at 85 or more (localStorage 48thdb-cardcat: the
-   Thai dates, for the cat pack every five days in a row). Hidden until the bank answers, so the page can ship first. */
+   Thai dates, a list a cat, for the cat pack every five days in a row). Hidden until the bank answers, so the page can ship first. */
 const CARD_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="7" y="3.5" width="12" height="16" rx="2" transform="rotate(8 13 11.5)"/><rect x="4" y="5" width="12" height="16" rx="2"/><path d="M8 13l2 2 3-4"/></svg>';
 let _cardsOn = false, _cardsN = 0, _cardsAct = 0, _cardsP = null, _cardsLoad = null, _cardsMe = null, _cardsKeep = null;
 const cardThDay = (ms = Date.now()) => new Date(ms + 7 * 3600e3).toISOString().slice(0, 10);
-function cardCatDays(){ try{ const a = JSON.parse(localStorage.getItem('48thdb-cardcat') || '[]'); return Array.isArray(a) ? a : []; }catch(e){ return []; } }
+// the days are each cat's own, { her birth: [days] }: kept by the device alone, one cat's care opened the pack of every account signed in there (29 Dec 2026)
+function cardCatAll(){ const p = typeof _meow !== 'undefined' && _meow && _meow.pet; try{ const a = JSON.parse(localStorage.getItem('48thdb-cardcat') || '{}'); return Array.isArray(a) ? p ? { [p.born || 0]:a } : {} : a && typeof a === 'object' ? a : {}; }catch(e){ return {}; } }
+function cardCatDays(){ const p = typeof _meow !== 'undefined' && _meow && _meow.pet, a = p && cardCatAll()[p.born || 0]; return Array.isArray(a) ? a : []; }
+function cardCatKeep(days){ const p = _meow && _meow.pet; if(!p) return; const all = cardCatAll(), k = String(p.born || 0); delete all[k]; try{ localStorage.setItem('48thdb-cardcat', JSON.stringify(Object.fromEntries([...Object.entries(all).slice(-5), [k, days]]))); }catch(e){} }
 function cardCatTick(){
   const p = typeof _meow !== 'undefined' && _meow && _meow.pet; if(!p) return;
   if(!['full', 'water', 'fun', 'clean', 'energy'].every(k => Math.round(p[k] || 0) >= 85)) return;
   const d = cardThDay(), a = cardCatDays(); if(a.includes(d)) return;
-  try{ localStorage.setItem('48thdb-cardcat', JSON.stringify([...a, d].slice(-14))); }catch(e){}
+  cardCatKeep([...a, d].slice(-14));
   if(_cardsMe) cardsPaint(_cardsMe);
 }
 setInterval(cardCatTick, 60e3);
