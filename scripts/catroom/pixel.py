@@ -19,7 +19,7 @@ def paint(night):
     lv[q2 <= edges[0]] = -3; lv = np.clip(lv, -3, 2); lv[is_(glow)] = 0
     if night: b0 = np.array(Image.fromarray(np.clip(q * 60, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(13))) / 60.
     # the wall and the panels keep to two quiet tones, with no light spots: the cats are what is looked at
-    wall = np.any([np.abs(C - w).sum(-1) < .05 for w in D['wall']], 0); pan = ((C.min(-1) > .93) | np.any([np.abs(C - w).sum(-1) < .03 for w in D['pan']], 0)) & (Z > np.median(Z[wall]) - .35)
+    wall = np.any([np.abs(C - w).sum(-1) < .05 for w in D['wall']], 0); pan = ((C.min(-1) > .93) | np.any([np.abs(C - w).sum(-1) < .03 for w in D['pan']], 0)) & (Z > (np.median(Z[wall]) if wall.any() else 1e9) - .35)
     lv[wall | pan] = np.where(q[wall | pan] > (.6 if not night else .8), 0, -1) if not night else np.where((b0 + bay * .16)[wall | pan] > 1.0, 0, -1)
     fl = is_(set(D['floor'].tolist())); lv[fl] = np.clip(lv[fl], -2, 1 if night else 0)   # tiles and mats have lines enough of their own
     # one lonely dot of another tone is noise: it takes its neighbours'
@@ -46,13 +46,18 @@ def paint(night):
                 if r.random() < .22:
                     for a, b2 in ((0, 1), (1, 0), (0, -1), (-1, 0)):
                         if 0 <= y + a < H and 0 <= x + b2 < W and m[y + a, x + b2]: P[y + a, x + b2] = (.62, .62, .78)
+    def water():   # the sea: lighter up where the sun is, light coming down in slanting bands
+        for k in sky:
+            m = ID == k; ys, xs = np.where(m); y0, y1 = ys.min(), ys.max(); t = (np.arange(H)[:, None] - y0) / max(1, y1 - y0) + bay * .14; b = np.clip((t * 6).astype(int), 0, 5); X = np.arange(W)[None, :]; ray = ((X + np.arange(H)[:, None] * .55) % 118 < 26 - np.arange(H)[:, None] * .1) & (bay + .47 < .5)
+            cols = np.array([[.2, .3, .56], [.17, .26, .51], [.15, .22, .46], [.13, .19, .41], [.12, .17, .37], [.11, .15, .33]]) if night else np.array([[.62, .88, .94], [.52, .82, .92], [.44, .76, .89], [.38, .69, .85], [.34, .63, .81], [.31, .58, .77]]); Q = cols[b]; Q = np.broadcast_to(Q if Q.shape[1] == W else np.repeat(Q, W, 1), (H, W, 3)).copy(); Q[ray] = Q[ray] * (.9 if night else .8) + np.array([.3, .4, .6] if night else [1, 1, .95]) * (.1 if night else .2); P[m] = Q[m]
     if KIND == 'space' and not night: dark()
+    if KIND == 'deep' and not night: water()
     if not night:   # the sky in bands, a little darker up
-        for k in sky if KIND != 'space' else ():
+        for k in sky if KIND not in ('space', 'deep') else ():
             m = ID == k; ys = np.where(m)[0]; y0, y1 = ys.min(), ys.max(); t = (np.arange(H)[:, None] - y0) / max(1, y1 - y0) + bay * .1; b = np.clip((t * 5).astype(int), 0, 4); cols = np.array([[.49, .76, .95], [.56, .81, .96], [.65, .86, .97], [.75, .91, .98], [.86, .95, .98]]); P[m] = cols[b][m]
     else:
         T = np.array([[.27, .25, .5], [.4, .35, .6], [.56, .46, .66], [.78, .66, .68], [.98, .82, .66], [1.12, .95, .72]]); P2 = P * T[lv + 3]; keep = is_(glow) & ~SKYM & ~is_(lamp) & ~is_(neon); P2[is_(neon)] = P[is_(neon)]; P2[keep] = P[keep] * np.array([.42, .44, .7]); P = P2
-        dark()
+        water() if KIND == 'deep' else dark()
         lm = is_(lamp); P[lm] = np.clip(C[lm] * np.array([1.05, .93, .66]) + .06, 0, 1)
         lit = is_(set(D['lit'].tolist())); P[lit] = np.clip(C[lit] * np.array([1.0, .86, .55]), 0, 1)
         yy, xx = np.mgrid[0:H, 0:W]   # a glow round every lamp, in two rings of dots
@@ -65,7 +70,7 @@ def paint(night):
         for (x0, y0, x1, y1, w0, w1, c) in json.loads(str(D['beam'])):
             t = (yy - y0) / (y1 - y0); mid = x0 + (x1 - x0) * t; mm = (t > 0) & (t < 1) & (np.abs(xx - mid) < w0 + (w1 - w0) * t) & (bay + .47 < 1.02 - t * .72); P[mm] = P[mm] * .76 + np.array([int(c[i:i + 2], 16) / 255 for i in (1, 3, 5)]) * .24
     # grass: tufts of three dots, darker low, lighter tips; daisies here and there
-    kind = str(D['kind']); base = [np.array(x) for x in {'japan': ((.78, .85, .93), (.9, .94, .98), (.97, .985, 1), (1, 1, 1)), 'space': ((.6, .6, .7), (.74, .74, .83), (.82, .82, .9), (.92, .92, .97)), 'sea': ((.84, .73, .52), (.94, .85, .66), (.98, .91, .75), (1, .96, .85))}.get(kind, ((.36, .62, .36), (.45, .72, .41), (.58, .82, .48), (.72, .9, .56)))]; f = np.array([.52, .45, .56] if kind == 'sea' else [.36, .42, .62]) if night else np.ones(3); g = np.where(GND)
+    kind = {'deep': 'sea', 'cabin': 'japan'}.get(KIND, KIND); base = [np.array(x) for x in {'japan': ((.78, .85, .93), (.9, .94, .98), (.97, .985, 1), (1, 1, 1)), 'space': ((.6, .6, .7), (.74, .74, .83), (.82, .82, .9), (.92, .92, .97)), 'sea': ((.84, .73, .52), (.94, .85, .66), (.98, .91, .75), (1, .96, .85))}.get(kind, ((.36, .62, .36), (.45, .72, .41), (.58, .82, .48), (.72, .9, .56)))]; f = np.array([.52, .45, .56] if kind == 'sea' else [.36, .42, .62]) if night else np.ones(3); g = np.where(GND)
     if len(g[0]):
         P[GND] = base[1] * f * np.where(lv[GND] < 0, .84, 1)[:, None]; r = random.Random(11); pts = list(zip(*g))
         for y, x in r.sample(pts, len(pts) // (13 if kind not in ('japan', 'sea', 'space') else 30)):

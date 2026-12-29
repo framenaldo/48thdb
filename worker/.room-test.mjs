@@ -1,10 +1,10 @@
 /* The cats' rooms tried out (worker/catlife.js), a few seconds for hours of the room's time: every place used, nobody in the water or walking on air, no two on one place.
- *   node worker/.room-test.mjs <home|thai|space|library|stage> [cats: 40] [hours: 5]
+ *   node worker/.room-test.mjs <home|thai|space|library|stage|bakery|green|deep|arcade|fair|train|castle|cabin> [cats: 40] [hours: 5]
  * What it may still say: "leap", when an owner left while she was on her way (she stops short, as she always has); "far jump" in the first four rooms, from one shelf to the next;
  * "wades" at x 434–470 on the stage, which is only the corner of its step. */
 import { readFileSync } from 'node:fs'; import { pathToFileURL } from 'node:url';
 const root = new URL('..', import.meta.url).pathname.replace(/\/$/, ''), { makeLife, VISIT } = await import(pathToFileURL(root + '/worker/catlife.js')), J = (f) => JSON.parse(readFileSync(root + '/bg/catroom/' + f)), M = J('spots-2.json'), A = J('spots.json');
-const LAY = { home: { ...A }, thai: M.thai, space: M.space, library: M.library, stage: M.stage }, [, , look, N = '40', HRS = '5'] = process.argv, L = makeLife([LAY[look]]), V = L.LAY[0];
+const LAY = { home: { ...A }, ...M }, [, , look, N = '40', HRS = '5'] = process.argv, L = makeLife([LAY[look]]), V = L.LAY[0];
 const names = ['ข้าว', 'Mochi', 'ส้มโอหวาน', 'ถุงเงิน', 'Ivy', 'น้องเหมียวจอมซน'], day = 864e5, t0 = 1.8e12, cats = {}; for (let i = 0; i < +N; i++) cats['c' + i] = { n: names[i % 6], sp: 'cow', col: '#123456', born: t0 - [5, 30, 90, 200, 90, 90, 90][i % 7] * day, w: i % 9 === 0 ? .6 : 0 };
 const who = () => Object.keys(cats), stay = Object.assign(() => true, { here: () => true }), bad = {}, used = {}, acts = {}, MV = /^(walk|run|stalk|jump|drift)$/, dep = (y) => (256 - y) / (672 / 15.6 * .342) - .35; const err = (k, x) => { (bad[k] = bad[k] || [0, x])[0]++; };
 let st = L.begin(who(), (id) => cats[id], t0), seen = {}, most = 0, clock = performance.now(), full = 0;

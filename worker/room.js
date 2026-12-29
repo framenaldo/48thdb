@@ -22,7 +22,7 @@ import { makeLife, roomIn } from './catlife.js';
 import SPOTS from '../bg/catroom/spots.json'; import MORE from '../bg/catroom/spots-2.json';
 
 // in the order of LOOKS in catroom.js: the first four share their places, the others have their own
-const LIFE = makeLife([SPOTS, SPOTS, SPOTS, SPOTS, MORE.thai, MORE.space, MORE.library, MORE.stage]);
+const LIFE = makeLife([SPOTS, SPOTS, SPOTS, SPOTS, ...['thai', 'space', 'library', 'stage', 'bakery', 'green', 'deep', 'arcade', 'fair', 'train', 'castle', 'cabin'].map((k) => MORE[k])]);
 const AHEAD = 75e3, ENOUGH = 35e3, STALE = 4 * 60e3;
 
 const ROOM_MAX = 400, ROSTER_MAX = 800, ROSTER_DAYS = 14;

@@ -1,5 +1,5 @@
 """More rooms for the cats (the owner, 29 Dec 2026: more looks, and places to climb and things to do of each room's own).
-  Blender -b --factory-startup --python scripts/blender/cat-rooms.py -- <out dir> pixel 2 96 <thai|space|library|stage>
+  Blender -b --factory-startup --python scripts/blender/cat-rooms.py -- <out dir> pixel 2 96 <thai|space|library|stage|bakery|green|deep|arcade|fair|train|castle|cabin>
 The tools, the camera, the light and the way to pixels are cat-room.py's; here is only what stands in each room. Where the first four rooms keep every place
 to the dot, each of these has its own: a spot says its name, where it is and, once a name, what it is reached from (`via`) and what she does there (`do`, the plans of
 worker/catlife.js). `run` ties spots on one level she walks between (a beam, a roof, a gallery); `fd` is how far in on the floor she stands to jump up.
@@ -214,7 +214,7 @@ elif TH == 'library':  # shelves to the ceiling, a gallery to walk along, a grea
     NIGHTS = [((2.4, 1.0, 4.6), 55, '#ffc68a', (2.4, 3.6, .8)), ((8.2, 1.0, 4.6), 80, '#ffcf9a', (8.2, 3.2, .5)), ((13.4, 1.0, 4.6), 65, '#ffcf9a', (13.4, 3.6, .8))]
 
 # =====================================================================================================================================================
-else:                 # behind a concert: mirrors with bulbs, cases and a lighting truss, the stage itself
+elif TH == 'stage':   # behind a concert: mirrors with bulbs, cases and a lighting truss, the stage itself
     WALL, PAN, FLOOR = ('#9a8fb3', '#9287ac'), (), ('#b9b0c8', '#b2a9c2'); case_, silver, pk, mint, gold = '#5a5378', '#c9cbdc', '#ef6f9f', '#5fc9bd', '#f2c14e'
     box(-.7, 16.4, -.7, 5, -.2, -.012, mat('#948bab'), 0)
     for i in range(16): [box(-.6 + i * 1.04, .43 + i * 1.04, -.6 + j * 1.0, .39 + j * 1.0, -.1, 0, mat(('#b9b0c8', '#b2a9c2')[(i + j) % 2], .6), 0) for j in range(6)]
@@ -257,5 +257,7 @@ else:                 # behind a concert: mirrors with bulbs, cases and a lighti
     [own('pit', x, y, 'cheer cheer cheer lookup sit') for x, y in ((10.9, 1.15), (12.2, 1.15), (13.5, 1.15), (14.8, 1.15), (11.5, .45), (12.85, .45), (14.2, .45))]
     floor((2.5, 1.75, .45), [(1.6, 3.1, 1.6, 3.2), (3.7, 5.0, 1.4, 2.2), (5.9, 7.3, 1.5, 3), (7.8, 9.4, 2.0, 3), (9.6, 16, -1, 4)], 15.2); META['land'] = [[9.7 * 672 / 15.6, 1.2]]; META['door'] = [1.4, .6]; META['lanes'] = [2, .4, .75, 1.75, 2.6]
     NIGHTS = [((2.4, 1.0, 4.6), 60, '#ffc8a8', (2.4, 3.8, .8)), ((7.2, 1.0, 4.6), 55, '#c7b8ff', (7.2, 3.6, .8)), ((12.8, .6, 4.8), 95, '#ffc0dc', (12.8, 3, .4))]
+
+else: exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cat-rooms-2.py')).read(), 'cat-rooms-2.py', 'exec'))   # the eight that came after
 
 exec(compile(_src[_src.index('# ---- camera'):], 'cat-room.py', 'exec'))
