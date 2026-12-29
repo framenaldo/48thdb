@@ -6,7 +6,7 @@ edges are taken from the model apart and put together in a few flat tones, so it
 A fifth word is the room's look (the owner, 28 Dec 2026: every room its own): home, cafe, japan or sea. The places a cat can be are the same in all of them, to
 the dot, since the Worker knows only one list (spots.json); what stands there, the walls, the view and the garden differ.
 Writes room-day.png, room-night.png and spots.json: every place a cat can be, in page pixels, by the surface it is on."""
-import bpy, math, random, json, sys, os
+import bpy, math, random, json, sys, os   # cat-rooms.py runs the tools above 'the shell' and everything from 'camera' on for its own rooms
 from mathutils import Vector
 from bpy_extras.object_utils import world_to_camera_view
 A = sys.argv[sys.argv.index('--') + 1:]; OUT = A[0]; WHEN = A[1] if len(A) > 1 else 'both'; SC = float(A[2]) if len(A) > 2 else 2; SPP = int(A[3]) if len(A) > 3 else 96
@@ -436,15 +436,16 @@ def light(kind, loc, e, col, size=1, rot=None):
 def look(loc, at): return (Vector(at) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
 bpy.context.view_layer.update()
 pts = []
-for s, x, yy, z, k in SPOTS:
-    v = world_to_camera_view(sc, co, Vector((x, yy, z))); pts.append({'s': s, 'x': round(v.x * W * 100), 'y': round((1 - v.y) * H * 100), 'd': round(yy, 2), **({'floor': 1} if k else {})})
-os.makedirs(OUT, exist_ok=True); json.dump({'w': int(W * 100), 'h': int(H * 100), 'spots': pts}, open(os.path.join(OUT, 'spots.json'), 'w'))
+for s, x, yy, z, k, *more in SPOTS:
+    v = world_to_camera_view(sc, co, Vector((x, yy, z))); pts.append({'s': s, 'x': round(v.x * W * 100), 'y': round((1 - v.y) * H * 100), 'd': round(yy, 2), **({'floor': 1} if k else {}), **(more[0] if more else {})})
+os.makedirs(OUT, exist_ok=True); json.dump({'w': int(W * 100), 'h': int(H * 100), 'spots': pts, **globals().get('META', {})}, open(os.path.join(OUT, 'spots.json'), 'w'))
 def setmat(o, col, e): b = o.data.materials[0].node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = srgb(col); b.inputs['Emission Color'].default_value = srgb(col); b.inputs['Emission Strength'].default_value = e
+NIGHTS = globals().get('NIGHTS') or [((6.2, 1.2, 4.6), 70, '#ffcf9a', (6.2, 3, 0)), ((9.8, 1.0, 4.6), 75, '#ffc890', (9.8, 3.4, .6)), ((2.4, .8, 4.6), 45, '#ffcf9a', (2.4, 3, .3))]   # a room of cat-rooms.py brings its own
 def lights(n):
     for o in [o for o in bpy.data.objects if o.type == 'LIGHT']: bpy.data.objects.remove(o)
     light('SUN', (0, 0, 8), .55 if n else 2.5, '#9fb0ff' if n else '#fff1dc', .12, look((-3, -5, 8.5), (0, 0, 0)))
     if n:
-        light('POINT', LAMP, 60, '#ffc983', .18); light('AREA', (6.2, 1.2, 4.6), 70, '#ffcf9a', 2.4, look((6.2, 1.2, 4.6), (6.2, 3, 0))); light('AREA', (9.8, 1.0, 4.6), 75, '#ffc890', 2.4, look((9.8, 1, 4.6), (9.8, 3.4, .6))); light('AREA', (2.4, .8, 4.6), 45, '#ffcf9a', 2.4, look((2.4, .8, 4.6), (2.4, 3, .3)))
+        light('POINT', LAMP, 60, '#ffc983', .18); [light('AREA', a, w, c, 2.4, look(a, t)) for a, w, c, t in NIGHTS]
         for x, yy, z in LANTERN: light('POINT', (x, yy - .1, z), 7, '#ffcf87', .08)
     else: light('AREA', (6.4, 4.5, 2.4), 38, '#fff6de', 2.2, look((6.4, 4.5, 2.4), (6.4, 1.6, 0)))
 def pixel():
@@ -473,8 +474,8 @@ def pixel():
     for x in bpy.data.materials:
         if x.use_nodes and 'Principled BSDF' in x.node_tree.nodes: b = x.node_tree.nodes['Principled BSDF']; b.inputs['Emission Color'].default_value = b.inputs['Base Color'].default_value[:]; b.inputs['Emission Strength'].default_value = 1; b.inputs['Base Color'].default_value = (0, 0, 0, 1); b.inputs['Specular IOR Level'].default_value = 0; b.inputs['Sheen Weight'].default_value = 0
     sc.cycles.max_bounces = 0; C = np.clip(shoot('col', 1, False), 0, 1); C = np.where(C <= .0031308, C * 12.92, 1.055 * np.power(np.maximum(C, 1e-6), 1 / 2.4) - .055)
-    np.savez_compressed(os.path.join(OUT, 'layers.npz'), id=ID, z=Z, day=L[0], night=L[1], col=C, kind=np.array(TH), wall=np.array([[int(RE.get(c, c)[i:i + 2], 16) / 255 for i in (1, 3, 5)] for c in ('#f9dbe4', '#f8d5df')]), pan=np.array([[int(RE.get(c, c)[i:i + 2], 16) / 255 for i in (1, 3, 5)] for c in ('#fff6f2', '#fffaf7')]), floor=np.array([num[o.name] for o in objs if TH in ('cafe', 'japan') and o.data.materials and o.data.materials[0] and o.data.materials[0].name.startswith(('#efe2cb', '#d3b995', '#d3cf96', '#cac78c'))], int), lit=np.array([num[o.name] for o in objs if o.data.materials and o.data.materials[0] and o.data.materials[0].name.startswith(('#fff3cf', '#ffdf9a'))], int), soft=np.array(sorted(soft_ids)), glow=np.array([num[o.get('one', o.name)] for o in objs if o.data.materials and o.data.materials[0] and o.data.materials[0].name in G]),
-        ground=np.array([num[o.name] for o in objs if o.data.materials and o.data.materials[0] and o.data.materials[0].name.startswith('#8ccf86')]), sky=np.array([num[SKY.name], num[SKY2.name]]), lamp=np.array([num[sh.name]] + [num[o.name] for o in objs if o.data.materials and o.data.materials[0] == BULB]))
+    np.savez_compressed(os.path.join(OUT, 'layers.npz'), id=ID, z=Z, day=L[0], night=L[1], col=C, kind=np.array(TH), wall=np.array([[int(RE.get(c, c)[i:i + 2], 16) / 255 for i in (1, 3, 5)] for c in globals().get('WALL', ('#f9dbe4', '#f8d5df'))]), pan=np.array([[int(RE.get(c, c)[i:i + 2], 16) / 255 for i in (1, 3, 5)] for c in globals().get('PAN', ('#fff6f2', '#fffaf7'))]), floor=np.array([num[o.name] for o in objs if (TH in ('cafe', 'japan') or 'FLOOR' in globals()) and o.data.materials and o.data.materials[0] and o.data.materials[0].name.startswith(globals().get('FLOOR', ('#efe2cb', '#d3b995', '#d3cf96', '#cac78c')))], int), lit=np.array([num[o.name] for o in objs if o.data.materials and o.data.materials[0] and o.data.materials[0].name.startswith(('#fff3cf', '#ffdf9a'))], int), soft=np.array(sorted(soft_ids)), glow=np.array([num[o.get('one', o.name)] for o in objs if o.data.materials and o.data.materials[0] and o.data.materials[0].name in G]),
+        ground=np.array([num[o.name] for o in objs if o.data.materials and o.data.materials[0] and o.data.materials[0].name.startswith('#8ccf86')]), sky=np.array([num[o.name] for o in globals().get('SKIES', [q for q in (globals().get('SKY'), globals().get('SKY2')) if q])], int), neon=np.array([num[o.name] for o in globals().get('NEON', [])], int), beam=np.array(json.dumps(globals().get('BEAM', []))), lamp=np.array([num[q.name] for q in globals().get('SHADES', [globals().get('sh')])] + [num[o.name] for o in objs if o.data.materials and o.data.materials[0] == BULB]))
 if PIX: pixel(); print('spots', len(pts)); sys.exit()
 for when in (('day', 'night') if WHEN == 'both' else (WHEN,)):
     for o in [o for o in bpy.data.objects if o.type == 'LIGHT']: bpy.data.objects.remove(o)

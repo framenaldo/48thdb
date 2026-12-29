@@ -19,9 +19,10 @@
  *   in   {t:'st', a, x, tx, dir, d}   out  {t:'room', me, now, pets, live, roster} · {t:'join'} · {t:'st'} · {t:'bye'} · {t:'left'}
  */
 import { makeLife, roomIn } from './catlife.js';
-import SPOTS from '../bg/catroom/spots.json';
+import SPOTS from '../bg/catroom/spots.json'; import MORE from '../bg/catroom/spots-2.json';
 
-const LIFE = makeLife(SPOTS.spots);
+// in the order of LOOKS in catroom.js: the first four share their places, the others have their own
+const LIFE = makeLife([SPOTS, SPOTS, SPOTS, SPOTS, MORE.thai, MORE.space, MORE.library, MORE.stage]);
 const AHEAD = 75e3, ENOUGH = 35e3, STALE = 4 * 60e3;
 
 const ROOM_MAX = 400, ROSTER_MAX = 800, ROSTER_DAYS = 14;
@@ -60,7 +61,7 @@ export class CatRoom {
     const r = await this.roster(), live = this.live(), cat = (id) => r[id] && r[id].cat;
     const who = (t) => Object.keys(r).filter((id) => live.has(id) || roomIn(id, t)), stay = (id, t) => !!r[id] && (live.has(id) || roomIn(id, t)); stay.here = (id) => live.has(id);
     let st = this.st || (await this.state.storage.get('life'));
-    if (!st || !st.rooms || now - st.h > STALE) st = LIFE.begin(who(now), cat, now);
+    if (!st || !st.rooms || st.l !== LIFE.looks || now - st.h > STALE) st = LIFE.begin(who(now), cat, now);
     st.rooms.forEach((room) => { for (const id in room.cats) if (!room.cats[id].bye && !stay(id, now)) room.cats[id].bye = now; });
     if (st.h < now) to = Math.max(to, now + AHEAD);
     if (to >= st.h) LIFE.run(st, to, who, stay, cat);
