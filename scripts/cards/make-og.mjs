@@ -20,6 +20,7 @@ try {
     #og .o .cp-in{ background:none !important; box-shadow:none !important; } #og .o .cp-tx b, #og .o .cp-tx span, #og .o .cp-sn{ visibility:hidden !important; }
     #og .o .cp-ph{ inset:0 !important; height:100% !important; -webkit-mask-image:linear-gradient(to bottom, transparent ${PH.top + PH.h * .62}px, #000 ${PH.top + PH.h * .98}px) !important; mask-image:linear-gradient(to bottom, transparent ${PH.top + PH.h * .62}px, #000 ${PH.top + PH.h * .98}px) !important;
       background:var(--gd) 50% 50%/100% 100% no-repeat, radial-gradient(120% 80% at 50% 18%, var(--bg1), var(--bg2) 75%); } #og .o .cp-ph img{ display:none; }
+    #og .o .is-page .cp-ph{ display:none !important; }
     #og .t .cp-in{ background:none !important; box-shadow:none !important; } #og .t .cp-in::before, #og .t .cp-in::after, #og .t .cp-ph, #og .t .cp-fr, #og .t .cp-ft, #og .t .cp-top, #og .t .cp-rr{ display:none !important; } #og .t .cp-tx::before{ visibility:hidden; }
     #og .n .cp-sn{ display:none; } #og .s .cp-tx{ display:none; }
     #og .b{ position:relative; width:${W}px; height:${H}px; background:linear-gradient(120deg, #fdeaf2, #fff6fa 45%, #e6f5f2); color:#1d1d1f; } #og .b *{ position:absolute; }
@@ -37,6 +38,8 @@ try {
     return `<div class="${cls}" style="position:absolute;left:${pad}px;top:${pad}px;--gd:url(${gd})">${cls === 'x' ? h : h.replace(/(<div class="cp-ph">)<img[^>]*>/, '$1')}</div>`; };
   const last = (id) => D.series.filter((s) => s.members.includes(id)).pop().id, some = { bnk: Object.keys(D.members).find((i) => /^bnk/.test(i)), cgm: Object.keys(D.members).find((i) => /^cgm/.test(i)) };
   for (const g of ['bnk', 'cgm']) for (const f of ['c', 'h', 'g']) { const k = `${last(some[g])}:${some[g]}:${f}`; await save(`under-${g}-${f}.webp`, await cardOf(k, 'u', PAD), CW + 2 * PAD, CH + 2 * PAD); await save(`over-${g}-${f}.webp`, await cardOf(k, 'o')); }
+  /* the same front for a set whose pictures are the whole card's (`page`): her own is laid under it, as large as the card */
+  for (const g of ['bnk', 'cgm']) { const s = D.series.find((q) => q.page && q.members.some((id) => id.startsWith(g))); if (s) for (const f of ['c', 'h', 'g']) await save(`over-${g}-${f}-page.webp`, await cardOf(`${s.id}:${s.members.find((id) => id.startsWith(g))}:${f}`, 'o')); }
   /* the Center cards: a ground and a front a group, a name for each who has been a centre, and the single in cream */
   const xs = D.series.flatMap((s) => (s.x || []).map((id) => [s.id, id]));
   for (const g of ['bnk', 'cgm']) { const [s, id] = xs.find((q) => q[1].startsWith(g)), k = `${s}:${id}:x`; await save(`under-${g}-x.webp`, await cardOf(k, 'u', PAD), CW + 2 * PAD, CH + 2 * PAD); await save(`over-${g}-x.webp`, await cardOf(k, 'o')); }

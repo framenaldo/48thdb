@@ -9,8 +9,8 @@ const FIN = { c: 'Common', h: 'Holo', g: 'Gold', x: 'Center' }, RANK = { c: 0, h
 /* one card, on a ground of its own with room for its shadow: what is behind her, her picture, the frame and pills over it, her name, the set's name */
 export function card(k, D) {
   const p = part(k), s = D.series.find((q) => q.id === p.set);
-  return [{ src: `${DIR}under-${p.g}-${p.f}.webp` }, ...(s && s.cut ? [{ src: `${s.cut}${p.id}-s.webp`, left: PAD, top: PAD + PH.top, w: CW, h: PH.h }] : []),
-    ...[`over-${p.g}-${p.f}`, `name-${p.id}-${p.f}`, `set-${p.set}${p.f === 'x' ? '-x' : ''}`].map((n) => ({ src: `${DIR}${n}.webp`, left: PAD, top: PAD }))];
+  return [{ src: `${DIR}under-${p.g}-${p.f}.webp` }, ...(s && s.cut ? [s.page ? { src: `${s.cut}${p.id}${p.f === 'x' ? '-x' : ''}-s.webp`, left: PAD, top: PAD, w: CW, h: CH } : { src: `${s.cut}${p.id}-s.webp`, left: PAD, top: PAD + PH.top, w: CW, h: PH.h }] : []),
+    ...[`over-${p.g}-${p.f}${s && s.page && p.f !== 'x' ? '-page' : ''}`, `name-${p.id}-${p.f}`, `set-${p.set}${p.f === 'x' ? '-x' : ''}`].map((n) => ({ src: `${DIR}${n}.webp`, left: PAD, top: PAD }))];
 }
 /* the whole picture: the ground, then cards (`k`) and layers (`src`) where they stand */
 export function layers(o) {

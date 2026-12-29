@@ -46,7 +46,7 @@ const setName = (s) => (s ? (X.en && s.en) || s.name : '');
 /* the sets a reader knows of: those whose lot the owner has opened, and any they hold a card of */
 const mySets = () => (data ? data.series.filter((s) => ((me && me.packs.sets) || []).includes(s.id) || Object.keys((me && me.album) || {}).some((k) => k.startsWith(s.id + ':'))).reverse() : []);   // the newest first
 const curSet = () => { const l = mySets(); return l.find((s) => s.id === albumSet) || l[0] || null; };
-const cutOf = (k, end = '') => { const s = setOf(k); return s && s.cut ? '/' + s.cut + k.split(':')[1] + end + '.webp' : ''; };
+const cutOf = (k, end = '') => { const s = setOf(k); const [, id, f] = k.split(':'); return s && s.cut ? '/' + s.cut + id + (s.page && f === 'x' ? '-x' : '') + end + '.webp' : ''; };   // `page`: a picture for the whole card, its scene and all, and the Center's of its own
 const parse = (k) => { const [s, id, f] = k.split(':'); return { s, id, f }; };
 /* the one hashtag readers find each other by to swap cards (the owner, 27 Dec 2026): changed here, it changes everywhere */
 const TAG = '#48thDbCard', TAG_URL = `https://x.com/search?q=${encodeURIComponent(TAG)}&f=live`;
@@ -151,9 +151,11 @@ function paintCard(g, k, m, im, cw, gd) {
     const pt = Array.from({ length: ny + 1 }, (_, y) => Array.from({ length: nx + 1 }, (_, x) => [(x - .5 + (rnd() - .5) * .8) * w, (y - .5 + (rnd() - .5) * .8) * hh])), cols = cg ? [165, 60] : [270, 90];
     for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) for (const t of [[[0, 0], [1, 0], [0, 1]], [[1, 0], [1, 1], [0, 1]]]) { g.fillStyle = `hsla(${(cols[0] + (rnd() - .5) * 2 * cols[1]).toFixed(0)},75%,${(48 + rnd() * 26).toFixed(0)}%,${(.12 + rnd() * .42).toFixed(2)})`;
       g.beginPath(); t.forEach(([a, b]) => g.lineTo(...pt[y + b][x + a])); g.closePath(); g.fill(); } } }
+  const pg = !!(im && cutOf(k) && setOf(k).page); if (pg) g.drawImage(im, 0, 0, cw, ch);   /* its picture is the whole card's */
   const phH = ch * .8, off = cutOf(k) ? cw * .037 : 0;   /* a hat or a bow that ran off the photo ends under the frame, as on the page */
-  if (im) { const sc = Math.max(cw / im.width, phH / im.height), iw = im.width * sc, ih = im.height * sc; g.drawImage(im, (cw - iw) / 2, off || (phH - ih) * .12, iw, ih); }
+  if (im && !pg) { const sc = Math.max(cw / im.width, phH / im.height), iw = im.width * sc, ih = im.height * sc; g.drawImage(im, (cw - iw) / 2, off || (phH - ih) * .12, iw, ih); }
   if (gilt) { if (gd && gd._ft) g.drawImage(gd._ft, 0, 0, cw, ch); else { g.fillStyle = L.bg[1]; g.fillRect(0, ch * .665, cw, ch); g.fillStyle = lin(0, 0, cw, 0, L.fr); g.fillRect(0, ch * .662, cw, 6 * s); } }   /* Center: the enamel plate, the frame, the crown and the seal */
+  else if (pg) { const m = hexRgb(b1).map((v, i) => Math.round((v * .55 + hexRgb(b2)[i] * .45) * .9)).join(','); g.fillStyle = lin(0, 0, 0, ch, [[`rgba(${m},0)`, 0], [`rgba(${m},0)`, .62], [`rgba(${m},.45)`, .687], [`rgba(${m},.9)`, .754], [`rgba(${m},.94)`, 1]]); g.fillRect(0, 0, cw, ch); }
   else { g.fillStyle = lin(0, 0, 0, ch, [[`rgba(${rgb},.35)`, 0], [`rgba(${rgb},0)`, .18], [`rgba(${rgb},0)`, .5], [`rgba(${rgb},1)`, .78], [`rgba(${rgb},1)`, 1]]); g.fillRect(0, 0, cw, ch); }
   if (f === 'h') { const e = document.createElement('canvas'), y = ch * .66, eh = ch - y; e.width = Math.ceil(cw); e.height = Math.ceil(eh); const x = e.getContext('2d');   /* the shimmer, below her face */
     q = x.createLinearGradient(0, eh, cw, eh * .4); L.fr.forEach(([c, o]) => q.addColorStop(o, c)); x.fillStyle = q; x.fillRect(0, 0, cw, eh);
@@ -271,7 +273,7 @@ const facts = (id, m) => { const d = (data && data.members[id]) || {}, g = /^cgm
 function cardHtml(k) {
   const { id, f } = parse(k), m = X.member(id) || { nick: id, nameTh: '' }, g = /^cgm/.test(id) ? 'cgm' : 'bnk';
   const set = setOf(k), cut = cutOf(k, '-s');
-  return `<div class="cp-card is-${f} is-${g}${cut ? ' is-cut' : ''}" data-k="${esc(k)}"><div class="cp-in">${cut ? `<img class="cp-gd" src="${ground(k)}" alt="">` : ''}
+  return `<div class="cp-card is-${f} is-${g}${cut ? ' is-cut' : ''}${cut && set.page ? ' is-page' : ''}" data-k="${esc(k)}"><div class="cp-in">${cut ? `<img class="cp-gd" src="${ground(k)}" alt="">` : ''}
     <div class="cp-ph"><img src="${esc(cut || X.photo(m))}" alt="" decoding="async" loading="lazy"></div><i class="cp-fr"></i>${f === 'x' ? `<img class="cp-ft" src="${front(k)}" alt="">` : ''}
     <div class="cp-top"><span class="cp-gp">${g === 'cgm' ? 'CGM' : 'BNK'}<b>48</b></span></div>
     <div class="cp-tx"><b class="cp-nm${X.nick(m).length > 9 ? ' is-long' : ''}" data-noloc>${esc(X.nick(m))}</b><span class="cp-th" data-noloc>${esc(m.nameTh || '')}</span>
@@ -376,7 +378,7 @@ function draw() {
 /* สมุดตรา (the owner, 27 Dec 2026): cardbadges.js draws it, badges.js says what each badge asks for */
 let badgeLib = null;
 const badgeCtx = () => ({ X, T, esc, D: data, cardHtml, setName, keys: mineKeys(), sets: mySets().map((s) => s.id), ctr: ((me && me.packs.x) || []).length > 0, did: [], bd: me && !me.packs.out ? me.packs.bd || 0 : 0, bdOn: !!(me && !me.packs.out && me.packs.bdOn), ...((me && me.badges) || {}), fresh: freshB });
-const badges = () => badgeLib && !badgeLib.page ? badgeLib : badgeLib ? Promise.resolve(badgeLib) : (badgeLib = import('/cardbadges.js?v=8').then((m) => (badgeLib = m)).catch(() => (badgeLib = null)));
+const badges = () => badgeLib && !badgeLib.page ? badgeLib : badgeLib ? Promise.resolve(badgeLib) : (badgeLib = import('/cardbadges.js?v=9').then((m) => (badgeLib = m)).catch(() => (badgeLib = null)));
 /* the badges come since the book was last open on this device: a dot on the tab, and NEW on each while the book is open */
 let freshB = []; const seenAt = () => '48thdb-badges-seen:' + X.uid;
 const newBadges = () => { const l = (me && me.badges && me.badges.got) || []; let seen = []; try { seen = JSON.parse(localStorage.getItem(seenAt()) || '[]'); } catch (e) { /* none seen, then */ } return l.filter((b) => !seen.includes(b)); };
@@ -904,12 +906,12 @@ function drawTrades() {
 /* ---------- the card as a real thing (lib/three/card3d.js, the owner's word, 23 Dec 2026) ----------
  * Fetched only when a card is held up or a pack opened. A phone without WebGL, or one that loses it, keeps the CSS card. */
 let _3d = null, _can = null;
-const lib3d = () => _3d || (_3d = import('/lib/three/card3d.js?v=10').then((m) => { if (_can === null) _can = m.can3d(); return _can ? m : null; }).catch(() => { _3d = null; return null; }));   // raise v with every change to that file
+const lib3d = () => _3d || (_3d = import('/lib/three/card3d.js?v=11').then((m) => { if (_can === null) _can = m.can3d(); return _can ? m : null; }).catch(() => { _3d = null; return null; }));   // raise v with every change to that file
 const font3 = () => X.font || '"Noto Sans Thai", sans-serif';
 function spec3(k) {
   const { id, f, s } = parse(k), m = X.member(id) || { nick: id, nameTh: '' }, d = (data && data.members[id]) || {}, set = data && data.series.find((x) => x.id === s);
   return { id, f, g: /^cgm/.test(id) ? 'cgm' : 'bnk', name: X.nick(m) || id, th: m.nameTh || '', facts: facts(id, m), series: setName(set),
-    fin: `${FIN[f][1]} ${FIN[f][0]}`, cut: cutOf(k), photo: X.photo(m), rows: backRows(id, m), foot: `48thDb · ${setName(set)}`, font: font3() };
+    fin: `${FIN[f][1]} ${FIN[f][0]}`, cut: cutOf(k), page: !!(set && set.page), photo: X.photo(m), rows: backRows(id, m), foot: `48thDb · ${setName(set)}`, font: font3() };
 }
 
 /* ---------- overlays ---------- */
