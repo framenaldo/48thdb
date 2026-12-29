@@ -76,7 +76,7 @@
  *   POST /cards/lot/more { lot, ids, g, h, c, made } -> { n, lot }         (the owner: the next lot, for the sets and the levels chosen, up to a lot's ceiling)
  *   POST /cards/box { side:'l'|'r' }     -> { win, packs }                (once a day, Monday to Friday: a pack is in one of the two)
  *   POST /cards/lot/rest { ids, till } -> { lot }          (the owner: packs leave these sets alone till then, 0 for as long as they like; `till` null: draw from them again)
- *   POST /cards/lot/more { even:true, only?:'c', amt?, ids, made } -> { n, lot }          (the owner: one lot's worth of each of these sets, all levels at once: what is still to go
+ *   POST /cards/lot/more { even:true, only?:'c'|'h', amt?, ids, made } -> { n, lot }          (the owner: one lot's worth of each of these sets, all levels at once: what is still to go
  *        out of the lot under way, the rest off the next. In one write, so no pack is ever drawn between the two)
  *   POST /cards/gift/new { n, each, days, name? } -> { code, gifts }     (the owner: a link that hands out n packs of 1 or 5 cards, one an account)
  *   GET  /cards/gift?c=<code>              -> { name, each, st }     (st: ok, out, ended, or had: this account has taken its pack)
@@ -695,16 +695,16 @@ export class CardBank {
        many cards those sets had when the owner looked: a request sent twice is refused, not added twice */
     if (path === '/lot/more') {
       if (!own) return say({ error: 'owner' }, 403);
-      const ids = Array.isArray(body.ids) ? body.ids : [], sets = D.series.filter((x) => ids.includes(x.id)), add = {}, B = await this.runs(), even = body.even === true, lv = even && body.only === 'c' ? 'c' : 'ghc', amt = body.amt === undefined ? (lv === 'c' && B.cap ? B.cap.c : 1) : Number(body.amt);   // how much: so many Common a member, or so many whole rounds
+      const ids = Array.isArray(body.ids) ? body.ids : [], sets = D.series.filter((x) => ids.includes(x.id)), add = {}, B = await this.runs(), even = body.even === true, lone = even && (body.only === 'c' || body.only === 'h') ? body.only : '', lv = lone || 'ghc', amt = body.amt === undefined ? (lone && B.cap ? B.cap[lone] : 1) : Number(body.amt);   // how much: so many Common (or Holo) a member, or so many whole rounds
       for (const f of 'ghc') { add[f] = Number(body[f] || 0); if (!Number.isInteger(add[f]) || add[f] < 0) return say({ error: 'number' }, 400); }
       if (!B.cap || !sets.length || sets.length !== ids.length) return say({ error: 'number' }, 400);
-      if (even && (sets.some((x) => !B.lots[x.id]) || !Number.isInteger(amt) || amt < 1 || amt > (lv === 'c' ? B.cap.c : 1) * MORE_MAX)) return say({ error: 'number' }, 400);
+      if (even && ((body.only && !lone) || sets.some((x) => !B.lots[x.id]) || !Number.isInteger(amt) || amt < 1 || amt > (lone ? B.cap[lone] : 1) * MORE_MAX)) return say({ error: 'number' }, 400);
       if ((!even && sets.some((x) => B.at(x.id).lot !== Number(body.lot))) || sets.reduce((a, x) => a + x.members.length * sum3(B.lots[x.id] || NONE), 0) !== Number(body.made)) return say({ error: 'changed' }, 409);
       if (!even && [...'ghc'].some((f) => add[f] > Math.max(...sets.map((x) => B.at(x.id).room[f])))) return say({ error: 'cap' }, 400);
       let n = 0; const sp = (await this.state.storage.get('sp')) || {};
       for (const x of sets) {
         const at = B.at(x.id), was = B.lots[x.id] || NONE, all = { ...was };
-        for (const f of lv) for (let i = even ? 0 : at.lot - 1, m = !even ? Math.min(add[f], at.room[f]) : lv === 'c' ? amt : B.cap[f] * amt; m > 0; i++) {   // into the first lot with room for this level, and on into the next
+        for (const f of lv) for (let i = even ? 0 : at.lot - 1, m = !even ? Math.min(add[f], at.room[f]) : lone ? amt : B.cap[f] * amt; m > 0; i++) {   // into the first lot with room for this level, and on into the next
           const r = at.runs[i] = { ...(at.runs[i] || NONE) }, k = Math.min(m, Math.max(0, B.cap[f] - r[f])); r[f] += k; all[f] += k; n += k * x.members.length; m -= k; }
         if (sum3(all) === sum3(was)) continue;
         B.all[x.id] = at.runs; B.lots[x.id] = all;
