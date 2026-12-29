@@ -73,7 +73,7 @@ if TH == 'bakery':    # an oven of brick, a counter of cakes, one cake as tall a
     # what lies about
     for x, c, c2 in ((1.5, '#d9544f', cream), (3.55, '#7cc0a6', cream)): cushion(x, 2.25, .5, c, c2); place('pouf', x, 2.1, .2, None, 'knead knead curl loaf belly', soft=1)
     bowls(10.35, 1.75, red, cream); ball(8.2, 1.75, .13, .14, mat('#d9544f')); own('ball', 7.85, 1.75, 'hunt', dir=1); own('post', 3.35, 3.35, 'post', dir=-1) if 0 else None
-    anchor('ride', 1.0, 1.0, .02); anchor('ride2', 14.4, 1.0, .02); place('ride', 1.0, 1.0, .16, None, 'ride', fd=.8)
+    anchor('ride', 1.0, 1.0, .02); anchor('ride2', 14.4, 1.0, .02); place('ride', 1.0, 1.0, .02, None, 'ride', fd=.8)
     floor((2.5, 1.75, .45), [(.8, 4.4, 1.5, 3), (3.2, 5.3, 2.3, 3), (4.9, 7.1, 1.6, 3), (6.9, 9.8, 2.2, 3), (9.8, 11.3, 1.2, 2.3), (7.4, 8.8, 1.4, 2.2), (10.4, 13.2, 2.1, 3), (12.8, 15.5, 1.9, 3)], 15.2); META['door'] = [1.4, 1.4]; META['lanes'] = [.4, 1.7, .7, 1.4]
     NIGHTS = [((2.0, 1.0, 4.6), 55, '#ffc68a', (2.0, 3.6, .8)), ((8.3, 1.0, 4.6), 80, '#ffd29c', (8.3, 3.6, .8)), ((13.4, 1.0, 4.6), 65, '#ffcf9a', (13.0, 3.6, .8))]
 
@@ -114,7 +114,7 @@ elif TH == 'green':   # a glass house: the potting bench, baskets under an iron 
     for i, x in enumerate((1.75, 5.6, 8.6, 12.6)): LANTERN.append((x, 3.9, 2.62)); tube([(x, 4.0, 3.1), (x, 4.0, 2.75)], .01, mat(dk)); SHADES.append(ball(x, 4.0, 2.62, .13, BULB, (1, 1, 1.15)))
     tube([(10.6, 4.0, 3.15), (12.6, 4.0, 2.85), (13.4, 4.0, 3.2)], .01, mat(dk)); LAMP = (5.6, 3.8, 2.5)
     for x, c, c2 in ((1.7, '#5ea56c', '#fff6e6'), (5.5, terra, '#fff6e6')): cushion(x, 2.1, .5, c, c2); place('pouf', x, 1.95, .2, None, 'knead knead curl loaf belly', soft=1)
-    bowls(3.05, 2.35, terra, '#ffffff'); ball(6.95, 1.6, .13, .14, mat('#f6cf63')); own('ball', 6.6, 1.6, 'hunt', dir=1); anchor('ride', 1.0, .95, .02); anchor('ride2', 14.2, .95, .02); place('ride', 1.0, .95, .2, None, 'ride', fd=.8)
+    bowls(3.05, 2.35, terra, '#ffffff'); ball(6.95, 1.6, .13, .14, mat('#f6cf63')); own('ball', 6.6, 1.6, 'hunt', dir=1); anchor('ride', 1.0, .95, .02); anchor('ride2', 14.2, .95, .02); place('ride', 1.0, .95, .02, None, 'ride', fd=.8)
     floor((2.5, 1.6, .45), [(.8, 2.6, 1.3, 2.8), (2.4, 4.8, 1.9, 3), (4.5, 6.3, 1.4, 3), (6.2, 7.5, 1.2, 2), (7.0, 9.3, 1.7, 3), (9.5, 13.6, .8, 4), (13.0, 15.4, 2.0, 3)], 15.2); META['door'] = [1.3, .5]; META['lanes'] = [.45, .7, .55, .3]
     NIGHTS = [((2.4, 1.0, 4.6), 55, '#ffd9a0', (2.4, 3.6, .8)), ((8.0, 1.0, 4.6), 60, '#ffe0b0', (8.0, 3.4, .8)), ((13.6, .8, 4.8), 60, '#c9e0ff', (13.2, 3.0, .8))]
 
@@ -160,7 +160,7 @@ elif TH == 'deep':    # the sea floor: a clam to sleep in, a ship gone down, a c
     # starfish, shells, soft things on the sand
     [starry(x, .9, .06, .15, c) if 0 else None for x, c in ((5, red),)]; _m = mark(); [cyl(x + math.cos(a) * .1, y + math.sin(a) * .1, 0, .04, .07, mat(c, 1), .03, bevel=0) for x, y, c in ((3.6, 1.55, red), (9.9, .35, '#f4a05c'), (13.1, 1.9, red)) for a in [k * 1.257 for k in range(5)]]; one(_m)
     for x, c, c2 in ((4.7, '#ef7f8f', '#ffd9de'), (10.1, '#b98bd6', '#ead6f5')): cushion(x, 2.2, .52, c, c2); place('pouf', x, 2.05, .2, None, 'knead knead curl loaf belly', soft=1)
-    bowls(12.45, 2.2, '#ef7f8f', '#ffffff'); ball(6.6, 1.75, .13, .14, mat('#ffffff', .3)); own('ball', 6.25, 1.75, 'hunt', dir=1); kelp(15.5, 4.3, 2.2, '#5fb08a', 1); anchor('ride', 1.0, 1.0, .1); anchor('ride2', 14.2, 1.0, .1); place('ride', 1.0, 1.0, .34, None, 'ride', fd=.8)
+    bowls(12.45, 2.2, '#ef7f8f', '#ffffff'); ball(6.6, 1.75, .13, .14, mat('#ffffff', .3)); own('ball', 6.25, 1.75, 'hunt', dir=1); kelp(15.5, 4.3, 2.2, '#5fb08a', 1); anchor('ride', 1.0, 1.0, .1); anchor('ride2', 14.2, 1.0, .1); place('ride', 1.0, 1.0, .1, None, 'ride', fd=.8)
     LANTERN.extend([(13.2, 3.0, 1.1), (14.7, 3.0, 1.1), (11.05, 3.2, .4)]); LAMP = (2.4, 3.4, 1.4)
     floor((2.5, 1.75, .45), [(.4, 2.8, 2.2, 3), (3.9, 5.5, 1.5, 3), (5.9, 7.1, 1.4, 2.1), (6.1, 7.6, 2.2, 3), (7.3, 9.1, 1.6, 3), (9.3, 10.9, 1.5, 3), (10.3, 12.4, 2.3, 3), (11.8, 13.5, 1.8, 3)], 15.2); META['moon'] = 1; META['door'] = [1.4, 1.4]; META['lanes'] = [.45, 1.6, .7, 1.35]
     NIGHTS = [((2.4, 1.0, 4.6), 45, '#a9c8ff', (2.4, 3.4, .5)), ((8.0, 1.0, 4.6), 60, '#b4d0ff', (8.0, 3.6, .8)), ((13.6, .8, 4.8), 70, '#ffe0a8', (13.6, 3.0, .6))]
@@ -208,7 +208,7 @@ elif TH == 'arcade':  # machines with a claw, cabinets to play at, a dancing gam
     NEON.append(starry(12.3, 4.93, 3.35, .36, yel, .9)); NEON.append(starry(12.95, 4.93, 3.75, .18, wht, .9)); LAMP = (4.4, 3.8, 3.2); SHADES.append(box(3.6, 5.0, 4.6, 4.9, 3.78, 3.9, mat('#fff3d8', 1, .6), .02))
     # what lies about
     for x, c, c2 in ((1.6, pk, wht), (3.35, mint, wht)): cushion(x, 2.2, .52, c, c2); place('pouf', x, 2.05, .2, None, 'knead knead curl loaf belly', soft=1)
-    bowls(4.75, 1.85, pk, wht); ball(7.0, 1.6, .13, .14, mat(yel)); own('ball', 6.65, 1.6, 'hunt', dir=1); anchor('ride', 1.0, .85, .02); anchor('ride2', 14.4, .85, .02); place('ride', 1.0, .85, .22, None, 'ride', fd=.75)
+    bowls(4.75, 1.85, pk, wht); ball(7.0, 1.6, .13, .14, mat(yel)); own('ball', 6.65, 1.6, 'hunt', dir=1); anchor('ride', 1.0, .85, .02); anchor('ride2', 14.4, .85, .02); place('ride', 1.0, .85, .02, None, 'ride', fd=.75)
     [own('fan', x, 1.3, 'cheer cheer sit') for x in (9.3, 10.9)]; floor((2.5, 1.75, .4), [(.9, 4.1, 1.5, 3), (3.3, 4.6, 2.3, 3), (4.5, 6.2, 1.2, 2.3), (4.9, 8.5, 2.2, 3), (6.2, 7.6, 1.2, 2.2), (8.3, 11.9, .9, 4), (11.9, 15.6, 1.4, 4)], 15.2); META['door'] = [1.3, .7]; META['lanes'] = [.4, .7, 1.25, .55]
     NIGHTS = [((2.4, 1.0, 4.6), 60, '#ffb8e0', (2.4, 3.8, .8)), ((7.2, 1.0, 4.6), 60, '#b8c4ff', (7.2, 3.6, .8)), ((11.8, .8, 4.8), 70, '#c0fff0', (11.8, 3, .4))]
 
@@ -236,8 +236,8 @@ elif TH == 'fair':    # a temple fair: stalls with striped roofs, balloons to bu
     MX, MY = 12.15, 3.9; cyl(MX, MY, 0, .24, 1.35, mat(red), bevel=.02).scale = (1, .62, 1); cyl(MX, MY, .22, .27, 1.27, mat('#f3d9a8'), bevel=0).scale = (1, .62, 1); cyl(MX, MY + .1, .2, 2.4, .26, mat(wht)); _m = mark(); [slab([(MX - .26 + (k % 2) * .26, .4 + k * .3), (MX + (k % 2) * .26, .4 + k * .3), (MX + (k % 2) * .26, .7 + k * .3), (MX - .26 + (k % 2) * .26, .7 + k * .3)], MY - .17, MY - .16, mat((pk, mint)[k % 2])) for k in range(6)]; quiet(_m)
     for i in range(10): a0, a1 = MX - 1.45 + i * .29, MX - 1.16 + i * .29; b0, b1 = MX + (a0 - MX) * .12, MX + (a1 - MX) * .12; o = slab([(a0, 2.34), (a1, 2.34), (b1, 3.02), (b0, 3.02)], MY - .75, MY - .7, mat((red, wht)[i % 2], .95)); QUIET.append(o); o = slab([(a0, 2.35), (a1, 2.35), (a1, 2.22), ((a0 + a1) / 2, 2.14), (a0, 2.22)], MY - .78, MY - .75, mat((yel, red)[i % 2], .95)); QUIET.append(o)
     ball(MX, MY - .7, 3.06, .11, mat(yel)); place('cano', MX - .42, MY - .85, 2.82, 'horse', 'loaf hang curl') if 0 else None
-    for i, (a, b, z, c) in enumerate(((-.82, -.38, .62, wht), (0, -.62, .55, pk), (.84, -.38, .66, '#c9a27a'))):
-        x, y = MX + a, MY + b; tube([(x, y + .1, .25), (x, y + .1, 2.3)], .025, mat(yel)); _m = mark(); ball(x, y, z, .24, mat(c, .8), (1.35, .7, .72), 2); tube([(x + .22, y, z + .05), (x + .36, y, z + .3)], .085, mat(c, .8)); ball(x + .44, y, z + .33, .1, mat(c, .8), (1.4, .8, .9), 2); [tube([(x + k, y, z - .1), (x + k + d * .08, y, z - .36)], .035, mat(c, .8)) for k, d in ((-.2, -1), (-.1, 1), (.14, -1), (.24, 1))]; one(_m); _m = mark(); [ball(x + .24 + k * .05, y - .02, z + .2 + k * .08, .06, mat((red, '#7a4a36', red)[i]), sub=1) for k in range(3)]; ball(x - .34, y, z + .02, .08, mat((red, '#7a4a36', red)[i]), (1, .6, 1.6), 1); box(x - .13, x + .13, y - .17, y - .14, z - .02, z + .17, mat((blu, yel, mint)[i]), 0); quiet(_m); place('horse', x - .02, y - .2, z + .16, None, 'bob bob bob', fd=2.2, dir=1)
+    # the horses go round, so the page draws them (HORSE in catroom.js); she waits for one at the edge
+    anchor('round', MX, MY, .27); [place('horse', MX + a, MY + b, .27, None, 'bob bob bob', fd=2.2) for a, b in ((-.84, -.55), (0, -.66), (.84, -.55))]
     # 4 goldfish, and a cart of spun sugar
     TX, TY = 14.35, 1.95; cyl(TX, TY, 0, .3, 1.0, mat(blu), seg=48, bevel=.02).scale = (1, .66, 1); cyl(TX, TY, .22, .305, .88, mat('#8fd6e6', .3), seg=48, bevel=0).scale = (1, .64, 1); _m = mark(); [(ball(TX + a, TY + b, .31, .075, mat(c), (1.7, .8, .2), 1), slab([(TX + a - .12, .31), (TX + a - .22, .36), (TX + a - .22, .28)], TY + b, TY + b + .01, mat(c))) for a, b, c in ((-.45, .1, '#ef7f3a'), (.1, -.25, '#ef7f3a'), (.45, .2, '#ffffff'), (-.1, .3, '#e2574c'), (.55, -.12, '#ef7f3a'))]; quiet(_m); [own('tub', TX + a, TY + b, 'fish fish fish peer') for a, b in ((-1.15, -.35), (.02, -1.05))]
     box(14.0, 15.4, 3.6, 4.3, .22, 1.0, mat(mint), .03); [cyl(x, 3.58, .2 - .2, .2 + .2, .2, mat(dk), rot=(P, 0, 0)) or None for x in ()]; [disc(x, 3.57, .22, .22, dk) for x in (14.32, 15.08)]; [disc(x, 3.55, .22, .09, yel) for x in (14.32, 15.08)]; [box(x, x + .06, 3.7, 3.76, 1.0, 2.05, mat(wht), 0) for x in (14.06, 15.28)]; awning(13.88, 15.52, 3.45, 4.4, 1.98, 2.3, pk, wht, .27); box(13.9, 15.5, 4.15, 4.4, 2.28, 2.35, mat(pk), .01); place('cart', 14.72, 4.15, 2.35, 'cartb', 'curl loaf hang sleep'); place('cartb', 14.72, 3.62, 1.0, 'kr', 'peer loaf sit'); crate(13.62, 14.0, 3.0, 3.4, 0, .4, '#d3a46c', '#a8743f') if 0 else None; stool(15.2, 3.0, .5, yel, dk, .28); place('kr', 15.12, 2.92, .5, None, 'sit loaf spin', fd=2.75); _m = mark(); [(tube([(14.25 + i * .26, 3.8, 1.0), (14.25 + i * .26, 3.8, 1.3)], .012, mat('#e3c48e')), ball(14.25 + i * .26, 3.8, 1.42, .14, mat(c, 1), (1, .8, 1.1), 2)) for i, c in ((0, '#f9b9cf'), (3, '#bfe0f2'))]; quiet(_m)
@@ -246,7 +246,7 @@ elif TH == 'fair':    # a temple fair: stalls with striped roofs, balloons to bu
         pts = [(a + (b - a) * t, 3.3, za + (zb - za) * t - math.sin(t * math.pi) * .38) for t in [k / (n + 1) for k in range(n + 2)]]; tube(pts, .01, mat('#6b5a52')); [(ball(x, 3.3, z - .1, .085, BULB, (1, 1, 1.15)), LANTERN.append((x, 3.2, z - .1))) for x, _, z in pts[1:-1]]
     for i in range(14): x = -.2 + i * .9; _m = mark(); slab([(x, 4.32), (x + .5, 4.32), (x + .25, 3.95)], 5.4, 5.41, mat((red, yel, blu, mint, pk)[i % 5], 1)); quiet(_m)
     tube([(-.5, 5.41, 4.33), (16.2, 5.41, 4.33)], .012, mat('#6b5a52')); LAMP = (1.8, 3.6, 1.9)
-    cushion(1.55, 2.1, .52, yel, wht); cushion(6.0, 2.1, .52, mint, wht); [place('pouf', x, 1.95, .2, None, 'knead knead curl loaf belly', soft=1) for x in (1.55, 6.0)]; bowls(3.7, 1.95, red, wht); ball(10.9, 1.5, .13, .14, mat(red)); own('ball', 10.55, 1.5, 'hunt', dir=1); anchor('ride', 1.1, .85, .02); anchor('ride2', 13.0, .85, .02); place('ride', 1.1, .85, .2, None, 'ride', fd=.75)
+    cushion(1.55, 2.1, .52, yel, wht); cushion(6.0, 2.1, .52, mint, wht); [place('pouf', x, 1.95, .2, None, 'knead knead curl loaf belly', soft=1) for x in (1.55, 6.0)]; bowls(3.7, 1.95, red, wht); ball(10.9, 1.5, .13, .14, mat(red)); own('ball', 10.55, 1.5, 'hunt', dir=1); anchor('ride', 1.1, .85, .02); anchor('ride2', 13.0, .85, .02); place('ride', 1.1, .85, .02, None, 'ride', fd=.75)
     floor((2.4, 1.6, .4), [(.7, 2.4, 1.2, 3), (3.0, 5.0, 1.3, 2.3), (5.1, 6.9, 1.2, 3), (7.2, 10.7, 1.9, 3), (10.1, 11.7, .9, 2), (10.7, 13.6, 2.2, 3), (12.5, 16, .2, 3)], 15.2); META['door'] = [1.3, .4]; META['lanes'] = [.4, .8, 1.2, .6]
     NIGHTS = [((2.4, 1.0, 4.6), 55, '#ffcf8a', (2.4, 3.6, .8)), ((8.4, .8, 4.6), 65, '#ffd6a0', (8.4, 3.4, .8)), ((13.4, .8, 4.8), 65, '#ffc8b0', (13.4, 3.0, .5))]
 
@@ -286,7 +286,7 @@ elif TH == 'train':   # a carriage: seats face to face, a bar, bunks with curtai
     anchor('swing', 5.95, 3.0, 1.5) if 0 else None
     for x in (1.45, 4.4, 7.35, 10.4, 13.9): SHADES.append(soft(x - .28, x + .28, 4.3, 4.8, 4.0, 4.14, mat('#fff0c8', 1, .5), .7)); LANTERN.append((x, 4.0, 3.92)) if x != 7.35 else None
     LAMP = (7.35, 3.6, 3.7); bowls(9.6, 2.45, red, wht); ball(11.6, 2.0, .13, .14, mat(green)); own('ball', 11.25, 2.0, 'hunt', dir=1); [(cushion(x, 2.0, .5, c, wht), place('pouf', x, 1.85, .2, None, 'knead knead curl loaf belly', soft=1)) for x, c in ((2.2, '#5b7fa8'), (5.1, brass))]; own('post', 12.42, 3.45, 'post', dir=-1)
-    anchor('ride', 1.1, .9, .02); anchor('ride2', 14.4, .9, .02); place('ride', 1.1, .9, .2, None, 'ride', fd=.8)
+    anchor('ride', 1.1, .9, .02); anchor('ride2', 14.4, .9, .02); place('ride', 1.1, .9, .02, None, 'ride', fd=.8)
     floor((2.5, 1.7, .4), [(1.4, 3.1, 1.2, 2.8), (4.3, 6.0, 1.2, 2.9), (6.0, 8.8, 2.0, 3), (9.0, 10.8, 1.8, 3), (10.7, 12.0, 1.6, 2.4), (13.1, 14.7, 2.0, 3)], 15.2); META['door'] = [1.0, 1.0]; META['lanes'] = [.4, 1.0, 1.5, .7]
     NIGHTS = [((2.4, 1.0, 4.6), 65, '#ffcf96', (2.4, 3.6, .8)), ((7.6, 1.0, 4.6), 70, '#ffd6a0', (7.6, 3.6, .8)), ((13.0, 1.0, 4.6), 60, '#ffd6a0', (13.0, 3.6, .8))]
 
@@ -323,7 +323,7 @@ elif TH == 'castle':  # a treasury, a throne, a tower with a stair round it, the
     # lamps, cushions, playthings
     CH = 3.0; tube([(CH, 3.3, 4.6), (CH, 3.3, 3.95)], .014, mat(dk)); ring(CH, 3.3, 3.72, .6, .035, mat(gold), (0, 0, 0)); [(ball(CH + math.cos(k * 1.05) * .6, 3.3 + math.sin(k * 1.05) * .45, 3.84, .065, BULB, (.9, .9, 1.4))) for k in range(6)]; LAMP = (CH, 3.1, 3.7)
     for x, c in ((1.4, red), (4.35, pur)): cushion(x, 2.05, .52, c, gold); place('pouf', x, 1.9, .2, None, 'knead knead curl loaf belly', soft=1)
-    bowls(8.7, 2.35, gold, '#ffffff'); ball(5.75, 1.75, .13, .14, mat(red)); own('ball', 5.4, 1.75, 'hunt', dir=1); own('post', 9.3, 3.6, 'post', dir=1); anchor('ride', 1.1, .9, .02); anchor('ride2', 14.6, .9, .02); place('ride', 1.1, .9, .34, None, 'ride', fd=.8)
+    bowls(8.7, 2.35, gold, '#ffffff'); ball(5.75, 1.75, .13, .14, mat(red)); own('ball', 5.4, 1.75, 'hunt', dir=1); own('post', 9.3, 3.6, 'post', dir=1); anchor('ride', 1.1, .9, .02); anchor('ride2', 14.6, .9, .02); place('ride', 1.1, .9, .02, None, 'ride', fd=.8)
     floor((2.4, 1.65, .4), [(.6, 2.2, 1.2, 2.8), (3.5, 5.2, 1.2, 2.7), (4.9, 6.2, 1.2, 2.2), (8.1, 9.9, 1.8, 3), (11.4, 13.5, 1.7, 3), (11.4, 12.1, 0, 3), (13.8, 15.6, 2.0, 3)], 15.2); META['door'] = [1.3, 1.2]; META['lanes'] = [.4, 1.1, 1.5, .7]
     NIGHTS = [((2.4, 1.0, 4.6), 65, '#ffcf96', (2.4, 3.6, .8)), ((7.2, 1.0, 4.6), 75, '#ffd0a0', (7.2, 3.6, .8)), ((13.6, .8, 4.8), 50, '#c9d4ff', (13.6, 3.0, .3))]
 
@@ -359,6 +359,6 @@ elif TH == 'cabin':   # a cabin at Christmas: the fire and its stockings, a tree
     cyl(13.85, 1.65, .0, .012, 1.75, mat('#d8edf7'), seg=56, bevel=0).scale = (1, .5, 1); cyl(13.85, 1.65, .01, .018, 1.62, mat(ice, .3), seg=56, bevel=0).scale = (1, .48, 1); _m = mark(); [box(a, a + w, y, y + .04, .018, .022, mat('#ffffff'), 0) for a, y, w in ((12.9, 1.9, .5), (14.2, 1.45, .6), (13.5, 1.2, .4), (14.6, 2.0, .35))]; quiet(_m); [own('ice', x, y, 'skate skate skate') for x, y in ((13.2, 1.85), (14.5, 1.35))]
     # rugs and playthings
     cyl(2.0, 2.1, 0, .025, 1.1, mat(red, .98), seg=64); cyl(2.0, 2.1, .02, .032, .92, mat(wht, .98), seg=64, bevel=0); cyl(2.0, 2.1, .03, .038, .76, mat(green, .98), seg=64, bevel=0); cushion(6.4, 1.95, .5, green, wht); cushion(10.4, 1.95, .5, red, wht); [place('pouf', x, 1.8, .2, None, 'knead knead curl loaf belly', soft=1) for x in (6.4, 10.4)]; bowls(7.75, 2.0, red, wht); ball(4.75, 1.75, .13, .14, mat(gold)); own('ball', 4.4, 1.75, 'hunt', dir=1); own('post', 5.0, 2.55, 'post', dir=1) if 0 else None; [own('box', x, y, 'box box box') for x, y in ((9.05, 1.85),)]
-    anchor('ride', 1.0, .8, .02); anchor('ride2', 10.4, .8, .02); place('ride', 1.0, .8, .2, None, 'ride', fd=.7)
+    anchor('ride', 1.0, .8, .02); anchor('ride2', 10.4, .8, .02); place('ride', 1.0, .8, .02, None, 'ride', fd=.7)
     floor((2.45, 1.65, .35), [(3.6, 5.2, 1.2, 3), (5.6, 7.1, 1.1, 2.9), (7.0, 9.8, 1.4, 3), (9.6, 11.8, 1.1, 2.9), (11.9, 15.7, .8, 3)], 15.2); META['door'] = [1.2, .35]; META['lanes'] = [.35, .55, 1.2, .8]
     NIGHTS = [((2.4, 1.0, 4.6), 60, '#ffc68a', (2.4, 3.6, .8)), ((7.4, 1.0, 4.6), 75, '#ffcf9a', (7.4, 3.6, .8)), ((13.6, .8, 4.8), 55, '#c9d8ff', (13.6, 3.0, .3))]

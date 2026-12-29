@@ -7,6 +7,8 @@
  *   item   [from, to, act, x, y, dir, depth, …]   resting: act is a pose
  *          walk, run, stalk, jump, drift add [toX, toY, depth when there, dots walked before | height of the jump] · ride adds how far it takes her and back [toX, toY]
  *
+ *          slip adds where she lands and how far in that is
+ *
  * Every room looks its own way (LOOKS in catroom.js, in the same order as the layouts given to makeLife). The first four share their places to the dot; from the
  * fifth on a room has places of its own (bg/catroom/spots-2.json, the owner's word, 29 Dec 2026: more varied to climb and to play):
  *   spots  s: its name, x, y, d (how far in) · fd: the depth on the floor she jumps up from · soft: low and round, stepped on from the side · floor, own · run: places on one
@@ -39,11 +41,11 @@ const PLAN = { groom: () => [['wash', rnd(4, 7)], [pick(['cello', 'cello', 'rub'
   swing: () => [['swing', rnd(15, 28)], ['loaf', rnd(3, 7)]], ride: () => [['sit', 1.2], ['ride', rnd(26, 38)], ['sit', rnd(1, 3)]], float: () => [['float', rnd(12, 26)]], fish: () => [['peer', rnd(2, 3.5)], ['fish', rnd(4, 8)], ['wash', rnd(3, 5)]], peer: () => [['peer', rnd(3, 6)], ['sit', rnd(3, 7)]],
   sing: () => [['sing', rnd(12, 24)], ['bow', 1.8], ['sit', rnd(2, 4)]], dance: () => [['dance', rnd(14, 28)], ['front', rnd(3, 5)]], drum: () => [['drum', rnd(12, 22)], ['sit', rnd(2, 5)]], cheer: () => [['cheer', rnd(12, 26)], ['sit', rnd(2, 4)]], wave: () => [['wave', rnd(3, 5)], ['front', rnd(3, 6)]], salute: () => [['wave', 1.6], ['front', rnd(4, 8)], ['wave', 1.4]],
   read: () => [['read', rnd(15, 32)]], spin: () => [['spin', rnd(5, 9)], ['sit', rnd(2, 4)], ['spin', rnd(3, 6)], ['loaf', rnd(4, 9)]], press: () => [['press', rnd(5, 9)], ['lookup', 2], ['press', rnd(2, 4)], ['back', rnd(6, 12)]], mirror: () => [['mirror', rnd(6, 11)], ['wash', rnd(3, 5)], ['mirror', rnd(4, 8)]], box: () => [['wiggle', .9], ['box', rnd(14, 34)]],
-  // at a game, over a table of air hockey, once round on the big wheel (TURN in catroom.js), up and down on a horse, sliding on the ice
+  // at a game, over a table of air hockey, once round on the big wheel (TURN in catroom.js), twice round on a horse (ROUND there), running on a globe till she slips off it, sliding on the ice
   wai: () => [['wai', rnd(3, 5)], ['front', rnd(2, 5)]], meerkat: () => [['meerkat', rnd(3, 6)], ['sit', rnd(2, 4)]], crab: () => [['crab', rnd(1.2, 2)], ['sit', rnd(2, 4)]],
-  game: () => [['game', rnd(14, 30)], ['back', rnd(3, 7)]], hockey: () => [['hockey', rnd(16, 30)], ['sit', rnd(2, 5)]], wheel: () => [['sit', rnd(.8, 2)], ['wheel', 40], ['front', rnd(2, 4)]], bob: () => [['bob', rnd(18, 34)]], skate: () => [['skate', rnd(14, 26)], ['sit', rnd(2, 5)]] };
+  game: () => [['game', rnd(14, 30)], ['back', rnd(3, 7)]], hockey: () => [['hockey', rnd(16, 30)], ['sit', rnd(2, 5)]], wheel: () => [['sit', rnd(.8, 2)], ['wheel', 40], ['front', rnd(2, 4)]], bob: () => [['sit', rnd(.8, 2)], ['bob', 40], ['front', rnd(2, 4)]], globe: () => [['spin', rnd(4.5, 8)]], skate: () => [['skate', rnd(14, 26)], ['sit', rnd(2, 5)]] };
 const LONG = { sit: [5, 12], loaf: [8, 20], front: [4, 8], side: [12, 28], sphinx: [7, 16], belly: [6, 12], sleep: [16, 40], curl: [18, 44], hang: [14, 34], back: [10, 26], peek: [7, 16], sploot: [10, 24], slouch: [8, 18], plant: [14, 34], shrimp: [14, 34] }, SLEEPS = /^(sleep|curl|side|hang|cuddle|plant|shrimp)$/;
-const MOVE = /^(walk|run|stalk|jump|drift)$/, WHOLE = /^(ride|swing|float|wheel|skate)$/;
+const MOVE = /^(walk|run|stalk|jump|drift|slip)$/, WHOLE = /^(ride|swing|float|wheel|skate|bob)$/, RIDE = 26;   // RIDE: dots a second, there and back
 
 const GROW = [[0, .56], [3, .64], [10, .78], [30, .93], [60, 1]];
 const size = (d) => { for (let i = 1; i < GROW.length; i++) if (d <= GROW[i][0]) return GROW[i - 1][1] + (GROW[i][1] - GROW[i - 1][1]) * (d - GROW[i - 1][0]) / (GROW[i][0] - GROW[i - 1][0]); return 1; };
@@ -100,7 +102,7 @@ export function makeLife(layouts) {
     const p = q.p, V = of(room); if (!act) { const L = V.do[p.floor && !p.own ? 'floor' : p.s] || HIGH, r = Math.random(); act = pick(L);
       if (L === DO.floor) { if (q.b.age === 'kit') act = r < .34 ? 'romp' : r < .5 ? 'belly' : r < .62 ? 'arch' : pick(['sit', 'side', 'up', 'curl', 'look']); else if (q.b.age === 'old' && r < .6) act = pick(['loaf', 'curl', 'side', 'sleep', 'loaf']); else if (q.b.heavy && r < .55) act = pick(['side', 'loaf', 'belly', 'front']); } }
     if (p.dir) q.dir = p.dir;
-    for (const [a, s] of PLAN[act] ? PLAN[act]() : [[act]]) { const e = Math.round(t + 1000 * (s || rnd(...(LONG[a] || [3, 6])))); q.tl.push([Math.round(t), e, a, p.x, p.y, q.dir, p.d, ...(a === 'ride' && V.ride ? V.ride : [])]); t = e; }
+    for (const [a, s] of PLAN[act] ? PLAN[act]() : [[act]]) { const e = Math.round(t + 1000 * (a === 'ride' && V.ride ? 1.7 + 2 * Math.max(Math.abs(V.ride[0] - p.x) / RIDE, 9) : s || rnd(...(LONG[a] || [3, 6])))); q.tl.push([Math.round(t), e, a, p.x, p.y, q.dir, p.d, ...(a === 'ride' && V.ride ? V.ride : [])]); t = e; }
     q.u = Math.round(t);
   }
   /* the way there: down the steps she came up by, along the floor, up the steps to the new place; if the two ways meet higher up she never comes down to the floor.
@@ -130,6 +132,12 @@ export function makeLife(layouts) {
     }
     q.p = s; q.q = q.u = Math.round(t); return q.u;
   }
+  // the globe turns under her till she loses her feet: down its side on to the floor, and there she washes as if nothing had happened
+  function slip(room, q, t) {
+    const p = q.p, y = floorY(p.fd), side = shuffle([-1, 1]).find((k) => !hit(room, q, rect(q, { x: p.x + 26 * k, y }))); if (!side) return false;
+    let e = Math.round(t + 1700); q.dir = side; q.tl.push([Math.round(t), e, 'slip', p.x, p.y, side, p.d, p.x + 26 * side, y, p.fd, 0]); q.p = { s: 'by', i: -1, x: p.x + 26 * side, y, d: p.fd, floor: 1 }; q.way = q.way2 = 0; q.q = e;
+    for (const [a, s] of [['front', rnd(1, 1.8)], ['wash', rnd(4, 7)], ['sit', rnd(1, 3)]]) { const f = Math.round(e + 1000 * s); q.tl.push([e, f, a, q.p.x, y, side, p.fd]); e = f; } q.u = e; return true;
+  }
   const still = (o, t) => o.p && o.p.floor && !o.p.own && o.q <= t && o.u > t && !(o.held > t);
   const doing = (o, t) => (o.tl.find((i) => i[1] > t) || last(o))[2];
   // she goes up to another and they touch noses; a sleeping one she lies down beside
@@ -150,6 +158,7 @@ export function makeLife(layouts) {
   function closing(st, room) { const i = st.rooms.indexOf(room); if (i < 1 || i !== st.rooms.length - 1) return false; let space = 0; for (let j = 0; j < i; j++) space += Math.max(0, SOFT - 2 - list(st.rooms[j]).length); return space >= list(room).length; }
   function think(st, room, id, q, t, stay) {
     if (q.p.s === 'door') { if (q.out) { delete room.cats[id]; if (q.out === 2) enter(st, id, q.c, t + 900); return; } const f = free(room, q, t); if (f) go(room, q, f, t); else { q.p = { ...of(room).door[0], s: 'by', x: rnd(40, 400) }; rest(room, q, t, 'sit'); } return; }
+    if (q.p.s === 'globe' && last(q)[2] === 'spin' && slip(room, q, t)) return;
     if (q.q === t) { q.b = body(q.c, t); return rest(room, q, t); }                 // she has just got there
     if (q.bye && t >= q.bye && !stay(id, t)) { q.out = 1; go(room, q, of(room).door[q.p.x < W / 2 ? 0 : 1], t); return; }
     if (q.bye && stay(id, t)) q.bye = 0;

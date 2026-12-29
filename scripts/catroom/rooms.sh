@@ -7,7 +7,7 @@ B=${BLENDER:-/Applications/Blender.app/Contents/MacOS/Blender}; PY=${PY:-python3
 draw() { "$B" -b --factory-startup --python-exit-code 3 --python scripts/blender/cat-rooms.py -- "$T/$1" pixel 2 96 "$1" > "$T/$1/log.txt" 2>&1; }
 # Blender now and then falls over while it readies the graphics card (exit 134), more so with many at once: that room is drawn again; a mistake in the drawing (3) is not
 one() { d="$T/$1"; mkdir -p "$d/out"; draw "$1" || { [ $? -ne 3 ] && draw "$1"; } || { echo "$1 failed, see $d/log.txt"; return 1; }
-  "$PY" scripts/catroom/pixel.py "$d" "$d/out" > /dev/null && for w in day night; do cp "$d/out/room-px-$w-1.png" "bg/catroom/room-$1-$w-1.png"; done; echo "$1 drawn"; }
+  "$PY" scripts/catroom/pixel.py "$d" "$d/out" > /dev/null && case $1 in fair|library) N=2;; *) N=1;; esac; for w in day night; do cp "$d/out/room-px-$w-1.png" "bg/catroom/room-$1-$w-$N.png"; done; echo "$1 drawn"; }
 n=0; for k in "$@"; do one "$k" & n=$((n + 1)); [ $((n % 3)) -ne 0 ] || wait; done; wait
 "$PY" - "$T" "$@" <<'P'
 import json, os, sys

@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs'; import { pathToFileURL } from 'node:url'
 const root = new URL('..', import.meta.url).pathname.replace(/\/$/, ''), { makeLife, VISIT } = await import(pathToFileURL(root + '/worker/catlife.js')), J = (f) => JSON.parse(readFileSync(root + '/bg/catroom/' + f)), M = J('spots-2.json'), A = J('spots.json');
 const LAY = { home: { ...A }, ...M }, [, , look, N = '40', HRS = '5'] = process.argv, L = makeLife([LAY[look]]), V = L.LAY[0];
 const names = ['ข้าว', 'Mochi', 'ส้มโอหวาน', 'ถุงเงิน', 'Ivy', 'น้องเหมียวจอมซน'], day = 864e5, t0 = 1.8e12, cats = {}; for (let i = 0; i < +N; i++) cats['c' + i] = { n: names[i % 6], sp: 'cow', col: '#123456', born: t0 - [5, 30, 90, 200, 90, 90, 90][i % 7] * day, w: i % 9 === 0 ? .6 : 0 };
-const who = () => Object.keys(cats), stay = Object.assign(() => true, { here: () => true }), bad = {}, used = {}, acts = {}, MV = /^(walk|run|stalk|jump|drift)$/, dep = (y) => (256 - y) / (672 / 15.6 * .342) - .35; const err = (k, x) => { (bad[k] = bad[k] || [0, x])[0]++; };
+const who = () => Object.keys(cats), stay = Object.assign(() => true, { here: () => true }), bad = {}, used = {}, acts = {}, MV = /^(walk|run|stalk|jump|drift|slip)$/, dep = (y) => (256 - y) / (672 / 15.6 * .342) - .35; const err = (k, x) => { (bad[k] = bad[k] || [0, x])[0]++; };
 let st = L.begin(who(), (id) => cats[id], t0), seen = {}, most = 0, clock = performance.now(), full = 0;
 for (let t = t0; t < t0 + HRS * 36e5; t += 3e4) {
   const c0 = performance.now(); L.run(st, t, who, stay, (id) => cats[id]); most = Math.max(most, performance.now() - c0);
