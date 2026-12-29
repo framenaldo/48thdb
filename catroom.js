@@ -3,7 +3,7 @@
    Worker (worker/room.js, worker/catlife.js) about a minute ahead, by the clock; this file only draws it, so every screen shows the same. Everything is counted in the
    room's dots; `k` is how many screen pixels one takes. Her poses are in catposes.js. */
 (() => {
-const W = 672, H = 256, MOVE = /^(walk|run|stalk|jump|drift)$/, SLEEPS = /^(sleep|curl|side|hang|cuddle)$/, BEAT = 520;
+const W = 672, H = 256, MOVE = /^(walk|run|stalk|jump|drift)$/, SLEEPS = /^(sleep|curl|side|hang|cuddle|plant|shrimp)$/, BEAT = 520;
 /* each room its own look (the owner, 28 Dec 2026), and past the last they come round again: picture, name, the colour round it, and its four parts [where, name].
    In the first four the places a cat can be are the same to the dot. The rest have places of their own (the owner, 29 Dec 2026), kept in bg/catroom/spots-2.json, which the
    Worker reads: the order here is the order there (worker/room.js). `on` is what moves in the room: a swing [x, y of its seat, y it hangs from, depth, kind], something to
@@ -63,7 +63,7 @@ class Cat {
   pat(){ this.face = 'love'; this.faceT = 1.8; this.R.hearts(this); }
   look(a, T, dur, up){ const t = T + this.ph, blink = t % 3.7 > 3.58 || t % 11 > 10.86, f = this.faceT > 0, e = f ? this.face : blink ? 'blink' : 'open', tl = Math.floor(t / .42) % 4, ear = t % 6.3 > 6.12, n = (s, m) => Math.floor(T / s) % m, slow = m => Math.floor(t / m) % 2;
     switch(a){
-      case 'walk': return ['walk', Math.floor(this.trod / (1.2 * this.K.s)) & 7, e, tl, ear]; case 'run': return ['run', Math.floor(this.trod / (6 * this.K.s)) & 3]; case 'stalk': return ['stalk', n(.26, 4), 'wide'];
+      case 'walk': return [this.fish ? 'carry' : 'walk', Math.floor(this.trod / (1.2 * this.K.s)) & 7, e, tl, ear]; case 'run': return ['run', Math.floor(this.trod / (6 * this.K.s)) & 3]; case 'stalk': return ['stalk', n(.26, 4), 'wide'];
       case 'jump': return T < .3 ? ['wiggle', n(.1, 2)] : T > dur - .16 ? ['land'] : up ? (this.k1 < .72 ? ['leap'] : ['land']) : this.k1 < .3 ? ['leap'] : ['drop'];
       case 'wash': return ['wash', [0, 0, 0, 1, 2, 1, 2, 1][n(.3, 8)]]; case 'cello': return ['cello', n(.34, 2)]; case 'scratch': return ['scratch', n(.09, 2)]; case 'eat': return ['eat', n(.3, 2), 'shut', tl]; case 'greet': return ['sniff', n(.3, 2), T > 1.3 && T < 2.9 ? 'happy' : e, tl];
       case 'knead': return ['knead', n(.42, 2), f ? this.face : 'sleepy']; case 'post': return ['post', n(.24, 2), f ? this.face : 'happy']; case 'wiggle': return ['wiggle', n(.14, 2)]; case 'pounce': return ['pounce', n(.2, 2)];
@@ -72,6 +72,8 @@ class Cat {
       case 'fish': return ['bat', n(.5, 2) && t % 4 > 1.6 ? 1 : 0, 'wide', tl]; case 'peer': return ['sniff', n(.7, 2), 'wide', tl]; case 'read': return ['loaf', 0, f ? this.face : blink ? 'blink' : t % 11 > 8 ? 'sleepy' : 'open', 0, ear]; case 'mirror': case 'cheer': return ['back', Math.floor(t / .55) % 4, f ? this.face : 'open']; case 'box': return ['box', 0, f ? this.face : t % 12 > 8 ? 'shut' : e];
       case 'wave': return ['wave', n(.34, 2), f ? this.face : 'happy']; case 'sing': return ['front', 0, f ? this.face : this.beat % 2 < 1.2 ? 'yawn' : 'happy', tl]; // everyone on the stage in step: by the clock, not by when each began
       case 'dance': return [['front', 0, 'happy'], ['wave', 0, 'happy'], ['wave', 1, 'happy'], ['wave', 0, 'happy'], ['front', 0, 'happy'], ['lookup', 1, 'wide'], ['bat', 0, 'happy'], ['bat', 1, 'happy']][Math.floor(this.beat) % 8];
+      case 'sploot': return ['sploot', slow(1.4), f ? this.face : t % 9 > 5 ? 'sleepy' : e]; case 'slouch': return ['slouch', slow(1.6), f ? this.face : t % 9 > 6 ? 'happy' : e]; case 'wai': return ['wai', T % 2.4 > 2 ? 1 : 0, 'happy']; case 'meerkat': return ['meerkat', T % 2.6 > 1.9 ? 1 : 0, f ? this.face : 'wide'];
+      case 'rub': return ['rub', n(.26, 2), 'shut']; case 'washtail': return ['washtail', n(.34, 2)]; case 'plant': case 'shrimp': return f ? ['loaf', 0, this.face] : [a, slow(1.6)]; case 'crab': return ['crab', n(.16, 2)];
       case 'game': return ['back', Math.floor(t / .3) % 4, 'open']; case 'hockey': return ['bat', R_NEAR(this) ? 1 : 0, 'wide', tl]; case 'wheel': return ['front', 0, f ? this.face : t % 9 > 4 ? 'happy' : e, tl]; case 'bob': return ['sit', 0, f ? this.face : t % 6 > 2.6 ? 'happy' : e, tl, ear];
       case 'skate': return this.slid ? ['stand', 0, f ? this.face : 'happy', tl] : T % 6 > 5 ? ['belly', 0, 'wide'] : ['pounce', 0];
       case 'yawn': return ['yawn', T > .3 && T < dur - .35 ? 1 : 0]; case 'turn': { const q = T / dur; return q < .05 || q > .95 ? ['turn', 0, e, tl] : ['turn', 1, e, tl]; } case 'lookup': return ['lookup', n(1.3, 2), 'wide', tl];
@@ -79,7 +81,7 @@ class Cat {
       case 'hang': return ['hang', Math.floor(t / .9) % 2, f ? this.face : t % 12 > 8 ? 'sleepy' : 'shut']; case 'belly': return ['belly', t % 4 > 2.6 ? n(.25, 2) : 0, f ? this.face : t % 7 > 3 ? 'shut' : 'happy']; case 'back': return ['back', Math.floor(t / .55) % 4, f ? this.face : 'open'];
       case 'front': return ['front', 0, f ? 'happy' : blink ? 'blink' : 'open']; case 'bow': case 'reachback': case 'arch': return [a, 0, 'shut', tl]; case 'peek': return ['peek', 0, f ? this.face : blink ? 'blink' : 'open', 0, ear];
       default: return ['sit', 0, e, Math.floor(t / .55) % 4, ear]; } }
-  draw(now, dt){ const R = this.R, L = this.tl, on = R.lk && R.lk[5] || {}; this.beat = (R.still ? 0 : now / BEAT) % 4096; if(this.faceT > 0) this.faceT -= dt; let i = this.i; while(i < L.length - 1 && now >= L[i][1]) i++; if(R.still) while(i < L.length - 1 && MOVE.test(L[i][2])) i++; this.i = i; const m = L[i], a = m[2], T = R.still ? 1.2 : Math.max(0, now - m[0]) / 1000, dur = (m[1] - m[0]) / 1000;
+  draw(now, dt){ const R = this.R, L = this.tl, on = R.lk && R.lk[5] || {}; this.beat = (R.still ? 0 : now / BEAT) % 4096; if(this.faceT > 0) this.faceT -= dt; let i = this.i; while(i < L.length - 1 && now >= L[i][1]) i++; if(R.still) while(i < L.length - 1 && MOVE.test(L[i][2])) i++; this.i = i; const m = L[i], a = m[2], T = (this.fish = a === 'walk' && Math.floor(m[0] / 1000) % 17 === 3, R.still) ? 1.2 : Math.max(0, now - m[0]) / 1000, dur = (m[1] - m[0]) / 1000;
     // not in yet, or gone out by the door
     const out = now < L[0][0] || (i === L.length - 1 && now >= m[1] && MOVE.test(a)); if(out !== this.out){ this.out = out; this.el.style.display = this.tag.style.display = out ? 'none' : ''; } if(out) return;
     let x = m[3], y = m[4], z = 0; if(MOVE.test(a)){ let k = Math.min(1, T / dur); if(a === 'jump'){ k = this.k1 = Math.max(0, Math.min(1, (T - .3) / (dur - .46))); z = 4 * k * (1 - k) * m[10]; } else this.trod = m[10] + Math.hypot(m[7] - x, (m[8] - y) * 1.6) * k; x += (m[7] - x) * k; y += (m[8] - y) * k; }
