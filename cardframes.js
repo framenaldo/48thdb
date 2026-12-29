@@ -38,7 +38,7 @@ export async function dress(look, o) {
         logo(92, H - 158, 132, '#2b1420'); foot(W - 92, H - 88, P[2], '#7b6472');
         /* a strip of washi tape with her sticker and what was collected */
         if (bare) return;
-        const n = nick, t = what; k.fitText(g, n, 230, 42, 800); const f1 = g.font, w1 = g.measureText(n).width; k.fitText(g, t, 230, 24, 600); const f2 = g.font, tw = Math.max(w1, g.measureText(t).width), pw = tw + 170;
+        const n = nick, t = what; k.fitText(g, n, 230, 42, 800); const f1 = g._f, w1 = g.measureText(n).width; k.fitText(g, t, 230, 24, 600); const f2 = g._f, tw = Math.max(w1, g.measureText(t).width), pw = tw + 170;
         at(W / 2, H - 82, -.018, 1, () => { g.save(); g.shadowColor = 'rgba(60,20,45,.22)'; g.shadowBlur = 9; g.shadowOffsetY = 4; g.beginPath(); const x = -pw / 2, y = -45, h = 90; g.moveTo(x, y); g.lineTo(-x, y); for (let i = 0; i <= 9; i++) g.lineTo(-x + (i % 2 ? 7 : 0), y + h * i / 9); g.lineTo(x, y + h); for (let i = 9; i >= 0; i--) g.lineTo(x - (i % 2 ? 7 : 0), y + h * i / 9); g.closePath(); g.fillStyle = K === 't' ? lin(x, 0, -x, 0, ['#ffb7d0', '#cdbbfb', '#ffdc7d']) : { h: '#cbb8fb', g: '#ffd76b', s: '#a9d5ff' }[K] || (cg ? '#a7e6d9' : '#ffb7d0'); g.fill(); g.shadowColor = 'transparent'; g.clip(); g.fillStyle = 'rgba(255,255,255,.26)'; for (let i = x - 100; i < -x + 100; i += 26) { g.beginPath(); g.moveTo(i, y); g.lineTo(i + 13, y); g.lineTo(i - 32, y + h); g.lineTo(i - 45, y + h); g.fill(); } g.restore();
           g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = '#2b1420'; g.font = f1; g.fillText(n, x + 138, 0); g.font = f2; g.fillText(t, x + 138, 30); put(me, x + 66, -10, 146, -.05); }); },
     };
@@ -95,7 +95,7 @@ export async function dress(look, o) {
       g.restore();
       logo(98, H - 164, 122, ink(1)); foot(W - 98, H - 98, ink(1), ink(.74)); if (bare) return;
       /* the card's name, as at the foot of a tarot card */
-      g.save(); g.strokeStyle = g.fillStyle = foil(); g.textAlign = 'center'; k.fitText(g, nick, 230, 40, 700); const f1 = g.font, w1 = g.measureText(nick).width; k.fitText(g, what, 250, 23, 500); const f2 = g.font, w = Math.max(w1, g.measureText(what).width) + 72, x = W / 2 - w / 2, y = H - 142, h = 94;
+      g.save(); g.strokeStyle = g.fillStyle = foil(); g.textAlign = 'center'; k.fitText(g, nick, 230, 40, 700); const f1 = g._f, w1 = g.measureText(nick).width; k.fitText(g, what, 250, 23, 500); const f2 = g._f, w = Math.max(w1, g.measureText(what).width) + 72, x = W / 2 - w / 2, y = H - 142, h = 94;
       g.beginPath(); const c = 16; g.moveTo(x + c, y); g.lineTo(x + w - c, y); g.arc(x + w, y, c, Math.PI, Math.PI / 2, true); g.lineTo(x + w, y + h - c); g.arc(x + w, y + h, c, -Math.PI / 2, Math.PI, true); g.lineTo(x + c, y + h); g.arc(x, y + h, c, 0, -Math.PI / 2, true); g.lineTo(x, y + c); g.arc(x, y, c, Math.PI / 2, 0, true); g.closePath(); g.save(); g.fillStyle = P.bg[1]; g.fill(); g.restore(); line(2.2);
       g.textBaseline = 'alphabetic'; g.font = f1; if (P.ink) g.fillStyle = P.ink; g.fillText(nick, W / 2, y + 48); g.font = f2; g.fillStyle = ink(.88); g.fillText(what, W / 2, y + 77); g.restore(); },
   };

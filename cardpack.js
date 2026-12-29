@@ -110,19 +110,22 @@ const LOGO_URL = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(LOGO.r
 const loadGround = (k) => Promise.all([loadImg(ground(k)), front(k) ? loadImg(front(k)) : null]).then(([g, t]) => { if (g && t) g._ft = t; return g; });
 const loadImg = (src) => new Promise((ok) => { if (!src) return ok(null); const im = new Image(); im.decoding = 'async'; im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; });
 function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+/* the font a line was set in, as it was written: some browsers leave the weight out when a canvas is asked for its font, and the names and the heading came out thin and upright
+   (the owner's picture, 29 Dec 2026). Never read g.font back to set it again */
+const setFont = (g, f) => { g._f = f; g.font = f; }, pxOf = (f) => parseFloat((/([\d.]+)px/.exec(f) || [0, 16])[1]), fontOf = (g) => (g._f && Math.abs(pxOf(g._f) - pxOf(g.font)) < .1 ? g._f : g.font);
 /* how wide a line is. Safari once answered 0 for a Thai line whose font had only just come, and then drew the heading from the middle
    and cut it after a letter (a reader's picture, 27 Dec 2026): an answer that small is asked of the page itself */
 function wide(g, text) { const w = g.measureText(text).width, fs = parseFloat((/([\d.]+)px/.exec(g.font) || [0, 16])[1]); if (w > fs * text.length * .15 || !text) return w;
-  const e = document.createElement('span'); e.textContent = text; e.style.cssText = 'position:fixed;left:0;top:0;visibility:hidden;white-space:pre;letter-spacing:0'; e.style.font = g.font; document.body.append(e); const d = e.getBoundingClientRect().width; e.remove(); return Math.max(w || 0, d); }
+  const e = document.createElement('span'); e.textContent = text; e.style.cssText = 'position:fixed;left:0;top:0;visibility:hidden;white-space:pre;letter-spacing:0'; e.style.font = fontOf(g); document.body.append(e); const d = e.getBoundingClientRect().width; e.remove(); return Math.max(w || 0, d); }
 /* a line in the middle, placed by that width; and a line in a run of colours, coloured on a sheet of its own: Safari cuts a line filled
    with a gradient to the width it believes in */
 const midText = (g, text, x, y) => { g.textAlign = 'left'; g.fillText(text, x - wide(g, text) / 2, y); g.textAlign = 'center'; };
 function hueText(g, text, x, y, y0, y1, stops) { const fs = parseFloat(/([\d.]+)px/.exec(g.font)[1]), p = Math.ceil(fs), e = document.createElement('canvas'), k = 2;
-  e.width = Math.ceil(wide(g, text) + p * 2) * k; e.height = p * 3 * k; const q = e.getContext('2d'); q.scale(k, k); q.font = g.font; q.fillStyle = '#fff'; q.fillText(text, p, p * 2);
+  e.width = Math.ceil(wide(g, text) + p * 2) * k; e.height = p * 3 * k; const q = e.getContext('2d'); q.scale(k, k); q.font = fontOf(g); q.fillStyle = '#fff'; q.fillText(text, p, p * 2);
   const c = q.createLinearGradient(0, y0 - y + p * 2, 0, y1 - y + p * 2); stops.forEach(([a, o]) => c.addColorStop(o, a)); q.globalCompositeOperation = 'source-in'; q.fillStyle = c; q.fillRect(0, 0, e.width, e.height);
   g.drawImage(e, x - p, y - p * 2, e.width / k, e.height / k); }
-function fitText(g, text, max, size, weight) { let fs = size; g.font = `${weight} ${fs}px ${font3()}`;
-  while (fs > 12 && wide(g, text) > max) { fs -= 2; g.font = `${weight} ${fs}px ${font3()}`; } return fs; }
+function fitText(g, text, max, size, weight) { let fs = size; setFont(g, `${weight} ${fs}px ${font3()}`);
+  while (fs > 12 && wide(g, text) > max) { fs -= 2; setFont(g, `${weight} ${fs}px ${font3()}`); } return fs; }
 /* how each level is drawn in the picture: the same colours as the page's own cards */
 const LOOK = {
   x: (cg) => ({ gilt: true, bg: cg ? ['#fbfff9', '#073f39'] : ['#fffaf4', '#5d0a36'], ac: cg ? '#0f7a6c' : '#c2185b', line: '#d3a963', lv: '#fff', fr: [['#fff1cf', 0], ['#c99c55', .2], ['#ffe9b8', .4], ['#96692c', .62], ['#fbdc9c', .8], ['#c99c55', 1]] }),
@@ -169,7 +172,7 @@ function paintCard(g, k, m, im, cw, gd) {
   /* the nameplate */
   g.textBaseline = 'alphabetic'; const nx = 46 * s, set = setOf(k), nm = X.nick(m).toUpperCase();
   if (!gilt) { g.fillStyle = fr; g.fillRect(nx, ch - 246 * s, 150 * s, 4 * s); }
-  fitText(g, nm, cw - nx * 2, 84 * s, 800); g.font = g.font.replace('800 ', 'italic 800 ');
+  setFont(g, `italic 800 ${fitText(g, nm, cw - nx * 2, 84 * s, 800)}px ${font3()}`);
   g.fillStyle = '#fff';
   g.shadowColor = 'rgba(0,0,0,.7)'; g.shadowBlur = 12 * s; g.shadowOffsetY = 3 * s;
   if (f === 'g' || gilt) hueText(g, nm, nx, ch - 150 * s, ch - 220 * s, ch - 140 * s, [['#fff7d1', 0], ['#f1c75a', .45], ['#b9821f', .7], ['#ffe7a0', 1]]); else g.fillText(nm, nx, ch - 150 * s); g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetY = 0;
@@ -186,7 +189,7 @@ async function cardShot(keys, own, alb, bare) {
   const n = keys.length, golds = keys.filter((k) => parse(k).f === 'g').length, top = [...HI].find((f) => keys.some((k) => parse(k).f === f)) || 'c';
   const ms = keys.map((k) => X.member(parse(k).id) || { nick: parse(k).id, nameTh: '' });
   const [ims, gds, logo] = await Promise.all([Promise.all(keys.map((k, i) => loadImg(cutOf(k) || X.photo(ms[i])))), Promise.all(keys.map((k) => cutOf(k) ? loadGround(k) : null)), loadImg(LOGO_URL)]);
-  const dr = alb && /^o-/.test(alb.frame || '') ? await (await import('/cardframes.js?v=1')).dress(alb.look, { g, W, H, ...badgeLib.dressed(alb.frame, badgeCtx()), C: badgeCtx(), head: alb.head, sub: alb.sub, k: { loadImg, rr, fitText, font: font3(), tag: TAG, logo } }) : null;
+  const dr = alb && /^o-/.test(alb.frame || '') ? await (await import('/cardframes.js?v=2')).dress(alb.look, { g, W, H, ...badgeLib.dressed(alb.frame, badgeCtx()), C: badgeCtx(), head: alb.head, sub: alb.sub, k: { loadImg, rr, fitText, font: font3(), tag: TAG, logo } }) : null;
   if (dr) dr.ground();
   /* the same night sky as the card backs: deep plum, pink from above, teal from below, a fine diamond weave */
   const cy = alb ? (H + 80) / 2 : 700;
@@ -373,7 +376,7 @@ function draw() {
 /* สมุดตรา (the owner, 27 Dec 2026): cardbadges.js draws it, badges.js says what each badge asks for */
 let badgeLib = null;
 const badgeCtx = () => ({ X, T, esc, D: data, cardHtml, setName, keys: mineKeys(), sets: mySets().map((s) => s.id), ctr: ((me && me.packs.x) || []).length > 0, did: [], bd: me && !me.packs.out ? me.packs.bd || 0 : 0, bdOn: !!(me && !me.packs.out && me.packs.bdOn), ...((me && me.badges) || {}), fresh: freshB });
-const badges = () => badgeLib && !badgeLib.page ? badgeLib : badgeLib ? Promise.resolve(badgeLib) : (badgeLib = import('/cardbadges.js?v=4').then((m) => (badgeLib = m)).catch(() => (badgeLib = null)));
+const badges = () => badgeLib && !badgeLib.page ? badgeLib : badgeLib ? Promise.resolve(badgeLib) : (badgeLib = import('/cardbadges.js?v=5').then((m) => (badgeLib = m)).catch(() => (badgeLib = null)));
 /* the badges come since the book was last open on this device: a dot on the tab, and NEW on each while the book is open */
 let freshB = []; const seenAt = () => '48thdb-badges-seen:' + X.uid;
 const newBadges = () => { const l = (me && me.badges && me.badges.got) || []; let seen = []; try { seen = JSON.parse(localStorage.getItem(seenAt()) || '[]'); } catch (e) { /* none seen, then */ } return l.filter((b) => !seen.includes(b)); };
@@ -2198,7 +2201,7 @@ function onClick(e) {
   if (a === 'to-badges') { closeSheet(); view = 'badges'; draw(); scrollTo(0, 0); return; }
   if (a === 'badges-share') { openBook(); return; }
   if (a === 'alb-fr') { const ov = b.closest('.cp-ov'); ov._fr = b.dataset.v; ov.querySelectorAll('[data-cp="alb-fr"]').forEach((x) => { const on = x === b; x.classList.toggle('is-on', on); x.setAttribute('aria-pressed', on); }); const lk = ov.querySelector('.is-look'); if (lk) lk.hidden = !/^o-/.test(ov._fr); albPaint(ov); return; }
-  if (a === 'alb-look') { const ov = b.closest('.cp-ov'); try { localStorage.setItem('48thdb-card-look', b.dataset.v); } catch (e) { /* not kept, then */ } ov.querySelectorAll('.mb-fr img:last-child').forEach((x) => { x.src = x.src.replace(/frames\/./, 'frames/' + b.dataset.v); }); ov.querySelectorAll('[data-cp="alb-look"]').forEach((x) => { const on = x === b; x.classList.toggle('is-on', on); x.setAttribute('aria-pressed', on); }); albPaint(ov); return; }
+  if (a === 'alb-look') { const ov = b.closest('.cp-ov'); try { localStorage.setItem('48thdb-card-frame', b.dataset.v); } catch (e) { /* not kept, then */ } ov.querySelectorAll('.mb-fr img:last-child').forEach((x) => { x.src = x.src.replace(/frames\/./, 'frames/' + b.dataset.v); }); ov.querySelectorAll('[data-cp="alb-look"]').forEach((x) => { const on = x === b; x.classList.toggle('is-on', on); x.setAttribute('aria-pressed', on); }); albPaint(ov); return; }
   if (a === 'close-pack') { closeSheet(); toMine(); draw(); return; }
   if (a === 'album') { closeSheet(); view = 'album'; X.openCards(); return; }
   if (a === 'member') { closeSheet(); X.openMember(b.dataset.id); return; }
