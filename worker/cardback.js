@@ -3,7 +3,7 @@
  *  - Four times a day a copy of the bank goes to KV, a store of its own, kept 14 days: for the day the bank itself is gone (`load`).
  * Once a day a spare bank ('drill') is filled from the newest copy, turned back and forward again, and emptied: a copy nobody has tried to
  * put back is not a copy. The bank's part is `bankJob`, reached only from here (`x-job`, which cardsRoute never passes on). */
-const PRE = 'cb:', KEEP = 14 * 86400, PART = 20e6, DAY = 864e5, REACH = 29 * DAY, PAGE = 500;
+const PRE = 'cb:', KEEP = 14 * 86400, PART = 20e6, DAY = 864e5, REACH = 29 * DAY, PAGE = 200;
 export const BACK_CRON = '17 0,6,12,18 * * *', BACK_FROM = Date.parse('2026-12-26T18:00:00+07:00');
 /* not copied: the masked addresses (`em:`, written again at the reader's next visit), what gate.js notes for 14 days (`nt:`), a photo question's tokens, and the first server part's leavings */
 const SKIP = /^(em:|nt:|ntsalt$|pt:|u:|t:|drill$|actNew$|actRe$)/;
@@ -17,32 +17,46 @@ const count = (sum, k, v) => {
   if (k.startsWith('lot:')) for (const n of Object.values(v)) if (n > 0) sum.out += n;
 };
 const none = () => ({ keys: 0, m: 0, held: 0, out: 0 });
+/* a few hundred at a time, never the whole bank at once: on 29 Dec 2026 it had grown past what one object may hold (128 MB), the copy failed and
+   the bank started again under the readers' hands. So the bank is squeezed as it is read, and a copy is read line by line as it is opened */
+const pages = async function* (st) { for (let last = ''; ;) { const l = await st.list({ limit: PAGE, ...(last ? { startAfter: last } : {}) }); if (l.size) yield l; if (l.size < PAGE) return; last = [...l.keys()].pop(); } };
+const rows = async function* (b) {
+  const z = new DecompressionStream('gzip'), w = z.writable.getWriter(), r = z.readable.getReader();
+  (async () => { for (let i = 0; i < b.byteLength; i += 65536) await w.write(new Uint8Array(b, i, Math.min(65536, b.byteLength - i))); await w.close(); })().catch(() => {});   // fed as it is read, or all of it lies open at once; one cut short is told by the reader
+  const dec = new TextDecoder(); let left = '';
+  for (;;) { const { done, value } = await r.read(), l = (left + (done ? dec.decode() : dec.decode(value, { stream: true }))).split('\n'); left = done ? '' : l.pop(); const out = l.filter(Boolean).map((x) => JSON.parse(x)); if (out.length) yield out; if (done) return; }
+};
 
 /* ---------- inside the bank ---------- */
 export async function bankJob(bank, path, request) {
   const { state } = bank, st = state.storage;
-  /* the whole bank as lines of [key, value]. Nothing else is let in while storage is being read, so a swap is never caught half way */
+  /* the whole bank as lines of [key, value], squeezed. The bank does nothing else till it is done (`alone`), so a swap is never caught half way */
+  const alone = (f) => (state.blockConcurrencyWhile ? state.blockConcurrencyWhile(() => f().catch((e) => ({ err: e }))).then((x) => { if (x && x.err) throw x.err; return x; }) : f());   // a throw inside it would start the bank again
   if (path === '/job/copy') {
     if (bank.forget) await bank.forget();
-    const out = [], sum = none();
-    for (let last = ''; ;) {
-      const l = await st.list({ limit: PAGE, ...(last ? { startAfter: last } : {}) });
-      for (const [k, v] of l) { last = k; if (SKIP.test(k)) continue; count(sum, k, v); out.push(JSON.stringify([k, v])); }
-      if (l.size < PAGE) break;
-    }
-    return new Response(out.join('\n'), { headers: { 'x-sum': JSON.stringify(sum) } });
+    const sum = { ...none(), raw: 0 }, enc = new TextEncoder();
+    const b = await alone(async () => {
+      const z = new CompressionStream('gzip'), w = z.writable.getWriter(), got = new Response(z.readable).arrayBuffer(); got.catch(() => {});
+      for await (const l of pages(st)) {
+        let t = ''; for (const [k, v] of l) { if (SKIP.test(k)) continue; count(sum, k, v); t += JSON.stringify([k, v]) + '\n'; }
+        if (t) { const x = enc.encode(t); sum.raw += x.byteLength; await w.write(x); }
+      }
+      await w.close(); return got;
+    });
+    return new Response(b, { headers: { 'x-sum': JSON.stringify(sum) } });
   }
-  /* a copy put back in place of what is there: all of it or none (writes with no wait between them go down together) */
+  /* a copy put back in place of what is there: all of it or none. It is read through once before anything is touched, then written as one transaction */
   if (path === '/job/load') {
-    const rows = (await request.text()).split('\n').filter(Boolean).map((x) => JSON.parse(x)), sum = none(), has = new Set(rows.map((r) => r[0]));
-    for (const [k, v] of rows) count(sum, k, v);
+    const b = await request.arrayBuffer(), sum = none(), has = new Set();
+    try { for await (const l of rows(b)) for (const [k, v] of l) { has.add(k); count(sum, k, v); } } catch (e) { return say({ error: 'broken' }, 400); }
     if (!has.has('lots') || !sum.m) return say({ error: 'empty' }, 400);
-    const undo = st.getCurrentBookmark ? await st.getCurrentBookmark().catch(() => '') : '', drop = [];
-    for (let last = ''; ;) { const l = await st.list({ limit: PAGE, ...(last ? { startAfter: last } : {}) }); for (const k of l.keys()) { last = k; if (!SKIP.test(k) && !has.has(k)) drop.push(k); } if (l.size < PAGE) break; }
-    const all = [];
-    for (let i = 0; i < drop.length; i += 128) all.push(st.delete(drop.slice(i, i + 128)));
-    for (let i = 0; i < rows.length; i += 128) all.push(st.put(Object.fromEntries(rows.slice(i, i + 128))));
-    await Promise.all(all); bank.moves++; bank.sum = null;
+    const undo = st.getCurrentBookmark ? await st.getCurrentBookmark().catch(() => '') : '';
+    await alone(() => st.transaction(async (tx) => {
+      const drop = []; for await (const l of pages(tx)) for (const k of l.keys()) if (!SKIP.test(k) && !has.has(k)) drop.push(k);
+      for (let i = 0; i < drop.length; i += 128) await tx.delete(drop.slice(i, i + 128));
+      for await (const l of rows(b)) for (let i = 0; i < l.length; i += 128) await tx.put(Object.fromEntries(l.slice(i, i + 128)));
+    }));
+    bank.moves++; bank.sum = null;
     return say({ sum, undo });
   }
   /* back to a minute, or to the very mark an earlier turn left. It happens as the bank starts again, a moment after the answer has gone */
@@ -76,11 +90,10 @@ export async function bankJob(bank, path, request) {
 /* ---------- outside it ---------- */
 const at = (env, name) => env.CARDS.get(env.CARDS.idFromName(name));
 async function job(env, name, path, body) {
-  const r = await at(env, name).fetch('https://bank/job/' + path, { method: 'POST', headers: { 'x-job': '1' }, body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body) });
+  const r = await at(env, name).fetch('https://bank/job/' + path, { method: 'POST', headers: { 'x-job': '1' }, body: body === undefined ? undefined : typeof body === 'string' || body instanceof ArrayBuffer ? body : JSON.stringify(body) });
   if (!r.ok) throw new Error(path + ' ' + ((await r.json().catch(() => ({}))).error || r.status));
   return r;
 }
-const gz = (s) => new Response(s.pipeThrough(new CompressionStream('gzip'))).arrayBuffer(), ungz = (b) => new Response(new Response(b).body.pipeThrough(new DecompressionStream('gzip'))).text();
 const hash = async (b) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map((x) => x.toString(16).padStart(2, '0')).join('');
 async function read(env, key, parts) {
   const l = await Promise.all([...Array(parts)].map((_, i) => env.IAM.get(i ? `${key}/${i}` : key, 'arrayBuffer'))); if (l.some((x) => !x)) throw new Error('part');
@@ -91,7 +104,7 @@ export async function makeCopy(env, why = 'clock') {
   const now = Date.now(), last = { at: now, why };
   try {
     const r = await job(env, 'bank', 'copy'), sum = JSON.parse(r.headers.get('x-sum')); if (!sum.m) throw new Error('empty');
-    const b = await gz(r.body), key = PRE + new Date(now).toISOString(), parts = Math.ceil(b.byteLength / PART), meta = { at: now, why, ...sum, b: b.byteLength, parts, sha: await hash(b) };
+    const b = await r.arrayBuffer(), key = PRE + new Date(now).toISOString(), parts = Math.ceil(b.byteLength / PART), meta = { at: now, why, ...sum, b: b.byteLength, parts, sha: await hash(b) };
     for (let i = parts - 1; i >= 0; i--) await env.IAM.put(i ? `${key}/${i}` : key, b.slice(i * PART, (i + 1) * PART), { expirationTtl: KEEP, metadata: i ? {} : meta });   // the one that is listed goes last
     if (await hash(await again(() => read(env, key, parts))) !== meta.sha) throw new Error('differs');
     Object.assign(last, meta, { ok: 1 });
@@ -110,7 +123,7 @@ export async function drill(env, copy) {
   const d = { at: Date.now() }, J = (p, b) => job(env, 'drill', p, b), get = () => again(async () => (await (await J('get')).json()).n), step = (s) => { d.step = s; };
   try {
     step('begin'); await J('begin');
-    step('load'); const c = copy || (await copies(env))[0], { sum } = await (await J('load', await ungz(await read(env, c.key, c.parts)))).json();
+    step('load'); const c = copy || (await copies(env))[0], { sum } = await (await J('load', await read(env, c.key, c.parts))).json();
     for (const k of ['keys', 'm', 'held', 'out']) if (sum[k] !== c[k]) throw new Error('count ' + k);
     step('turn'); await J('set', { n: 7 }); await wait(SETTLE); const then = Date.now(); await wait(4000); await J('set', { n: 8 });
     const { undo } = await (await J('turn', { at: then })).json(); await wait(1500); let n = await get(); if (n !== 7) throw new Error('back ' + n);
@@ -123,7 +136,7 @@ export async function drill(env, copy) {
 }
 /* those old ones wait in KV (`cbs:old`, put there by hand) and go in at the next five minutes */
 export async function oldTick(env) {
-  if (await env.IAM.get('cbs:try')) { await env.IAM.delete('cbs:try'); const c = (await copies(env))[0]; if (c) await drill(env, c); }   // the try-out, asked for by hand
+  const t = await env.IAM.get('cbs:try'); if (t) { await env.IAM.delete('cbs:try'); const n = t === 'copy' ? await makeCopy(env, 'hand') : null, c = n ? n.ok && { key: PRE + new Date(n.at).toISOString(), ...n } : (await copies(env))[0]; if (c) await drill(env, c); }   // the try-out, asked for by hand ('copy': a new copy first)
   const o = await env.IAM.get('cbs:old'); if (!o) return;
   const r = await (await job(env, 'bank', 'old', o)).json(); await env.IAM.put('cbs:olddone', JSON.stringify({ at: Date.now(), ...r })); await env.IAM.delete('cbs:old');
 }
@@ -148,9 +161,9 @@ export async function backRoute(env, body) {
   if (act === 'turn' && !(to >= Math.max(BACK_FROM, Date.now() - REACH) && to < Date.now())) return [{ error: 'time' }, 400];
   if (act === 'undo' && !(l[0] && l[0].undo && l[0].at === to && Date.now() - to < REACH)) return [{ error: 'changed' }, 409];
   if (act === 'load' && !(src = (await copies(env)).find((x) => x.key === body.key))) return [{ error: 'gone' }, 404];
-  const text = src && await ungz(await read(env, src.key, src.parts));
+  const old = src && await read(env, src.key, src.parts);
   const c = await makeCopy(env, 'before'); if (!c.ok && act !== 'load') return [{ error: 'copy' }, 502];   // never without a copy of what is there now; a bank that is lost has none to give
-  if (act === 'load') { const r = await (await job(env, 'bank', 'load', text)).json(); e = { at: Date.now(), how: 'copy', to: src.at, undo: r.undo }; }
+  if (act === 'load') { const r = await (await job(env, 'bank', 'load', old)).json(); e = { at: Date.now(), how: 'copy', to: src.at, undo: r.undo }; }
   else { const r = await (await job(env, 'bank', 'turn', act === 'undo' ? { mark: l[0].undo } : { at: to })).json(); e = { at: Date.now(), how: act === 'undo' ? 'undo' : 'time', to: act === 'undo' ? l[0].at : to, undo: r.undo }; }
   await env.IAM.put('cbs:log', JSON.stringify([e, ...l].slice(0, 20)));
   await wait(1200);

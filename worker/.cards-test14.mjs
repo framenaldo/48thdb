@@ -13,8 +13,9 @@ function make(name) {
   o.storage = { get: async (k) => clone(o.mem.get(k)), put: async (k, v) => { if (typeof k === 'object') { if (Object.keys(k).length > 128) throw new Error('128'); for (const [a, b] of Object.entries(k)) o.mem.set(a, clone(b)); } else o.mem.set(k, clone(v)); note(); },
     delete: async (k) => { if (Array.isArray(k) && k.length > 128) throw new Error('128'); for (const x of [].concat(k)) o.mem.delete(x); note(); }, deleteAll: async () => { o.mem.clear(); note(); },
     list: async ({ prefix = '', startAfter = '', limit = 1e9 }) => new Map([...o.mem].filter(([k]) => k.startsWith(prefix) && k > startAfter).sort(([a], [b]) => (a < b ? -1 : 1)).slice(0, limit).map(([k, v]) => [k, clone(v)])),
+    transaction: async (f) => { const was = clone(o.mem); try { return await f(o.storage); } catch (e) { o.mem = was; throw e; } },
     getCurrentBookmark: async () => { note(); return 'b' + (o.log.length - 1); }, getBookmarkForTime: async (t) => 'b' + o.log.findLastIndex((x) => x[0] <= t), onNextSessionRestoreBookmark: async (b) => { note(); o.next = +b.slice(1); return 'b' + (o.log.length - 1); } };
-  const start = () => { o.bank = new CardBank({ storage: o.storage, waitUntil: () => {}, abort: () => { if (o.next !== null) { o.mem = clone(o.log[o.next][1]); o.next = null; note(); } start(); } }); };
+  const start = () => { o.bank = new CardBank({ storage: o.storage, waitUntil: () => {}, blockConcurrencyWhile: (f) => f(), abort: () => { if (o.next !== null) { o.mem = clone(o.log[o.next][1]); o.next = null; note(); } start(); } }); };
   start(); return o;
 }
 const kv = new Map(), IAM = { get: async (k, t) => { const x = kv.get(k); return !x ? null : t === 'json' ? JSON.parse(x.v) : x.v; }, put: async (k, v, o = {}) => { kv.set(k, { v, m: o.metadata, ttl: o.expirationTtl }); }, list: async ({ prefix }) => ({ list_complete: true, keys: [...kv].filter(([k]) => k.startsWith(prefix)).map(([name, x]) => ({ name, metadata: x.m })) }) };
@@ -41,6 +42,10 @@ for (const at of [Date.now() + 1e6, Date.now() - 40 * 864e5, 'x', 0]) { [s] = aw
 // the bank lost
 bank.mem.clear(); await call('Z', '/me'); [s, r] = await call('O', '/back', { act: 'load', key }); ok(s === 200 && users() === was && !bank.mem.has('m:' + 'Z'), 'the bank lost, put back from a copy'); ok(held() === 15, 'with every card');
 [s] = await call('O', '/back', { act: 'load', key: 'cb:none' }); ok(s === 404, 'a copy that is not there');
+// a copy as they were made before 29 Dec 2026 (no line's end at the last), and one cut short
+{ const txt0 = await new Response(new Blob([kv.get(key).v]).stream().pipeThrough(new DecompressionStream('gzip'))).text(), z = await new Response(new Blob([txt0.trimEnd()]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer(), good = kv.get(key).v;
+  bank.mem.clear(); kv.get(key).v = z; [s] = await call('O', '/back', { act: 'load', key }); ok(s === 200 && users() === was, 'an older copy goes back too');
+  const now0 = users(); kv.get(key).v = z.slice(0, z.byteLength - 400); s = await call('O', '/back', { act: 'load', key }).then((x) => x[0], () => 'threw'); ok(s !== 200 && users() === now0, 'one cut short changes nothing: ' + s); kv.get(key).v = good; }
 // a big one
 for (let i = 0; i < 1700; i++) bank.mem.set('m:big' + i, { c: {}, s: { 'kimi:bnk-l:c': [i + 100] }, ck: [], n: 1 }); c = await makeCopy(env); ok(c.ok && c.m === 1703, 'more readers than one page of the store: ' + c.m); ok(c.held !== c.out, 'and it says when the cards do not add up');
 for (let i = 0; i < 1700; i++) bank.mem.delete('m:big' + i);
