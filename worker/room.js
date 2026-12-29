@@ -6,7 +6,7 @@
  * Gone from the roster 14 days after her owner last came, or at once when they ask (leave). Only the cat is shown, never who owns her; the id is a
  * hash of the account. Sockets hibernate, so an idle room costs nothing.
  *
- *   in   {t:'hi', v:2, cat:{n, sp, col, born, w, sex}}   first, once
+ *   in   {t:'hi', v:2, cat:{n, sp, col, born, w, sex, nl}}   first, once
  *        {t:'look', r}                                   show me room r (-1: the one my cat is in)
  *        {t:'more', r}                                   what I was told runs out soon
  *        {t:'pet', id}                                   a stroke for somebody's cat
@@ -36,7 +36,7 @@ function cleanCat(c) {
   const col = String(c.col || '');
   if (!n || !/^[a-z0-9_-]{1,24}$/i.test(sp) || !/^#[0-9a-f]{6}$/i.test(col)) return null;
   const out = { n, sp, col, born: num(c.born, 0, 4e12, 0) }, w = Math.round(num(c.w, -.3, .8, 0) * 10) / 10;
-  if (w) out.w = w; if (c.sex === 'm' || c.sex === 'f') out.sex = c.sex;
+  if (w) out.w = w; if (c.nl) out.nl = 1; if (c.sex === 'm' || c.sex === 'f') out.sex = c.sex;
   return out;
 }
 function cleanSt(m) {

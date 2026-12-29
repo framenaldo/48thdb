@@ -724,17 +724,18 @@ export class CardBank {
 
     /* the owner puts a card of theirs back (their word, 26 Dec 2026): it leaves their album and may be drawn by anyone again. What was
        made never changes, only what is left. A card promised in an open offer stays */
-    /* the cat's name changed once more than is free (the owner, 29 Dec 2026): a card of the reader's own, any one, goes back in the lot it came from.
-       `id` is that cat and that change: asked again after a dropped line, no second card is taken */
-    if (path === '/name') {
+    /* the cat's name, or her look, changed once more than is free (the owner, 29 Dec 2026): a card of the reader's own, any one, goes back in the lot it
+       came from. `id` is that cat and that change: asked again after a dropped line, no second card is taken */
+    if (path === '/name' || path === '/look') {
+      const what = path.slice(1), was = what === 'name' ? 'rn' : 'ln';
       const k = String(body.k || ''), id = String(body.id || ''), set = KEY.test(k) && D.series.find((x) => x.id === k.split(':')[0]);
       if (!set || !/^\d{1,14}-\d{1,4}$/.test(id)) return say({ error: 'bad' }, 400);
-      if (u.rn === id) return say({ ok: 1, album: u.c });
+      if (u[was] === id) return say({ ok: 1, album: u.c });
       if (!(u.s[k] || []).length) return say({ error: 'not-yours' }, 409);
       const held = (await this.openOf(u, h)).flatMap((t) => t.give.flatMap((x, i) => (x === k ? [t.gn[i]] : []))), no = u.s[k].filter((x) => !held.includes(x)).pop();
       if (no === undefined) return say({ error: 'offer' }, 409);
-      const lots = await this.toLot(u, [[k, no]]); u.rn = id;
-      await this.state.storage.put({ ['m:' + h]: u, ...lots, ...await this.noted(h, { t: 'name', c: 'name:' + id, out: [k], at: Date.now() }) });
+      const lots = await this.toLot(u, [[k, no]]); u[was] = id;
+      await this.state.storage.put({ ['m:' + h]: u, ...lots, ...await this.noted(h, { t: what, c: what + ':' + id, out: [k], at: Date.now() }) });
       return say({ ok: 1, album: u.c });
     }
     if (path === '/return') {

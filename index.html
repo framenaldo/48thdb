@@ -8061,6 +8061,13 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
   .meow-pay{ display:flex; gap:10px; margin:4px -22px 0; padding:8px 22px 6px; overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:none; } .meow-pay::-webkit-scrollbar{ display:none; }
   .meow-pay button{ position:relative; flex:0 0 76px; padding:0; border:0; background:none; color:var(--ink-soft); font:inherit; cursor:pointer; transition:scale .15s ease; -webkit-tap-highlight-color:transparent; } .meow-pay small{ display:block; margin-top:6px; font-size:12px; line-height:1.4; } .meow-pay .mc{ transition:box-shadow .15s; } .meow-pay [aria-pressed="true"] .mc{ box-shadow:0 0 0 3px var(--card), 0 0 0 6px #E4457E; } .meow-pay [aria-pressed="true"] small{ color:#E4457E; font-weight:700; }
   .meow-head > .is-ask{ display:flex; align-items:center; gap:16px; } .is-ask > .mc{ flex:0 0 84px; } .is-ask > div{ flex:1; min-width:0; } .is-home .meow-head .is-ask b{ font-size:17px; } .is-ask .meow-nb{ margin-top:10px; } .is-ask p{ margin:4px 0 0; }
+  /* another look for her: the way in, the bar at the foot while choosing, before and after */
+  .meow-lkb{ display:inline-flex; align-items:center; gap:6px; margin-top:2px; padding:7px 13px; border:1.5px solid var(--line); border-radius:var(--r-pill); background:var(--card); color:var(--ink); font:700 13.5px var(--font, inherit); cursor:pointer; } .meow-lkb em{ padding:1px 8px; border-radius:var(--r-pill); background:#E4457E; color:#fff; font-style:normal; font-size:12px; } .meow-lkb:active{ scale:.96; }
+  .meow-lkbar{ position:sticky; bottom:calc(-16px - env(safe-area-inset-bottom)); z-index:2; display:flex; align-items:center; gap:10px; margin:14px -18px calc(-16px - env(safe-area-inset-bottom)); padding:8px 18px calc(12px + env(safe-area-inset-bottom)); border-top:1.5px solid var(--line); background:var(--paper); }
+  .meow-lkbar .meow-px{ flex:none; width:84px; height:auto; } .meow-lkbar > div{ flex:1; min-width:0; } .meow-lkbar b{ display:block; font-size:15px; line-height:1.3; } .meow-lkbar small{ display:block; font-size:12.5px; line-height:1.4; color:var(--ink-soft); }
+  :is(.meow-lkbar, .meow-lkn) button{ flex:none; padding:11px 18px; border:0; border-radius:var(--r-pill); background:#E4457E; color:#fff; font:700 14.5px var(--font, inherit); cursor:pointer; } :is(.meow-lkbar, .meow-lkn) button:active{ scale:.96; } :is(.meow-lkbar, .meow-lkn) button.is-no{ padding-inline:8px; background:none; color:var(--ink-soft); } .meow-lkn button:disabled{ opacity:.45; cursor:default; }
+  .meow-lk2{ display:flex; align-items:center; justify-content:center; gap:10px; margin:4px 0 14px; } .meow-lk2 figure{ flex:1 1 0; min-width:0; max-width:190px; margin:0; text-align:center; } .meow-lk2 .meow-px{ width:100%; height:auto; } .meow-lk2 > i{ font-style:normal; font-size:22px; color:var(--ink-soft); } .meow-lk2 figcaption{ font-size:12.5px; color:var(--ink-soft); } .meow-lk2 figcaption b{ display:block; font-size:15px; color:var(--ink); }
+  .meow-lkp{ margin:0 0 8px; font-size:14px; line-height:1.55; color:var(--ink-soft); } .meow-lkp b{ color:var(--ink); } .meow-lkn{ display:flex; align-items:center; gap:10px; margin-top:14px; }
   .meow-head span{ font-size:12.5px; color:var(--ink-soft); } .meow-head .is-sub{ flex:0 0 100%; margin-top:-4px; font-size:13px; }
   .meow-head .meow-snack{ margin-left:auto; padding:3px 10px; border-radius:var(--r-pill); background:var(--paper-dim, var(--card)); border:1px solid var(--line); font-weight:800; font-size:13px; color:var(--ink); }
   .meow-home{ display:flex; flex-direction:column; gap:12px; } .m-l, .m-r{ display:contents; } .m-1{ order:1; } .m-2{ order:2; } .m-3{ order:3; } .m-4{ order:4; } .m-5{ order:5; } .m-6{ order:6; }
@@ -39912,7 +39919,7 @@ function catCame(){
   if(_meowSheet && _meowSheet.step === 'pick') meowSheetPaint();
 }
 // all that decides how she looks: her weight against her ideal, her sex, the moment she was adopted (her shade and marks come from it)
-const meowLook = p => ({ sp:p.sp, col:p.col, born:p.born, name:p.name, sex:p.sex, w:p.w != null ? p.w : p.born && p.fat != null ? meowKg(p) / meowIdeal(p) - 1 : 0, ...(p.born ? {} : { plain:1, days:90 }) });
+const meowLook = p => ({ sp:p.sp, col:p.col, born:p.born, name:p.name, sex:p.sex, ...(p.nl ? { nl:1 } : {}), w:p.w != null ? p.w : p.born && p.fat != null ? meowKg(p) / meowIdeal(p) - 1 : 0, ...(p.born ? {} : { plain:1, days:90 }) });
 function meowPic(p, pose, eyes = 'open'){ const c = window.catPoses ? catPoses.pic(meowLook(p), pose, eyes) : (o => { const q = document.createElement('canvas'); q.width = MEOW_W; q.height = MEOW_H; q.getContext('2d').drawImage(o, 0, 0); return q; })(meowSprite(p, pose, eyes, 0)); c.className = 'meow-px'; return c; }
 // little pixel things: the actions' icons, the food, the bowl (12×12 letters)
 const MEOW_PIX = {
@@ -40048,13 +40055,16 @@ function meowFromAccount(m){
   if(same && !((m.saved || 0) > (_meowBase || 0))){ if((_meow.saved || 0) > (_meowBase || 0)) meowSave(); return; }
   // the name given last stands, whichever copy is newer in everything else, and so does how often she has been given one
   if(same && (mine.rn || 0) > (theirs.rn || 0)) theirs.rn = mine.rn;
+  // and so do the look given last and the looks given
+  if(same && (mine.ln || 0) > (theirs.ln || 0)) theirs.ln = mine.ln;
+  const mineLook = same && (mine.looked || 0) > (theirs.looked || 0) && mine.sp !== theirs.sp; if(mineLook) ['sp', 'sp0', 'nl', 'looked'].forEach(k => { theirs[k] = mine[k]; });
   const mineNamed = same && (mine.named || 0) > (theirs.named || 0) && mine.name !== theirs.name; if(mineNamed){ theirs.name = mine.name; theirs.named = mine.named; }
   m.base = m.saved || 0; _meowBase = m.base;
   if(mine && !same){ try{ localStorage.setItem(MEOW_KEY + '-aside', JSON.stringify(_meow)); }catch(e){} }
   _meow = m; try{ localStorage.setItem(MEOW_KEY, JSON.stringify(m)); }catch(e){}
   if(me) meowOfSet(me.uid);
   if(!same && typeof toast === 'function') toast(isEN() ? `${theirs.name} came along from your account` : `น้อง${theirs.name}ตามมาจากบัญชีของคุณแล้ว`);
-  if(mineNamed) meowSave();
+  if(mineNamed || mineLook) meowSave();
   meowMount();
   if(_meowSheet && typeof meowSheetPaint === 'function') meowSheetPaint();
   if(typeof state !== 'undefined' && state.view === 'profile' && typeof render === 'function') render();
@@ -41973,6 +41983,7 @@ function meowSheetPaint(){
     el.querySelectorAll('[data-meow-spr]').forEach(s => s.replaceWith(meowPic({ sp:s.dataset.meowSpr, col:S.hs.col }, 'sit')));
     return;
   }
+  if(S.step === 'look'){ meowLookPaint(S, p, t, head); return; }
   if(S.step === 'box'){
     const n = S.hs.taps;
     el.innerHTML = head(t('กล่องใบใหม่', 'A new box')) + `
@@ -42007,7 +42018,7 @@ function meowSheetPaint(){
   const more = [[t('เพศ', 'Sex'), p.sex === 'm' ? t('ตัวผู้', 'Male') : t('ตัวเมีย', 'Female')], [t('นิสัย', 'Nature'), meowTraits(p).map(x => x[en ? 1 : 0]).join(' · ')],
     [t('ตำหนิ', 'Marks'), window.catPoses ? catPoses.markNames(meowLook(p), en).join(' · ') : ''], [t('กับคุณ', 'With you'), meowLearned(p).map(x => x[en ? 1 : 0]).join(' · ')]].filter(x => x[1]);
   el.innerHTML = head(t('บ้านของเหมียว', 'Her home')) + `
-    <div class="meow-head${S.ren ? ' is-ren' : ''}" data-noloc>${meowNameHtml(p, S.ren, t)}<span class="meow-snack" title="${t('ขนม', 'Snacks')}">🍪 ${_meow.snacks || 0}</span><span class="is-sub">${en ? B.en : B.th} · ${en ? st[2] : st[1]} · ${t(`อายุ ${meowAge(p)} วัน`, `${meowAge(p)} days old`)}</span></div>
+    <div class="meow-head${S.ren ? ' is-ren' : ''}" data-noloc>${meowNameHtml(p, S.ren, t)}<span class="meow-snack" title="${t('ขนม', 'Snacks')}">🍪 ${_meow.snacks || 0}</span><span class="is-sub">${en ? B.en : B.th} · ${en ? st[2] : st[1]} · ${t(`อายุ ${meowAge(p)} วัน`, `${meowAge(p)} days old`)}</span>${S.ren ? '' : `<button type="button" class="meow-lkb" data-meow="look">${t('เปลี่ยนลาย', 'New look')}${meowLookCost(p) ? '' : `<em>${t('ฟรี 1 ครั้ง', 'free once')}</em>`}</button>`}</div>
     <div class="meow-home"><div class="m-l">
     <div class="m-1 meow-room${sleeping || meowNight(meowNow()) ? ' is-night' : ''}"><span class="meow-win"></span><span class="meow-prop" data-meow-prop="bowl" style="left:8px"></span><span class="meow-prop" data-meow-prop="water" style="left:48px"></span><div class="meow-stage"></div></div>
     <div class="m-3"><div class="meow-acts">${A.map(([k, th]) => `<button class="meow-act" data-meow-a="${k}"${sleeping && k !== 'pet' && k !== 'water' && !(k === 'feed' && MEOW_BOWL) ? ' disabled' : ''}${k === 'feed' && S.tray && !sleeping ? ' aria-pressed="true"' : ''}><span data-meow-ic="${k}"></span>${th}</button>`).join('')}</div>
@@ -42049,7 +42060,7 @@ function meowNameHtml(p, R, t){
   const no = cost && !cards.length;
   return `<form class="meow-nm is-ed"><div class="meow-nr">${no ? `<b>${escapeHtml(p.name)}</b>` : `<input class="meow-name" maxlength="12" value="${escapeAttr(R.v)}" aria-label="${t('ชื่อใหม่ของน้อง', 'Her new name')}" placeholder="${t('ชื่อใหม่', 'New name')}" autocomplete="off" enterkeyhint="done"><button type="submit"${cost && !R.k ? ' disabled' : ''}>${t('บันทึก', 'Save')}</button>`}<button type="button" class="is-no" data-meow="rename-no">${no ? t('ปิด', 'Close') : t('ยกเลิก', 'Cancel')}</button></div>
     <p>${!cost ? t('เปลี่ยนฟรีได้ 1 ครั้ง ครั้งต่อไปใช้การ์ด 1 ใบ', 'Free once. After that each change takes 1 card.') : !ckUid() ? t('เปลี่ยนฟรีไปแล้ว ครั้งต่อไปใช้การ์ด 1 ใบ เข้าสู่ระบบก่อนนะ', 'The free change is used. The next takes 1 card: sign in first.') : no ? t('เปลี่ยนฟรีไปแล้ว ครั้งต่อไปใช้การ์ด 1 ใบ ตอนนี้ยังไม่มีการ์ด', 'The free change is used. The next takes 1 card, and you have none yet.') : t('ครั้งนี้ใช้การ์ด 1 ใบ เลือกใบที่จะคืนเข้าคลังของเว็บ', 'This one takes 1 card. Pick the one to put back in the site’s lot.')}</p>
-    ${cards.length ? `<div class="meow-pay">${cards.map(([k, n]) => { const c = meowCardOf(k); return `<button type="button" data-meow="rename-card" data-k="${k}" aria-pressed="${R.k === k}">${miniCard(c.set, c.id, c.f, true)}${n > 1 ? `<span class="mcs-n">×${n}</span>` : ''}<small class="is-${c.f}">${MEOW_FIN[c.f][0]} ${MEOW_FIN[c.f][1]}</small></button>`; }).join('')}</div>` : ''}</form>`;
+    ${cards.length ? meowPayRow(cards, R.k, 'rename-card') : ''}</form>`;
 }
 function meowNamePaint(focus){
   const S = _meowSheet, p = _meow && _meow.pet, el = S && S.el.querySelector('.meow-nm'); if(!p || !el) return;
@@ -42067,16 +42078,65 @@ function meowRename(){
   if(!meowRenCost(p)){ meowNamed(R.v); return; }
   if(R.k){ R.ask = true; meowNamePaint(); }
 }
+// one card of theirs to the bank for a change of the cat's (`what`: name or look); the bank's word for what went wrong, '' when it is done
+async function meowPayCard(what, k, id){
+  try{ const q = await fetch(`${LIVE_API}/cards/${what}`, { method:'POST', headers:{ authorization:`Bearer ${await fbAuth.currentUser.getIdToken()}`, 'content-type':'application/json' }, body:JSON.stringify({ k, id }) }), r = await q.json().catch(() => ({})); if(!q.ok) return r.error || 'x';
+    const K = cardsKept(); if(K && r.album) K.album = r.album; return ''; }catch(e){ return 'line'; }
+}
+function meowPayWord(err){ const en = isEN(); if(err === 'not-yours') cardsCheck();
+  toast(err === 'offer' ? (en ? 'That card is in an open trade: pick another' : 'การ์ดใบนี้อยู่ในข้อเสนอแลกที่เปิดอยู่ เลือกใบอื่นนะ') : err === 'not-yours' ? (en ? 'That card is no longer in your album: pick another' : 'การ์ดใบนี้ไม่อยู่ในอัลบั้มแล้ว เลือกใบอื่นนะ') : (en ? 'Couldn’t change it just now, try again' : 'ยังเปลี่ยนไม่ได้ ลองกดอีกครั้ง')); }
+const meowPayRow = (cards, k0, act) => `<div class="meow-pay">${cards.map(([k, n]) => { const c = meowCardOf(k); return `<button type="button" data-meow="${act}" data-k="${k}" aria-pressed="${k0 === k}">${miniCard(c.set, c.id, c.f, true)}${n > 1 ? `<span class="mcs-n">×${n}</span>` : ''}<small class="is-${c.f}">${MEOW_FIN[c.f][0]} ${MEOW_FIN[c.f][1]}</small></button>`; }).join('')}</div>`;
 async function meowRenamePay(){
   const S = _meowSheet, p = _meow && _meow.pet, R = S && S.ren, en = isEN(), u = ckUid(); if(!p || !R || !R.k || R.busy || !u) return;
-  R.busy = true; meowNamePaint(); let r = null, err = '';
-  try{ const q = await fetch(`${LIVE_API}/cards/name`, { method:'POST', headers:{ authorization:`Bearer ${await fbAuth.currentUser.getIdToken()}`, 'content-type':'application/json' }, body:JSON.stringify({ k:R.k, id:`${p.born}-${p.rn || 0}` }) }); r = await q.json().catch(() => ({})); if(!q.ok) err = r.error || 'x'; }catch(e){ err = 'line'; }
+  R.busy = true; meowNamePaint(); const err = await meowPayCard('name', R.k, `${p.born}-${p.rn || 0}`);
   R.busy = false;
-  if(err){ R.ask = err === 'line'; if(err === 'offer' || err === 'not-yours') R.k = ''; if(_meowSheet === S) meowNamePaint(); if(err === 'not-yours') cardsCheck();
-    toast(err === 'offer' ? (en ? 'That card is in an open trade: pick another' : 'การ์ดใบนี้อยู่ในข้อเสนอแลกที่เปิดอยู่ เลือกใบอื่นนะ') : err === 'not-yours' ? (en ? 'That card is no longer in your album: pick another' : 'การ์ดใบนี้ไม่อยู่ในอัลบั้มแล้ว เลือกใบอื่นนะ') : (en ? 'Couldn’t change it just now, try again' : 'ยังเปลี่ยนไม่ได้ ลองกดอีกครั้ง')); return; }
+  if(err){ R.ask = err === 'line'; if(err === 'offer' || err === 'not-yours') R.k = ''; if(_meowSheet === S) meowNamePaint(); meowPayWord(err); return; }
   if(ckUid() !== u || !_meow || !_meow.pet || _meow.pet.born !== p.born) return;
-  const K = cardsKept(); if(K && r.album) K.album = r.album;
   meowNamed(R.v); cardsCheck(); if(window.CardPack && window.CardPack.fresh) window.CardPack.fresh();
+}
+/* another look for the same cat (the owner, 29 Dec 2026, sorry for those who took their first cat before there was so much to choose from): one from before the new
+   looks came may change once for nothing, and any change after that takes a card, as her name does (`/cards/look`). Only `sp` changes: `born`, her name, age, sex, nature
+   and all she remembers stay. `sp0` is the look she came with: given that one again she is as she was (`nl`). `S.lk`: { sp picked, k card, ask, busy, at } */
+const meowLookCost = p => (p.ln || 0) > 0 || !(window.catPoses && p.born < catPoses.LATER);
+const meowLookOn = (p, sp) => ({ ...p, sp, nl:sp === (p.sp0 || p.sp) ? 0 : 1 });
+const meowMarksOf = p => window.catPoses ? catPoses.markNames(meowLook(p), isEN()).join(' · ') : '';
+function meowLookPaint(S, p, t, head){
+  const L = S.lk, en = isEN(), cost = meowLookCost(p), nm = k => en ? MEOW_BREEDS[k].en : MEOW_BREEDS[k].th;
+  if(L.ask){ const q = meowLookOn(p, L.sp), cards = cost && ckUid() ? meowPay() : [], can = !cost || cards.length;
+    S.el.innerHTML = head(t('เปลี่ยนลายน้อง', 'A new look')) + `
+      <div class="meow-lk2" data-noloc><figure><span data-lk="a"></span><figcaption>${t('ตอนนี้', 'Now')}<b>${nm(p.sp) || ''}</b></figcaption></figure><i aria-hidden="true">→</i><figure><span data-lk="b"></span><figcaption>${t('ลายใหม่', 'New')}<b>${nm(L.sp)}</b></figcaption></figure></div>
+      ${meowMarksOf(q) ? `<p class="meow-lkp"><b>${t('ตำหนิในลายใหม่', 'Marks in the new look')}</b> ${meowMarksOf(q)}</p>` : ''}
+      <p class="meow-lkp">${t(`ยังเป็น<b>${escapeHtml(p.name)}</b>ตัวเดิม ชื่อ อายุ นิสัย และความผูกพันอยู่ครบ`, `Still the same <b>${escapeHtml(p.name)}</b>: her name, age, nature and bond with you all stay.`)}</p>
+      <p class="meow-lkp">${!cost ? t('ครั้งนี้ฟรี ครั้งต่อไปใช้การ์ด 1 ใบ', 'Free this time. After that each change takes 1 card.') : !ckUid() ? t('ใช้การ์ด 1 ใบ เข้าสู่ระบบก่อนนะ', 'This takes 1 card: sign in first.') : !cards.length ? t('ใช้การ์ด 1 ใบ ตอนนี้ยังไม่มีการ์ด', 'This takes 1 card, and you have none yet.') : t('ใช้การ์ด 1 ใบ เลือกใบที่จะคืนเข้าคลังของเว็บ คืนแล้วเอากลับไม่ได้', 'This takes 1 card. Pick the one to put back in the site’s lot, for good.')}</p>
+      ${cards.length ? meowPayRow(cards, L.k, 'look-card') : ''}
+      <div class="meow-lkn">${can ? `<button type="button" data-meow="look-go"${L.busy || (cost && !L.k) ? ' disabled' : ''}>${L.busy ? t('กำลังเปลี่ยน…', 'Changing…') : t('ยืนยันเปลี่ยนลาย', 'Change her look')}</button>` : ''}<button type="button" class="is-no" data-meow="look-back"${L.busy ? ' disabled' : ''}>${t('กลับไปเลือก', 'Back')}</button></div></div>`;
+    [['a', p], ['b', q]].forEach(([k, c]) => S.el.querySelector(`[data-lk="${k}"]`).replaceWith(meowPic(c, 'sit')));
+    return; }
+  S.el.innerHTML = head(t('เปลี่ยนลายน้อง', 'A new look')) + `
+      <p class="lay-sheet-note">${cost ? t('เลือกลายใหม่ให้น้อง ใช้การ์ด 1 ใบ', 'Pick a new look for her. It takes 1 card.') : t('เลือกลายใหม่ให้น้องได้ฟรี 1 ครั้ง ครั้งต่อไปใช้การ์ด 1 ใบ', 'Pick a new look for her: once for nothing, then 1 card each time.')} ${t('น้องยังเป็นตัวเดิม', 'She is still the same cat.')}</p>
+      ${MEOW_GROUPS.map(([gk, gth, gen]) => `<div class="meow-sub">${en ? gen : gth}</div><div class="meow-grid">${Object.entries(MEOW_BREEDS).filter(([k, B]) => meowGroup(B) === gk && k !== p.sp).map(([k]) => `<button class="meow-breed" data-meow-sp="${k}" aria-pressed="${L.sp === k}"><span data-meow-spr="${k}"></span>${nm(k)}</button>`).join('')}</div>`).join('')}
+      <div class="meow-lkbar"></div></div>`;
+  S.el.querySelectorAll('[data-meow-spr]').forEach(s => s.replaceWith(meowPic({ sp:s.dataset.meowSpr, col:p.col }, 'sit')));
+  meowLookBar();
+}
+// at the foot while choosing: her, as she is and in the look picked
+function meowLookBar(){
+  const S = _meowSheet, p = _meow && _meow.pet, el = S && S.el.querySelector('.meow-lkbar'); if(!el || !p) return;
+  const en = isEN(), t = (th, e) => en ? e : th, sp = S.lk.sp, B = MEOW_BREEDS[sp || p.sp] || MEOW_BREEDS.orange, q = sp ? meowLookOn(p, sp) : p;
+  el.innerHTML = `<span data-lk></span><div data-noloc><b>${sp ? en ? B.en : B.th : escapeHtml(p.name)}</b><small>${sp ? meowMarksOf(q) : t('กดเลือกลายที่ชอบ', 'Press the look you like')}</small></div><button type="button" class="is-no" data-meow="look-back">${t('ยกเลิก', 'Cancel')}</button>${sp ? `<button type="button" data-meow="look-next">${t('ต่อไป', 'Next')}</button>` : ''}`;
+  el.querySelector('[data-lk]').replaceWith(meowPic(q, 'sit'));
+}
+async function meowLookGo(){
+  const S = _meowSheet, p = _meow && _meow.pet, L = S && S.lk, u = ckUid(); if(!p || !L || !L.sp || L.busy || !MEOW_BREEDS[L.sp] || L.sp === p.sp) return;
+  if(meowLookCost(p)){
+    if(!L.k || !u) return; L.busy = true; meowSheetPaint(); const err = await meowPayCard('look', L.k, `${p.born}-${p.ln || 0}`); L.busy = false;
+    if(err){ if(err === 'offer' || err === 'not-yours') L.k = ''; if(_meowSheet === S && S.lk === L) meowSheetPaint(); meowPayWord(err); return; }
+    if(ckUid() !== u || !_meow || !_meow.pet || _meow.pet.born !== p.born) return;
+    cardsCheck(); if(window.CardPack && window.CardPack.fresh) window.CardPack.fresh();
+  }
+  const c = _meow.pet; if(!c.sp0) c.sp0 = c.sp; c.sp = L.sp; c.nl = c.sp === c.sp0 ? 0 : 1; c.looked = Date.now(); c.ln = (c.ln || 0) + 1; meowSave(); meowMount();
+  if(_meowSheet === S){ S.lk = null; S.step = 'home'; meowSheetPaint(); S.el.querySelector('.share-panel').scrollTop = 0; if(!meowAsleep(c)) setTimeout(() => meowSheetSay(isEN() ? 'How do I look?' : 'สวยไหมเหมียว~'), 400); }
+  if(state.view === 'profile') render();
 }
 function meowNamed(name){
   const S = _meowSheet, p = _meow.pet; p.name = name; p.named = Date.now(); p.rn = (p.rn || 0) + 1; meowSave();
@@ -42184,7 +42244,8 @@ function meowSheetClick(e){
   const S = _meowSheet; if(!S) return;
   const en = isEN(), t = (th, x) => en ? x : th;
   if(e.target.closest('[data-share="close"]')){ closeMeowSheet(); return; }
-  const sp = e.target.closest('[data-meow-sp]'); if(sp){ S.hs.sp = sp.dataset.meowSp; meowSheetPaint(); return; }
+  const sp = e.target.closest('[data-meow-sp]'); if(sp && S.step === 'look'){ S.lk.sp = sp.dataset.meowSp; S.el.querySelectorAll('.meow-breed').forEach(x => x.setAttribute('aria-pressed', String(x === sp))); meowLookBar(); return; }
+  if(sp){ S.hs.sp = sp.dataset.meowSp; meowSheetPaint(); return; }
   const col = e.target.closest('[data-meow-col]'); if(col){ if(S.step === 'home'){ if(_meow.pet){ _meow.pet.col = col.dataset.meowCol; meowSave(); col.parentElement.querySelectorAll('.meow-sw').forEach(b => b.setAttribute('aria-pressed', String(b === col))); meowMount(); } return; } S.hs.col = col.dataset.meowCol; meowSheetPaint(); return; }
   const sug = e.target.closest('[data-meow-sug]'); if(sug){ const i = S.el.querySelector('#meow-name'); if(i) i.value = sug.dataset.meowSug; return; }
   const act = e.target.closest('[data-meow-a]'); if(act){ meowSheetAct(act.dataset.meowA); return; }
@@ -42221,6 +42282,11 @@ function meowSheetClick(e){
   if(k === 'rename-back'){ if(S.ren) S.ren.ask = false; meowNamePaint(); return; }
   if(k === 'rename-pay'){ meowRenamePay(); return; }
   if(k === 'rename-card'){ if(!S.ren) return; S.ren.k = b.dataset.k; S.el.querySelectorAll('.meow-pay button').forEach(x => x.setAttribute('aria-pressed', x === b)); const go = S.el.querySelector('.meow-nr [type="submit"]'); if(go) go.disabled = false; return; }
+  if(k === 'look'){ S.step = 'look'; S.lk = { sp:'', k:'' }; meowSheetPaint(); if(meowLookCost(_meow.pet) && ckUid() && !cardsKept()) cardsCheck(); return; }
+  if(k === 'look-next'){ if(S.lk && S.lk.sp){ S.lk.at = S.el.querySelector('.share-panel').scrollTop; S.lk.ask = true; meowSheetPaint(); S.el.querySelector('.share-panel').scrollTop = 0; } return; }
+  if(k === 'look-back'){ if(!S.lk || S.lk.busy) return; if(S.lk.ask){ S.lk.ask = false; meowSheetPaint(); S.el.querySelector('.share-panel').scrollTop = S.lk.at || 0; } else { S.step = 'home'; S.lk = null; meowSheetPaint(); } return; }
+  if(k === 'look-card'){ if(!S.lk || S.lk.busy) return; S.lk.k = b.dataset.k; S.el.querySelectorAll('.meow-pay button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); const go = S.el.querySelector('[data-meow="look-go"]'); if(go) go.disabled = false; return; }
+  if(k === 'look-go'){ meowLookGo(); return; }
   if(k === 'sync'){ _meowSync = null; meowSyncPaint(); meowPushNow(); return; }
   if(k === 'box'){ S.step = 'box'; S.hs.taps = 0; S.hs.born = 0; meowSheetPaint(); return; }
   if(k === 'knock'){
@@ -42265,7 +42331,7 @@ async function openMeowRoom(){
   if(!got[0] || !got[1]){ _meowRoom = null; toast(t('เปิดห้องไม่ได้ ลองใหม่อีกครั้ง', 'Could not open the room · try again')); return; }
   const l = p ? meowLook(p) : null, stroked = n => { const q = _meow && _meow.pet; if(q){ q.bond = Math.min(100, (q.bond || 0) + n); meowSave(); } };
   R.room = catRoom.open({ en, still:MEOW_STILL, night:document.documentElement.dataset.theme === 'dark', api:LIVE_API, token:ok ? () => fbAuth.currentUser.getIdToken() : null,
-    pet:l && { n:String(p.name || 'เหมียว').slice(0, 12), sp:p.sp, col:p.col, born:p.born || 0, w:+l.w.toFixed(1), sex:p.sex },
+    pet:l && { n:String(p.name || 'เหมียว').slice(0, 12), sp:p.sp, col:p.col, born:p.born || 0, w:+l.w.toFixed(1), sex:p.sex, ...(p.nl ? { nl:1 } : {}) },
     onIn:me => { R.me = me; try{ localStorage.setItem('48thdb-room-me', me); localStorage.removeItem('48thdb-room-skip'); }catch(e){} meowRoomSync(); },
     onAway:n => { toast(en ? `While you were away she was stroked ${n} time${n > 1 ? 's' : ''} ♥` : `ตอนคุณไม่อยู่ มีคนลูบน้อง ${n} ครั้ง ♥`); stroked(Math.min(5, n)); },
     onStroke:c => { if(!c.me) R.room.send({ t:'pet', id:c.id }); }, onPet:() => stroked(1),
@@ -42526,7 +42592,7 @@ function cardsCtx(){
 function cardsLoad(){
   return _cardsLoad || (_cardsLoad = new Promise((ok, no) => {
     const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/cardpack.css?v=66'; document.head.appendChild(css);
-    const js = document.createElement('script'); js.src = '/cardpack.js?v=88'; js.onload = ok; js.onerror = no; document.head.appendChild(js);
+    const js = document.createElement('script'); js.src = '/cardpack.js?v=89'; js.onload = ok; js.onerror = no; document.head.appendChild(js);
   }));
 }
 /* one of her cards held up, from her page */

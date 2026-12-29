@@ -57,7 +57,7 @@ class Cat {
   constructor(R, id, c, me){ this.R = R; this.id = id; this.me = me; this.ph = parseInt(id.slice(-4), 16) % 90 / 10 || 0; this.faceT = 0;
     this.el = document.createElement('button'); this.el.type = 'button'; this.el.className = 'cr-cat'; this.el.innerHTML = '<i class="cr-sh"></i><canvas width="40" height="34"></canvas>'; this.sh = this.el.firstChild; this.cv = this.el.lastChild;
     this.tag = document.createElement('span'); this.tag.className = 'cr-tag' + (me ? ' is-me' : ''); R.world.append(this.el, this.tag); this.el.addEventListener('click', e => { e.stopPropagation(); this.pat(); R.o.onStroke && R.o.onStroke(this); }); this.set(c); }
-  set(c){ this.pet = { name:c.n, sp:c.sp, col:c.col, born:c.born || Date.now() - 90 * 864e5, w:c.w || 0, sex:c.sex }; this.K = catPoses.lookOf(this.pet); if(this.tag.textContent !== c.n){ this.tag.textContent = c.n; this.el.setAttribute('aria-label', c.n); this.tw = this.tag.offsetWidth; } this.key = ''; }
+  set(c){ this.pet = { name:c.n, sp:c.sp, col:c.col, born:c.born || Date.now() - 90 * 864e5, w:c.w || 0, sex:c.sex, nl:c.nl }; this.K = catPoses.lookOf(this.pet); if(this.tag.textContent !== c.n){ this.tag.textContent = c.n; this.el.setAttribute('aria-label', c.n); this.tw = this.tag.offsetWidth; } this.key = ''; }
   plan(items){ this.tl = items; this.i = 0; }
   // stroked: hearts, and a happy face for a moment; what she is doing goes on, as it does on the other screens
   pat(){ this.face = 'love'; this.faceT = 1.8; this.R.hearts(this); }
