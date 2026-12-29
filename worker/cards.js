@@ -42,7 +42,7 @@
  *        the page: the cat lives on the reader's device, so this one can be fibbed; at most one in five days, which is why
  *        it is allowed)
  *   ch   one card for the daily challenge passed: the quiz (10 of 10), on Mondays the photo game (5 in a row), on Wednesdays
- *        the shadow game (5 in a row; the owner, 29 Dec 2026), on Thursdays the ordering game (2 of 2). Each reader has questions of their own, one try a day, answers checked and timed here.
+ *        the shadow game (5 in a row, 2 from 6 Jan 2027: `shadowN`; the owner, 29 and 30 Dec 2026), on Thursdays the ordering game (2 of 2). Each reader has questions of their own, one try a day, answers checked and timed here.
  *
  *   gift one card or five, from a link the owner made (the owner, 27 Dec 2026): drawn as a weekly pack's are, from the same lots
  *
@@ -166,7 +166,7 @@ const CH = {
   quiz: { n: 10, limit: 12, need: 10 },
   photo: { n: 5, limit: 15, need: 5 },
   order: { n: 2, limit: 45, need: 2 },
-  shadow: { n: 5, limit: 15, need: 5, rest: 1.2 },   // `rest`: the page shows her in colour this long before the next question, and it is not counted
+  shadow: { limit: 15, rest: 1.2 },   // `rest`: the page shows her in colour this long before the next question, and it is not counted
 };
 export const chType = (ms = Date.now()) => ({ 1: 'photo', 3: 'shadow', 4: 'order' }[thWeekday(ms)] || 'quiz');
 
@@ -246,7 +246,7 @@ export function orderQuestions(D, day) {
 function showQ(type, q, order, imgToken) {
   if (type === 'order') return { q: q.q, qEn: q.qEn, items: q.items };
   const o = order.map((i) => q.opts[i]);
-  if (type === 'shadow') return { q: q.q, qEn: q.qEn, img: imgToken, from: q.from, opts: o };
+  if (type === 'shadow') return { q: q.q, qEn: q.qEn, img: imgToken, ...(q.opts[0].m ? { from: q.from } : {}), opts: o };   // the song is not told when the answers are names (the owner, 30 Dec 2026); the summary says it
   return type === 'photo' ? { q: q.q, qEn: q.qEn, img: imgToken, zoom: q.zoom, opts: o } : { q: q.q, qEn: q.qEn, opts: o };
 }
 
@@ -255,7 +255,7 @@ function showQ(type, q, order, imgToken) {
 const chOld = (type, D, day) => (type === 'photo' ? photoQuestions : type === 'order' ? orderQuestions : quizQuestions)(D, day);
 function summary(c, D, qs) {
   if (!c || !c.log || c.st === 'playing') return null;
-  return { type: c.type, day: c.day, n: CH[c.type].n, limit: CH[c.type].limit, pass: c.st !== 'failed', list: c.log.map(([a, ms, ok, late], i) => { const q = qs[i], o = c.orders[i], e = { q: q.q, qEn: q.qEn, a, ms, ok: !!ok, late: !!late };
+  return { type: c.type, day: c.day, n: qs.length, limit: CH[c.type].limit, pass: c.st !== 'failed', list: c.log.map(([a, ms, ok, late], i) => { const q = qs[i], o = c.orders[i], e = { q: q.q, qEn: q.qEn, a, ms, ok: !!ok, late: !!late };
     if (c.type === 'order') return { ...e, kd: i ? 'h' : 'a', right: q.right };
     return { ...e, kd: q.kd || 'photo', ...(q.from ? { from: q.from } : {}), who: q.photo || q.who || (/^(gen|home)$/.test(q.kd) ? q.id : ''), opts: o.map((x) => q.opts[x]), right: o.indexOf(0) }; }) };
 }
@@ -929,7 +929,7 @@ export class CardBank {
       u.ch.log = [...(u.ch.log || []), [said, took, good ? 1 : 0, late || said === -1 || (type === 'order' && said.length < right.length) ? 1 : 0]];
       if (!good) { u.ch.st = 'failed'; await this.saveUser(h, u); return say({ ok: false, late, right, i, sum: summary(u.ch, D, qs) }); }
       u.ch.i = i + 1;
-      if (u.ch.i >= CH[type].n) { u.ch.st = 'passed'; this.did(u, 'ace'); await this.saveUser(h, u); return say({ ok: true, i, passed: true, sum: summary(u.ch, D, qs) }); }
+      if (u.ch.i >= qs.length) { u.ch.st = 'passed'; this.did(u, 'ace'); await this.saveUser(h, u); return say({ ok: true, i, passed: true, sum: summary(u.ch, D, qs) }); }
       u.ch.t0 = Date.now();
       await this.saveUser(h, u);
       return say({ ok: true, i, next: await this.ask(type, qs, u, u.ch.i) });
@@ -1006,7 +1006,7 @@ export class CardBank {
   async chQs(type, D, day, h, start, sets) {
     const at = 'cq:' + h, had = await this.state.storage.get(at); if (had && had.day === day && had.type === type) return had.qs;
     if (!start) return chOld(type, D, day);   // begun before the change
-    const asked = (await this.state.storage.get('aq:' + h)) || {}, qs = type === 'shadow' ? dealShadow(D, day, asked, CH.shadow.n, sets) : (type === 'photo' ? dealPhoto : type === 'order' ? dealOrder : dealQuiz)(D, day, asked);
+    const asked = (await this.state.storage.get('aq:' + h)) || {}, qs = type === 'shadow' ? dealShadow(D, day, asked, undefined, sets) : (type === 'photo' ? dealPhoto : type === 'order' ? dealOrder : dealQuiz)(D, day, asked);
     await this.state.storage.put({ [at]: { day, type, qs }, ['aq:' + h]: asked });
     return qs;
   }
@@ -1017,7 +1017,7 @@ export class CardBank {
       tok = code8() + code8();
       await this.state.storage.put('pt:' + tok, { id: qs[i].photo, ...(qs[i].cut ? { cut: qs[i].cut } : {}), exp: Date.now() + 5 * 60e3 });
     }
-    return { type, n: CH[type].n, i, limit: CH[type].limit, q: showQ(type, qs[i], u.ch.orders[i], tok) };
+    return { type, n: qs.length, i, limit: CH[type].limit, q: showQ(type, qs[i], u.ch.orders[i], tok) };
   }
 }
 

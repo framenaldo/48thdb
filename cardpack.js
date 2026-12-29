@@ -2102,7 +2102,7 @@ function shTick(ms) {
   const b = document.querySelector('.cp-ov .cp-sec'), end = Date.now() + ms; if (!b) return;
   const go = () => { if (!b.isConnected || document.querySelector('.cp-ov .cp-shd.is-seen')) return; const s = Math.max(0, Math.ceil((end - Date.now()) / 1000)); b.textContent = T(`${s} วิ`, `${s}s`); b.classList.toggle('is-low', s <= 5); if (s) setTimeout(go, 200); }; go();
 }
-const shPic = (q) => { const u = esc(shImg(q)); return `<div class="cp-shd"><img src="${u}" alt="${T('เงาที่ต้องทาย', 'The shadow to guess')}" draggable="false"><img class="is-dark" src="${u}" alt="" draggable="false"></div><p class="cp-shd-n">${T('จากชุด', 'From')} <b data-noloc>${esc(q.q.from)}</b></p>`; };
+const shPic = (q) => { const u = esc(shImg(q)); return `<div class="cp-shd"><img src="${u}" alt="${T('เงาที่ต้องทาย', 'The shadow to guess')}" draggable="false"><img class="is-dark" src="${u}" alt="" draggable="false"></div>${q.q.from ? `<p class="cp-shd-n">${T('จากชุด', 'From')} <b data-noloc>${esc(q.q.from)}</b></p>` : ''}`; };
 function showQ() {
   const q = ch.q, en = X.en, title = q.type === 'order' ? (en ? q.q.qEn : q.q.q) : (en ? q.q.qEn : q.q.q);
   const head = `<div class="cp-ch-h"><span>${q.i + 1} / ${q.n}</span><div class="cp-timer"><i style="animation-duration:${(q.left || q.limit * 1000)}ms"></i></div>${q.type === 'shadow' ? '<b class="cp-sec"></b>' : ''}</div><h2 class="cp-sh">${esc(title)}</h2>`;
