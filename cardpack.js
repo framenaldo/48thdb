@@ -1298,11 +1298,16 @@ const actWhere = (u) => { const h = (/^https:\/\/([^/]+)/.exec(u) || [])[1] || '
 const actSafe = (u) => /^https:\/\/[^\s"'<>]+$/.test(u || '');   // the bank checks it too: only ever a plain https address
 /* only a clip put up on this day or after it counts (the owner, 28 Dec 2026) */
 const actFrom = (a) => `<p class="cp-act-d1">${T(`นับเฉพาะคลิปที่ลงตั้งแต่ ${actDay(Date.parse(a.from + 'T12:00:00+07:00'))}`, `Only clips posted from ${actDay(Date.parse(a.from + 'T12:00:00+07:00'))}`)}</p>`;
+/* the owner writes an activity in Thai: its words for a reader in English (the owner, 30 Dec 2026), found whatever its spaces and line breaks. A new one's words go here too */
+const ACT_EN = { 'เต้นMyujikkii': 'Dance to Myujikkii',
+  'ถ่ายคลิปเต้นเพลงMyujikkiiลงโซเชียลแบบสาธารณะแล้วส่งลิงก์มาที่นี่': 'Film yourself dancing to Myujikkii, post it publicly, then send the link here',
+  'ถ่ายคลิปใหม่เต้นเพลงMyujikkiiลงโซเชียลแบบสาธารณะแล้วส่งลิงก์มาที่นี่': 'Film a new clip of yourself dancing to Myujikkii, post it publicly, then send the link here' };
+const actSay = (t) => (X.en && ACT_EN[String(t || '').normalize('NFC').replace(/[\s\u200B-\u200D\uFEFF]/g, '')]) || t || '';
 function actZone() {
   return (me.acts || []).filter((a) => a.open || a.mine).map((a) => {
     const m = a.mine, st = m ? m.st : '', done = st === 'ok' || st === 'no';
     return `<section class="cp-act${st ? ' is-' + st : ''}"><div class="cp-act-h"><span>${T('กิจกรรม', 'Activity')}</span><small>${a.open ? T(`ส่งได้ถึง ${actDay(a.exp)}`, `Until ${actDay(a.exp)}`) : T('ปิดรับแล้ว', 'Closed')}</small></div>
-      <h2 data-noloc>${esc(a.name)}</h2>${st === 'ok' ? '' : `<p data-noloc>${esc(a.how)}</p><p class="cp-act-r">${FIN.g[1]} ${FIN.h[1]} ${T('ผ่านแล้วสุ่มการ์ด Gold หรือ Holo ให้ 1 ใบ', 'Pass for a Gold or a Holo card, drawn at random')}</p>${a.open ? actFrom(a) : ''}`}
+      <h2 data-noloc>${esc(actSay(a.name))}</h2>${st === 'ok' ? '' : `<p data-noloc>${esc(actSay(a.how))}</p><p class="cp-act-r">${FIN.g[1]} ${FIN.h[1]} ${T('ผ่านแล้วสุ่มการ์ด Gold หรือ Holo ให้ 1 ใบ', 'Pass for a Gold or a Holo card, drawn at random')}</p>${a.open ? actFrom(a) : ''}`}
       ${m ? `<ol class="cp-act-s">${[T('ส่งแล้ว', 'Sent'), done ? T('ตรวจแล้ว', 'Looked at') : T('รอตรวจ', 'Being looked at'), st === 'ok' ? T('ผ่าน', 'Passed') : st === 'no' ? T('ยังไม่ผ่าน', 'Not yet') : T('ผลตรวจ', 'Answer')].map((t, i) => `<li class="${i < (done ? 3 : 1) ? 'is-done' : i === 1 ? 'is-now' : ''}"><i></i>${t}</li>`).join('')}</ol>` : ''}
       ${st === 'ok' ? `<div class="cp-act-ok"><button data-cp="card" data-k="${esc(m.k)}" data-act="${a.c}" aria-label="${T('ดูการ์ดที่ได้', 'See the card')}">${cardHtml(m.k)}</button><div><b>${T('คลิปผ่านแล้ว', 'Your clip passed')}</b><span>${T('การ์ดใบนี้เป็นของคุณ อยู่ในอัลบั้มแล้ว', 'This card is yours, and in your album')}</span><button class="cp-btn" data-cp="card" data-k="${esc(m.k)}" data-act="${a.c}">${T('ดูการ์ด', 'See the card')}</button></div></div>`
       : st === 'wait' ? `<p class="cp-act-n">${T(`ส่งคลิปจาก ${actWhere(m.url)} เมื่อ ${giftDay(m.at)}`, `Your ${actWhere(m.url)} clip, sent ${giftDay(m.at)}`)}<br>${T('ผลตรวจจะขึ้นตรงนี้', 'The answer will show here')}</p>${a.open ? `<button class="cp-btn is-quiet" data-cp="act-send" data-c="${a.c}">${T('เปลี่ยนลิงก์', 'Change the link')}</button>` : ''}`
@@ -1311,7 +1316,7 @@ function actZone() {
 }
 function actSend(c) {
   const a = (me.acts || []).find((x) => x.c === c); if (!a) return; if (me.same) { boxSheet(); return; }
-  const el = sheet(`<h2 class="cp-sh">${T('ส่งลิงก์คลิป', 'Send your clip')}</h2><p class="cp-hint" data-noloc>${esc(a.name)}</p><form class="cp-gf cp-act-f">
+  const el = sheet(`<h2 class="cp-sh">${T('ส่งลิงก์คลิป', 'Send your clip')}</h2><p class="cp-hint" data-noloc>${esc(actSay(a.name))}</p><form class="cp-gf cp-act-f">
     <label><em>${T('ลิงก์คลิป', 'Link to the clip')}</em><input name="url" type="text" inputmode="url" maxlength="600" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://" value="${esc((a.mine && a.mine.url) || '')}" required></label>
     <p class="cp-act-e" role="alert" hidden></p>
     <ul>${[T(`ต้องเป็นคลิปที่ลงตั้งแต่ ${actDay(Date.parse(a.from + 'T12:00:00+07:00'))}`, `Posted on ${actDay(Date.parse(a.from + 'T12:00:00+07:00'))} or later`), T('ตั้งคลิปเป็นสาธารณะ ไม่อย่างนั้นแอดมินเปิดดูไม่ได้', 'Make it public, or it cannot be looked at'), T('ลงได้ที่ TikTok, Instagram, Facebook, YouTube หรือ X', 'On TikTok, Instagram, Facebook, YouTube or X')].map((t) => `<li>${t}</li>`).join('')}</ul>
@@ -1328,7 +1333,7 @@ let actGot = null, actC = '';   // what was sent to the activity being looked at
 function actCard() {
   if (!me.lot) return '';
   const on = (me.acts || []).filter((a) => a.open || (a.n && a.n.wait)), off = (me.acts || []).filter((a) => !on.includes(a));
-  const row = (a) => `<div class="cp-gv"><div class="cp-lot-h"><b data-noloc>${esc(a.name)}</b><small>${a.open ? T(`ถึง ${actDay(a.exp)}`, `Until ${actDay(a.exp)}`) : T('ปิดรับแล้ว', 'Closed')}</small></div>
+  const row = (a) => `<div class="cp-gv"><div class="cp-lot-h"><b data-noloc>${esc(actSay(a.name))}</b><small>${a.open ? T(`ถึง ${actDay(a.exp)}`, `Until ${actDay(a.exp)}`) : T('ปิดรับแล้ว', 'Closed')}</small></div>
     <div class="cp-act-u">${[['wait', T('รอตรวจ', 'Waiting')], ['ok', T('ผ่าน', 'Passed')], ['no', T('ไม่ผ่าน', 'Turned down')]].map(([k, t]) => `<div class="is-${k}${a.n[k] ? '' : ' is-0'}"><b>${num(a.n[k])}</b><small>${t}</small></div>`).join('')}</div>
     <div class="cp-gv-a"><button class="cp-btn${a.n.wait ? '' : ' is-quiet'}" data-cp="act-look" data-c="${a.c}">${T('ตรวจคลิป', 'Look at clips')}</button>${a.open ? `<button class="cp-btn is-quiet" data-cp="act-end" data-c="${a.c}">${T('ปิดรับ', 'Close')}</button>` : ''}</div></div>`;
   return `<section class="cp-lot is-gv is-acts"><div class="cp-lot-h"><b>${T('กิจกรรมรับการ์ด', 'Activities')}</b><span>🔒 ${T('เห็นเฉพาะคุณ', 'Only you see this')}</span></div>${on.map(row).join('')}
@@ -1371,7 +1376,7 @@ async function actLook(c, still) {
   actC = c; const a = me.acts.find((x) => x.c === c);
   if (!still) { sheet(`<h2 class="cp-sh">${T('ตรวจคลิป', 'Look at clips')}</h2><p class="cp-hint">${T('กำลังโหลด…', 'Loading…')}</p>`, 'is-act is-list'); try { actGot = await api('/act/list?c=' + c); } catch (e) { closeSheet(); X.toast(T('โหลดไม่ได้ ลองใหม่อีกครั้ง', 'Could not load it, try again')); return; } }
   const w = actGot.list.filter((x) => x.st === 'wait'), d = actGot.list.filter((x) => x.st !== 'wait'), who = (x) => `<b data-noloc>${esc(x.m || T('ไม่ทราบอีเมล', 'No address'))}</b><small>${giftDay(x.at)}</small>`;
-  sheet(`<h2 class="cp-sh">${T('ตรวจคลิป', 'Look at clips')}</h2><p class="cp-hint"><span data-noloc>${esc(a.name)}</span></p>${actFrom(a)}<p class="cp-act-g">${T('การ์ดที่สุ่มให้ได้', 'Cards to draw from')} <b>${FIN.g[1]} Gold ${num(actGot.stock.g)}</b> <b>${FIN.h[1]} Holo ${num(actGot.stock.h)}</b></p>
+  sheet(`<h2 class="cp-sh">${T('ตรวจคลิป', 'Look at clips')}</h2><p class="cp-hint"><span data-noloc>${esc(actSay(a.name))}</span></p>${actFrom(a)}<p class="cp-act-g">${T('การ์ดที่สุ่มให้ได้', 'Cards to draw from')} <b>${FIN.g[1]} Gold ${num(actGot.stock.g)}</b> <b>${FIN.h[1]} Holo ${num(actGot.stock.h)}</b></p>
     ${w.length ? w.map((x) => `<div class="cp-act-i"><div class="cp-act-w">${who(x)}${actTry(x)}</div>${x.twin ? `<p class="cp-act-t">${T('มีอีกบัญชีส่งลิงก์เดียวกัน', 'Another account sent the same link')}</p>` : ''}${actOld(x)}
       <a class="cp-act-a" href="${actSafe(x.url) ? esc(x.url) : '#'}" target="_blank" rel="noopener noreferrer nofollow"><b>▶ ${T(`เปิดคลิปใน ${actWhere(x.url)}`, `Open on ${actWhere(x.url)}`)}</b><small data-noloc>${esc(x.url.replace(/^https:\/\/(www\.)?/, ''))}</small></a>
       <div class="cp-gv-a"><button class="cp-btn" data-cp="act-ok" data-a="${x.a}">${T('ผ่าน', 'Pass')}</button><button class="cp-btn is-quiet" data-cp="act-no" data-a="${x.a}">${T('ไม่ผ่าน', 'Turn down')}</button></div></div>`).join('') : `<p class="cp-empty">${T('ไม่มีคลิปรอตรวจ', 'No clip is waiting')}</p>`}
