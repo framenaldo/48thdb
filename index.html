@@ -30612,19 +30612,42 @@ async function fbSend(btn, where){
   }
 }
 /* The owner's inbox, on the profile page: the average, how the faces split, the words. */
+const FB_PAGE = 200;
+let fbLast = null, fbTot = null;   // the oldest one on show, and how many of each face there are in all (counted by the database, not off the list: the figures stopped at 200, the owner, 29 Dec 2026)
 async function loadFeedback(){
-  if(!state.isOwner){ state.feedback = []; return; }
+  if(!state.isOwner){ state.feedback = []; fbLast = fbTot = null; return; }
+  const tot = fbCount();
   try{
-    const snap = await fbDb.collection('feedback').orderBy('at', 'desc').limit(200).get();
-    state.feedback = snap.docs.map(d => ({ id:d.id, ...d.data() }));
+    const snap = await fbDb.collection('feedback').orderBy('at', 'desc').limit(Math.max(FB_PAGE, (state.feedback || []).length)).get();
+    state.feedback = snap.docs.map(d => ({ id:d.id, ...d.data() })); fbLast = snap.docs[snap.docs.length - 1] || null;
   }catch(e){ state.feedback = state.feedback || []; }
+  fbTot = await Promise.race([tot, new Promise(ok => setTimeout(ok, 5000))]) || fbTot;
 }
+async function fbMore(){
+  if(!fbLast) return loadFeedback();
+  const snap = await fbDb.collection('feedback').orderBy('at', 'desc').startAfter(fbLast).limit(FB_PAGE).get(), have = new Set(state.feedback.map(f => f.id));
+  state.feedback = [...state.feedback, ...snap.docs.filter(d => !have.has(d.id)).map(d => ({ id:d.id, ...d.data() }))]; fbLast = snap.docs[snap.docs.length - 1] || fbLast;
+  if(snap.docs.length < FB_PAGE && fbTot) fbTot = [1, 2, 3, 4, 5].map(k => state.feedback.filter(f => fbRateOf(f) === k).length);   // all of them are here now
+}
+// how many of each face: five counts, which cost next to nothing however many there are
+async function fbCount(){
+  try{
+    const tok = await fbAuth.currentUser.getIdToken(), url = `https://firestore.googleapis.com/v1/projects/${firebase.app().options.projectId}/databases/(default)/documents:runAggregationQuery`;
+    return await Promise.all([1, 2, 3, 4, 5].map(async k => {
+      const res = await fetch(url, { method:'POST', headers:{ authorization:`Bearer ${tok}`, 'content-type':'application/json' }, body:JSON.stringify({ structuredAggregationQuery:{ aggregations:[{ alias:'n', count:{} }],
+        structuredQuery:{ from:[{ collectionId:'feedback' }], where:{ fieldFilter:{ field:{ fieldPath:'rate' }, op:'EQUAL', value:{ integerValue:String(k) } } } } } }) });
+      if(!res.ok) throw new Error('count ' + res.status);
+      return +(await res.json())[0].result.aggregateFields.n.integerValue;
+    }));
+  }catch(e){ return null; }
+}
+const fbRateOf = f => Math.min(5, Math.max(1, Math.round(+f.rate) || 3));   // one odd answer must not take the whole box down
 function renderFeedbackInbox(){
   if(!state.isOwner) return '';
-  const rateOf = f => Math.min(5, Math.max(1, Math.round(+f.rate) || 3));   // one odd answer must not take the whole box down
-  const list = state.feedback || [], n = list.length;
-  const avg = n ? list.reduce((t, f) => t + rateOf(f), 0) / n : 0;
-  const by = [1, 2, 3, 4, 5].map(k => list.filter(f => rateOf(f) === k).length);
+  const rateOf = fbRateOf, list = state.feedback || [];
+  const seen = [1, 2, 3, 4, 5].map(k => list.filter(f => rateOf(f) === k).length), by = fbTot ? fbTot.map((c, i) => Math.max(c, seen[i])) : seen;
+  const n = by.reduce((t, c) => t + c, 0), left = n - list.length, more = fbTot ? left > 0 : list.length >= FB_PAGE && list.length % FB_PAGE === 0;
+  const avg = n ? by.reduce((t, c, i) => t + c * (i + 1), 0) / n : 0;
   const top = Math.max(1, ...by);
   const when = f => { const t = f.at && f.at.seconds ? new Date(f.at.seconds * 1000) : null;
     return t ? `${formatDateShort(toYmd(t))} ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}` : ''; };
@@ -30635,7 +30658,8 @@ function renderFeedbackInbox(){
       <div class="fb-list">${list.map(f => `<article class="fb-item"><span class="fb-item-face">${FB_FACES[rateOf(f) - 1][0]}</span>
         <div class="fb-item-body">${f.text ? `<p>${escapeHtml(f.text)}</p>` : '<p class="muted-note">ไม่ได้เขียนอะไร</p>'}
           <small>${when(f)}${f.view ? ` · จากหน้า ${escapeHtml(f.view)}` : ''}</small></div>
-        <button class="fb-del" data-action="fb-del" data-id="${f.id}" aria-label="ลบ">✕</button></article>`).join('')}</div></div>`
+        <button class="fb-del" data-action="fb-del" data-id="${f.id}" aria-label="ลบ">✕</button></article>`).join('')}</div>
+      ${more ? `<button class="chip chip-link" style="align-self:center" data-action="fb-more">${fbTot ? `ดูเก่ากว่านี้ (อีก ${left.toLocaleString()})` : 'ดูเก่ากว่านี้'}</button>` : ''}</div>`
       : `<p class="muted-note">ยังไม่มีฟีดแบ็ก</p>`}`;
 }
 
@@ -42985,6 +43009,7 @@ function bindDelegatedEvents(){
     else if(action==='fb-rate'){ fbRate(+el.dataset.value); }
     else if(action==='fb-send'){ fbSend(el, el.dataset.value); }
     else if(action==='fb-refresh'){ loadFeedback().then(() => renderMain()); }
+    else if(action==='fb-more'){ el.disabled = true; el.textContent = 'กำลังโหลด…'; fbMore().catch(() => toast('โหลดไม่ได้ ลองอีกครั้ง')).then(() => renderMain()); }
     else if(action==='vis-fold'){ if(!visitsOpen.delete(id)) visitsOpen.add(id); renderMain(); }
     else if(action==='vis-range'){ visitsItemsRange = id === '24h' ? '24h' : '7d'; renderMain(); }
     else if(action==='visits-refresh'){ if(visitsState) visitsState.at = 0; el.textContent = 'กำลังโหลด…'; loadVisits(); }
@@ -43026,7 +43051,7 @@ function bindDelegatedEvents(){
     else if(action==='signups-refresh'){ el.textContent = 'กำลังโหลด…'; loadSignups(); }
     else if(action==='fb-del'){
       if(!confirm('ลบฟีดแบ็กนี้?')) return;
-      fbDb.collection('feedback').doc(id).delete().then(() => { state.feedback = (state.feedback || []).filter(f => f.id !== id); renderMain(); })
+      fbDb.collection('feedback').doc(id).delete().then(() => { const f = (state.feedback || []).find(x => x.id === id); if(f && fbTot) fbTot[fbRateOf(f) - 1]--; state.feedback = (state.feedback || []).filter(x => x.id !== id); renderMain(); })
         .catch(() => toast('ลบไม่ได้'));
     }
     else if(action==='nav-vote'){ state.view = 'timeline'; state.timelineId = 'ge2026'; state.geTab = 'chain'; leaveOverlays(); render(); pushHistory(); window.scrollTo(0, 0); }
