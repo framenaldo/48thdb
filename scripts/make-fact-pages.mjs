@@ -169,11 +169,11 @@ page('height', 'ส่วนสูงเมมเบอร์ BNK48 และ CG
 const prov = {}; for(const p of now.filter(p => p.hometown)) (prov[p.hometown] = prov[p.hometown] || []).push(p);
 const provs = Object.entries(prov).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0], 'th'));
 const pRow = p => `<li>${who(p)}${tag(p)}</li>`;
-page('hometown', 'เมมเบอร์ BNK48 และ CGM48 มาจากจังหวัดไหน บ้านเกิดทุกคน | 48thDb', 'เมมเบอร์ BNK48 และ CGM48 มาจากจังหวัดไหน',
+page('hometown', 'เมมเบอร์ BNK48 และ CGM48 มาจากจังหวัดไหน ครบทุกคน | 48thDb', 'เมมเบอร์ BNK48 และ CGM48 มาจากจังหวัดไหน',
   `${provs.length} จังหวัด · ${provs.reduce((a, b) => a + b[1].length, 0)} คน`,
-  `บ้านเกิดเมมเบอร์ BNK48 และ CGM48 แยกตามจังหวัด: ${provs.map(([k, l]) => `${k} ${l.length} คน`).join(', ')}`.slice(0, 300), 'hometown',
+  `จังหวัดของเมมเบอร์ BNK48 และ CGM48: ${provs.map(([k, l]) => `${k} ${l.length} คน`).join(', ')}`.slice(0, 300), 'hometown',
   provs.map(([k, l]) => `<h2>${esc(k)} · ${l.length} คน</h2><ul class="list">${l.map(pRow).join('')}</ul>`).join(''),
-  list('บ้านเกิดเมมเบอร์ BNK48 และ CGM48', `${ORIGIN}/f/hometown`, provs.flatMap(x => x[1])));
+  list('จังหวัดของเมมเบอร์ BNK48 และ CGM48', `${ORIGIN}/f/hometown`, provs.flatMap(x => x[1])));
 
 // ---- generations: who is in each, and how many of that generation have graduated
 const gens = GROUPS.flatMap(g => [...new Set(people.filter(p => p.group === g && p.gen).map(p => p.gen))].sort((a, b) => a - b).map(n => ({ g, n,
@@ -205,7 +205,7 @@ page('graduated', 'เมมเบอร์ BNK48 และ CGM48 ที่จ�
 // ---- the hub
 page('index', 'ข้อมูลเมมเบอร์ BNK48 และ CGM48: วันเกิด อายุ ส่วนสูง จังหวัด รุ่น | 48thDb', 'ข้อมูลเมมเบอร์ BNK48 และ CGM48',
   `เมมเบอร์ปัจจุบัน ${now.length} คน · ${asOf}`,
-  'รวมข้อมูลเมมเบอร์ BNK48 และ CGM48 ทุกคน: วันเกิดแต่ละเดือน อายุ ส่วนสูง บ้านเกิด รุ่น กรุ๊ปเลือด และเมมเบอร์ที่จบการศึกษาแล้ว', '',
+  'รวมข้อมูลเมมเบอร์ BNK48 และ CGM48 ทุกคน: วันเกิดแต่ละเดือน อายุ ส่วนสูง จังหวัด รุ่น กรุ๊ปเลือด และเมมเบอร์ที่จบการศึกษาแล้ว', '',
   `<ul class="list" style="margin-top:14px">${[['birthdays', 'วันเกิดเมมเบอร์ทุกคน เรียงตามเดือน'], ['age', 'อายุเมมเบอร์ ใครเด็กสุด ใครโตสุด'], ['height', 'ส่วนสูงเมมเบอร์ เรียงจากสูงสุด'],
     ['hometown', 'เมมเบอร์มาจากจังหวัดไหน'], ['gen', 'เมมเบอร์แต่ละรุ่น'], ['blood', 'กรุ๊ปเลือดเมมเบอร์'], ['graduated', 'เมมเบอร์ที่จบการศึกษาแล้ว']]
     .map(([k, t]) => `<li><a href="/f/${k}">${t}</a></li>`).join('')}</ul>

@@ -15511,7 +15511,7 @@ const EN = {
   'อายุ': 'Age',
   'ส่วนสูง': 'Height',
   'กรุ๊ปเลือด': 'Blood type',
-  'บ้านเกิด': 'Hometown',
+  'จังหวัด': 'Hometown',
   'สิ่งที่ชอบ': 'Likes',
   'ทีมฟุตบอลที่เชียร์': 'Football club',
   'ศิลปินที่ชอบ': 'Favourite artist',
@@ -28101,7 +28101,7 @@ function askFacts(q, people, en, fmtDay){
       return { line: en ? `${names} are all ${getGroup(people[0].groupId).name} Gen ${people[0].gen}` : `${names} เป็น ${getGroup(people[0].groupId).name} รุ่น ${people[0].gen} เหมือนกัน`, html: grid(people) };
     return each(m => m.gen, m => en ? `${who(m)}: ${getGroup(m.groupId).name} Gen ${m.gen}` : `${who(m)} ${getGroup(m.groupId).name} รุ่น ${m.gen}`, en ? 'generation' : 'รุ่น');
   }
-  if(topic === 'hometown') return each(m => m.hometown, m => en ? `${who(m)} is from ${escapeHtml(m.hometown)}` : `${who(m)} มาจาก${escapeHtml(m.hometown)}`, en ? 'hometown' : 'บ้านเกิด');
+  if(topic === 'hometown') return each(m => m.hometown, m => en ? `${who(m)} is from ${escapeHtml(m.hometown)}` : `${who(m)} มาจาก${escapeHtml(m.hometown)}`, en ? 'hometown' : 'จังหวัด');
   if(topic === 'hobby') return each(m => m.hobby || m.likes, m => en ? `${who(m)}: ${escapeHtml([m.hobby, m.likes].filter(Boolean).join(' · '))}` : `${who(m)} ${m.hobby ? 'งานอดิเรก ' + escapeHtml(m.hobby) : ''}${m.hobby && m.likes ? ' · ' : ''}${m.likes ? 'ชอบ ' + escapeHtml(m.likes) : ''}`, en ? 'hobbies' : 'งานอดิเรก');
   if(topic === 'blood') return each(m => m.blood, m => en ? `${who(m)}: blood type ${escapeHtml(m.blood)}` : `${who(m)} กรุ๊ปเลือด ${escapeHtml(m.blood)}`, en ? 'blood type' : 'กรุ๊ปเลือด');
   if(topic === 'role'){
@@ -29740,7 +29740,7 @@ function renderDetailModal(){
           ${age!==null ? `<div class="stat-cell"><div class="label">อายุ</div><div class="value">${age+' ปี'}</div></div>` : ''}
           ${m.height ? `<div class="stat-cell"><div class="label">ส่วนสูง</div><div class="value">${m.height+' ซม.'}</div></div>` : ''}
           ${m.blood ? `<div class="stat-cell"><div class="label">กรุ๊ปเลือด</div><div class="value">${escapeHtml(m.blood)}</div></div>` : ''}
-          ${m.hometown ? `<div class="stat-cell"><div class="label">บ้านเกิด</div><div class="value">${escapeHtml(m.hometown)}</div></div>` : ''}
+          ${m.hometown ? `<div class="stat-cell"><div class="label">จังหวัด</div><div class="value">${escapeHtml(m.hometown)}</div></div>` : ''}
           ${m.club ? `<div class="stat-cell"><div class="label">ทีมฟุตบอลที่เชียร์</div><div class="value">${escapeHtml(m.club)}</div></div>` : ''}
           ${m.artist ? `<div class="stat-cell"><div class="label">ศิลปินที่ชอบ</div><div class="value">${escapeHtml(m.artist)}</div></div>` : ''}
           ${m.edu && m.edu.u ? `<div class="stat-cell stat-wide stat-edu"><div class="label">การศึกษา</div><div class="value"><span class="edu-u">${escapeHtml(m.edu.u)}</span>${m.edu.f ? `<span class="edu-f">${isEN() ? escapeHtml(m.edu.f) : eduKeep(escapeHtml(m.edu.f))}</span>` : ''}${m.edu.h ? `<span class="edu-h">${escapeHtml(m.edu.h)}</span>` : ''}</div></div>` : ''}
@@ -30019,7 +30019,7 @@ function eduKeep(html){ return EDU_KEEP.reduce((h, w) => h.split(w).join(`<span 
 const PENDING_FIELDS = [
   ['name','ชื่อเล่น (อังกฤษ)'], ['nameTh','ชื่อเล่น (ไทย)'], ['realName','ชื่อจริง (อังกฤษ)'], ['realNameTh','ชื่อจริง (ไทย)'],
   ['groupId','วง'], ['teamId','ทีม'], ['gen','รุ่น'], ['birthday','วันเกิด'], ['height','ส่วนสูง'], ['blood','กรุ๊ปเลือด'],
-  ['hometown','บ้านเกิด'], ['hobby','งานอดิเรก'], ['likes','สิ่งที่ชอบ'], ['club','ทีมฟุตบอลที่เชียร์'], ['artist','ศิลปินที่ชอบ'], ['photo','รูป'], ['facts','ข้อเท็จจริง'],
+  ['hometown','จังหวัด'], ['hobby','งานอดิเรก'], ['likes','สิ่งที่ชอบ'], ['club','ทีมฟุตบอลที่เชียร์'], ['artist','ศิลปินที่ชอบ'], ['photo','รูป'], ['facts','ข้อเท็จจริง'],
 ];
 function pendingValue(k, v){
   if(v === null || v === undefined || v === '' || (Array.isArray(v) && !v.length)) return '<span class="pd-empty">—</span>';
@@ -34717,7 +34717,7 @@ function renderForm(){
           ${['A','B','AB','O'].map(b=>`<option value="${b}" ${m.blood===b?'selected':''}>${b}</option>`).join('')}
         </select>
       </div>
-      <div class="form-field"><label>บ้านเกิด</label><input name="hometown" value="${escapeAttr(m.hometown||'')}"></div>
+      <div class="form-field"><label>จังหวัด</label><input name="hometown" value="${escapeAttr(m.hometown||'')}"></div>
       <div class="form-field full"><label>งานอดิเรก</label><input name="hobby" value="${escapeAttr(m.hobby||'')}"></div>
       <div class="form-field full"><label>สิ่งที่ชอบ</label><input name="likes" value="${escapeAttr(m.likes||'')}"></div>
       <div class="form-field"><label>ทีมฟุตบอลที่เชียร์</label><input name="club" value="${escapeAttr(m.club||'')}" placeholder="เว้นว่างได้"></div>
@@ -36971,7 +36971,7 @@ async function drawMemberCard(g, m, url){
   const facts = [
     [en ? 'Birthday' : 'วันเกิด', m.birthday ? formatDate(m.birthday) : '-', age != null && !m.graduated ? (en ? `${age} years old` : `อายุ ${age} ปี`) : ''],
     [en ? 'Height' : 'ส่วนสูง', m.height ? `${m.height} ${en ? 'cm' : 'ซม.'}` : '-', ''],
-    [en ? 'Hometown' : 'บ้านเกิด', m.hometown || '-', ''],
+    [en ? 'Hometown' : 'จังหวัด', m.hometown || '-', ''],
     m.club ? [en ? 'Football club' : 'ทีมที่เชียร์', m.club, ''] : [en ? 'Blood' : 'กรุ๊ปเลือด', m.blood || '-', ''],
   ];
   const tile = (x0, y0, w, hh, label, value, sub, col) => {
@@ -39021,7 +39021,7 @@ async function nsMemberCard(g, m, url){
   const facts = [
     [en ? 'Birthday' : 'วันเกิด', m.birthday ? formatDate(m.birthday) : '-', age != null && !m.graduated ? (en ? `${age} years old` : `อายุ ${age} ปี`) : ''],
     [en ? 'Height' : 'ส่วนสูง', m.height ? `${m.height} ${en ? 'cm' : 'ซม.'}` : '-', ''],
-    [en ? 'Hometown' : 'บ้านเกิด', m.hometown || '-', ''],
+    [en ? 'Hometown' : 'จังหวัด', m.hometown || '-', ''],
     m.club ? [en ? 'Football club' : 'ทีมที่เชียร์', m.club, ''] : [en ? 'Blood' : 'กรุ๊ปเลือด', m.blood || '-', ''],
   ];
   const fw = (W - 3 * 18) / 4, fh = 160;
@@ -42866,7 +42866,7 @@ function cardsCtx(){
 function cardsLoad(){
   return _cardsLoad || (_cardsLoad = new Promise((ok, no) => {
     const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/cardpack.css?v=80'; document.head.appendChild(css);
-    const js = document.createElement('script'); js.src = '/cardpack.js?v=111'; js.onload = ok; js.onerror = no; document.head.appendChild(js);
+    const js = document.createElement('script'); js.src = '/cardpack.js?v=112'; js.onload = ok; js.onerror = no; document.head.appendChild(js);
   }));
 }
 /* one of her cards held up, from her page */

@@ -187,10 +187,10 @@ for(const p of people){
   const answer = [`${p.th || p.name} ${p.group}`, p.realTh && `ชื่อจริง ${p.realTh}`, bornTh && `เกิดวันที่ ${bornTh}`, p.hometown && `ที่${p.hometown}`].filter(Boolean).join(' ');
   const desc = bio.thPlain ? `${answer} — ${clip(bio.thPlain, Math.max(80, 170 - answer.length))}` : [answer, lead,
     p.realTh || p.real ? `ชื่อจริง ${[p.realTh, p.real && `(${p.real})`].filter(Boolean).join(' ')}` : '',
-    p.birthday ? `เกิด ${day(p.birthday)}` : '', p.hometown ? `บ้านเกิด ${p.hometown}` : '',
+    p.birthday ? `เกิด ${day(p.birthday)}` : '', p.hometown ? `จังหวัด ${p.hometown}` : '',
     p.graduated ? `จบการศึกษา ${day(p.graduated)}` : ''].filter(Boolean).join(' · ');
   const rows = [['ชื่อเล่น', p.th], ['ชื่อจริง', p.realTh], ['ชื่อจริง (อังกฤษ)', p.real], ['วันเกิด', day(p.birthday)],
-    ['ส่วนสูง', p.height ? p.height + ' ซม.' : ''], ['กรุ๊ปเลือด', p.blood], ['บ้านเกิด', p.hometown], ['รุ่น', p.gen],
+    ['ส่วนสูง', p.height ? p.height + ' ซม.' : ''], ['กรุ๊ปเลือด', p.blood], ['จังหวัด', p.hometown], ['รุ่น', p.gen],
     ['งานอดิเรก', p.hobby, 1], ['ชอบ', p.likes, 1], ['การศึกษา', p.edu, 1], ['จบการศึกษา', day(p.graduated)]].filter(r => r[1]);
   const ld = { '@context':'https://schema.org', '@type':'Person', name:p.name, alternateName:[p.th, p.realTh, p.real].filter(Boolean),
     url, image: p.photo && !p.photo.startsWith('data:') ? ORIGIN + photoSrc(p) : `${ORIGIN}/photos/og/${p.id}.jpg`,
@@ -227,7 +227,7 @@ const groups = [...new Set(people.map(p => p.group))];
 const sect = (title, list) => list.length ? `<section class="grp"><h2>${esc(title)} (${list.length})</h2><div class="list">${list.map(p =>
   `<a href="/m/${p.id}">${photoSrc(p) && !p.photo.startsWith('data:') ? `<img src="${esc(photoSrc(p))}" alt="" loading="lazy" width="36" height="36">` : '<span class="ph"></span>'}<span><b>${esc(p.name)}</b><small>${esc(p.th)}${p.team && !p.graduated ? ' · ' + esc(p.team) : ''}</small></span></a>`).join('')}</div></section>` : '';
 const byName = (a, b) => a.name.localeCompare(b.name);
-put('m/index.html', `${HEAD('สมาชิก BNK48 และ CGM48 ทั้งหมด — 48thDb', 'รายชื่อสมาชิกและอดีตสมาชิก BNK48 และ CGM48 พร้อมโปรไฟล์ วันเกิด ส่วนสูง บ้านเกิด ทีม และรุ่น', `${ORIGIN}/m/`, `${ORIGIN}/og-image2.jpg`)}
+put('m/index.html', `${HEAD('สมาชิก BNK48 และ CGM48 ทั้งหมด — 48thDb', 'รายชื่อสมาชิกและอดีตสมาชิก BNK48 และ CGM48 พร้อมโปรไฟล์ วันเกิด ส่วนสูง จังหวัด ทีม และรุ่น', `${ORIGIN}/m/`, `${ORIGIN}/og-image2.jpg`)}
 </head><body><div class="wrap">
 <div class="top"><a href="/">48thDb</a><a href="/members">เปิดในเว็บ →</a></div>
 <h1>สมาชิก BNK48 และ CGM48</h1>

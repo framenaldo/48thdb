@@ -287,7 +287,7 @@ function backRows(id, m) {
   return [
     [T('วง', 'Group'), grp], [T('รุ่น', 'Generation'), (m.gen || d.gen) || ''], [T('ทีม', 'Team'), TEAM[m.teamId] || d.tm || ''],
     [T('วันเกิด', 'Birthday'), bd ? bd.toLocaleDateString(X.en ? 'en-GB' : 'th-TH', { day: 'numeric', month: 'long', year: 'numeric' }) : ''],
-    [T('ส่วนสูง', 'Height'), d.h ? d.h + ' cm' : ''], [T('บ้านเกิด', 'Hometown'), d.home || '']].filter((r) => r[1]).map(([a, b]) => [a, String(b)]);
+    [T('ส่วนสูง', 'Height'), d.h ? d.h + ' cm' : ''], [T('จังหวัด', 'Hometown'), d.home || '']].filter((r) => r[1]).map(([a, b]) => [a, String(b)]);
 }
 function cardBack(id, k) {
   const m = X.member(id) || {}, rows = backRows(id, m);
@@ -384,7 +384,7 @@ function draw() {
 /* สมุดตรา (the owner, 27 Dec 2026): cardbadges.js draws it, badges.js says what each badge asks for */
 let badgeLib = null;
 const badgeCtx = () => ({ X, T, esc, D: data, cardHtml, setName, keys: mineKeys(), sets: mySets().map((s) => s.id), ctr: ((me && me.packs.x) || []).length > 0, did: [], bd: me && !me.packs.out ? me.packs.bd || 0 : 0, bdOn: !!(me && !me.packs.out && me.packs.bdOn), ...((me && me.badges) || {}), fresh: freshB });
-const badges = () => badgeLib && !badgeLib.page ? badgeLib : badgeLib ? Promise.resolve(badgeLib) : (badgeLib = import('/cardbadges.js?v=9').then((m) => (badgeLib = m)).catch(() => (badgeLib = null)));
+const badges = () => badgeLib && !badgeLib.page ? badgeLib : badgeLib ? Promise.resolve(badgeLib) : (badgeLib = import('/cardbadges.js?v=10').then((m) => (badgeLib = m)).catch(() => (badgeLib = null)));
 /* the badges come since the book was last open on this device: a dot on the tab, and NEW on each while the book is open */
 let freshB = []; const seenAt = () => '48thdb-badges-seen:' + X.uid;
 const newBadges = () => { const l = (me && me.badges && me.badges.got) || []; let seen = []; try { seen = JSON.parse(localStorage.getItem(seenAt()) || '[]'); } catch (e) { /* none seen, then */ } return l.filter((b) => !seen.includes(b)); };
