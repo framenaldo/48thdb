@@ -1594,8 +1594,8 @@ async function takeGave(b) {
 }
 const alDay = (t) => new Date(t).toLocaleDateString(X.en ? 'en-GB' : 'th-TH', { day: 'numeric', month: 'short', timeZone: 'Asia/Bangkok' });
 const alWhy = (y) => ({ own: T('คุณพักเอง', 'by you'), dev: T('เครื่องเดียวกับบัญชีอื่น', 'shares a device'), gone: T('ไม่เหลือการ์ดเลย', 'no card left'), go: T('ชื่อคล้ายกัน', 'a name alike') }[y] || '');
-const alSt = (x) => (x.st === 'hold' ? ` <i class="is-hold">${alWhy(x.y) || T('พักอยู่', 'on hold')}</i>` : x.st === 'ok' ? ` <i>${T('อนุญาตแล้ว', 'let through')}</i>` : x.mail ? ` <i class="is-hold">${T('กันที่เมล', 'mail shut')}</i>` : '');
-const alRow = (x) => `<span data-noloc>${esc(x.m)}${alSt(x)}</span><small>${T(`แกะ ${num(x.n)} ซอง`, `${num(x.n)} opened`)} · ${T(`มี ${num(x.c)} ใบ`, `${num(x.c)} cards`)} · ${T('มา', 'since')} ${alDay(x.t)}</small>`;
+const alSt = (x, go) => (go && x.y === 'go' && x.st === 'hold' ? x.mail ? ` <i>${T('ต้องเชื่อม Google', 'needs Google')}</i>` : '' : x.st === 'hold' ? ` <i class="is-hold">${alWhy(x.y) || T('พักอยู่', 'on hold')}</i>` : x.st === 'ok' ? ` <i>${T('อนุญาตแล้ว', 'let through')}</i>` : x.mail ? ` <i class="is-hold">${T('กันที่เมล', 'mail shut')}</i>` : '');
+const alRow = (x, go) => `<span data-noloc>${esc(x.m || T('ไม่ทราบอีเมล', 'No address'))}${alSt(x, go)}</span><small>${T(`แกะ ${num(x.n)} ซอง`, `${num(x.n)} opened`)} · ${T(`มี ${num(x.c)} ใบ`, `${num(x.c)} cards`)} · ${T('มา', 'since')} ${alDay(x.t)}</small>`;
 /* probably one person (the owner, 29 Dec 2026): accounts on one device, or on one network at one time, whatever they are called. Clues to look at: nobody is held by it */
 let same = null;
 const sameLoad = () => { if (!guardOpen) { same = null; return Promise.resolve(); } return api('/same').then((r) => { same = r; }, () => { same = { err: 1 }; }).then(() => { if (view === 'packs') draw(); gdPaint(); }); };
@@ -1643,6 +1643,8 @@ document.addEventListener('input', (e) => { if (e.target.id === 'cp-mq') mailQ =
 let guardOpen = false;
 const guardLoad = () => Promise.all([api('/alike').then((r) => { alike = r; me.held = r.held; }, () => { alike = { err: 1 }; }), api('/same').then((r) => { same = r; }, () => { same = { err: 1 }; }), api('/gave').then((r) => { gave = r; }, () => { gave = { err: 1 }; })]).then(() => { if (view === 'packs') draw(); gdPaint(); });
 const accN = (n) => T(`${num(n)} บัญชี`, `${num(n)} account${n === 1 ? '' : 's'}`), grpN = (n) => T(`${num(n)} กลุ่ม`, `${num(n)} group${n === 1 ? '' : 's'}`), srvN = (n) => T(`${num(n)} เจ้า`, `${num(n)} service${n === 1 ? '' : 's'}`);
+/* those the owner is asked to let go together: by name, so the ones alike stand by each other */
+const goAt = () => alike.holds.filter((x) => x.y === 'go').sort((a, b) => a.m.localeCompare(b.m));
 const lookAt = () => alike.holds.filter((x) => x.y === 'dev' || x.y === 'gone');
 /* [key, title, a line about it, its number, 1 when it waits for the owner, 2 when it goes by itself] */
 function guardRows() {
@@ -1683,6 +1685,7 @@ function askLeft() {
   const x = alike.left, row = (n, a, b) => (n ? `<div><span>${a}<small>${b}</small></span><b>${T(`${num(n)} บัญชี`, num(n))}</b></div>` : '');
   sheet(`<h2 class="cp-sh">${T(`ปลดพัก ${num(x.n)} บัญชีไหม?`, `Let ${num(x.n)} accounts go?`)}</h2><p class="cp-hint">${T('เปิดซองได้ทันที การ์ดที่มีอยู่เท่าเดิม<br>ถ้าเจอบัญชีไหนน่าสงสัยทีหลัง กดพักเองได้', 'They can open packs at once, and keep their cards.<br>You can still hold any of them by hand.')}</p>
     ${x.dev + x.gone + x.tmp ? `<div class="cp-left"><b>${T('ยังเปิดซองไม่ได้เหมือนเดิม', 'Still cannot open packs')}</b>${row(x.dev, T('ใช้เครื่องเดียวกับบัญชีอื่น', 'On one device with another account'), T('พักไว้ให้คุณดูเอง', 'Kept on hold for you to look at'))}${row(x.gone, T('เปิดซองแล้วแต่ไม่เหลือการ์ดเลย', 'Opened packs and has no card left'), T('พักไว้ให้คุณดูเอง', 'Kept on hold for you to look at'))}${row(x.tmp, T('ใช้เมลที่พักอยู่', 'At a mail service on hold'), T('อยู่ในจำนวนที่ปลด แต่ต้องเชื่อม Google ก่อน', 'Among those let go, but Google must be linked first'))}</div>` : ''}
+    <button class="cp-btn is-quiet cp-left-l" data-cp="left-list">${T(`ดูรายชื่อ ${num(x.n)} บัญชี`, `See the ${num(x.n)} accounts`)}</button>
     <div class="cp-acts cp-alb-go"><button class="cp-btn" data-cp="left-go">${T('ปลดพัก', 'Let them go')}</button><button class="cp-btn is-quiet" data-cp="close">${T('ยังก่อน', 'Not yet')}</button></div>`);
 }
 async function leftGo(b) {
@@ -1728,14 +1731,14 @@ function gateSave(b) {
     if (el.isConnected) { const at = gateTicks(el); el.querySelector('.cp-al-l').innerHTML = gateRows(at); gateCount(el, gateSame(at)); } X.toast(T('บันทึกแล้ว', 'Saved')); }, () => { b.disabled = false; X.toast(T('ทำไม่สำเร็จ ลองใหม่อีกครั้ง', 'It did not go through, try again')); });
 }
 /* one group: which accounts, and what to do with them. Those on hold are picked to begin with */
-const alOf = (src) => (src === 'same' ? ((same && same.groups) || []).map((g) => g.l) : !alike || alike.err ? [] : src === 'dom' ? alike.gate.list.map((x) => x.l) : src === 'held' ? [alike.holds] : src === 'look' ? [lookAt()] : alike.groups);
-/* `src`: 'name' or 'same' (a group; in the second the oldest account is left out to begin with), 'dom' (a mail service's accounts), 'held' or 'look' (those on hold, none picked) */
+const alOf = (src) => (src === 'same' ? ((same && same.groups) || []).map((g) => g.l) : !alike || alike.err ? [] : src === 'dom' ? alike.gate.list.map((x) => x.l) : src === 'held' ? [alike.holds] : src === 'look' ? [lookAt()] : src === 'go' ? [goAt()] : alike.groups);
+/* `src`: 'name' or 'same' (a group; in the second the oldest account is left out to begin with), 'dom' (a mail service's accounts), 'held' or 'look' (those on hold, none picked), 'go' (those about to be let go: looked at, and any of them kept on hold) */
 function alSheet(i, src) {
-  const g = alOf(src)[i]; if (!g) return; const one = src === 'same', dom = src === 'dom', all = src === 'held' || src === 'look', some = heldN(g) > 0;
-  const h = one ? T(`${num(g.length)} บัญชี น่าจะคนเดียวกัน`, `${num(g.length)}, probably one person`) : dom ? `<span data-noloc>${esc(alike.gate.list[i].d)}</span>` : src === 'held' ? T('บัญชีที่พักอยู่', 'Accounts on hold') : all ? T('พักไว้ให้คุณดู', 'On hold for you to look at') : T(`${num(g.length)} บัญชีชื่อคล้ายกัน`, `${num(g.length)} of one name`);
-  const el = sheet(`<h2 class="cp-sh">${all ? h : `<button class="back-btn is-cap" data-cp="${dom ? 'gate-back' : 'gd-back'}"${dom ? '' : ` data-k="${src}"`}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>${T('กลับ', 'Back')}</button>${dom ? h : `<span>${h}</span>`}`}</h2><div class="cp-alb-h"><span></span><button class="cp-link" data-cp="al-all"></button></div>
-    <div class="cp-al-l">${(one ? `<p class="cp-hint cp-sm-w">${sameWhy(same.groups[i])}</p>` : '') + g.map((x, j) => `<label class="cp-al-p"><input type="checkbox" value="${esc(x.a)}"${!all && ((!some && !dom && !(one && !j)) || x.st === 'hold') ? ' checked' : ''}><div>${alRow(x)}</div></label>`).join('')}${src === 'held' && alike.held > g.length ? `<p class="cp-ac-n">${T(`แสดง ${num(g.length)} จาก ${num(alike.held)} บัญชี`, `${num(g.length)} of ${num(alike.held)} shown`)}</p>` : ''}</div>
-    <div class="cp-acts cp-alb-go"><button class="cp-btn" data-cp="al-hold">${src === 'look' ? T('พักต่อ', 'Keep on hold') : T('พัก', 'Hold')}</button><button class="cp-btn is-quiet" data-cp="al-ok">${all ? T('ปลดพัก', 'Let go') : T('อนุญาต', 'Let through')}</button><button class="cp-btn is-quiet" data-cp="al-back">${T('ดึงการ์ดคืน', 'Take cards back')}</button></div>`, all ? 'is-alm' : 'is-alm is-dom'); if (!all) el.classList.add('is-on');
+  const g = alOf(src)[i]; if (!g) return; const one = src === 'same', dom = src === 'dom', go = src === 'go', all = src === 'held' || src === 'look' || go, some = heldN(g) > 0, of = src === 'held' ? alike.held : go ? alike.left.n : 0;
+  const h = one ? T(`${num(g.length)} บัญชี น่าจะคนเดียวกัน`, `${num(g.length)}, probably one person`) : dom ? `<span data-noloc>${esc(alike.gate.list[i].d)}</span>` : src === 'held' ? T('บัญชีที่พักอยู่', 'Accounts on hold') : go ? T(`จะปลด ${num(g.length)} บัญชี`, `${num(g.length)} to let go`) : all ? T('พักไว้ให้คุณดู', 'On hold for you to look at') : T(`${num(g.length)} บัญชีชื่อคล้ายกัน`, `${num(g.length)} of one name`);
+  const el = sheet(`<h2 class="cp-sh">${all && !go ? h : `<button class="back-btn is-cap" data-cp="${dom ? 'gate-back' : 'gd-back'}"${dom ? '' : ` data-k="${go ? 'left' : src}"`}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>${T('กลับ', 'Back')}</button>${dom ? h : `<span>${h}</span>`}`}</h2>${go ? `<p class="cp-hint">${T('ติ๊กเฉพาะคนที่ยังอยากพักไว้<br>ที่เหลือกดปลดพักได้ที่หน้าก่อน', 'Tick any you would rather keep on hold.<br>The rest are let go from the page before.')}</p>` : ''}<div class="cp-alb-h"><span></span><button class="cp-link" data-cp="al-all"></button></div>
+    <div class="cp-al-l">${(one ? `<p class="cp-hint cp-sm-w">${sameWhy(same.groups[i])}</p>` : '') + g.map((x, j) => `<label class="cp-al-p"><input type="checkbox" value="${esc(x.a)}"${!all && ((!some && !dom && !(one && !j)) || x.st === 'hold') ? ' checked' : ''}><div>${alRow(x, go)}</div></label>`).join('')}${of > g.length ? `<p class="cp-ac-n">${T(`แสดง ${num(g.length)} จาก ${num(of)} บัญชี`, `${num(g.length)} of ${num(of)} shown`)}</p>` : ''}</div>
+    <div class="cp-acts cp-alb-go"><button class="cp-btn" data-cp="al-hold">${src === 'look' || go ? T('พักต่อ', 'Keep on hold') : T('พัก', 'Hold')}</button>${go ? '' : `<button class="cp-btn is-quiet" data-cp="al-ok">${all ? T('ปลดพัก', 'Let go') : T('อนุญาต', 'Let through')}</button><button class="cp-btn is-quiet" data-cp="al-back">${T('ดึงการ์ดคืน', 'Take cards back')}</button>`}</div>`, all && !go ? 'is-alm' : 'is-alm is-dom'); if (!all || go) el.classList.add('is-on');
   el._g = g; el._at = { src, a: (g[0] || {}).a }; el.querySelector('.cp-al-l').onchange = () => alCount(el); alCount(el);
 }
 /* the same group once more, after the sheet about taking cards back: found by its first account, since the groups may have changed places. The same ones are picked */
@@ -1745,7 +1748,7 @@ function alAgain(at) {
 }
 const alIds = (el) => [...el.querySelectorAll('.cp-al-p input:checked')].map((x) => x.value);
 function alCount(el) {
-  const ids = alIds(el), l = el._g.filter((x) => ids.includes(x.a)), cards = l.reduce((a, x) => a + x.c, 0), off = (a, v) => { el.querySelector(`[data-cp="${a}"]`).disabled = v; };
+  const ids = alIds(el), l = el._g.filter((x) => ids.includes(x.a)), cards = l.reduce((a, x) => a + x.c, 0), off = (a, v) => { const b = el.querySelector(`[data-cp="${a}"]`); if (b) b.disabled = v; };
   el.querySelector('.cp-alb-h span').textContent = T(`เลือก ${num(l.length)} บัญชี · การ์ด ${num(cards)} ใบ`, `${num(l.length)} picked · ${num(cards)} cards`); el.querySelector('[data-cp="al-all"]').textContent = l.length === el._g.length ? T('ไม่เลือกเลย', 'None') : T('เลือกทั้งหมด', 'All');
   off('al-back', !cards); off('al-hold', !l.some((x) => x.st !== 'hold' || (x.y && x.y !== 'own'))); off('al-ok', !l.some((x) => x.st !== 'ok'));
 }
@@ -1753,7 +1756,7 @@ async function alSet(b, ok) {   // the list stays where it is (the owner, 29 Dec
   const el = b.closest('.cp-ov'), ids = alIds(el); b.disabled = true;
   try { alike = await api('/hold', { ids, ok }); me.held = alike.held; } catch (e) { b.disabled = false; X.toast(T('ทำไม่สำเร็จ ลองใหม่อีกครั้ง', 'It did not go through, try again')); return; }
   el._g.forEach((x) => { if (ids.includes(x.a)) { x.st = ok ? 'ok' : 'hold'; if (x.y) x.y = 'own'; } });
-  el.querySelectorAll('.cp-al-p').forEach((p) => { p.querySelector('div').innerHTML = alRow(el._g.find((x) => x.a === p.querySelector('input').value)); }); alCount(el);
+  el.querySelectorAll('.cp-al-p').forEach((p) => { p.querySelector('div').innerHTML = alRow(el._g.find((x) => x.a === p.querySelector('input').value), el._at.src === 'go'); }); alCount(el);
   sameLoad(); if (view === 'packs') draw(); X.toast(ok ? T(`อนุญาตแล้ว ${num(ids.length)} บัญชี`, `${num(ids.length)} let through`) : T(`พักแล้ว ${num(ids.length)} บัญชี`, `${num(ids.length)} on hold`));
 }
 /* what they hold, and where cards have gone already; then once more before it is done, since it cannot be undone */
@@ -2283,6 +2286,7 @@ function onClick(e) {
   if (me && me.hold && HOLD.has(a)) { holdSheet(); return; }
   if (a === 'google') { holdGoogle(b); return; }
   if (a === 'left') { askLeft(); return; }
+  if (a === 'left-list') { alSheet(0, 'go'); return; }
   if (a === 'left-go') { leftGo(b); return; }
   if (a === 'mq-set') { mailSet(b); return; }
   if (a === 'gd') { gdSheet(b.dataset.k); return; }
