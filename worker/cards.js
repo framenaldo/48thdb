@@ -172,9 +172,11 @@ const code8 = () => [...crypto.getRandomValues(new Uint8Array(8))].map((b) => 'A
 const CH = {
   quiz: { n: 10, limit: 12, need: 10 },
   photo: { n: 5, limit: 15, need: 5 },
-  order: { n: 2, limit: 45, need: 2 },
+  order: { n: 2, limit: 25, need: 2 },   // 45 seconds until the owner's word, 31 Dec 2026
   shadow: { limit: 15, rest: 1.2 },   // `rest`: the page shows her in colour this long before the next question, and it is not counted
 };
+/* the seconds a question has. A game keeps those it began with (`lim`), so a change of them reaches nobody half-way; one with none noted was begun before 31 Dec 2026 */
+const limOf = (ch) => ch.lim || (ch.type === 'order' ? 45 : CH[ch.type].limit);
 export const chType = (ms = Date.now()) => ({ 1: 'photo', 3: 'shadow', 4: 'order' }[thWeekday(ms)] || 'quiz');
 
 /* These three made a day's questions from the day alone, with nothing remembered. Kept only for a game begun before quiz.js took over (27 Dec 2026),
@@ -262,7 +264,7 @@ function showQ(type, q, order, imgToken) {
 const chOld = (type, D, day) => (type === 'photo' ? photoQuestions : type === 'order' ? orderQuestions : quizQuestions)(D, day);
 function summary(c, D, qs) {
   if (!c || !c.log || c.st === 'playing') return null;
-  return { type: c.type, day: c.day, n: qs.length, limit: CH[c.type].limit, pass: c.st !== 'failed', list: c.log.map(([a, ms, ok, late], i) => { const q = qs[i], o = c.orders[i], e = { q: q.q, qEn: q.qEn, a, ms, ok: !!ok, late: !!late };
+  return { type: c.type, day: c.day, n: qs.length, limit: limOf(c), pass: c.st !== 'failed', list: c.log.map(([a, ms, ok, late], i) => { const q = qs[i], o = c.orders[i], e = { q: q.q, qEn: q.qEn, a, ms, ok: !!ok, late: !!late };
     if (c.type === 'order') return { ...e, kd: i ? 'h' : 'a', right: q.right };
     return { ...e, kd: q.kd || 'photo', ...(q.from ? { from: q.from } : {}), who: q.photo || q.who || (/^(gen|home)$/.test(q.kd) ? q.id : ''), opts: o.map((x) => q.opts[x]), right: o.indexOf(0) }; }) };
 }
@@ -957,23 +959,23 @@ export class CardBank {
     if (path === '/ch/sum') { const s = u.ch && u.ch.day === day && summary(u.ch, D, await this.chQs(u.ch.type, D, day, h)); return s ? say(s) : say({ error: 'none' }, 404); }
     if (path === '/ch/start') {
       if (u.ch && u.ch.day === day && u.ch.st === 'playing') {   // back after a reload: the same question, its clock still running
-        if (Date.now() - u.ch.t0 > (CH[u.ch.type].limit + 2 + (CH[u.ch.type].rest || 0) * 2) * 1000) { u.ch.log = [...(u.ch.log || []), [-1, CH[u.ch.type].limit * 1000, 0, 1]]; u.ch.st = 'failed'; await this.saveUser(h, u); return say({ error: 'tried', st: 'failed' }, 409); }
+        if (Date.now() - u.ch.t0 > (limOf(u.ch) + 2 + (CH[u.ch.type].rest || 0) * 2) * 1000) { u.ch.log = [...(u.ch.log || []), [-1, limOf(u.ch) * 1000, 0, 1]]; u.ch.st = 'failed'; await this.saveUser(h, u); return say({ error: 'tried', st: 'failed' }, 409); }
         const t = u.ch.type, qq = await this.chQs(t, D, day, h);
-        return say({ ...(await this.ask(t, qq, u, u.ch.i)), left: Math.max(0, CH[t].limit * 1000 - (Date.now() - u.ch.t0)) });
+        return say({ ...(await this.ask(t, qq, u, u.ch.i)), left: Math.max(0, limOf(u.ch) * 1000 - (Date.now() - u.ch.t0)) });
       }
       if (u.ch && u.ch.day === day) return say({ error: 'tried', st: u.ch.st }, 409);
       const type = chType() === 'shadow' && !body.sh ? 'quiz' : chType();   // a page left open from before the shadow game cannot draw it: the quiz, as it was
       const qs = await this.chQs(type, D, day, h, true, (await this.lot(D)).sets);
       const r = rng(day + ':' + h);
       const orders = qs.map((q) => (q.opts ? shuffle(q.opts.map((_, i) => i), r) : null));
-      u.ch = { day, st: 'playing', type, i: 0, orders, t0: Date.now(), log: [] };
+      u.ch = { day, st: 'playing', type, lim: CH[type].limit, i: 0, orders, t0: Date.now(), log: [] };
       await this.saveUser(h, u);
       return say(await this.ask(type, qs, u, 0));
     }
     if (path === '/ch/answer') {
       if (!u.ch || u.ch.day !== day || u.ch.st !== 'playing') return say({ error: 'no' }, 409);
       const type = u.ch.type, qs = await this.chQs(type, D, day, h);
-      const i = u.ch.i, q = qs[i], rest = i ? (CH[type].rest || .45) * 1000 : 0, late = Date.now() - u.ch.t0 > (CH[type].limit + 2 + (CH[type].rest || 0) * 2) * 1000;
+      const i = u.ch.i, q = qs[i], rest = i ? (CH[type].rest || .45) * 1000 : 0, late = Date.now() - u.ch.t0 > (limOf(u.ch) + 2 + (CH[type].rest || 0) * 2) * 1000;
       let right, good;
       if (type === 'order') {
         right = q.right; const a = Array.isArray(body.a) ? body.a.map(String) : [];
@@ -982,7 +984,7 @@ export class CardBank {
         right = u.ch.orders[i].indexOf(0); good = !late && Number(body.a) === right;
       }
       /* the time they took, without the moment the page rests on a right answer before the next question */
-      const took = Math.min(CH[type].limit * 1000, Math.max(100, Date.now() - u.ch.t0 - rest)), said = type === 'order' ? (Array.isArray(body.a) ? body.a : []).map(String).slice(0, right.length) : Number.isInteger(body.a) ? body.a : -1;
+      const took = Math.min(limOf(u.ch) * 1000, Math.max(100, Date.now() - u.ch.t0 - rest)), said = type === 'order' ? (Array.isArray(body.a) ? body.a : []).map(String).slice(0, right.length) : Number.isInteger(body.a) ? body.a : -1;
       u.ch.log = [...(u.ch.log || []), [said, took, good ? 1 : 0, late || said === -1 || (type === 'order' && said.length < right.length) ? 1 : 0]];
       if (!good) { u.ch.st = 'failed'; await this.saveUser(h, u); return say({ ok: false, late, right, i, sum: summary(u.ch, D, qs) }); }
       u.ch.i = i + 1;
@@ -1074,7 +1076,7 @@ export class CardBank {
       tok = code8() + code8();
       await this.state.storage.put('pt:' + tok, { id: qs[i].photo, ...(qs[i].cut ? { cut: qs[i].cut } : {}), exp: Date.now() + 5 * 60e3 });
     }
-    return { type, n: qs.length, i, limit: CH[type].limit, q: showQ(type, qs[i], u.ch.orders[i], tok) };
+    return { type, n: qs.length, i, limit: limOf(u.ch), q: showQ(type, qs[i], u.ch.orders[i], tok) };
   }
 }
 
