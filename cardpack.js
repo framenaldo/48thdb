@@ -1343,7 +1343,7 @@ function actCard() {
   const on = (me.acts || []).filter((a) => a.open || (a.n && a.n.wait)), off = (me.acts || []).filter((a) => !on.includes(a));
   const row = (a) => `<div class="cp-gv"><div class="cp-lot-h"><b data-noloc>${esc(actSay(a.name))}</b><small>${a.open ? T(`ถึง ${actDay(a.exp)}`, `Until ${actDay(a.exp)}`) : T('ปิดรับแล้ว', 'Closed')}</small></div>
     <div class="cp-act-u">${[['wait', T('รอตรวจ', 'Waiting')], ['ok', T('ผ่าน', 'Passed')], ['no', T('ไม่ผ่าน', 'Turned down')]].map(([k, t]) => `<div class="is-${k}${a.n[k] ? '' : ' is-0'}"><b>${num(a.n[k])}</b><small>${t}</small></div>`).join('')}</div>
-    <div class="cp-gv-a"><button class="cp-btn${a.n.wait ? '' : ' is-quiet'}" data-cp="act-look" data-c="${a.c}">${T('ตรวจคลิป', 'Look at clips')}</button>${a.open ? `<button class="cp-btn is-quiet" data-cp="act-end" data-c="${a.c}">${T('ปิดรับ', 'Close')}</button>` : ''}</div></div>`;
+    <div class="cp-gv-a"><button class="cp-btn${a.n.wait ? '' : ' is-quiet'}" data-cp="act-look" data-c="${a.c}">${T('ตรวจคลิป', 'Look at clips')}</button><button class="cp-btn is-quiet" data-cp="act-edit" data-c="${a.c}">${T('แก้ไข', 'Edit')}</button>${a.open ? `<button class="cp-btn is-quiet" data-cp="act-end" data-c="${a.c}">${T('ปิดรับ', 'Close')}</button>` : ''}</div></div>`;
   return `<section class="cp-lot is-gv is-acts"><div class="cp-lot-h"><b>${T('กิจกรรมรับการ์ด', 'Activities')}</b><span>🔒 ${T('เห็นเฉพาะคุณ', 'Only you see this')}</span></div>${on.map(row).join('')}
     ${actBell()}<button class="cp-btn cp-gv-new${on.length ? ' is-quiet' : ''}" data-cp="act-new">${T('สร้างกิจกรรม', 'Make an activity')}</button>
     ${off.length ? `<details class="cp-lot-each" data-fold="acts"${folds.acts ? ' open' : ''}><summary>${T(`ที่จบแล้ว (${off.length})`, `Finished (${off.length})`)}</summary>${off.map(row).join('')}</details>` : ''}</section>`;
@@ -1371,6 +1371,31 @@ function actForm() {
   f.onsubmit = async (e) => { e.preventDefault(); go.disabled = true;
     try { me.acts = (await api('/act/new', { name: f.elements.name.value, how: f.elements.how.value, from: f.elements.from.value, days: Number(f.elements.days.value) })).acts; closeSheet(); draw(); X.toast(T('เปิดรับแล้ว', 'It is open')); }
     catch (x) { go.disabled = false; X.toast(T('สร้างไม่ได้ ลองใหม่อีกครั้ง', 'Could not make it, try again')); } };
+}
+/* its words or its last day put right after it was opened (the owner, 30 Dec 2026). The last day counts to 23:59, Thai time; one whose time ran out opens again
+   with a later day, one closed by hand does not. The words are shown as written, not in their English */
+function actEdit(c) {
+  const a = (me.acts || []).find((x) => x.c === c); if (!a) return; const last = new Date(a.exp + 7 * 3600e3).toISOString().slice(0, 10), today = thDay(), top = new Date(Date.now() + 365 * 864e5 + 7 * 3600e3).toISOString().slice(0, 10);
+  const el = sheet(`<h2 class="cp-sh">${T('แก้ไขกิจกรรม', 'Edit the activity')}</h2><form class="cp-gf cp-act-f" novalidate>
+    <label><em>${T('ชื่อกิจกรรม', 'Its name')}</em><input name="name" type="text" maxlength="60" autocomplete="off" value="${esc(a.name)}"></label>
+    <label><em>${T('ให้ทำอะไร', 'What to do')}</em><textarea name="how" rows="4" maxlength="300">${esc(a.how)}</textarea></label>
+    <label><em>${T('นับคลิปที่ลงตั้งแต่วันที่', 'Count clips posted from')}</em><input name="from" type="date" value="${esc(a.from)}"></label>
+    ${a.end ? '' : `<label><em>${T('วันสุดท้ายที่รับคลิป', 'Last day for clips')}</em><input name="to" type="date" min="${last < today ? last : today}" max="${top}" value="${last}"></label>`}
+    <p class="cp-hint" aria-live="polite"></p><p class="cp-act-e" role="alert" hidden></p><button class="cp-btn is-big">${T('บันทึก', 'Save')}</button></form>`, 'is-act'), f = el.querySelector('form'), go = f.querySelector('.is-big'), q = f.elements, hint = f.querySelector('.cp-hint'), err = f.querySelector('.cp-act-e');
+  const to = () => (!q.to || (!a.open && q.to.value === last) ? '' : q.to.value);   // one that has ended, its day not touched, stays ended
+  const tell = () => { err.hidden = true; const t = to(), d = t && actDay(Date.parse(t + 'T12:00:00+07:00')); hint.classList.remove('is-over');
+    hint.innerHTML = `${a.end ? T('กิจกรรมนี้คุณกดปิดรับไว้ แก้ข้อความได้ แต่เปิดรับใหม่ไม่ได้', 'You closed this one: its words can change, but it cannot be opened again')
+      : !t ? T('หมดเวลารับแล้ว เลือกวันใหม่เพื่อเปิดรับต่อ', 'Its time is up. Pick a new day to open it again')
+      : a.open ? T(`รับคลิปถึง ${d} เวลา 23:59 น. เวลาไทย`, `Clips are taken until 23:59 on ${d}, Thai time`) : T(`จะเปิดรับต่อถึง ${d} เวลา 23:59 น. เวลาไทย`, `It opens again, until 23:59 on ${d}, Thai time`)}<br>${T('คลิปที่ส่งมาแล้วและผลตรวจไม่เปลี่ยน', 'Clips already sent and their answers stay as they are')}`; };
+  const no = (t) => { err.hidden = false; err.textContent = t; };
+  const why = { past: T('วันสุดท้ายผ่านไปแล้ว ถ้าจะหยุดรับตอนนี้ให้กดปิดรับแทน', 'That day has gone. To stop now, press Close instead'), order: T('วันสุดท้ายต้องไม่มาก่อนวันที่เริ่มนับคลิป', 'The last day cannot come before the day clips count from'), far: T('เลือกวันสุดท้ายได้ไม่เกิน 1 ปีจากวันนี้', 'The last day can be a year from today at most'), gone: T('ไม่พบกิจกรรมนี้แล้ว โหลดหน้าใหม่อีกครั้ง', 'This activity is no longer here: load the page again') };
+  f.addEventListener('input', tell); f.addEventListener('change', tell); tell();
+  f.onsubmit = async (e) => { e.preventDefault(); const t = to();
+    if (!q.name.value.trim() || !q.how.value.trim() || !q.from.value || (q.to && !q.to.value)) { no(T('กรอกให้ครบทุกช่องก่อน', 'Fill in every field first')); return; }
+    if (t && t < today) { no(why.past); return; } if (t && t > top) { no(why.far); return; } if (t && q.from.value > t) { no(why.order); return; }
+    go.disabled = true;
+    try { me.acts = (await api('/act/edit', { c, name: q.name.value, how: q.how.value, from: q.from.value, ...(t ? { to: t } : {}) })).acts; closeSheet(); draw(); X.toast(T('บันทึกแล้ว', 'Saved')); }
+    catch (x) { go.disabled = false; no(why[x.message] || T('บันทึกไม่ได้ ลองใหม่อีกครั้ง', 'Could not save it, try again')); } };
 }
 function actEndAsk(c) {
   sheet(`<h2 class="cp-sh">${T('ปิดรับคลิปเลยไหม?', 'Close it now?')}</h2><p class="cp-hint">${T('จะส่งคลิปเพิ่มไม่ได้อีก และเปิดใหม่ไม่ได้<br>คลิปที่ส่งมาแล้วยังตรวจต่อได้', 'No more clips can be sent, and it cannot be opened again.<br>Those already sent can still be looked at.')}</p>
@@ -2314,6 +2339,7 @@ function onClick(e) {
   if (a === 'act-bell') { ringBell(b); return; }
   if (a === 'act-send') { actSend(b.dataset.c); return; }
   if (a === 'act-new') { actForm(); return; }
+  if (a === 'act-edit') { actEdit(b.dataset.c); return; }
   if (a === 'act-look') { actLook(b.dataset.c); return; }
   if (a === 'act-end') { actEndAsk(b.dataset.c); return; }
   if (a === 'act-end-go') { b.disabled = true; api('/act/end', { c: b.dataset.c }).then((r) => { me.acts = r.acts; closeSheet(); draw(); X.toast(T('ปิดรับแล้ว', 'Closed')); }).catch(() => { b.disabled = false; X.toast(T('ปิดไม่ได้ ลองใหม่อีกครั้ง', 'Could not close it, try again')); }); return; }
