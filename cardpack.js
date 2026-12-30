@@ -1850,7 +1850,7 @@ function packHtml(kind) {
     <p class="cp-hint cp-tear-hint">${T('ลากนิ้วไปตามขอบบนเพื่อฉีกซอง', 'Drag along the top edge to tear it open')}</p>
     <p class="cp-hint cp-turn-hint" hidden><b class="cp-count"></b><span>${T('ปัดหรือแตะเพื่อดูใบถัดไป', 'Swipe or tap for the next one')}</span></p>
     <div class="cp-acts cp-all" hidden><button class="cp-btn is-quiet" data-cp="turn-all">${T('ดูทั้งหมดเลย', 'Show them all')}</button></div>
-    <div class="cp-acts cp-after" hidden>${tagBtn()}${shareBtns(' is-quiet', T('แชร์การ์ด', 'Share'))}<button class="cp-btn" data-cp="close-pack">${T('เก็บเข้าอัลบั้ม', 'Into the album')}</button></div>
+    <div class="cp-acts cp-after" hidden>${tagBtn()}${shareBtns(' is-quiet', T('แชร์การ์ด', 'Share'))}<button class="cp-btn is-quiet" data-cp="close-pack">${T('ดูอัลบั้ม', 'The album')}</button><button class="cp-btn" data-cp="pack-ok">${T('ตกลง', 'Done')}</button></div>
     <button class="cp-snd" data-cp="sound" aria-label="${T('เปิดหรือปิดเสียง', 'Sound on or off')}" aria-pressed="${SND.on}">${sndIcon()}</button>`;
 }
 
@@ -2309,6 +2309,7 @@ function onClick(e) {
   if (a === 'badges-share') { openBook(); return; }
   if (a === 'alb-fr') { const ov = b.closest('.cp-ov'); ov._fr = b.dataset.v; ov.querySelectorAll('[data-cp="alb-fr"]').forEach((x) => { const on = x === b; x.classList.toggle('is-on', on); x.setAttribute('aria-pressed', on); }); const lk = ov.querySelector('.is-look'); if (lk) lk.hidden = !/^o-/.test(ov._fr); albPaint(ov); return; }
   if (a === 'alb-look') { const ov = b.closest('.cp-ov'); try { localStorage.setItem('48thdb-card-frame', b.dataset.v); } catch (e) { /* not kept, then */ } ov.querySelectorAll('.mb-fr img:last-child').forEach((x) => { x.src = x.src.replace(/frames\/./, 'frames/' + b.dataset.v); }); ov.querySelectorAll('[data-cp="alb-look"]').forEach((x) => { const on = x === b; x.classList.toggle('is-on', on); x.setAttribute('aria-pressed', on); }); albPaint(ov); return; }
+  if (a === 'pack-ok') { closeSheet(); draw(); return; }   // stays where the pack was opened (a reader's ask, 30 Dec 2026: every pack ended in the album)
   if (a === 'close-pack') { closeSheet(); toMine(); draw(); return; }
   if (a === 'album') { closeSheet(); view = 'album'; X.openCards(); return; }
   if (a === 'member') { closeSheet(); X.openMember(b.dataset.id); return; }
