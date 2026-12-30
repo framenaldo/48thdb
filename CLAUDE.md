@@ -346,16 +346,21 @@ carries the BNK48 or CGM48 logo (the owner's rule, 9 Nov 2026) and the event is 
 (`ckStampHtml`, `ckColor`; the owner chose this look over a gradient coin and a ticket, 9 Nov). How to do it is told on the cards page, from the check-in pack's row (`ckHow`, `ckNext`: the next event it can be done at; 28 Dec 2026). Hidden until `GET api.48thdb.com/checkin`
 answers 405 (`checkCheckin`), so the page can ship before the Worker. **Never tell the reader what is checked** (the owner's word):
 the sheet says to show the logo clearly, a refusal says no sign was found, nothing more. The photo is shrunk in the browser
-(1024px JPEG), sent to `worker/checkin.js` and **never kept**; the Worker keeps only `ck:<event>:<uid>` and `ckh:<event>:<hash>` in KV
-IAM for 120 days. It verifies the Firebase token (`firebaseClaims`, shared with `isOwner`), the event's window in
-`data/push-schedule.json` (90 min before to 7 h after a start, no online event), one stamp per account per event, one
-picture per event (SHA-256), 8 tries an hour, and asks a vision model (`MODELS` in checkin.js, tried in order) whether the picture
+(1024px JPEG), sent to `worker/checkin.js` and **never kept**; the Worker keeps only `ck:<event>:<uid>` in KV IAM and the picture's hash and marks
+(`worker/photos.js`, one Durable Object for every event), for 120 days. It verifies the Firebase token (`firebaseClaims`, shared with `isOwner`), the event's window in
+`data/push-schedule.json` (90 min before to 7 h after a start, no online event), one stamp per account per event, a
+picture not used before by anyone at any event, nor a copy of one that was (saved again, made smaller, lightly cropped, a screenshot:
+`worker/likeness.js`, 31 Dec 2026), 8 tries an hour, and asks a vision model (`MODELS` in checkin.js, tried in order) whether the picture
 shows the logo or name. The model has not been tried on real event photos: the owner can test it from their own account (the answer
 shows `[model: word]` after a refusal) and change `MODELS`/`PROMPT`. The logo alone is not proof of being there (it is on every
-official post), so the real guards are the window, one per account and the picture hash; stamps are for fun, nothing is redeemed.
+official post), so the real guards are the window, one per account and the pictures used before; stamps are for fun, nothing is redeemed.
 Stamps live in localStorage `48thdb-stamps:<uid>` and `users/<uid>.stamps` (no new Firestore rule: `users/<uid>` is the reader's own),
 joined by union (`ckFromAccount`). A new stamp gives the cat `CK_COOKIES` (3) snacks, the 🍪 in her home (`_meow.snacks`, cap 99).
-Deploy the Worker with wrangler (`worker/`) for the button to appear; no secret or binding is new (it uses `AI` and `IAM`).
+Telling a copy from another photo of the same backdrop: what is kept is about 160 points and 128 yes-or-no answers round each (3 KB, not a picture);
+a copy has all of them again in one straight move and scale, another photo is turned and bent a little. **Not clear counts as new**: turning away
+someone who is there is worse than a copy getting through (figures `T` in likeness.js; loosening them needs a new try against many photos of one
+backdrop). What it does not catch is not written here, as this repo is public. `node worker/.checkin-test.mjs` after a change here.
+Deploy the Worker with wrangler (`worker/`) for a change to count; it uses `AI`, `IAM` and the Durable Object `PHOTOS`.
 
 ## การ์ดเมมเบอร์ (/cards)
 

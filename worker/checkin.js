@@ -11,10 +11,11 @@
  *   1. a signed-in account (the token is verified here, so the uid is real)
  *   2. the event is in data/push-schedule.json and now is within 90 minutes before its start and 7 hours after it
  *   3. this account has not checked in to this event yet, and has not asked too often this hour
- *   4. nobody else checked in to this event with the same picture
+ *   4. the picture was not used before, by anyone or at any event: neither the same file nor a copy of it (saved again, made smaller, lightly
+ *      cropped, a screenshot). photos.js remembers them, likeness.js tells a copy from another photo of the same sign; not clear counts as new
  *   5. a vision model says the picture shows the BNK48 or CGM48 logo or name on a sign, banner, backdrop or screen
- * The photo is never kept: only its SHA-256 (ckh:<event>:<hash> -> uid), and ck:<event>:<uid> -> time, both in KV IAM
- * for 120 days. The owner's account skips 2 and 3 so the check can be tried anywhere, any time, and gets the model's
+ * The photo is never kept: only its SHA-256 and its marks (likeness.js: points and yes-or-no answers, nothing it could be drawn again from) in
+ * the Durable Object of photos.js, and ck:<event>:<uid> -> time in KV IAM, both for 120 days. The owner's account skips 2 to 4 so the check can be tried anywhere, any time, and gets the model's
  * raw answer back as `say`.
  */
 
@@ -43,9 +44,10 @@ async function starts(eventId) {
   // an online event has no backdrop to photograph
   return schedule.filter((x) => (x.e === eventId || x.id === eventId) && x.w && x.w !== 'ออนไลน์').map((x) => x.t).filter(Number.isFinite);
 }
-async function sha(bytes) {
-  const d = await crypto.subtle.digest('SHA-256', bytes);
-  return [...new Uint8Array(d)].slice(0, 16).map((x) => x.toString(16).padStart(2, '0')).join('');
+/* the pictures used before (photos.js); when it cannot answer, the picture counts as new */
+async function photos(env, path, body) {
+  try { return await (await env.PHOTOS.get(env.PHOTOS.idFromName('all')).fetch('https://photos' + path, { method: 'POST', body })).json(); }
+  catch (err) { console.error('photos', path.split('?')[0], String((err && err.message) || err)); return { ok: true, id: '' }; }
 }
 function textOf(r) {
   if (!r) return '';
@@ -87,7 +89,7 @@ export async function checkinRoute(request, env, url, o) {
     const bytes = Uint8Array.from(atob(img), (c) => c.charCodeAt(0));
     if (bytes[0] !== 0xff || bytes[1] !== 0xd8) return say({ ok: false, why: 'bad' });
 
-    let hash = '';
+    let photo = '';
     const day = thDay();
     if (!owner) {
       const t = await starts(e), now = Date.now();
@@ -98,14 +100,15 @@ export async function checkinRoute(request, env, url, o) {
       const rk = `ckr:${uid}`, n = Number(await env.IAM.get(rk)) || 0;
       if (n >= PER_HOUR) return say({ ok: false, why: 'busy' });
       await env.IAM.put(rk, String(n + 1), { expirationTtl: 3600 });
-      const h = await sha(bytes), seen = await env.IAM.get(`ckh:${e}:${h}`);
-      if (seen && (seen !== uid || prev)) return say({ ok: false, why: 'dup' });
-      hash = h;
+      const c = await photos(env, `/claim?${new URLSearchParams({ e, u: uid, d: day })}`, bytes);
+      if (!c.ok) return say({ ok: false, why: 'dup' });
+      photo = c.id;
     }
 
     const read = await readLogo(env, img);
     if (owner) return say({ ok: !!read.word && read.word !== 'none', say: read });   // the owner's try: the raw answer
-    if (!read.word || read.word === 'none') return say({ ok: false, why: 'nologo' });
+    if (!read.word || read.word === 'none') { if (photo) await photos(env, `/drop?id=${photo}`); return say({ ok: false, why: 'nologo' }); }
+    if (photo) await photos(env, `/keep?id=${photo}`);
     // the day's card pack: one a day however many events (cards.js reads ckd:<uid>:<day>). Day one of an event is written
     // down first, as day two takes the place of its stamp.
     const was = Number(await env.IAM.get(`ck:${e}:${uid}`)) || 0;
@@ -113,7 +116,6 @@ export async function checkinRoute(request, env, url, o) {
     const pack = !await env.IAM.get(`ckd:${uid}:${day}`);
     if (pack) await env.IAM.put(`ckd:${uid}:${day}`, e, { expirationTtl: KEEP });
     await env.IAM.put(`ck:${e}:${uid}`, String(Date.now()), { expirationTtl: KEEP });
-    await env.IAM.put(`ckh:${e}:${hash}`, uid, { expirationTtl: KEEP });
     return say({ ok: true, pack });
   } catch (err) {
     return say({ error: String((err && err.message) || err) }, 502);

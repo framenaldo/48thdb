@@ -39,6 +39,7 @@ export { CatRoom } from './room.js';
 export { Online } from './online.js';
 export { Campaigns } from './campaign.js';
 export { CardBank } from './cards.js';
+export { CheckinPhotos } from './photos.js';
 
 const JSON_HEADERS = {
   'content-type': 'application/json; charset=utf-8',
