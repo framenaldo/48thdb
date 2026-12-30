@@ -1617,7 +1617,7 @@ function mailSay() {
   const r = mailR; if (!r) return '';
   if (r.err) return `<p>${r.err === 'bad' ? T('พิมพ์อีเมลให้ครบ เช่น name@gmail.com', 'Type the whole address, such as name@gmail.com') : T('ค้นไม่ได้ ลองใหม่อีกครั้ง', "Couldn't look, try again")}</p>`;
   const list = (l, n) => `${l.slice(0, 12).map((x) => `<div>${alRow(x)}</div>`).join('')}${n > 12 ? `<div><small>${T(`และอีก ${num(n - 12)} บัญชี`, `and ${num(n - 12)} more`)}</small></div>` : ''}`, h = r.hand;
-  return `<div class="cp-al-g is-alike"><b>${r.me ? T('บัญชีนี้', 'This account') : T('ไม่พบเมลนี้ในระบบการ์ด', 'This address is not among the cards')}</b>${r.me ? `<div>${alRow(r.me)}</div>` : `<div><small data-noloc>${esc(r.m)}</small></div>`}</div>
+  return `<div class="cp-al-g is-alike"><b>${r.me ? T('บัญชีนี้', 'This account') : T('ไม่พบเมลนี้ในระบบการ์ด', 'This address is not among the cards')}</b>${r.me ? `<div>${alRow(r.me)}</div><button class="cp-btn is-quiet cp-gvb" data-cp="mq-set">${r.me.st === 'hold' ? T('ปลดพักบัญชีนี้', 'Let this account through') : T('พักบัญชีนี้', 'Put this account on hold')}</button>` : `<div><small data-noloc>${esc(r.m)}</small></div>`}</div>
     <div class="cp-al-g is-alike"><b>${r.short ? T('ชื่ออีเมลสั้นเกินไป เทียบชื่อไม่ได้', 'The name is too short to compare') : r.n ? T(`ชื่อคล้ายกัน ${num(r.n)} บัญชี`, `${num(r.n)} with a name like it`) : T('ไม่มีบัญชีชื่อคล้ายกัน', 'No name like it')}</b>${list(r.l, r.n)}</div>
     ${r.me ? `<div class="cp-al-g is-alike"><b>${h ? T(`อาจเป็นคนเดียวกัน ${num(h.l.length)} บัญชี`, `${num(h.l.length)} may be the same person`) : T('ไม่พบบัญชีที่ใช้เครื่องหรือเน็ตเดียวกัน', 'No account on the same device or network')}</b>${h ? `<div class="cp-doms cp-sm-w">${sameWhy(h)}</div>${list(h.l, h.l.length)}` : ''}</div>` : ''}`;
 }
@@ -1627,6 +1627,12 @@ async function mailAsk(f) {
   mailBusy = true; mailPaint(); f.querySelector('input').blur();
   try { mailR = await api('/alike', { mail: mailQ }); } catch (e) { mailR = { err: e.message === 'bad' ? 'bad' : 1 }; }
   mailBusy = false; mailPaint();
+}
+/* the account looked up is let through, or held, there and then (the owner, 30 Dec 2026): the list below shows a hundred names at most, and it may not be among them */
+async function mailSet(b) {
+  const x = mailR && mailR.me; if (!x) return; const ok = x.st === 'hold'; b.disabled = true;
+  try { alike = await api('/hold', { ids: [x.a], ok }); me.held = alike.held; } catch (e) { b.disabled = false; X.toast(T('ทำไม่สำเร็จ ลองใหม่อีกครั้ง', 'It did not go through, try again')); return; }
+  x.st = ok ? 'ok' : 'hold'; sameLoad(); if (view === 'packs') draw(); X.toast(ok ? T('ปลดพักแล้ว เปิดซองได้', 'Let through: it can open packs again') : T('พักบัญชีนี้แล้ว', 'On hold'));
 }
 const mailForm = () => `<form class="cp-mq" novalidate><label for="cp-mq">${T('เช็กอีเมลว่าซ้ำใครไหม', 'Look up an address')}</label><div><input id="cp-mq" type="email" inputmode="email" placeholder="name@gmail.com" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" maxlength="190" value="${esc(mailQ)}"><button class="cp-btn">${T('ค้น', 'Look')}</button></div></form><div class="cp-mq-l" aria-live="polite">${mailSay()}</div>`;
 document.addEventListener('submit', (e) => { const f = e.target.closest && e.target.closest('.cp-mq'); if (f) { e.preventDefault(); mailAsk(f); } });
@@ -2237,6 +2243,7 @@ function onClick(e) {
   const a = b.dataset.cp;
   if (me && me.hold && HOLD.has(a)) { holdSheet(); return; }
   if (a === 'google') { holdGoogle(b); return; }
+  if (a === 'mq-set') { mailSet(b); return; }
   if (a === 'al-g') { alSheet(+b.dataset.i); return; }
   if (a === 'sm-g') { alSheet(+b.dataset.i, true); return; }
   if (a === 'al-all') { const el = b.closest('.cp-ov'), l = [...el.querySelectorAll('.cp-al-p input')], v = !l.every((x) => x.checked); l.forEach((x) => { x.checked = v; }); alCount(el); return; }
