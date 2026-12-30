@@ -94,7 +94,9 @@ Everything else is in forum/README.md.
   copy in localStorage for the first paint; guests get the site as it comes.
   Zones are matched by class (home) or `data-zone` (profile) and ordered with
   CSS `order`, so a new home section needs a row in `LAYOUT_ZONES.home` or it
-  can't be moved.
+  can't be moved. The menu's picker is a small copy of the bar (30 Dec
+  2026): both draw a tab through `navIcon`, so a new tab in `NAV_CATALOG`
+  needs an icon in `NU_NAV_ICONS`.
 - **กำลังมาแรงสัปดาห์นี้** (zone `trend`, `renderTrendZone`, `trendPick`): seven faces with names, no ranks, no numbers and no reason shown (not even on hover — the owner's word; a screen reader says it). Scored from birthdays this week, events with her in the next 7 days (not whole-group line-ups), new releases (centre more), video milestones, iAM48 posts, and from api.48thdb.com/social/trend: sheet opens this week vs last (`trendView`, once a day per address) and new oshi.
 - **เพลงโปรด** (`favBtn`, `renderFavTop`, worker/social.js `/social/fav`; the owner's word, 11 Dec 2026): a heart on every song (by track), stage, concert, film and series; signed-in readers heart as many as they like; a count shows from 5 hearts and the Works tab ที่แฟนรักที่สุด (/works/top) shows the top 20 only. Hearts, never stars or any low mark: the owner asked whether ratings would hurt the members and chose this. Never show who hearted what, and never a bottom of the table.
 - **ไปงานนี้ · เช็กอินแล้ว · โอชิเดียวกัน** (`renderGoingBtn`, `renderCheckinCount`, `renderOshiCount`, worker/social.js): counts only, never who; going needs sign-in and is kept in `users/<uid>.going`; a reader with reminders on gets one for every event they are going to (push prefs `ev`). The words say คน, never แฟน (the owner's word).
