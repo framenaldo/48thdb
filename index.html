@@ -17862,7 +17862,7 @@ async function ckShrink(file){
 function openCheckin(id){
   const ev = SEED_SCHEDULE.find(e => e.id === id); if(!ev) return;
   const en = isEN(), t = (a, b) => en ? b : a;
-  if(!ckUid()){ state.selectedEvent = null; state.view = 'auth'; render(); pushHistory(); return; }
+  if(!ckUid()){ leaveOverlays(); state.view = 'auth'; render(); pushHistory(); return; }
   ckEnsureFilter(); closeShareSheet();
   const el = document.createElement('div'); el.className = 'share-sheet';
   let step = 'shoot', preview = '', why = '', rec = null, cookies = 0, pack = false;
@@ -32440,8 +32440,12 @@ function groupTag(g){
 
 /* Following a link out of a sheet goes to another screen, so nothing that was
    drawn over the old one may linger over the new one. Back still returns to it:
-   the sheet is its own history entry. */
-function leaveOverlays(){
+   the sheet is its own history entry. A search ends with it: results stand in
+   for whatever page is open, so with words still in the box the next page never
+   showed (the owner, 30 Dec 2026: a member found by searching could not be
+   edited). Typing over an open sheet is the one caller that keeps them. */
+function leaveOverlays(keepSearch){
+  if(!keepSearch) state.query = '';
   state.selectedId = null; state.selectedEvent = null; state.editingId = null;
   state.compareWith = null; state.comparePicking = false; state.posterOf = null;
   state.dayOf = null; state.bioOf = null;
@@ -35963,6 +35967,8 @@ function renderMain(){
   const navContainer = document.getElementById('nav-container');
   if(navContainer) syncNav(navContainer);
   nuGnSync();
+  const box = document.getElementById('search-input');   // the box says what is searched: it kept the old words after the search had ended (30 Dec 2026)
+  if(box && box.value !== state.query) box.value = state.query;
   const main = document.getElementById('main');
   let page, over = '';
   try{ page =
@@ -43979,7 +43985,7 @@ function bindDelegatedEvents(){
       state.query = e.target.value;
       // over an open event or member the results were drawn behind it and nothing showed (23 Dec 2026): the page steps aside, and going back returns to it
       const over = state.query.trim() && (state.selectedEvent || state.selectedId || state.dayOf || state.posterOf || state.bioOf);
-      if(over){ _sheetY = sheetScrollTop(); leaveOverlays(); }   // where the reader stood in it, for the way back
+      if(over){ _sheetY = sheetScrollTop(); leaveOverlays(true); }   // where the reader stood in it, for the way back
       renderMain();
       if(over){ pushHistory(); window.scrollTo(0, 0); } else replaceHistory();
       askSoon(state.query);
