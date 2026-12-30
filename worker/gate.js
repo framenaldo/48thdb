@@ -3,6 +3,8 @@
  * many readers behind one, and whoever means harm changes theirs in a second.
  *  The gate (`gate`, set by the owner once they have seen how many it touches, one mail service at a time or every unknown one): an address at a mail service people
  *  really use, or a Google account of any address. A list of the bad ones would never be done, since such services change their names every week; a list of the good ones is short.
+ *  Throw-away mail (the owner, 30 Dec 2026): a service on the public list of them (`THROW_URL`) is shut by itself, till a Google account is tied to the address or the
+ *  owner lets that service play (`ok`). A service on no list is still theirs to tick. When the list does not come nobody new is stopped by it.
  * For a day (29-30 Dec 2026) accounts whose addresses are the same but for the digits, dots and dashes were held from the third on. That is over: too many were
  * different people with a like name (the owner, 30 Dec 2026). They are still listed for the owner, who holds by hand (`hold:<account>`, `by`). A hold from that
  * day has neither `by` nor `ok`, and stands till the owner lets them go together (`/hold/free`, `freed`).
@@ -11,9 +13,12 @@
 const DOMS = new Set(('gmail.com googlemail.com icloud.com me.com mac.com outlook.com outlook.co.th hotmail.com hotmail.co.th hotmail.co.uk hotmail.co.jp hotmail.fr live.com live.co.th live.jp live.co.uk '
   + 'msn.com windowslive.com passport.com yahoo.com yahoo.co.th yahoo.co.jp yahoo.co.uk yahoo.com.sg yahoo.com.hk yahoo.com.tw yahoo.co.id ymail.com rocketmail.com ku.th kkumail.com').split(' '));
 export const known = (d) => DOMS.has(d) || /(^|\.)ac\.th$/.test(d);   // and every Thai school and university
-/* the gate as the owner set it: `no` the services held, `yes` those let play, `all` whether one never seen before is held. A gate from its first hours is only a time: all of them */
-export const gateOf = (x) => (!x ? { all: false, no: [], yes: [] } : x.no ? { all: !!x.all, no: x.no, yes: x.yes || [] } : { all: true, no: [], yes: [] });
-export const shutTo = (x, d) => { const g = gateOf(x); return !!d && !known(d) && (g.no.includes(d) || (g.all && !g.yes.includes(d))); };
+/* the gate as the owner set it: `no` the services held, `yes` those looked at and left to play, `all` whether one never seen before is held, `ok` those let play though
+   they are on the public list. A `yes` does not open one on the list: before the list held anybody, a service left without a tick went there. A gate from its first hours is only a time: all of them */
+export const gateOf = (x) => (!x ? { all: false, no: [], yes: [], ok: [] } : x.no ? { all: !!x.all, no: x.no, yes: x.yes || [], ok: x.ok || [] } : { all: true, no: [], yes: [], ok: [] });
+/* how a service stands: 'ok' let play for good, 'own' held by the owner, 'list' held by the public list, 'yes' looked at and left, 'all' held as one never seen, '' not looked at yet */
+export const standOf = (x, d, tmp) => { const g = gateOf(x); return !d || known(d) || g.ok.includes(d) ? 'ok' : g.no.includes(d) ? 'own' : tmp ? 'list' : g.yes.includes(d) ? 'yes' : g.all ? 'all' : ''; };
+export const shutTo = (x, d, tmp) => ['own', 'list', 'all'].includes(standOf(x, d, tmp));
 export const domOf = (m) => String(m || '').split('@').pop().toLowerCase();
 /* a row of `em:`. `g` is noted from 29 Dec 2026: 1 when a Google account is tied to it; not there at all means not seen since */
 export const odd = (x) => !!x && !!x.m && !x.g && !known(domOf(x.m));
@@ -23,7 +28,7 @@ export const SHUT = new Set(['/open', '/gift/take', '/act/send', '/box', '/ch/st
    another account, gone: opened packs and has not one card left (given away or taken back), tmp: at a service that is held anyway }] */
 export function freed(rows) {
   const of = (x) => (x.dev ? 'dev' : x.gone ? 'gone' : 'go'), by = { go: [], dev: [], gone: [] }; for (const x of rows) by[of(x)].push(x);
-  return { ids: by.go.map((x) => x.a), n: by.go.length, tmp: by.go.filter((x) => x.tmp).length, dev: by.dev.length, gone: by.gone.length };
+  return { ids: by.go.map((x) => x.a), why: Object.fromEntries(rows.map((x) => [x.a, of(x)])), n: by.go.length, tmp: by.go.filter((x) => x.tmp).length, dev: by.dev.length, gone: by.gone.length };
 }
 
 /* ---------- probably one person (the owner, 29 Dec 2026, since a farm may turn to names that are nothing alike) ----------
@@ -73,7 +78,8 @@ export function hands(rows, now) {
   return [...D, ...out];
 }
 
-/* mail services made to be thrown away, marked for the owner (their word, 29 Dec 2026): a public list kept by hand (CC0), fetched whole, so nobody's
-   address is sent anywhere. The longer lists have services people really use in them (sanook.com). A mark only: nobody is held by it till the owner ticks the service, and one with no mark may still be one */
+/* mail services made to be thrown away: a public list kept by hand (CC0), fetched whole, so nobody's address is sent anywhere. The longer lists have services people
+   really use in them (sanook.com): don't use those. What it says of a service is kept (`tw:<service>`) and asked again four times a day, with the copies, so a reader waits for the list only
+   when they are the first ever at theirs. One that is on no list may still be a throw-away one */
 export const THROW_URL = 'https://raw.githubusercontent.com/disposable-email-domains/disposable-email-domains/main/disposable_email_blocklist.conf';
 export const thrown = (text, ds) => { const t = '\n' + String(text).replace(/\r/g, '').toLowerCase() + '\n'; return Object.fromEntries(ds.map((d) => { const p = d.split('.'); return [d, p.some((_, i) => p.length - i > 1 && t.includes('\n' + p.slice(i).join('.') + '\n')) ? 1 : 0]; })); };

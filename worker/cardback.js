@@ -5,8 +5,8 @@
  * put back is not a copy. The bank's part is `bankJob`, reached only from here (`x-job`, which cardsRoute never passes on). */
 const PRE = 'cb:', KEEP = 14 * 86400, PART = 20e6, DAY = 864e5, REACH = 29 * DAY, PAGE = 200;
 export const BACK_CRON = '17 0,6,12,18 * * *', BACK_FROM = Date.parse('2026-12-26T18:00:00+07:00');
-/* not copied: the masked addresses (`em:`, written again at the reader's next visit), what gate.js notes for 14 days (`nt:`), a photo question's tokens, and the first server part's leavings */
-const SKIP = /^(em:|nt:|ntsalt$|pt:|u:|t:|drill$|actNew$|actRe$)/;
+/* not copied: the masked addresses (`em:`, written again at the reader's next visit), what gate.js notes for 14 days (`nt:`), what the list of throw-away mail says of a service (`tw:`, asked again by itself), a photo question's tokens, and the first server part's leavings */
+const SKIP = /^(em:|nt:|tw:|ntsalt$|pt:|u:|t:|drill$|actNew$|actRe$)/;
 /* Cloudflare writes its record of the changes in batches, up to about two minutes apart (seen 28 Dec 2026): a turn lands on the last batch before the minute asked for */
 const SETTLE = 170e3;
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
