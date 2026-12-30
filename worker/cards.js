@@ -88,6 +88,7 @@
  *   POST /cards/gift/end  { c }            -> { gifts }     (the owner: nobody more can take one; packs taken stay)
  *   GET  /cards/me also has                -> { acts:[{ c, name, how, from, exp, open, mine:{ st, at, why, k, nw } }] }     (activities: a dance clip and the like; the owner, 28 Dec 2026)
  *   POST /cards/act/new  { name, how, from, days } -> { acts }     (the owner)      POST /cards/act/end { c } -> { acts }     (the owner: no more clips; those sent can still be looked at)
+ *   POST /cards/act/edit { c, name, how, from, to? } -> { acts }     (the owner: its words and its last day, `to`, a Thai day that counts to its end; what was sent and answered stays as it is)
  *   POST /cards/act/send { c, url }        -> { acts }     (a link to a public clip; one an account, changed while it waits, sent again when turned down)
  *   POST /cards/act/seen { c }             -> { acts }     (the answer has been read)
  *   GET  /cards/act/list?c=                -> { list:[{ a, m, at, st, url, why, k, twin }], stock:{ g, h } }     (the owner: what was sent, and how many Gold and Holo there are to give)
@@ -487,7 +488,7 @@ export class CardBank {
       if (!own && !open && !(e && now - Math.max(e.done || e.at, a.exp) < ACT_SHOW)) continue;
       const mine = e && { st: e.st, at: e.at, url: e.url || '', why: e.why || '', k: e.k || '', nw: e.nw ? 1 : 0 }, n = { wait: 0, ok: 0, no: 0 };
       if (own) for (const [, x] of await this.state.storage.list({ prefix: `as:${c}:` })) n[x.st]++;
-      all.push({ c, name: a.name, how: a.how, from: a.from, exp: a.exp, open, ...(mine ? { mine } : {}), ...(own ? { n } : {}) });
+      all.push({ c, name: a.name, how: a.how, from: a.from, exp: a.exp, open, ...(mine ? { mine } : {}), ...(own ? { n, ...(a.end ? { end: 1 } : {}) } : {}) });
     }
     return all;
   }
@@ -824,6 +825,20 @@ export class CardBank {
     if (path === '/act/end') {
       if (!own) return say({ error: 'owner' }, 403);
       const k = 'ac:' + String(body.c || ''), a = await this.state.storage.get(k); if (a) { a.end = 1; await this.state.storage.put(k, a); }
+      return say({ acts: await this.acts(h, own) });
+    }
+    /* its words or its last day put right after it was opened (the owner, 30 Dec 2026). The last day counts to its end, Thai time; one whose time ran out opens again
+       with a later day, one the owner closed by hand stays closed. Nothing sent to it is touched */
+    if (path === '/act/edit') {
+      if (!own) return say({ error: 'owner' }, 403);
+      const k = 'ac:' + String(body.c || ''), a = await this.state.storage.get(k); if (!a) return say({ error: 'gone' }, 404);
+      const day = (t) => /^\d{4}-\d{2}-\d{2}$/.test(t) && !Number.isNaN(Date.parse(t)) && new Date(t).toISOString().slice(0, 10) === t;
+      const name = line(body.name, 60), how = line(body.how, 300), from = String(body.from || ''), to = a.end ? '' : String(body.to || ''), exp = to ? Date.parse(to + 'T23:59:59.999+07:00') : a.exp;
+      if (!name || !how || !day(from) || (to && !day(to))) return say({ error: 'bad' }, 400);
+      if (to && exp < Date.now()) return say({ error: 'past' }, 400);
+      if (to && exp > Date.now() + 366 * DAY) return say({ error: 'far' }, 400);
+      if (to && from > to) return say({ error: 'order' }, 400);
+      await this.state.storage.put(k, { ...a, name, how, from, exp });
       return say({ acts: await this.acts(h, own) });
     }
     if (path === '/act/send') {
