@@ -35,6 +35,8 @@
  *
  * Packs:
  *   wk   five cards, one pack a week (from Saturday, Thai time; the owner, 27 Dec 2026, Monday before)
+ *   dy   one card a day, Monday to Friday, in place of the week's pack (the owner, 30 Dec 2026): whichever of the two is opened first is that week's, and the other
+ *        stays shut till Saturday. The same five cards in all, so nothing more leaves the lots; a day not opened is gone. `u.dy` = { w: its Saturday, d: the last day }
  *   ck   one card, Holo or Gold while there are any, one a day for a check-in by photo, however many events that day; an
  *        event of several days gives one each day (checkin.js keeps ckd:<uid>:<day> in KV IAM, and ck:<event>:<uid> with
  *        the time of the latest)
@@ -128,6 +130,8 @@ const LOG_MAX = 500, ended = (t, o, at) => ({ t, c: o.c, out: o.give, ...(o.want
 const GIVE_MAX = 500, GIVE_OPEN = 50, isGift = (t) => !t.want.length && !t.any;
 const weekOf = (d) => addDays(d, -((new Date(d + 'T00:00:00Z').getUTCDay() + 1) % 7));   // its Saturday
 const hadWeek = (u, day) => u.wk === weekOf(day) || (u.wk === '2026-12-21' && weekOf(day) === '2026-12-26');   // the first packs, opened on 26 and 27 Dec, were noted under that week's Monday
+const byDay = (u, day) => !!u.dy && u.dy.w === weekOf(day);   // this week is taken a card a day
+const daySt = (u, day) => { const wd = new Date(day + 'T00:00:00Z').getUTCDay(); return hadWeek(u, day) ? 'week' : wd < 1 || wd > 5 ? 'off' : byDay(u, day) && u.dy.d === day ? 'opened' : 'ready'; };
 const OPENED = Date.parse('2026-12-26T18:00:00+07:00'), USE_KEEP = 60;   // when the first packs could be opened; how many days of the cards used a day are kept (`use`)
 const MORE_MAX = 3;   // lots' worth let out at one press, at most (MORE_MAX in cardpack.js: change both)
 const NONE = { g: 0, h: 0, c: 0 }, sum3 = (o) => o.g + o.h + o.c;
@@ -404,7 +408,7 @@ export class CardBank {
   boxSt(u, day) { const b = u.bx, wd = new Date(day + 'T00:00:00Z').getUTCDay(), go = wd > 0 && wd < 6 ? 'ready' : 'off'; return !b ? go : b.w && !b.o ? 'won' : b.d !== day ? go : b.w ? 'opened' : 'lost'; }
   packs(u, day, L) {
     const ch = u.ch && u.ch.day === day ? u.ch.st : 'ready';
-    return { wk: !hadWeek(u, day), ch, chType: chType(), chSum: !!(ch !== 'ready' && ch !== 'playing' && u.ch.log), cat: u.cat ? addDays(u.cat, CAT_EVERY) : day, ck: u.ck, gift: (u.gf || []).map((g) => ({ c: g.c, each: g.each, name: g.name })), bd: this.due(u), bdOn: this.due(u) > 0 && u.bo !== day, bx: this.boxSt(u, day), x: L.x, out: L.none ? 'soon' : L.left ? '' : 'gone', sets: L.sets };
+    return { wk: !hadWeek(u, day) && !byDay(u, day), dy: daySt(u, day), dyOn: byDay(u, day), ch, chType: chType(), chSum: !!(ch !== 'ready' && ch !== 'playing' && u.ch.log), cat: u.cat ? addDays(u.cat, CAT_EVERY) : day, ck: u.ck, gift: (u.gf || []).map((g) => ({ c: g.c, each: g.each, name: g.name })), bd: this.due(u), bdOn: this.due(u) > 0 && u.bo !== day, bx: this.boxSt(u, day), x: L.x, out: L.none ? 'soon' : L.left ? '' : 'gone', sets: L.sets };
   }
 
   due(u) { return Math.max(0, Math.floor(Object.values(u.bg || {}).filter((x) => x === 2).length / EVERY) - (u.bk || 0)); }
@@ -858,7 +862,8 @@ export class CardBank {
       if (await sameBox()) return say({ error: 'same-box' }, 403);
       const kind = String(body.kind || ''), L = await this.lot(D); let many = kind === 'wk' ? 5 : 1;
       if (!L.left) return say({ error: L.none ? 'soon' : 'sold-out' }, 409);   // nothing is used up: the pack waits for the next set
-      if (kind === 'wk') { if (hadWeek(u, day)) return say({ error: 'used' }, 409); u.wk = weekOf(day); }
+      if (kind === 'wk') { if (hadWeek(u, day) || byDay(u, day)) return say({ error: 'used' }, 409); u.wk = weekOf(day); }
+      else if (kind === 'dy') { if (daySt(u, day) !== 'ready') return say({ error: 'used' }, 409); u.dy = { w: weekOf(day), d: day }; }
       else if (kind === 'ch') { if (!u.ch || u.ch.day !== day || u.ch.st !== 'passed') return say({ error: 'not-yet' }, 409); u.ch.st = 'opened'; }
       else if (kind === 'ck') {
         const d = String(body.d || '');   // the day checked in on

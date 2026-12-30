@@ -8,7 +8,7 @@
 /* x is the card of a song's centre (the owner, 27 Dec 2026): a role, not a finish every member has, so it stands above Gold and is counted apart */
 const CROWN = 'M2 6.2l5.1 5.6L12 2.6l4.9 9.2L22 6.2l-2 13.2H4z', FIN = { c: ['Common', '●'], h: ['Holo', '◆'], g: ['Gold', '★'], x: ['Center', `<svg class="cp-crown" viewBox="0 0 24 22" aria-hidden="true"><path d="${CROWN}"/></svg>`] };   // a crown of our own: not every phone has the letter
 const HI = 'xghc', LO = 'chgx', byHi = (a, b) => HI.indexOf(a) - HI.indexOf(b), byLo = (a, b) => LO.indexOf(a) - LO.indexOf(b);
-const PACK_COLORS = { wk: ['#E4457E', '#B5206A'], ch: ['#3B4BE0', '#5B2BD0'], cat: ['#E8A23B', '#C9702A'], ck: ['#2E8C82', '#1A5F6A'], bx: ['#3BA7DC', '#1F63A8'], gift: ['#E8503F', '#A81F45'], bd: ['#5BA84A', '#23703F'] };
+const PACK_COLORS = { wk: ['#E4457E', '#B5206A'], dy: ['#B35BD6', '#74318F'], ch: ['#3B4BE0', '#5B2BD0'], cat: ['#E8A23B', '#C9702A'], ck: ['#2E8C82', '#1A5F6A'], bx: ['#3BA7DC', '#1F63A8'], gift: ['#E8503F', '#A81F45'], bd: ['#5BA84A', '#23703F'] };
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let X = null, root = null, me = null, view = 'packs', albumTab = 'all', busy = false, ch = null, data = null, bound = false, albumSet = 'mine', just = [], albumQ = '', setTab = 'all', step = false;   /* albumSet 'mine': every card held, from every set; 'members': a pile for each member; 'songs': a pile for each set; 'm-<id>': hers; else a set; albumQ: what is typed in the search; step: the next draw is a page of its own to come back from; just: the cards that came last */
 
@@ -302,10 +302,15 @@ function totals() {
   const al = (me && me.album) || {}, have = new Set(Object.keys(al).filter((k) => al[k] > 0 && parse(k).f !== 'x').map((k) => k.slice(0, k.lastIndexOf(':')))), l = mySets(), cs = ctrKeys();
   return { x: cs.filter((k) => al[k] > 0).length, xof: cs.length, n: have.size, of: l.reduce((a, s) => a + s.members.length, 0), name: l.length === 1 ? setName(l[0]) : l.length ? T(`${l.length} ชุด`, `${l.length} sets`) : '' };
 }
+/* today and the days after it up to Friday; none at the weekend */
+const daysLeft = () => { const wd = new Date(thDay() + 'T00:00:00Z').getUTCDay(); return wd > 0 && wd < 6 ? 6 - wd : 0; };
 function packList() {
   const p = me.packs, out = [], today = thDay();
   const gone = p.out === 'soon' ? T('ยังไม่เปิดให้แกะ เร็ว ๆ นี้', 'Not open yet: coming soon') : T('รอปล่อยการ์ด', 'Waiting for more cards');
-  out.push({ kind: 'wk', on: p.wk, title: T('ซองประจำสัปดาห์', 'Weekly pack'), sub: p.wk ? T('เปิดได้ 1 ซอง มี 5 ใบ', '1 pack to open, five cards') : T('ซองใหม่มาทุกวันเสาร์', 'A new one every Saturday') });
+  /* the week's five at once, or one a day from Monday to Friday: one or the other, picked anew every Saturday (the owner, 30 Dec 2026) */
+  out.push({ kind: 'wk', on: p.wk, pick: p.wk && !!p.dy, title: T('ซองประจำสัปดาห์', 'Weekly pack'), sub: p.wk ? T('เปิดได้ 1 ซอง มี 5 ใบ', '1 pack to open, five cards') : p.dyOn ? T('รับแบบรายวันอยู่ เลือกใหม่วันเสาร์', 'You take a daily pack: choose again on Saturday') : T('ซองใหม่มาทุกวันเสาร์', 'A new one every Saturday') });
+  if (p.dy) out.push({ kind: 'dy', on: p.dy === 'ready', pick: p.dy === 'ready' && !p.dyOn, title: T('ซองรายวัน', 'Daily pack'), sub: { ready: p.dyOn ? T('เปิดได้ 1 ซอง มี 1 ใบ', '1 pack to open, one card') : T('วันละ 1 ใบ จันทร์ถึงศุกร์', 'A card a day, Monday to Friday'), off: T('วันละ 1 ใบ เริ่มวันจันทร์', 'A card a day, from Monday'),
+    opened: daysLeft() > 1 ? T('วันนี้เปิดแล้ว ซองใหม่มาพรุ่งนี้', 'Opened today: the next one tomorrow') : T('เปิดแล้ว วันเสาร์เลือกแบบใหม่ได้', 'Opened: choose again on Saturday'), week: T('รับแบบรายสัปดาห์แล้ว เลือกใหม่วันเสาร์', 'You took the weekly pack: choose again on Saturday') }[p.dy] });
   if (p.bx) out.push({ kind: 'bx', on: p.bx === 'won', play: p.bx === 'ready', title: T('ซองอยู่กล่องไหน?', 'Which box is it in?'), sub: { ready: T('เลือกถูกได้การ์ด 1 ใบ · จันทร์ถึงศุกร์', 'Pick one of two: right is a card · once a day, Monday to Friday'), won: T('เลือกถูก! เปิดซองได้', 'You picked right! Open your pack'),
     off: T('เล่นได้จันทร์ถึงศุกร์', 'Open Monday to Friday'), lost: bxMon() ? T('วันนี้เจอน้องแมว วันจันทร์เลือกใหม่', 'A cat today: pick again on Monday') : T('วันนี้เจอน้องแมว พรุ่งนี้เลือกใหม่', 'A cat today: pick again tomorrow'), opened: T('วันนี้ได้ซองแล้ว', 'Done for today') }[p.bx] });
   if (p.bd !== undefined) { const n = (me.badges || {}).n || 0, less = 5 - n % 5;
@@ -325,7 +330,7 @@ function packList() {
   const cks = ckLeft(p);
   out.push({ kind: 'ck', how: true, on: cks.length > 0, d: cks[0] && cks[0].d, e: cks[0] && cks[0].e, n: cks.length, title: T('ซองเช็กอินงาน', 'Check-in pack'),
     sub: cks.length ? T(`เช็กอิน ${X.evTitle(cks[0].e) || ''}`, `Checked in at ${X.evTitle(cks[0].e) || ''}`) : T('เช็กอินด้วยรูปที่งานจริง ได้วันละ 1 ใบ สุ่มทุกระดับ', 'Check in with a photo at an event: a card a day, of any level') });
-  if (p.out) out.forEach((x) => { x.on = false; x.play = false; x.n = 0; x.sub = x.kind === 'bd' && p.bd ? T(`รอปล่อยการ์ด เก็บไว้ให้ ${p.bd} ซอง ไม่หายไปไหน`, `Waiting for more cards: ${p.bd} kept for you`) : x.kind === 'bd' ? x.sub : gone; });
+  if (p.out) out.forEach((x) => { x.on = false; x.play = false; x.pick = false; x.n = 0; x.sub = x.kind === 'bd' && p.bd ? T(`รอปล่อยการ์ด เก็บไว้ให้ ${p.bd} ซอง ไม่หายไปไหน`, `Waiting for more cards: ${p.bd} kept for you`) : x.kind === 'bd' ? x.sub : gone; });
   return out;
 }
 /* the days checked in on whose pack is still to open: one a day (the owner, 24 Dec 2026) */
@@ -339,7 +344,7 @@ function catStreak(days) {
   return out;
 }
 export_badge();
-function export_badge() { window.cardsAvail = (p, catDays) => p.out ? 0 : (p.wk ? 1 : 0) + (p.ch === 'passed' ? 1 : 0)
+function export_badge() { window.cardsAvail = (p, catDays) => p.out ? 0 : (p.wk || (p.dyOn && p.dy === 'ready') ? 1 : 0) + (p.ch === 'passed' ? 1 : 0)
   + (p.bx === 'won' ? 1 : 0) + (catStreak(catDays).length >= 5 && p.cat <= thDay() ? 1 : 0) + ckLeft(p).length + (p.gift || []).length + (p.bdOn ? 1 : 0); }
 
 /* what a reader who has not signed in sees, and Google with them (the owner, 27 Dec 2026): a card of each level, how it goes, and one card
@@ -352,7 +357,7 @@ function drawGuest() {
   root.innerHTML = `<div class="cp-wrap is-guest"><header class="cp-g-top"><div><h1 class="cp-h">${T('การ์ดเมมเบอร์', 'Member cards')}</h1>
       <p class="cp-lead">${T('แกะซองสะสมการ์ดเมมเบอร์ BNK48 และ CGM48 แลกกับเพื่อนได้ ฟรีทุกซอง', 'Open packs, collect the members of BNK48 and CGM48, trade with friends. Every pack is free.')}</p>${go}</div>
       <div class="cp-g-fan">${pick.length ? pick.map((k) => `<div>${cardHtml(k).replace('-s.webp', '.webp')}</div>`).join('') : ''}</div></header>
-    <ol class="cp-g-how">${[[T('แกะซอง', 'Open packs'), T('ซองใหม่ทุกวันเสาร์ ซองละ 5 ใบ และได้เพิ่มจากภารกิจประจำวัน เลี้ยงแมว และเช็กอินงาน', 'A new pack every Saturday, five cards in each. More from the daily challenge, caring for your cat and event check-ins.')],
+    <ol class="cp-g-how">${[[T('แกะซอง', 'Open packs'), T('ซองใหม่ทุกวันเสาร์ ซองละ 5 ใบ หรือเลือกรับวันละใบ จันทร์ถึงศุกร์ และได้เพิ่มจากภารกิจประจำวัน เลี้ยงแมว และเช็กอินงาน', 'A new pack every Saturday, five cards in each, or a card a day from Monday to Friday. More from the daily challenge, caring for your cat and event check-ins.')],
       [T('สะสมให้ครบ', 'Collect'), T('ทุกคนมี 3 ระดับ Common, Holo และ Gold แยกชุดตามซิงเกิล', 'Every member comes in Common, Holo and Gold, a set for each single.')],
       [T('แลกกับเพื่อน', 'Trade'), T('ใบไหนซ้ำ ส่งลิงก์หรือโค้ดให้เพื่อนแลกได้เลย', 'Got a double? Send a friend a link or a code.')]].map(([a, b]) => `<li><b>${a}</b><span>${b}</span></li>`).join('')}</ol>
     ${l.length ? `<h2 class="cp-g-h">${T('ชุดการ์ด', 'Sets')} <span>${T(`${l.length} ชุด`, l.length)}</span></h2>
@@ -711,12 +716,12 @@ function drawPacks() {
   if (!RM && packList().some((p) => p.on)) setTimeout(lib3d, 600);   // on its way before a pack is picked up
   const clips = me.lot && (me.acts || []).some((a) => a.n && a.n.wait);   // clips waiting come first of all
   const own = (clips ? actCard() + lotCard() : lotCard() + actCard()) + giftCard() + alikeCard() + sameCard() + gaveCard() + foundCard() + netCard();   // on a computer the owner's own figures stand in a column beside the packs
-  return `<div class="cp-cols is-packs${own ? ' has-own' : ''}">${own ? `<aside class="cp-aside">${own}</aside>` : ''}<div class="cp-main">${holdCard()}${soldOut()}${actZone()}<div class="cp-packs">${packList().map((p) => `<button class="cp-pk${p.on ? ' is-on' : ''}${p.play ? ' is-play' : ''}${p.sum || p.book || p.how ? ' is-sum' : ''}" data-cp="${p.play ? p.kind === 'bx' ? 'box' : 'play' : p.on ? 'open' : p.sum ? 'sum' : p.book ? 'tab' : p.how ? 'ck-how' : 'nop'}"${p.book ? ' data-v="badges"' : ''} data-kind="${p.kind}"${p.d ? ` data-d="${esc(p.d)}" data-e="${esc(p.e)}"` : ''}${p.c ? ` data-c="${esc(p.c)}" data-n="${p.each}"` : ''}
+  return `<div class="cp-cols is-packs${own ? ' has-own' : ''}">${own ? `<aside class="cp-aside">${own}</aside>` : ''}<div class="cp-main">${holdCard()}${soldOut()}${actZone()}<div class="cp-packs">${packList().map((p) => `<button class="cp-pk${p.on ? ' is-on' : ''}${p.play ? ' is-play' : ''}${p.sum || p.book || p.how ? ' is-sum' : ''}" data-cp="${p.play ? p.kind === 'bx' ? 'box' : 'play' : p.pick ? 'wk-pick' : p.on ? 'open' : p.sum ? 'sum' : p.book ? 'tab' : p.how ? 'ck-how' : 'nop'}"${p.book ? ' data-v="badges"' : ''} data-kind="${p.kind}"${p.d ? ` data-d="${esc(p.d)}" data-e="${esc(p.e)}"` : ''}${p.c ? ` data-c="${esc(p.c)}" data-n="${p.each}"` : ''}
       style="--p1:${PACK_COLORS[p.kind][0]};--p2:${PACK_COLORS[p.kind][1]}">
-      <span class="cp-pk-ic">${p.on ? '<i class="cp-dot"></i>' : ''}${{ wk: '✦', bx: '?', ch: '✎', cat: '🐾', ck: '📍', gift: '🎁', bd: '<img src="/bg/badges/pin-2.webp" width="110" height="110" alt="">' }[p.kind]}</span>
+      <span class="cp-pk-ic">${p.on && !(p.kind === 'dy' && p.pick) ? '<i class="cp-dot"></i>' : ''}${{ wk: '✦', dy: '☀\uFE0E', bx: '?', ch: '✎', cat: '🐾', ck: '📍', gift: '🎁', bd: '<img src="/bg/badges/pin-2.webp" width="110" height="110" alt="">' }[p.kind]}</span>
       <span class="cp-pk-t"><b>${p.title}${p.n > 1 ? ` ×${p.n}` : ''}</b><small>${esc(p.sub)}</small>
       ${p.kind === 'cat' ? `<span class="cp-days">${[0, 1, 2, 3, 4].map((i) => `<i class="${i < p.days ? 'is-on' : ''}"></i>`).join('')}</span>` : ''}</span>
-      <span class="cp-pk-go${p.sum || p.book || (p.how && !p.on) ? ' is-sum' : ''}">${p.play ? p.kind === 'bx' ? T('เลือก', 'Pick') : T('เล่น', 'Play') : p.on ? T('เปิด', 'Open') : p.sum ? T('ดูสรุป', 'Summary') : p.book ? T('ดูตรา', 'Badges') : p.how ? T('ดูวิธี', 'How') : ''}</span></button>`).join('')}</div>
+      <span class="cp-pk-go${p.sum || p.book || (p.how && !p.on) ? ' is-sum' : ''}">${p.play ? p.kind === 'bx' ? T('เลือก', 'Pick') : T('เล่น', 'Play') : p.kind === 'dy' && p.pick ? T('เลือก', 'Choose') : p.on ? T('เปิด', 'Open') : p.sum ? T('ดูสรุป', 'Summary') : p.book ? T('ดูตรา', 'Badges') : p.how ? T('ดูวิธี', 'How') : ''}</span></button>`).join('')}</div>
     ${levels() || `<p class="cp-note">${T('เมมเบอร์ทุกคนผลิตเท่ากัน ความหายากอยู่ที่ลายการ์ดเท่านั้น ทุกซองสุ่มจากการ์ดที่เหลือในล็อต', 'Every member in a set has the same number made; only the finish is rare. Every pack draws from what is left of the lot.')}</p>`}</div></div>`;
 }
 function bestOf(id, set) {
@@ -1479,7 +1484,7 @@ function boxSheet() {
 }
 /* an account that gets no new cards for now (worker/gate.js; the owner, 29 Dec 2026): past the first two of one name, or at a mail service the cards do not know.
    It keeps its album, gives, takes and swaps. How many of one name may play is never said here */
-const HOLD = new Set(['open', 'play', 'box', 'gift-take', 'act-send']);
+const HOLD = new Set(['open', 'wk-pick', 'play', 'box', 'gift-take', 'act-send']);
 const holdSay = () => (me.hold === 'mail' ? [T('ใช้อีเมลนี้เปิดซองยังไม่ได้', 'This address cannot open packs yet'), T('ระบบการ์ดรับ Gmail, Hotmail, Outlook, iCloud, Yahoo และอีเมลสถานศึกษาไทย อีเมลอื่นให้เชื่อมบัญชี Google ก่อน การ์ดที่มีอยู่ไม่หาย และยังให้ รับ และแลกกับเพื่อนได้', 'The cards take Gmail, Hotmail, Outlook, iCloud, Yahoo and Thai school addresses. With any other, link a Google account first. The cards you have stay yours, and you can still give, take and trade.')]
   : [T('บัญชีนี้เปิดซองใหม่ไม่ได้', 'This account cannot open new packs'), (me.hold === 'many' ? T('ดูเหมือนบัญชีนี้เป็นหนึ่งในหลายบัญชีของคนเดียวกัน ', 'This looks like one of several accounts of one person. ') : T('มีหลายบัญชีที่ชื่ออีเมลคล้ายกับบัญชีนี้ ', 'Several accounts have an address much like this one. ')) + T('ตอนนี้เปิดซองใหม่ไม่ได้ แต่ยังให้ รับ และแลกการ์ดกับเพื่อนได้ตามปกติ ถ้าคุณใช้บัญชีเดียว แจ้งอีเมลนี้มาทางช่องความคิดเห็นในหน้าโปรไฟล์', 'You cannot open new packs for now, but you can still give, take and trade cards with friends. If this is your only account, tell us this address in the feedback box on your profile.')]);
 const holdGo = () => (me.hold === 'mail' ? `<button class="cp-btn" data-cp="google">${T('เชื่อมบัญชี Google', 'Link Google')}</button>` : '');
@@ -1782,7 +1787,7 @@ const crimp = (x0, x1) => [[x0, 0], [x1, 0]];   // cut straight, as a sachet is 
 const poly = (pts) => `polygon(${pts.map(([x, y]) => `${(+x).toFixed(1)}px ${(+y).toFixed(1)}px`).join(',')})`;
 let giftEach = 1;   // how many cards the gift pack in hand holds
 const inPack = (kind) => (kind === 'wk' || (kind === 'gift' && giftEach === 5) ? '5 CARDS' : '1 CARD');
-const packLabel = (kind) => ({ wk: T('ซองประจำสัปดาห์', 'WEEKLY'), ch: T('ภารกิจ', 'CHALLENGE'), cat: T('เลี้ยงแมว', 'CAT CARE'), ck: T('เช็กอิน', 'CHECK-IN'), gift: T('ของขวัญ', 'GIFT'), bd: T('สมุดตรา', 'BADGES'), bx: T('เลือกกล่อง', 'WHICH BOX') })[kind];
+const packLabel = (kind) => ({ wk: T('ซองประจำสัปดาห์', 'WEEKLY'), dy: T('ซองรายวัน', 'DAILY'), ch: T('ภารกิจ', 'CHALLENGE'), cat: T('เลี้ยงแมว', 'CAT CARE'), ck: T('เช็กอิน', 'CHECK-IN'), gift: T('ของขวัญ', 'GIFT'), bd: T('สมุดตรา', 'BADGES'), bx: T('เลือกกล่อง', 'WHICH BOX') })[kind];
 /* from ten badges on, a reader's packs come printed with stickers of their own: the last six they earned (the ladder in badges.js) */
 const packStick = () => { const b = me && me.badges; return badgeLib && badgeLib.art && b && b.n >= 10 ? b.got.slice(-6).map((id) => badgeLib.art(id, badgeCtx())).filter(Boolean) : []; };
 function packHtml(kind) {
@@ -2085,6 +2090,15 @@ function bxPic(k, m) {
   cv.width = rows[0].length; cv.height = rows.length; cv.className = 'is-' + k; const g = cv.getContext('2d'); rows.forEach((r, y) => [...r].forEach((q, x) => { g.fillStyle = pal[q]; g.fillRect(x, y, 1, 1); }));
   if (k === 'body') { g.fillStyle = pal.w; g.fillRect(4, 2, 14, 12); g.fillStyle = pal.n; BX_MARK[m].forEach((r, y) => [...r].forEach((q, x) => { if (q === 'm') g.fillRect(x + 5, y + 3, 1, 1); })); } return cv;
 }
+/* which of the two this week: opening one is choosing it, and what each comes to is said before (the owner, 30 Dec 2026) */
+function weekPick() {
+  if (me.same) { boxSheet(); return; }
+  const n = daysLeft(), ic = (k, t) => `<span class="cp-pk-ic" style="--p1:${PACK_COLORS[k][0]};--p2:${PACK_COLORS[k][1]}" aria-hidden="true">${t}</span>`;
+  sheet(`<h2 class="cp-sh">${T('สัปดาห์นี้รับซองแบบไหน?', 'Which pack this week?')}</h2><div class="cp-wp">
+    <button data-cp="open" data-kind="wk">${ic('wk', '✦')}<b>${T('ซองประจำสัปดาห์', 'Weekly pack')}</b><strong>${T('5 ใบ', '5 cards')}</strong><small>${T('เปิดตอนนี้ทีเดียวครบ', 'All at once, now')}</small></button>
+    <button data-cp="${n ? 'open' : 'dy-wait'}" data-kind="dy">${ic('dy', '☀\uFE0E')}<b>${T('ซองรายวัน', 'Daily pack')}</b><strong>${T('วันละ 1 ใบ', '1 card a day')}</strong><small>${!n ? T('จันทร์ถึงศุกร์ เริ่มวันจันทร์', 'Monday to Friday, from Monday') : n > 1 ? T(`ถึงวันศุกร์ ได้อีก ${n} ใบ`, `Till Friday: ${n} more`) : T('วันนี้วันสุดท้าย ได้ 1 ใบ', 'The last day: one card')}</small></button></div>
+    <p class="cp-hint">${T('เลือกได้แบบเดียว เลือกใหม่ได้ทุกวันเสาร์<br>ซองรายวัน วันไหนไม่ได้เปิดจะไม่เก็บไว้ให้', 'One or the other. Choose again every Saturday.<br>A daily pack not opened that day is not kept.')}</p>`, 'is-gift');
+}
 function boxGame() {
   if (me.same) { boxSheet(); return; }
   if (X.catPic) X.catPic();   // she is fetched now, so she is there when a box opens
@@ -2238,6 +2252,8 @@ function onClick(e) {
   if (a === 'gift-end-go') { b.disabled = true; api('/gift/end', { c: b.dataset.c }).then((r) => { me.gifts = r.gifts; closeSheet(); draw(); X.toast(T('ปิดลิงก์แล้ว', 'Link closed')); }).catch(() => { b.disabled = false; X.toast(T('ปิดไม่ได้ ลองใหม่อีกครั้ง', 'Could not close it, try again')); }); return; }
   if (a === 'gift-take') { takeGift(b); return; }
   if (a === 'play') { play(); return; }
+  if (a === 'wk-pick') { weekPick(); return; }
+  if (a === 'dy-wait') { closeSheet(); X.toast(T('ยังไม่ต้องเปิดซองประจำสัปดาห์ วันจันทร์มาเปิดซองรายวันได้เลย', 'Leave the weekly pack shut, and open the first daily one on Monday')); return; }
   if (a === 'box') { boxGame(); return; }
   if (a === 'box-pick') { boxPick(b); return; }
   if (a === 'sum') { b.disabled = true; api('/ch/sum').then((s) => sumSheet(s)).catch(() => X.toast(T('ยังไม่มีสรุปของวันนี้', 'No summary for today yet'))).finally(() => { b.disabled = false; }); return; }
