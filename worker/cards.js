@@ -65,6 +65,8 @@
  *   POST /cards/return   { k, n? }         -> { album, lot, packs, n }     (the owner only: cards of their own put back in the lot they came from)
  *   GET  /cards/alike                      -> { groups:[[{ a, m, t, n, c, st }]], seen, held, gate:{ on, n, open, maybe, doms } }     (the owner: addresses that look
  *        alike; n: packs opened, c: cards held, st: 'hold' or 'ok'. gate: whether it is on, and how many accounts are at a mail service it does not know)
+ *   POST /cards/alike { mail } -> { m, me, short, l:[as above], hand }     (the owner asks after one address: whether it has been here, every account of the same letters, and those
+ *        that are probably the same person's, as in /same. The address goes no further than this file's door: the bank gets its hashes, and keeps none of it)
  *   POST /cards/gate      { no, yes, all } -> as /alike     (the owner: the mail services held, those let play, and whether one never seen is held; gate.list has each)          POST /cards/hold { ids, ok } -> as /alike     (the owner: held, or let through)
  *   POST /cards/hold/see  { ids }          -> { n, sum, c, to:[{ m, n }] }     (the owner: what these hold, and to whom they gave cards for nothing)
  *   POST /cards/hold/back { ids, sum }     -> { n, lot, ...as /alike }     (the owner: every card these hold back in its lot, and the accounts held)
@@ -342,6 +344,14 @@ export class CardBank {
     const T = this.tw, ask = ds.filter((d) => !(d in T.of)); if (!ask.length) return T.of;
     try { const r = await fetch(THROW_URL, { signal: AbortSignal.timeout(4000) }), t = r.ok ? await r.text() : ''; if (t.length < 50000) return null; Object.assign(T.of, thrown(t, ask)); return T.of; } catch (e) { return null; }
   }
+  /* one address the owner asks after (30 Dec 2026: the list shows the first hundred names, and two of a name may be past them). `box` is sure; an account that never opened
+     a pack has none, so the letters and what is shown of the address stand in for it */
+  async askMail(q) {
+    const st = this.state.storage, all = [...await st.list({ prefix: 'em:' })].map(([k, x]) => [k.slice(3), x]), sure = await st.get('box:' + q.box);
+    const me = all.find(([a]) => a === sure) || all.find(([, x]) => x.m === q.m && x.s === q.s), row = async ([a, x]) => { const h = await st.get('hold:' + a), u = (await st.get('m:' + a)) || {}; return { a, m: x.m, t: x.t, st: h ? h.ok ? 'ok' : 'hold' : '', n: u.n || 0, c: Object.values(u.c || {}).reduce((p, n) => p + n, 0) }; };
+    const l = q.s ? all.filter(([a, x]) => x.s === q.s && !(me && a === me[0])).sort((a, b) => a[1].t - b[1].t) : [], hand = me && (await this.same()).groups.find((g) => g.l.some((x) => x.a === me[0]));
+    return { m: q.m, me: me ? await row(me) : null, short: q.s ? 0 : 1, n: l.length, l: await Promise.all(l.slice(0, 60).map(row)), hand: hand ? { ...hand, l: hand.l.filter((x) => x.a !== me[0]) } : null };
+  }
   async alike() {
     const st = this.state.storage, all = [...await st.list({ prefix: 'em:' })].map(([k, x]) => [k.slice(3), x]), hold = await st.list({ prefix: 'hold:' }), by = {}, stat = (a) => { const x = hold.get('hold:' + a); return x ? x.ok ? 'ok' : 'hold' : ''; };
     for (const [a, x] of all) if (x.s) (by[x.s] = by[x.s] || []).push({ a, m: x.m, t: x.t, st: stat(a) });
@@ -594,7 +604,7 @@ export class CardBank {
     const stop = own ? '' : await this.stopped(h, em && odd({ m: m0, g: gg }) ? domOf(m0) : '');
     if (stop && SHUT.has(path)) return say({ error: 'hold', why: stop }, 403);   // nothing is used up
     if (path === '/me' && own && !(await this.isOwner(h))) await this.state.storage.put('own', h);
-    if (path === '/alike') { if (!own) return say({ error: 'owner' }, 403); return say(await this.alike()); }
+    if (path === '/alike') { if (!own) return say({ error: 'owner' }, 403); return say(request.method === 'POST' ? body.m ? await this.askMail(body) : { error: 'bad' } : await this.alike(), request.method === 'POST' && !body.m ? 400 : 200); }
     if (path === '/same') { if (!own) return say({ error: 'owner' }, 403); return say(await this.same()); }
     if (path === '/gate') {
       if (!own) return say({ error: 'owner' }, 403);
@@ -1104,6 +1114,7 @@ export async function cardsRoute(request, env, url, o) {
     if ((sub === '/open' || sub === '/gift/take' || sub === '/act/send' || sub === '/box') && await settled(claims, request)) headers['x-ev'] = '1';
     const mail = await mailOf(claims); if (mail) { if (mail.box) headers['x-box'] = mail.box; if (mail.stem) headers['x-stem'] = mail.stem; headers['x-mask'] = encodeURIComponent(mail.mask); if (mail.gg) headers['x-gg'] = '1'; }
     let text = request.method === 'POST' ? await request.text() : '';
+    if (sub === '/alike' && text) { const at = String(JSON.parse(text).mail || '').trim(), q = headers['x-own'] && /^[^\s@]{1,64}@[^\s@]+\.[^\s@]+$/.test(at) && at.length < 200 ? await mailOf({ email: at, email_verified: true }) : null; text = JSON.stringify(q ? { m: q.mask, s: q.stem, box: q.box } : {}); }   // the address itself stops here
     if (sub === '/open') {
       const b = JSON.parse(text || '{}');
       if (b.kind === 'ck' && /^\d{4}-\d{2}-\d{2}$/.test(String(b.d || ''))

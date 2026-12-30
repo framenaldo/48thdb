@@ -1607,10 +1607,31 @@ function sameCard() {
     : `${sure || `<p><b>${T('ยังไม่พบ', 'None so far')}</b></p>`}${weak ? `<details class="cp-sm-l" data-fold="same"${folds.same ? ' open' : ''}><summary>${T(`เน็ตเดียวกันอย่างเดียว ${num(nw)} กลุ่ม`, `One network and nothing more (${num(nw)})`)}</summary><p>${T('เบาะแสนี้อ่อน คนละคนก็ใช้เน็ตมือถือ เน็ตบ้าน หรือ Wi‑Fi ที่งานร่วมกันได้', 'A weak clue: strangers share a phone company, a home or the Wi‑Fi at an event.')}</p>${weak}</details>` : ''}
       <p>${T(`${same.from ? `เริ่มจดตั้งแต่ ${alDay(same.from)} ` : ''}เก็บไว้ 14 วัน พี่น้องหรือเพื่อนที่ใช้เครื่องเดียวกันก็ขึ้นที่นี่ได้ ระบบจึงไม่พักให้ คุณเป็นคนเลือก`, `${same.from ? `Noted since ${alDay(same.from)}, ` : ''}kept 14 days. Family or friends on one device show here too, so nobody is held by it: that is yours to decide.`)}</p>`}</details></section>`;
 }
+/* one address looked up (the owner, 30 Dec 2026, who could not find one in the list). What is typed stays in the page */
+let mailQ = '', mailR = null, mailBusy = false;
+function mailSay() {
+  if (mailBusy) return `<p>${T('กำลังค้น…', 'Looking…')}</p>`;
+  const r = mailR; if (!r) return '';
+  if (r.err) return `<p>${r.err === 'bad' ? T('พิมพ์อีเมลให้ครบ เช่น name@gmail.com', 'Type the whole address, such as name@gmail.com') : T('ค้นไม่ได้ ลองใหม่อีกครั้ง', "Couldn't look, try again")}</p>`;
+  const list = (l, n) => `${l.slice(0, 12).map((x) => `<div>${alRow(x)}</div>`).join('')}${n > 12 ? `<div><small>${T(`และอีก ${num(n - 12)} บัญชี`, `and ${num(n - 12)} more`)}</small></div>` : ''}`, h = r.hand;
+  return `<div class="cp-al-g is-alike"><b>${r.me ? T('บัญชีนี้', 'This account') : T('ไม่พบเมลนี้ในระบบการ์ด', 'This address is not among the cards')}</b>${r.me ? `<div>${alRow(r.me)}</div>` : `<div><small data-noloc>${esc(r.m)}</small></div>`}</div>
+    <div class="cp-al-g is-alike"><b>${r.short ? T('ชื่ออีเมลสั้นเกินไป เทียบชื่อไม่ได้', 'The name is too short to compare') : r.n ? T(`ชื่อคล้ายกัน ${num(r.n)} บัญชี`, `${num(r.n)} with a name like it`) : T('ไม่มีบัญชีชื่อคล้ายกัน', 'No name like it')}</b>${list(r.l, r.n)}</div>
+    ${r.me ? `<div class="cp-al-g is-alike"><b>${h ? T(`อาจเป็นคนเดียวกัน ${num(h.l.length)} บัญชี`, `${num(h.l.length)} may be the same person`) : T('ไม่พบบัญชีที่ใช้เครื่องหรือเน็ตเดียวกัน', 'No account on the same device or network')}</b>${h ? `<div class="cp-doms cp-sm-w">${sameWhy(h)}</div>${list(h.l, h.l.length)}` : ''}</div>` : ''}`;
+}
+const mailPaint = () => { const l = root && root.querySelector('.cp-mq-l'); if (l) l.innerHTML = mailSay(); };
+async function mailAsk(f) {
+  mailQ = f.querySelector('input').value.trim(); if (!mailQ || mailBusy) return;
+  mailBusy = true; mailPaint(); f.querySelector('input').blur();
+  try { mailR = await api('/alike', { mail: mailQ }); } catch (e) { mailR = { err: e.message === 'bad' ? 'bad' : 1 }; }
+  mailBusy = false; mailPaint();
+}
+const mailForm = () => `<form class="cp-mq" novalidate><label for="cp-mq">${T('เช็กอีเมลว่าซ้ำใครไหม', 'Look up an address')}</label><div><input id="cp-mq" type="email" inputmode="email" placeholder="name@gmail.com" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" maxlength="190" value="${esc(mailQ)}"><button class="cp-btn">${T('ค้น', 'Look')}</button></div></form><div class="cp-mq-l" aria-live="polite">${mailSay()}</div>`;
+document.addEventListener('submit', (e) => { const f = e.target.closest && e.target.closest('.cp-mq'); if (f) { e.preventDefault(); mailAsk(f); } });
+document.addEventListener('input', (e) => { if (e.target.id === 'cp-mq') mailQ = e.target.value; });
 function alikeCard() {
   if (!me.lot) return '';
   const l = alike && alike.groups, held = alike && !alike.err ? alike.held : me.held || 0;
-  return `<section class="cp-lot"><details class="cp-lot-each cp-al" data-al="alike"${alikeOpen ? ' open' : ''}><summary>${T('อีเมลที่คล้ายกัน', 'Addresses that look alike')}<span>🔒 ${held ? T(`พักอยู่ ${num(held)} บัญชี`, `${num(held)} on hold`) : T('เห็นเฉพาะคุณ', 'Only you see this')}</span></summary>${!alike ? `<p>${T('กำลังโหลด…', 'Loading…')}</p>` : alike.err ? `<p>${T('โหลดไม่ได้ ปิดแล้วเปิดใหม่อีกครั้ง', "Couldn't load it: fold and unfold to try again")}</p>`
+  return `<section class="cp-lot"><details class="cp-lot-each cp-al" data-al="alike"${alikeOpen ? ' open' : ''}><summary>${T('อีเมลที่คล้ายกัน', 'Addresses that look alike')}<span>🔒 ${held ? T(`พักอยู่ ${num(held)} บัญชี`, `${num(held)} on hold`) : T('เห็นเฉพาะคุณ', 'Only you see this')}</span></summary>${mailForm()}${!alike ? `<p>${T('กำลังโหลด…', 'Loading…')}</p>` : alike.err ? `<p>${T('โหลดไม่ได้ ปิดแล้วเปิดใหม่อีกครั้ง', "Couldn't load it: fold and unfold to try again")}</p>`
     : `${gateHtml()}${l.map((g, i) => { const h = g.filter((x) => x.st === 'hold').length; return `<div class="cp-al-g is-alike"><b>${T(`${num(g.length)} บัญชี`, `${num(g.length)} accounts`)}${h ? ` · ${T(`พักอยู่ ${num(h)}`, `${num(h)} on hold`)}` : ''}</b>${g.slice(0, 5).map((x) => `<div>${alRow(x)}</div>`).join('')}${g.length > 5 ? `<div><small>${T(`และอีก ${num(g.length - 5)} บัญชี`, `and ${num(g.length - 5)} more`)}</small></div>` : ''}<button class="cp-btn is-quiet cp-gvb" data-cp="al-g" data-i="${i}">${T('จัดการกลุ่มนี้', 'Manage')}</button></div>`; }).join('') || `<p><b>${T('ยังไม่พบ', 'None so far')}</b></p>`}
       <p>${T(`ดูจาก ${num(alike.seen)} บัญชีที่เข้ามาในระบบการ์ด ชื่ออีเมลเหมือนกันเมื่อตัดตัวเลข จุด และขีดออก 2 บัญชีแรกเล่นได้ปกติ ตั้งแต่บัญชีที่ 3 พักให้เอง เปิดซองใหม่ไม่ได้ แต่ยังให้ รับ และแลกการ์ดได้ แต่ละบัญชีรับฟรีได้สัปดาห์ละ 10 ใบ ถ้าเป็นคนละคนกัน กดอนุญาตได้`, `From ${num(alike.seen)} accounts seen here. The names match once digits, dots and dashes are left out. The first two play on; from the third they are held: they open no new packs, but still give, take and trade. An account takes 10 free cards a week. Let one through if it is somebody else.`)}</p>`}</details></section>`;
 }
