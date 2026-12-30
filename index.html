@@ -9909,7 +9909,7 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
   html[data-ui="new"] .is-event-sheet .rt-tbl .rt-t tbody td{ padding:3px 0 6px; vertical-align:top; }
   /* seven rounds and more: on a phone the table runs nearly to the screen's edges, and every name is of one size that fits its column (rotaFitNames) */
   html[data-ui="new"] .is-event-sheet .rt-tbl.is-many .rt-t td > .rt-c span:is(span, .is-long){ font-size:var(--nf, 7px); letter-spacing:.02em; }
-  @media (max-width:699px){ html[data-ui="new"] .is-event-sheet .rt-box .rt-row.rt-tbl.is-many{ margin-left:-12px; margin-right:-12px; padding-left:5px; padding-right:5px; } html[data-ui="new"] .is-event-sheet .rt-tbl.is-many .rt-h{ margin-left:9px; } }
+  @media (max-width:699px){ html[data-ui="new"] .is-event-sheet .rt-box .rt-row.rt-tbl.is-many{ margin-left:-12px; margin-right:-12px; padding-left:5px; padding-right:5px; } html[data-ui="new"] .is-event-sheet .rt-tbl.is-many .rt-h{ margin-left:9px; } html[data-ui="new"] .is-event-sheet .rt-tbl.is-many .rt-t thead.is-stack th[data-from] small:first-child{ font-size:9px; } }
   html[data-ui="new"] .is-event-sheet .rt-tbl .rt-t .rt-empty{ max-width:54px; margin:0 auto; border-radius:var(--sq-r); }
   /* several faces in one cell (a booth's round): each the same 54px square, never as wide as her name — shrink-to-fit made a long name a bigger photo (the owner, 16 Dec 2026) */
   html[data-ui="new"] .is-event-sheet .rt-tbl .rt-t td .rt-cg > .rt-c{ flex:none; width:54px; max-width:100%; }
@@ -26852,7 +26852,7 @@ function rotaFitNames(root){
     const words = t => { const b = t.querySelector('b'), e = b && b.nextElementSibling; return (b ? b.offsetWidth : 0) + (e ? e.offsetWidth : 0); };
     let fs = 14; const fit = () => ths.every(t => words(t) <= t.clientWidth - 14);
     h.classList.remove('is-stack'); h.style.setProperty('--tf', fs + 'px'); while(fs > 10 && !fit()){ fs -= .5; h.style.setProperty('--tf', fs + 'px'); }
-    if(!fit()){ h.classList.add('is-stack'); h.style.setProperty('--tf', '12px'); }   // five or six rounds: the end of each round under its start
+    if(!fit()){ h.classList.add('is-stack'); h.style.setProperty('--tf', h.closest('.is-many') ? '10px' : '12px'); }   // five or six rounds: the end of each round under its start; seven and more, smaller, clear of the next (the owner, 30 Dec 2026)
   }));
   // seven rounds and more (the Memories Book Sign Event's eight): the names at the largest one size at which none runs into the next
   requestAnimationFrame(() => root.querySelectorAll('.rt-tbl.is-many .rt-t').forEach(t => {
