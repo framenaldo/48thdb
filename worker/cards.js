@@ -379,8 +379,10 @@ export class CardBank {
     const T = await this.throwAway(Object.keys(rows)), { ids: _, why, ...left } = await this.leftHeld(set, T.of), at = new Map(all);
     const list = await Promise.all(Object.entries(rows).map(async ([d, l]) => { const w = await Promise.all(l.sort((a, b) => a.t - b.t).map(async (x) => ({ ...x, ...await u(x.a) }))); const s = standOf(set, d, T.of[d]); return { d, s, no: shutTo(set, d, T.of[d]) ? 1 : 0, ...(T.of[d] ? { tmp: 1 } : {}), n: w.filter((x) => !x.st).length, open: w.filter((x) => x.n).length, l: w }; }));
     /* every account on hold, those to be looked at first (`y`: 'dev', 'gone' or 'go' for one held by its name that day, 'own' when the owner held it) */
-    const holds = [...hold].filter(([k, x]) => !x.ok && at.has(k.slice(5))).map(([k, x]) => { const a = k.slice(5); return { a, m: at.get(a).m, t: at.get(a).t, st: 'hold', y: x.by ? 'own' : why[a] || 'go', h: x.at }; })
-      .sort((a, b) => (a.y === 'own') - (b.y === 'own') || b.h - a.h).slice(0, 500);
+    /* those held by a name are all here, so the list agrees with the number `/hold/free` lets go (the owner, 30 Dec 2026, who asked who they are); past them the latest held by hand, a thousand in all.
+       One not seen since the bank was turned back has no address, and is there all the same. `mail`: its service is shut, so it needs Google once it is let go */
+    const holds = [...hold].filter(([, x]) => !x.ok).map(([k, x]) => { const a = k.slice(5), e = at.get(a) || {}, d = odd(e) ? domOf(e.m) : ''; return { a, m: e.m || '', t: e.t || x.at, st: 'hold', y: x.by ? 'own' : why[a] || 'go', ...(d && shutTo(set, d, T.of[d]) ? { mail: 1 } : {}), h: x.at }; })
+      .sort((a, b) => (a.y === 'own') - (b.y === 'own') || b.h - a.h).filter((x, i) => x.y !== 'own' || i < 1000);
     return { seen: all.length, held: [...hold.values()].filter((x) => !x.ok).length, left, holds: await Promise.all(holds.map(async ({ h, ...x }) => ({ ...x, ...await u(x.a) }))), gate: { on: G.all || !!G.no.length, all: G.all, tmp: T.all, list: list.sort((a, b) => b.l.length - a.l.length || (a.d < b.d ? -1 : 1)), n: far.length, open, maybe: far.filter(([, x]) => x.g === undefined).length, doms: Object.entries(doms).sort((a, b) => b[1] - a[1]).slice(0, 40) },
       groups: await Promise.all(groups.map((l) => Promise.all(l.sort((a, b) => a.t - b.t).map(async (x) => ({ ...x, ...await u(x.a) }))))) };
   }
@@ -641,7 +643,7 @@ export class CardBank {
     if (path === '/hold' || path === '/hold/see' || path === '/hold/back') {
       if (!own) return say({ error: 'owner' }, 403);
       const st = this.state.storage, ids = [...new Set((Array.isArray(body.ids) ? body.ids : []).map(String))]; if (!ids.length || ids.length > 5000 || ids.includes(h)) return say({ error: 'bad' }, 400);
-      for (const a of ids) if (!/^[0-9a-f]{8,64}$/.test(a) || !(await st.get('em:' + a))) return say({ error: 'bad' }, 400);
+      for (const a of ids) if (!/^[0-9a-f]{8,64}$/.test(a) || !(await st.get('em:' + a) || await st.get('hold:' + a))) return say({ error: 'bad' }, 400);
       if (path === '/hold') {
         if (typeof body.ok !== 'boolean') return say({ error: 'bad' }, 400);
         const put = {}; for (const a of ids) { const x = await st.get('hold:' + a); if (body.ok || !x || !x.by) put['hold:' + a] = { at: Date.now(), ...(body.ok ? { ok: 1 } : { by: 1 }) }; }
