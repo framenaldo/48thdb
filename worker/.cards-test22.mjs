@@ -1,4 +1,4 @@
-// who may play: the first two of a name, the mail services people really use, and the owner taking a farm's cards back (every figure here is made up for the test)
+// who may play: any number of one name till the owner holds them by hand, the mail services people really use, and the owner taking a farm's cards back (every figure here is made up for the test)
 import { CardBank, cardsRoute } from './cards.js';
 import { known, odd } from './gate.js';
 import { readFileSync } from 'node:fs';
@@ -20,10 +20,11 @@ for (let i = 1; i <= 8; i++) { await call(T(i), '/me'); mem.delete('hold:' + awa
 const deal = async (i) => { mem.set('hold:' + await hash(T(i)), { ok: 1 }); const x = await call(T(i), '/open', { kind: 'wk' }); mem.delete('hold:' + await hash(T(i))); return x; };
 for (let i = 1; i <= 8; i++) { [s] = await deal(i); if (s !== 200) ok(false, 'a pack before the rule'); } mem.delete('swept'); for (const k of [...mem.keys()]) if (k.startsWith('hold:')) mem.delete(k);
 const total = held(); ok(total === 40 && outs() === 40, 'forty cards out');
-await call('someone@gmail.com', '/me'); const st = async (i) => mem.has('hold:' + await hash(T(i))); ok(!(await st(1)) && !(await st(2)) && await st(3) && await st(6) && await st(8), 'gone through once: the first two stay, the rest are held');
-[s, r] = await call(T(6), '/me'); ok(s === 200 && r.hold === 'name' && Object.keys(r.album).length > 0, 'a held one still sees its album, and why'); [s, r] = await call(T(2), '/me'); ok(!r.hold, 'the second is told nothing');
-for (const [p, b] of [['/open', { kind: 'wk' }], ['/gift/take', { c: 'x' }], ['/act/send', {}], ['/box', { side: 'l' }], ['/ch/start', {}]]) { [s, r] = await call(T(7), p, b); ok(s === 403 && r.error === 'hold' && r.why === 'name', 'shut: ' + p); }
-[s, r] = await call('tester09@gmail.com', '/open', { kind: 'wk' }); ok(s === 403 && r.why === 'name', 'a ninth, at another service, straight to a pack without the page: held too'); [s] = await call('tester.x@gmail.com', '/me'); ok(s === 200, 'other letters are another name');
+await call('someone@gmail.com', '/me'); const st = async (i) => mem.has('hold:' + await hash(T(i))); ok(!(await st(1)) && !(await st(3)) && !(await st(8)), 'eight of one name: nobody is held by it (the owner, 30 Dec 2026)'); await call('tester09@gmail.com', '/me');
+await call(OWN, '/hold', { ids: await Promise.all([hash('tester09@gmail.com'), ...[3, 4, 5, 6, 7, 8].map((i) => hash(T(i)))]), ok: false }); ok(await st(3) && await st(8) && !(await st(2)), 'the owner holds seven by hand');
+[s, r] = await call(T(6), '/me'); ok(s === 200 && r.hold === 'many' && Object.keys(r.album).length > 0, 'a held one still sees its album, and why'); [s, r] = await call(T(2), '/me'); ok(!r.hold, 'the second is told nothing');
+for (const [p, b] of [['/open', { kind: 'wk' }], ['/gift/take', { c: 'x' }], ['/act/send', {}], ['/box', { side: 'l' }], ['/ch/start', {}]]) { [s, r] = await call(T(7), p, b); ok(s === 403 && r.error === 'hold' && r.why === 'many', 'shut: ' + p); }
+[s, r] = await call('tester09@gmail.com', '/open', { kind: 'wk' }); ok(s === 403 && r.why === 'many', 'the one at another service too'); [s] = await call('tester.x@gmail.com', '/me'); ok(s === 200, 'other letters are another name');
 /* gifts and swaps */
 const k5 = Object.keys((await call(T(5), '/me'))[1].album)[0], pal = 'palmy@gmail.com'; await call(pal, '/me'); [s, r] = await call(T(5), '/trade/new', { give: [k5], want: [] }); const c5 = r.code; [s] = await call(pal, '/trade/accept', { c: c5 }); ok(s === 200, 'one gives a card away');
 { const mine = async (w) => Object.keys((await call(w, '/me'))[1].album), k = (await mine(T(6)))[0]; [s, r] = await call(T(6), '/trade/new', { give: [k], want: [] }); const c = r.code; ok(s === 200 && !!c, 'one that is held may give'); [s, r] = await call(pal, '/trade?c=' + c); ok(r.still === true, 'and its gift is on');

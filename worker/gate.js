@@ -1,13 +1,13 @@
 /* Who may play with the cards, against accounts made by the dozen (the owner, 29 Dec 2026, when 53 numbered addresses at a throw-away mail service had come in one
- * day: each was a real mailbox, so verifying the e-mail and one-mailbox-one-reader let them all through). Two rules, and neither looks at an IP address: a
- * phone company puts many readers behind one, and whoever means harm changes theirs in a second.
- *  1. The gate (`gate`, set by the owner once they have seen how many it touches, one mail service at a time or every unknown one): an address at a mail service people really use, or a Google account of any address.
- *     A list of the bad ones would never be done, since such services change their names every week; a list of the good ones is short.
- *  2. The first two (the owner's own rule, the same night): of accounts whose addresses are the same but for the digits, dots and dashes, the FIRST that came
- *     play on and every later one is held (`hold:<account>`), whatever the day. Two people can share a name, so the owner may let one through.
- * An account stopped by either gets no new card from the bank (the owner's word, the same night: that and nothing more). Its album stays, and it gives, takes and
- * swaps as anyone does. What the owner has let through (`ok`) passes both. */
-export const FIRST = 2;   // five for an hour; the owner made it two the same night
+ * day: each was a real mailbox, so verifying the e-mail and one-mailbox-one-reader let them all through). It never looks at an IP address: a phone company puts
+ * many readers behind one, and whoever means harm changes theirs in a second.
+ *  The gate (`gate`, set by the owner once they have seen how many it touches, one mail service at a time or every unknown one): an address at a mail service people
+ *  really use, or a Google account of any address. A list of the bad ones would never be done, since such services change their names every week; a list of the good ones is short.
+ * For a day (29-30 Dec 2026) accounts whose addresses are the same but for the digits, dots and dashes were held from the third on. That is over: too many were
+ * different people with a like name (the owner, 30 Dec 2026). They are still listed for the owner, who holds by hand (`hold:<account>`, `by`). A hold from that
+ * day has neither `by` nor `ok`, and stands till the owner lets them go together (`/hold/free`, `freed`).
+ * An account stopped by either gets no new card from the bank (the owner's word, 29 Dec: that and nothing more). Its album stays, and it gives, takes and
+ * swaps as anyone does. What the owner has let through (`ok`) passes the gate too. */
 const DOMS = new Set(('gmail.com googlemail.com icloud.com me.com mac.com outlook.com outlook.co.th hotmail.com hotmail.co.th hotmail.co.uk hotmail.co.jp hotmail.fr live.com live.co.th live.jp live.co.uk '
   + 'msn.com windowslive.com passport.com yahoo.com yahoo.co.th yahoo.co.jp yahoo.co.uk yahoo.com.sg yahoo.com.hk yahoo.com.tw yahoo.co.id ymail.com rocketmail.com ku.th kkumail.com').split(' '));
 export const known = (d) => DOMS.has(d) || /(^|\.)ac\.th$/.test(d);   // and every Thai school and university
@@ -19,10 +19,11 @@ export const domOf = (m) => String(m || '').split('@').pop().toLowerCase();
 export const odd = (x) => !!x && !!x.m && !x.g && !known(domOf(x.m));
 /* the ways to a new card, which are all an account that is stopped may not do */
 export const SHUT = new Set(['/open', '/gift/take', '/act/send', '/box', '/ch/start']);
-/* who is past the first two, among `em:` rows ([account, row]) with the same letters (`s`). One the owner let through is somebody else, and takes no place */
-export function late(rows, ok) {
-  const by = {}; for (const [h, x] of rows) if (x.s && !ok(h)) (by[x.s] = by[x.s] || []).push([h, x.t]);
-  return Object.values(by).flatMap((l) => l.sort((a, b) => a[1] - b[1]).slice(FIRST).map(([h]) => h));
+/* the holds left from the day names were held by themselves: which may go, and which stay for the owner to look at. `rows`: [{ a, dev: shares a device with
+   another account, gone: opened packs and has not one card left (given away or taken back), tmp: at a service that is held anyway }] */
+export function freed(rows) {
+  const of = (x) => (x.dev ? 'dev' : x.gone ? 'gone' : 'go'), by = { go: [], dev: [], gone: [] }; for (const x of rows) by[of(x)].push(x);
+  return { ids: by.go.map((x) => x.a), n: by.go.length, tmp: by.go.filter((x) => x.tmp).length, dev: by.dev.length, gone: by.gone.length };
 }
 
 /* ---------- probably one person (the owner, 29 Dec 2026, since a farm may turn to names that are nothing alike) ----------
@@ -73,6 +74,6 @@ export function hands(rows, now) {
 }
 
 /* mail services made to be thrown away, marked for the owner (their word, 29 Dec 2026): a public list kept by hand (CC0), fetched whole, so nobody's
-   address is sent anywhere. The longer lists have services people really use in them (sanook.com). A mark only: nobody is held by it, and one with no mark may still be one */
+   address is sent anywhere. The longer lists have services people really use in them (sanook.com). A mark only: nobody is held by it till the owner ticks the service, and one with no mark may still be one */
 export const THROW_URL = 'https://raw.githubusercontent.com/disposable-email-domains/disposable-email-domains/main/disposable_email_blocklist.conf';
 export const thrown = (text, ds) => { const t = '\n' + String(text).replace(/\r/g, '').toLowerCase() + '\n'; return Object.fromEntries(ds.map((d) => { const p = d.split('.'); return [d, p.some((_, i) => p.length - i > 1 && t.includes('\n' + p.slice(i).join('.') + '\n')) ? 1 : 0]; })); };

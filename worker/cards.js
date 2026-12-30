@@ -116,7 +116,7 @@ import BUILT from '../data/cards.json';
 import { picture, words } from './cardog.js';
 import { dealQuiz, dealPhoto, dealShadow, dealOrder } from './quiz.js';
 import { badges, tally, uses, EVERY } from '../badges.js';
-import { FIRST, NOTED, SHUT, domOf, gateOf, hands, known, late, netOf, noteIn, odd, shutTo, THROW_URL, thrown } from './gate.js';
+import { NOTED, SHUT, domOf, freed, gateOf, hands, known, netOf, noteIn, odd, shutTo, THROW_URL, thrown } from './gate.js';
 const DAY = 86400e3, TRADE_TTL = 7 * DAY, CAT_EVERY = 5, GIFT_MAX = 1000, GIFT_KEEP = 30;
 const GAVE_KEEP = 120 * DAY, GAVE_MIN = 3;   // one-way giving is shown to the owner from three cards on, or any at all between addresses that look alike
 /* activities: where a clip may be, so what the owner opens is never just any address */
@@ -297,14 +297,10 @@ export class CardBank {
 
   /* the owner's account, noted when they look: what they give is outside the week's limit */
   async isOwner(h) { return h === await this.state.storage.get('own'); }
-  /* gate.js: an account is noted when it comes, and held at once when two of its name were here before it. The accounts from before are gone through once, and again when FIRST changes */
+  /* gate.js: an account is noted when it comes, so the owner can be shown names that are alike. Nobody is held by a name (the owner, 30 Dec 2026) */
   async seen(h, m, s, g) {
     const st = this.state.storage, was = await st.get('em:' + h);
     if (!was || was.m !== m || was.s !== s || was.g !== g) await st.put('em:' + h, { m, s, t: was ? was.t : Date.now(), g });
-    if (!(s && (!was || was.s !== s)) && await st.get('swept') === FIRST) return;
-    const hold = await st.list({ prefix: 'hold:' }), put = { swept: FIRST };
-    for (const a of late([...await st.list({ prefix: 'em:' })].map(([k, x]) => [k.slice(3), x]), (a) => (hold.get('hold:' + a) || {}).ok)) if (!hold.has('hold:' + a)) put['hold:' + a] = { at: Date.now() };
-    await this.putAll(put);
   }
   async putAll(o) { const l = Object.entries(o); for (let i = 0; i < l.length; i += 100) await this.state.storage.put(Object.fromEntries(l.slice(i, i + 100))); }
   async stopped(h, far) {
@@ -344,6 +340,12 @@ export class CardBank {
     const T = this.tw, ask = ds.filter((d) => !(d in T.of)); if (!ask.length) return T.of;
     try { const r = await fetch(THROW_URL, { signal: AbortSignal.timeout(4000) }), t = r.ok ? await r.text() : ''; if (t.length < 50000) return null; Object.assign(T.of, thrown(t, ask)); return T.of; } catch (e) { return null; }
   }
+  /* the accounts still held since names were held by themselves (gate.js, `freed`) */
+  async leftHeld(gate) {
+    const st = this.state.storage, l = [...await st.list({ prefix: 'hold:' })].filter(([, x]) => !x.ok && !x.by).map(([k]) => k.slice(5)); if (!l.length) return freed([]);
+    const nt = [...await st.list({ prefix: 'nt:' })].map(([k, x]) => [k.slice(3), x]), dev = new Set(hands(nt, Date.now()).filter((g) => g.dev).flatMap((g) => g.l));
+    return freed(await Promise.all(l.map(async (a) => { const e = await st.get('em:' + a), u = (await st.get('m:' + a)) || {}, d = odd(e) ? domOf(e.m) : ''; return { a, dev: dev.has(a), gone: !!u.n && !Object.values(u.c || {}).some((n) => n > 0), tmp: !!d && shutTo(gate, d) }; })));
+  }
   /* one address the owner asks after (30 Dec 2026: the list shows the first hundred names, and two of a name may be past them). `box` is sure; an account that never opened
      a pack has none, so the letters and what is shown of the address stand in for it */
   async askMail(q) {
@@ -360,9 +362,10 @@ export class CardBank {
     const far = all.filter(([a, x]) => odd(x) && !stat(a)), doms = {}; let open = 0; for (const [a, x] of far) { const d = domOf(x.m); doms[d] = (doms[d] || 0) + 1; if ((await u(a)).n) open++; }
     /* the services one by one, each with its accounts; one the owner has set stays in the list with nobody left in it */
     const set = await st.get('gate'), G = gateOf(set), rows = {}; for (const [a, x] of all) if (odd(x)) (rows[domOf(x.m)] = rows[domOf(x.m)] || []).push({ a, m: x.m, t: x.t, st: stat(a) }); for (const d of G.no) rows[d] = rows[d] || [];
+    const { ids: _, ...left } = await this.leftHeld(set);
     const list = await Promise.all(Object.entries(rows).map(async ([d, l]) => { const w = await Promise.all(l.sort((a, b) => a.t - b.t).map(async (x) => ({ ...x, ...await u(x.a) }))); return { d, no: shutTo(set, d) ? 1 : 0, n: w.filter((x) => !x.st).length, open: w.filter((x) => x.n).length, l: w }; }));
     const tmp = await this.throwAway(list.map((x) => x.d)); for (const x of list) if (tmp && tmp[x.d]) x.tmp = 1;
-    return { seen: all.length, held: [...hold.values()].filter((x) => !x.ok).length, gate: { on: !!set, all: G.all, tmp: !!tmp, list: list.sort((a, b) => b.l.length - a.l.length || (a.d < b.d ? -1 : 1)), n: far.length, open, maybe: far.filter(([, x]) => x.g === undefined).length, doms: Object.entries(doms).sort((a, b) => b[1] - a[1]).slice(0, 40) },
+    return { seen: all.length, held: [...hold.values()].filter((x) => !x.ok).length, left, gate: { on: !!set, all: G.all, tmp: !!tmp, list: list.sort((a, b) => b.l.length - a.l.length || (a.d < b.d ? -1 : 1)), n: far.length, open, maybe: far.filter(([, x]) => x.g === undefined).length, doms: Object.entries(doms).sort((a, b) => b[1] - a[1]).slice(0, 40) },
       groups: await Promise.all(groups.map((l) => Promise.all(l.sort((a, b) => a.t - b.t).map(async (x) => ({ ...x, ...await u(x.a) }))))) };
   }
 
@@ -613,13 +616,19 @@ export class CardBank {
       else if (body.on === true) await this.state.storage.put('gate', { at: Date.now() }); else if (body.on === false) await this.state.storage.delete('gate'); else return say({ error: 'bad' }, 400);
       return say(await this.alike());
     }
+    if (path === '/hold/free') {   // those held by their name alone go free together, at the owner's word; those that share a device or were emptied stay, to be looked at
+      if (!own || request.method !== 'POST') return say({ error: 'owner' }, 403);
+      const st = this.state.storage, { ids } = await this.leftHeld(await st.get('gate'));
+      for (const a of ids) { const x = await st.get('hold:' + a); if (x && !x.ok && !x.by) await st.delete('hold:' + a); }
+      return say({ ...await this.alike(), n: ids.length });
+    }
     if (path === '/hold' || path === '/hold/see' || path === '/hold/back') {
       if (!own) return say({ error: 'owner' }, 403);
       const st = this.state.storage, ids = [...new Set((Array.isArray(body.ids) ? body.ids : []).map(String))]; if (!ids.length || ids.length > 5000 || ids.includes(h)) return say({ error: 'bad' }, 400);
       for (const a of ids) if (!/^[0-9a-f]{8,64}$/.test(a) || !(await st.get('em:' + a))) return say({ error: 'bad' }, 400);
       if (path === '/hold') {
         if (typeof body.ok !== 'boolean') return say({ error: 'bad' }, 400);
-        const put = {}; for (const a of ids) { const x = await st.get('hold:' + a); if (body.ok || !x || x.ok) put['hold:' + a] = { at: Date.now(), ...(body.ok ? { ok: 1 } : { by: 1 }) }; }
+        const put = {}; for (const a of ids) { const x = await st.get('hold:' + a); if (body.ok || !x || !x.by) put['hold:' + a] = { at: Date.now(), ...(body.ok ? { ok: 1 } : { by: 1 }) }; }
         await this.putAll(put); return say(await this.alike());
       }
       const c = { x: 0, g: 0, h: 0, c: 0 }; let sum = 0; for (const a of ids) for (const [k, l] of Object.entries((await this.user(a)).s)) { c[fin(k)] += l.length; sum += l.length; }
@@ -629,7 +638,7 @@ export class CardBank {
       }
       /* all they hold goes back where it was drawn from, and they are held first, so nothing moves meanwhile. `sum` is what the owner was shown */
       if (!sum || sum !== Number(body.sum)) return say({ error: 'changed' }, 409);
-      { const put = {}; for (const a of ids) { const x = await st.get('hold:' + a); if (!x || x.ok) put['hold:' + a] = { at: Date.now(), by: 1 }; } await this.putAll(put); }
+      { const put = {}; for (const a of ids) { const x = await st.get('hold:' + a); if (!x || !x.by) put['hold:' + a] = { at: Date.now(), by: 1 }; } await this.putAll(put); }
       for (const a of ids) { const v = await this.user(a), l = Object.entries(v.s).flatMap(([k, nos]) => nos.map((no) => [k, no])); if (l.length) await st.put({ ['m:' + a]: v, ...await this.toLot(v, l) }); }
       return say({ ...await this.alike(), n: sum, lot: await this.lotSum(D) });
     }
