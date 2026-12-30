@@ -9814,7 +9814,14 @@ button.bar-row::after{ top:-4px; bottom:-4px; }
   html[data-ui="new"] #main .btn-add:not(.mb-add){ border-color:var(--nu-btn); background:var(--nu-btn); color:var(--nu-btn-ink); }
   html[data-ui="new"] #main .btn-danger:not(.mb-add){ color:#C4314B; } html[data-ui="new"][data-theme="dark"] #main .btn-danger:not(.mb-add){ color:#FF8A9C; }
   html[data-ui="new"] #main .gev-code-row{ margin:14px 0 0; padding:16px 18px; border-radius:22px; background:var(--nu-card); border:1px solid var(--nu-line); box-shadow:var(--nu-shadow); }
+  /* สีหน้าโปรไฟล์: the reader's colour on the page's headings and on the edge of its cards (--pacc, applyLayout). The old look's rules for it lost
+     to this block, so a colour was kept and showed nowhere (the owner, 31 Dec 2026). A little ink in it by day, a little white by night, to be read */
+  html[data-ui="new"] #main[style*="--pacc"]{ --pacc-t:color-mix(in srgb, var(--pacc) 82%, #1C1329); }
+  html[data-ui="new"][data-theme="dark"] #main[style*="--pacc"]{ --pacc-t:color-mix(in srgb, var(--pacc) 58%, #fff); }
+  html[data-ui="new"] #main[style*="--pacc"] > h3.section-label, html[data-ui="new"] #main[style*="--pacc"] .lay-z > .section-label{ color:var(--pacc-t); }
+  html[data-ui="new"] #main[style*="--pacc"] :is(.lay-card, .kami-feature, .backup-card, .fb-card, .iam-link, .ck-book){ border-color:color-mix(in srgb, var(--pacc) 55%, var(--nu-line)); }
   html[data-ui="new"] #main .lay-z{ margin-top:0; } html[data-ui="new"] #main .lay-z > .section-label{ margin-top:38px; }
+  html[data-ui="new"] body.lay-editing #main .lay-z{ margin-top:34px; }   /* while arranging, room for each zone's name and buttons: they lay over the zone above */
   /* the bottom menu's picker on the profile page: a small copy of the bar itself (#nav-container .glass-nav), each tab a reader can
      change on a pill of its own, the one being changed in the bar's pink, Profile bare because it stays; under it the tabs to choose from */
   html[data-ui="new"] #main .lay-slots{ display:flex; gap:3px; width:100%; max-width:492px; box-sizing:border-box; padding:6px; border:1px solid var(--nu-line); border-radius:999px; background:var(--nu-card); box-shadow:var(--nu-shadow); }
@@ -31155,7 +31162,13 @@ function visitsPages(D){
    missing today (no birthday, no event) keeps its place for when it returns.
    On a wide screen the two home columns each keep their own zones. */
 const LAYOUT_KEY = '48thdb-layout';
-let _bootLayout = null, _bootLayoutFor = '', _authKnown = false, _layWait = false;   // _layWait: changed before the account's own could be read
+let _bootLayout = null, _bootLayoutFor = '', _authKnown = false;
+/* A change goes up as the change itself, part by part (home, profile, nav, bg …), and waits in `48thdb-layout-ops:<uid>`
+   { k:{ part: value | null taken off }, t:{ part: when } } until the account has it. A save that never arrived (a page closed at once, a
+   refusal, no line) used to be thrown away without a word, and the next visit put the account's older copy back over it (the owner,
+   31 Dec 2026: "จัดได้แต่ไม่บันทึก"). The account keeps when each part was last changed too (layout.at), so a change that waited here
+   never goes over a newer one made on another device. */
+let _layOps = null, _layOpsFor = '', _layBase = {}, _layAt = {}, _layRead = '', _layTry = 0, _layT = 0, _layTold = false;   // _layBase: as last read or kept; _layRead: the uid whose own has been read
 try{ const s = JSON.parse(localStorage.getItem(LAYOUT_KEY) || 'null'); if(s && s.uid){ _bootLayout = s.layout || null; _bootLayoutFor = s.uid; } }catch(e){}
 const LAYOUT_ZONES = {
   home: [
@@ -31272,7 +31285,7 @@ function applyLayout(page, root){
     const a = LAYOUT_ACC.find(x => x.k === (myLayout().acc || '')) || LAYOUT_ACC[0];
     const km = a.k === 'oshi' && state.kamiOshi ? getMember(state.kamiOshi) : null;
     const c = a.k === 'oshi' ? (km ? getGroup(km.groupId).color : '') : a.c;
-    if(c) box.style.setProperty('--pacc', c); else box.style.removeProperty('--pacc');
+    for(const el of [box, root]) if(c) el.style.setProperty('--pacc', c); else el.style.removeProperty('--pacc');
   }
   if(!L && !edit) return;
   const order = zoneOrder(page);
@@ -31359,9 +31372,12 @@ function applyDash(root){
   });
 }
 function applyLayoutAll(){
-  if(state.layoutEdit && state.view !== (state.layoutEdit === 'home' ? 'feed' : 'profile')){ state.layoutEdit = null; state.layoutDraft = null; }
+  if(state.layoutEdit && state.view !== (state.layoutEdit === 'home' ? 'feed' : 'profile')){   // left by Back or a swipe, not by เสร็จ: what was arranged is kept all the same
+    if(layDraftKeep()) toast(isEN() ? 'Your arrangement is saved' : 'บันทึกที่จัดไว้แล้ว');
+    state.layoutEdit = null; state.layoutDraft = null; }
   applyBackground();
   const main = document.getElementById('main');
+  if(main && state.view !== 'profile') main.style.removeProperty('--pacc');
   if(main && state.view === 'feed'){ applyLayout('home', main); applyDash(main); }
   if(main && state.view === 'profile') applyLayout('profile', main);
   layoutChrome();
@@ -31384,12 +31400,55 @@ function cleanLayout(L){
   if(!out.nav || JSON.stringify(out.nav) === JSON.stringify(NAV_DEFAULT)) delete out.nav;
   return Object.keys(out).length ? out : null;
 }
+function layOps(uid){
+  if(_layOpsFor !== uid){ _layOpsFor = uid; _layOps = null; try{ const o = uid && JSON.parse(localStorage.getItem(LAYOUT_KEY + '-ops:' + uid) || 'null'); if(o && o.k && o.t) _layOps = o; }catch(e){} }
+  return _layOps;
+}
+function layOpsKeep(uid, o){
+  _layOpsFor = uid; _layOps = o;
+  try{ if(o) localStorage.setItem(LAYOUT_KEY + '-ops:' + uid, JSON.stringify(o)); else localStorage.removeItem(LAYOUT_KEY + '-ops:' + uid); }catch(e){}
+}
+function layCopyKeep(uid){ try{ localStorage.setItem(LAYOUT_KEY, JSON.stringify({ uid, layout: state.layout })); }catch(e){} }
 function saveLayout(){
   state.layout = cleanLayout(state.layout);
-  try{ localStorage.setItem(LAYOUT_KEY, JSON.stringify({ uid: state.account && state.account.uid, layout: state.layout })); }catch(e){}
-  if(fbAuth.currentUser && _acctRead !== fbAuth.currentUser.uid){ _layWait = true; return; }   // goes up once the account's own is known (accountIn)
-  if(fbAuth.currentUser && !fbAuth.currentUser.isAnonymous)
-    fbDb.collection('users').doc(fbAuth.currentUser.uid).set({ layout: state.layout ? JSON.parse(JSON.stringify(state.layout)) : null }, { mergeFields:['layout'] }).catch(() => {});
+  const uid = state.account && state.account.uid; if(!uid) return;
+  const now = state.layout || {}, was = layOps(uid) || { k:{}, t:{} }, o = { k:{ ...was.k }, t:{ ...was.t } }; let n = 0;
+  for(const p of new Set([...Object.keys(_layBase), ...Object.keys(now)])){
+    if(JSON.stringify(_layBase[p] ?? null) === JSON.stringify(now[p] ?? null)) continue;
+    o.k[p] = now[p] ?? null; o.t[p] = Math.max(Date.now(), (_layAt[p] || 0) + 1); n++;   // never before what this device has seen, however its clock is set
+  }
+  _layBase = JSON.parse(JSON.stringify(now));
+  layCopyKeep(uid);
+  if(n){ layOpsKeep(uid, o); laySend(); }
+}
+async function laySend(){
+  const u = fbAuth.currentUser, o = u && !u.isAnonymous && layOps(u.uid); clearTimeout(_layT);
+  if(!o || _layRead !== u.uid) return;   // goes up once the account's own is known (layIn)
+  const at = { ..._layAt, ...o.t };
+  const slow = setTimeout(layTell, 12e3);
+  try{
+    await fbDb.collection('users').doc(u.uid).set({ layout: JSON.parse(JSON.stringify({ ...(state.layout || {}), at })) }, { mergeFields:['layout'] });
+    if(_layOpsFor === u.uid && _layOps === o){ _layAt = at; layOpsKeep(u.uid, null); _layTry = 0; }
+    if(_layTold && !_layOps){ _layTold = false; toast(isEN() ? 'Saved to your account' : 'บันทึกเข้าบัญชีแล้ว'); }
+  }catch(e){
+    try{ console.warn('layout', e); }catch(x){}
+    layTell(); clearTimeout(_layT); _layT = setTimeout(laySend, [15e3, 60e3, 300e3][Math.min(_layTry++, 2)]);
+  }finally{ clearTimeout(slow); }
+}
+function layTell(){ if(_layTold) return; _layTold = true; toast(isEN() ? 'Kept on this device. It could not reach your account yet, and will try again' : 'เก็บไว้ในเครื่องนี้แล้ว แต่ยังส่งเข้าบัญชีไม่ได้ จะลองให้ใหม่เอง', 5000); }
+window.addEventListener('online', () => laySend());
+/* The account's own arrangement has come: what waited here goes over it where it is the newer of the two. True when the page should be drawn again. */
+function layIn(uid, stored){
+  const was = JSON.stringify(state.layout || null), { at, ...lay } = stored || {}, o = layOps(uid);
+  _layAt = at || {}; _layRead = uid;
+  if(o){
+    for(const p of Object.keys(o.k)) if((o.t[p] || 0) > (_layAt[p] || 0)){ if(o.k[p] === null) delete lay[p]; else lay[p] = o.k[p]; } else{ delete o.k[p]; delete o.t[p]; }
+    layOpsKeep(uid, Object.keys(o.k).length ? o : null);
+  }
+  state.layout = Object.keys(lay).length ? lay : null; _layBase = JSON.parse(JSON.stringify(lay));
+  layCopyKeep(uid);
+  if(_layOps) laySend();
+  return JSON.stringify(state.layout) !== was;
 }
 function setLayout(patch){
   state.layout = { ...(state.layout || {}), ...patch };
@@ -31409,10 +31468,22 @@ function enterLayoutEdit(page){
   state.view = page === 'home' ? 'feed' : 'profile';
   state.selectedEvent = null; state.selectedId = null; state.dayOf = null;
   render(); pushHistory();
-  window.scrollTo(0, 0);
+  // the profile's zones come after the account, the cat and (the owner's) the desk: from the top of the page nothing to move was in sight
+  const z = page === 'profile' && [...document.querySelectorAll('#main .lay-z')].sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0], bar = document.querySelector('.lay-bar');
+  window.scrollTo(0, z ? Math.max(0, z.getBoundingClientRect().top + window.scrollY - (bar ? bar.offsetHeight : 0) - 44) : 0);
 }
+/* what has been arranged so far goes into the layout and is saved; true when it changed anything */
+function layDraftKeep(){
+  const pg = state.layoutEdit, d = state.layoutDraft; if(!pg || !d) return false;
+  const was = JSON.stringify(cleanLayout(state.layout));
+  state.layout = cleanLayout(JSON.parse(JSON.stringify({ ...(state.layout || {}), [pg]: d[pg], ...(pg === 'home' ? { dash: d.dash } : {}) })));
+  if(JSON.stringify(state.layout) === was) return false;
+  saveLayout(); return true;
+}
+addEventListener('pagehide', layDraftKeep);
+document.addEventListener('visibilitychange', () => { if(document.hidden) layDraftKeep(); else if(layOps((state.account && state.account.uid) || '')) laySend(); });
 function leaveLayoutEdit(save){
-  if(save){ state.layout = { ...(state.layout || {}), [state.layoutEdit]: state.layoutDraft[state.layoutEdit], ...(state.layoutEdit === 'home' ? { dash: state.layoutDraft.dash } : {}) }; saveLayout(); }
+  if(save) layDraftKeep();
   state.layoutEdit = null; state.layoutDraft = null;
   render();
 }
@@ -36004,7 +36075,7 @@ function trackPut(root, m){ if(!root || !m.size) return; root.querySelectorAll('
 function renderMain(){
   // a redraw nobody pressed for waits while a row is being swiped (swipeBusy); one the reader asked for goes at once
   clearTimeout(_hzDeferT);
-  if(Date.now() - _tapAt > 400 && swipeBusy()){ _hzDeferT = setTimeout(renderMain, 300); return; }
+  if(_lay || _td || (Date.now() - _tapAt > 400 && swipeBusy())){ _hzDeferT = setTimeout(renderMain, 300); return; }   // nor while a zone is carried: drawn anew under the finger, it fell back where it was
   if(typeof teeBackCheck === 'function') teeBackCheck();
   // selectedSingle only means anything on the single view. Clearing it here
   // rather than in each caller keeps it from lingering in a history snapshot
@@ -36770,14 +36841,14 @@ function importOshi(){
 }
 
 let _toastTimer = null;
-function toast(msg){
+function toast(msg, ms = 2000){
   let el = document.querySelector('.toast');
   if(!el){ el = document.createElement('div'); el.className='toast'; document.body.appendChild(el); }
   el.textContent = msg;
   localize(el);
   requestAnimationFrame(()=> el.classList.add('show'));
   clearTimeout(_toastTimer);
-  _toastTimer = setTimeout(()=> el.classList.remove('show'), 2000);
+  _toastTimer = setTimeout(()=> el.classList.remove('show'), ms);
 }
 
 // Copies the link to whatever is on screen. navigator.share is offered first on
@@ -44281,6 +44352,7 @@ async function authIn(user, late){   // late(): someone else has signed in meanw
   const uid = user ? user.uid : '', wasAccount = state.account && state.account.uid, wasOwner = state.isOwner;
   if(user) inMark(!user.isAnonymous); else if(wasAccount) inMark(false);
   if(_acctRead !== uid) _acctRead = '';
+  if(_layRead !== uid) _layRead = '';
   _oshiFor = uid;
   if(halfIn(user)){ await vfLook().catch(() => {}); if(late()) return; }   // the link may have been pressed in another tab, or on another device
   if(user && !user.isAnonymous && !halfIn(user)){
@@ -44289,6 +44361,8 @@ async function authIn(user, late){   // late(): someone else has signed in meanw
     state.account = { name: user.displayName || p.displayName || user.email || 'ผู้ใช้', email: user.email || '', loggedIn:true, uid,
       photo: user.photoURL || p.photoURL || null, ...(wasAccount === uid && state.account.avatar ? { avatar:state.account.avatar } : {}) };
     noteSignup(user); _meowCloudRead = _qzCloudRead = _ckCloudRead = _socCloudRead = false;
+    // until the account answers, this reader's arrangement is the device's copy of it: it stood back in the usual order for as long as the reads below took
+    if(wasAccount !== uid){ state.layout = _bootLayoutFor === uid ? _bootLayout : null; _bootLayoutFor = ''; _layAt = {}; _layBase = JSON.parse(JSON.stringify(state.layout || {})); }
   } else {
     state.account = null;
   }
@@ -44296,6 +44370,7 @@ async function authIn(user, late){   // late(): someone else has signed in meanw
   if(uid && _oshiOps['']){ const o = _oshiOps[''], was = oshiOps(uid) || { m:{} }; oshiOpsKeep(uid, { ...was, ...o, m:{ ...was.m, ...o.m } }); delete _oshiOps['']; }
   listenGE();   // the results need nothing below; started first, the dashboard has them sooner
   const oshiP = loadOshiData();   // nor does the reader's own copy wait on anything
+  oshiP.then(d => { if(!late() && state.account && !d.failed && _layRead !== uid && layIn(uid, d.layout)) calmRender(() => { if(!state.posterOf && !state.editingId) render(); }); });   // their arrangement at once, not after the owner's reads
   const owner = await checkOwner(); if(late()) return;
   state.isOwner = owner;
   const helper = !FRAMED_OUT && !owner && await checkGEHelper(); if(late()) return;
@@ -44355,18 +44430,16 @@ function accountIn(uid, d){
   if(d.failed){ const c = uid && oshiCopy(uid); oshiSet(uid, c ? c.l : [], c ? c.k : null); }
   else{ _acctRead = uid; oshiSet(uid, d.oshi, d.kamiOshi); oshiCopyKeep(uid); }
   if(JSON.stringify([state.oshi, state.kamiOshi]) !== was) changed = true;
-  // the reader's own arrangement; a guest or someone signed out gets the site as it comes
-  let lay = null;
-  if(signed) lay = _layWait ? { ...(d.layout || {}), ...(state.layout || {}) } : d.failed ? (_authKnown ? state.layout : _bootLayoutFor === uid ? _bootLayout : null) : d.layout || null;
-  if(JSON.stringify(lay) !== JSON.stringify(_authKnown ? state.layout : _bootLayout)) changed = true;
+  // the reader's own arrangement (layIn); a guest or someone signed out gets the site as it comes
+  if(signed){ if(!d.failed && _layRead !== uid && layIn(uid, d.layout)) changed = true; }
+  else{ if(state.layout || (!_authKnown && _bootLayout)) changed = true; state.layout = null; _layBase = {}; _layAt = {}; }
   // a guest's invitation waits for sign-in to settle, then needs drawing
   if(!_authKnown && !signed && !tipSeen('guest') && state.view === 'feed') changed = true;
-  state.layout = lay; _authKnown = true;
+  _authKnown = true;
   if(!signed) try{ localStorage.removeItem(LAYOUT_KEY); }catch(e){}
   if(d.failed) return changed;
   if(oshiOps(uid)) oshiSend();
   if(signed){
-    if(_layWait){ _layWait = false; saveLayout(); } else try{ localStorage.setItem(LAYOUT_KEY, JSON.stringify({ uid, layout:lay })); }catch(e){}
     if(d.avatar && state.account.avatar !== d.avatar){ state.account.avatar = d.avatar; changed = true; }
     meowFromAccount(d.meow || null);
     if(quizFromAccount(d.quiz || null)) changed = true;
