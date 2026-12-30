@@ -16477,6 +16477,8 @@ const EN = {
   'ผังที่นั่ง Theater 6 และราคาบัตร': 'Theater 6 seating and ticket prices',
   'จอภาพยนตร์': 'Screen',
   'กฎของงาน': 'Rules of the event',
+  'หน้าต่าง Google ปิดไปก่อนเข้าสู่ระบบเสร็จ ลองใหม่อีกครั้ง': 'The Google window closed before you were signed in. Try again.',
+  'เบราว์เซอร์กันหน้าต่าง Google ไว้ อนุญาตป๊อปอัปแล้วลองใหม่': 'Your browser blocked the Google window. Allow pop-ups and try again.',
   'ร่วมกิจกรรมด้วย Digital Event Ticket ใบละ 250 บาท ขายทาง iAM Shop 28 ธ.ค. 2026 12:00 – 10 ม.ค. 2027 19:00 น.': 'The booths take a Digital Event Ticket, 250 THB each, sold in the iAM Shop 28 Dec 2026, 12:00 – 10 Jan 2027, 19:00',
   'บัตรใช้ได้เฉพาะในงานนี้ และแลกคืนไม่ได้ เวลาของกิจกรรมมีจำกัด กรุณาบริหารการใช้บัตรด้วยตัวเอง': 'Tickets are for this event only and cannot be exchanged back. Time at the booths is limited, so plan how you use them',
   'ปิดรับแถวกิจกรรมก่อนหมดเวลา 15 นาที หมดสัญญาณตัดรอบแล้วทีมงานนับแฟนคลับต่ออีก 10 ท่านแล้วตัดแถว (จำนวนอาจปรับตามเวลาหน้างาน)': 'Queues close 15 minutes before each round ends. After the signal the staff count 10 more fans and cut the line (the number may change with the time left)',
@@ -18185,6 +18187,11 @@ function bindNuGn(){
   nuGnMQ.addEventListener('change', () => { if(!nuGnMQ.matches) nuGnClose(true); });
 }
 
+/* Google's window can stop on a white page in English, "missing initial state": the phone dropped what Firebase keeps in that window,
+   mostly when the site is open inside another app or from the Home Screen (a fan's screenshot, 30 Dec 2026). What to do then. */
+const googleStuck = () => isEN() ? 'If you see a white page saying “missing initial state”, close it and open 48thdb.com in Safari or Chrome itself, not inside another app.'
+  : 'ถ้าเจอหน้าขาวที่เขียนว่า “missing initial state” ให้ปิดแล้วเปิด 48thdb.com ใน Safari หรือ Chrome โดยตรง ไม่ผ่านแอปอื่น';
+const googleShut = e => /^auth\/(popup-closed|cancelled-popup)/.test((e && e.code) || '');
 function authErrorText(err){
   const T = {
     'auth/email-already-in-use':'อีเมลนี้มีบัญชีอยู่แล้ว ลองเข้าสู่ระบบแทน',
@@ -18199,7 +18206,10 @@ function authErrorText(err){
     'auth/network-request-failed':'เชื่อมต่ออินเทอร์เน็ตไม่ได้',
     'auth/missing-email':'กรุณาใส่อีเมล',
     'auth/credential-already-in-use':'บัญชี Google นี้ใช้กับบัญชีอื่นของเว็บอยู่แล้ว',
+    'auth/popup-closed-by-user':'หน้าต่าง Google ปิดไปก่อนเข้าสู่ระบบเสร็จ ลองใหม่อีกครั้ง',
+    'auth/popup-blocked':'เบราว์เซอร์กันหน้าต่าง Google ไว้ อนุญาตป๊อปอัปแล้วลองใหม่',
   };
+  T['auth/cancelled-popup-request'] = T['auth/popup-closed-by-user'];
   const th = (err && T[err.code]) || (err && err.message) || 'เกิดข้อผิดพลาด ลองใหม่อีกครั้ง';
   return isEN() ? (toEn(th) ?? th) : th;
 }
@@ -36339,8 +36349,11 @@ function attachMainEvents(){
   }
   const googleBtn = document.getElementById('google-signin-btn');
   if(googleBtn){
+    let asked = 0;
     googleBtn.addEventListener('click', async ()=>{
       if(FB_OFF){ fbPress(); return; }
+      // still waiting after a while: the words are there when the reader closes a window that got stuck, for then nothing may ever come back
+      clearTimeout(asked); asked = setTimeout(() => { const p = document.getElementById('auth-status'); if(p && googleBtn.isConnected){ p.textContent = googleStuck(); p.classList.remove('is-ok'); p.style.display = 'block'; } }, 20000);
       try{
         const provider = new firebase.auth.GoogleAuthProvider();
         if(fbAuth.currentUser && fbAuth.currentUser.isAnonymous){
@@ -36359,10 +36372,11 @@ function attachMainEvents(){
         } else {
           await fbAuth.signInWithPopup(provider);
         }
-        authDone();
+        clearTimeout(asked); authDone();
       }catch(err){
+        clearTimeout(asked);
         const statusEl = document.getElementById('auth-status');
-        if(statusEl){ statusEl.textContent = authErrorText(err); statusEl.classList.remove('is-ok'); statusEl.style.display='block'; }
+        if(statusEl){ statusEl.textContent = authErrorText(err) + (googleShut(err) ? ' · ' + googleStuck() : ''); statusEl.classList.remove('is-ok'); statusEl.style.display='block'; }
       }
     });
   }
@@ -42841,7 +42855,7 @@ function cardsCtx(){
     linkGoogle:async () => { const en = isEN();   // a Google account tied to this one, so the album stays where it is: '' when done, else what to tell the reader
       try{ await fbAuth.currentUser.linkWithPopup(new firebase.auth.GoogleAuthProvider()); await fbAuth.currentUser.getIdToken(true); return ''; }
       catch(e){ const c = (e && e.code) || ''; if(c === 'auth/provider-already-linked'){ try{ await fbAuth.currentUser.getIdToken(true); return ''; }catch(x){ return authErrorText(x); } }
-        return c === 'auth/popup-closed-by-user' || c === 'auth/cancelled-popup-request' ? (en ? 'The Google window was closed first. Try again.' : 'ปิดหน้าต่าง Google ก่อนยืนยัน ลองใหม่อีกครั้ง') : c === 'auth/popup-blocked' ? (en ? 'Your browser blocked the Google window. Allow pop-ups and try again.' : 'เบราว์เซอร์กันหน้าต่าง Google ไว้ อนุญาตป๊อปอัปแล้วลองใหม่')
+        return c === 'auth/popup-closed-by-user' || c === 'auth/cancelled-popup-request' ? (en ? 'The Google window was closed first. Try again.' : 'ปิดหน้าต่าง Google ก่อนยืนยัน ลองใหม่อีกครั้ง') + ' · ' + googleStuck() : c === 'auth/popup-blocked' ? (en ? 'Your browser blocked the Google window. Allow pop-ups and try again.' : 'เบราว์เซอร์กันหน้าต่าง Google ไว้ อนุญาตป๊อปอัปแล้วลองใหม่')
           : c === 'auth/credential-already-in-use' || c === 'auth/email-already-in-use' ? (en ? 'That Google account already has an account here. Pick another, or sign in with it.' : 'บัญชี Google นี้มีบัญชีเว็บอยู่แล้ว เลือกบัญชีอื่น หรือเข้าสู่ระบบด้วยบัญชีนั้น') : authErrorText(e); } },
     signIn:() => { _authTo = 'cards'; state.view = 'auth'; render(); pushHistory(); },
     openCards:() => { state.view = 'cards'; state.cardTab = 'album'; state.cardSet = ''; state.selectedId = null; state.selectedEvent = null; render(); pushHistory(); window.scrollTo(0, 0); },
