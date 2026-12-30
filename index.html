@@ -8045,6 +8045,13 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
   @media (prefers-reduced-motion:reduce){ .meow-rb{ transition:none; } }
   @keyframes meowUp{ 0%{ opacity:0; transform:translateY(0) scale(.7); } 18%{ opacity:1; transform:scale(1); } 100%{ opacity:0; transform:translate(6px,-34px) scale(1.05); } }
   /* the sheet: her home */
+  .share-sheet.is-bye{ align-items:center; }
+  .is-bye .share-panel{ width:min(340px, calc(100% - 48px)); padding:28px 22px 14px; border-radius:28px; text-align:center; transform:scale(.88); transition:transform .32s cubic-bezier(.2,1.5,.4,1), opacity .2s ease; }
+  :root[data-theme="dark"] .is-bye .share-panel{ background:#241B30; }
+  .is-bye b{ display:block; font-size:23px; font-weight:600; line-height:1.3; } .is-bye p{ margin:4px 0 22px; font-size:17px; line-height:1.5; color:var(--ink-soft); text-wrap:balance; }
+  .is-bye button{ display:block; width:100%; min-height:48px; border:0; border-radius:999px; font:inherit; font-size:16px; font-weight:600; cursor:pointer; transition:scale .12s; } .is-bye button:active{ scale:.97; }
+  .bye-stay{ background:#E4457E; color:#fff; } .bye-go{ margin-top:4px; background:none; color:var(--ink-soft); }
+  @media (prefers-reduced-motion:reduce){ .is-bye .share-panel{ transform:none; transition:opacity .18s ease; } }
   .meow-sheet .share-panel{ padding-bottom:calc(16px + env(safe-area-inset-bottom)); }
   .meow-room{ position:relative; height:132px; margin:0 0 10px; border-radius:var(--r-card); overflow:hidden; border:1.5px solid var(--line); isolation:isolate;
     background:linear-gradient(#FFE2EE 0 70%, #F2CDB7 70% 72%, #F6DACA 72%); }
@@ -39526,6 +39533,21 @@ function saveShareBlob(blob, name, said){
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   toast(said || (isEN() ? 'Image saved' : 'บันทึกรูปแล้ว'));
 }
+/* a wink before anyone signs out (the owner's words, 30 Dec 2026), and a way to change their mind */
+function openBye(){
+  const en = isEN(), el = document.createElement('div'); closeShareSheet();
+  el.className = 'share-sheet is-bye';
+  el.innerHTML = `<div class="share-back" data-share="close"></div>
+    <div class="share-panel" role="alertdialog" aria-labelledby="bye-t" aria-describedby="bye-d"><b id="bye-t">${en ? 'Hey! Where are you off to?' : 'แหนะ! จะไปไหน?'}</b><p id="bye-d">${en ? 'Switching accounts? 😂' : 'สลับแอ็กเคานต์อยู่เหรอ? 😂'}</p>
+      <button class="bye-stay" data-share="close">${en ? 'I’ll stay' : 'อยู่ต่อ'}</button><button class="bye-go">${en ? 'Sign out' : 'ออกจากระบบ'}</button></div>`;
+  document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show')); el.querySelector('.bye-stay').focus({ preventScroll:true });
+  el.addEventListener('keydown', e => { if(e.key === 'Escape'){ e.stopPropagation(); closeShareSheet(); } });
+  el.addEventListener('click', async e => {
+    if(e.target.closest('[data-share="close"]')){ closeShareSheet(); return; }
+    if(!e.target.closest('.bye-go')) return;
+    closeShareSheet(); state.profileMenuOpen = false; state.view = 'browse'; await fbAuth.signOut();
+  });
+}
 function closeShareSheet(){
   _shareDark = null; if(_meowRoom) closeMeowRoom(); if(_meowSheet) closeMeowSheet();   // going back from them leaves the room too, and stops her home
   document.querySelectorAll('.share-sheet').forEach(x => x.remove());
@@ -43402,11 +43424,7 @@ function bindDelegatedEvents(){
       state.profileMenuOpen = !state.profileMenuOpen;
       renderProfileSlot();
     }
-    else if(action==='sign-out'){
-      state.profileMenuOpen=false;
-      state.view='browse';
-      await fbAuth.signOut();
-    }
+    else if(action==='sign-out') openBye();
     else if(action==='auth-switch-mode'){
       state.authMode = el.dataset.mode;
       renderMain();
