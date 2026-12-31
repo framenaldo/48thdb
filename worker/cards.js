@@ -164,8 +164,10 @@ function fair(give, want, any) {
   return fin(want[0]) === f ? give.length === 1 : ABOVE[f] === fin(want[0]) && give.length === FOR;
 }
 /* the New Year cards (the owner, 31 Dec 2026), four looks, `n`: off the ladder of levels, so one is swapped for another New Year card, one for one (`fair` and
-   `payOf` say so by themselves, since `n` stands in neither ABOVE nor BELOW). They are `D.ny`, never in `D.series`: no song set, badge, quiz or daily pack knows of them */
+   `payOf` say so by themselves, since `n` stands in neither ABOVE nor BELOW). They are `D.ny`, never in `D.series`: no song set, badge, quiz or daily pack knows of them.
+   Each look is a gift box everyone may open once, for its own hours of 1 January, `from` to `to` (CARD_NY in index.html), by this clock and never the reader's */
 const cnt = (x) => x.g + x.h + x.c + (x.x || 0) + (x.n || 0), nyOf = (D) => D.ny || [], anySet = (D, id) => D.series.find((s) => s.id === id) || nyOf(D).find((s) => s.id === id);
+const nyOpen = (s, now = Date.now()) => now >= Date.parse(s.from), nyOver = (s, now = Date.now()) => now > Date.parse(s.to), NY_LATE = 3 * 60e3;   // who pressed in time and was kept waiting in the crowd is not turned away: so long after a box has shut on the page, the bank still takes it
 const KEY = /^[a-z][a-z0-9-]{0,31}:[a-z]+-[\w-]{1,40}:[chgxn]$/;
 const M_TH = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
 
@@ -284,12 +286,12 @@ function summary(c, D, qs) {
 /* a link that hands out packs: taken to the last one, closed or past its day, or still open */
 const giftSt = (g, h) => (h && g.got.includes(h) ? 'had' : g.got.length >= g.n ? 'out' : g.end || g.exp < Date.now() ? 'ended' : 'ok');
 /* a check-in's card: any level, a Gold hard to come by (the owner, 26 Dec 2026; only Holo or Gold before) */
-const CK_ODDS = { c: 60, h: 38, g: 2 }, X_TOP = .01;
+const CK_ODDS = { c: 60, h: 38, g: 2 }, X_TOP = .01, CROWD = 40;
 export class CardBank {
   constructor(state) { this.state = state; this.data = null; this.dataAt = 0; this.boot = crypto.randomUUID().slice(0, 8); this.moves = 0; this.sum = null; }
   /* how the lots stand, by a stamp that changes with every card out or back: the owner's page asks every few seconds and is sent the figures only when they moved */
   async leftNow(D) {
-    const v = `${this.boot}.${this.moves}`;
+    const v = `${this.boot}.${this.moves}.${this.nyN || 0}`;
     if (!this.sum || this.sum.v !== v) this.sum = { v, lot: await this.lotSum(D), ny: await this.nySum(D) };
     return this.sum;
   }
@@ -453,7 +455,7 @@ export class CardBank {
   boxSt(u, day) { const b = u.bx, wd = new Date(day + 'T00:00:00Z').getUTCDay(), go = wd > 0 && wd < 6 ? 'ready' : 'off'; return !b ? go : b.w && !b.o ? 'won' : b.d !== day ? go : b.w ? 'opened' : 'lost'; }
   packs(u, day, L) {
     const ch = u.ch && u.ch.day === day ? u.ch.st : 'ready';
-    return { wk: !hadWeek(u, day) && !byDay(u, day), dy: daySt(u, day), dyOn: byDay(u, day), ch, chType: chType(), chSum: !!(ch !== 'ready' && ch !== 'playing' && u.ch.log), cat: u.cat ? addDays(u.cat, CAT_EVERY) : day, catTo: catUsed(u), ck: u.ck, gift: (u.gf || []).map((g) => ({ c: g.c, each: g.each, name: g.name, ...(g.ny ? { ny: 1 } : {}) })), bd: this.due(u), bdOn: this.due(u) > 0 && u.bo !== day, bx: this.boxSt(u, day), x: L.x, out: L.none ? 'soon' : L.left ? '' : 'gone', sets: L.sets, ny: L.ny };
+    return { wk: !hadWeek(u, day) && !byDay(u, day), dy: daySt(u, day), dyOn: byDay(u, day), ch, chType: chType(), chSum: !!(ch !== 'ready' && ch !== 'playing' && u.ch.log), cat: u.cat ? addDays(u.cat, CAT_EVERY) : day, catTo: catUsed(u), ck: u.ck, gift: (u.gf || []).map((g) => ({ c: g.c, each: g.each, name: g.name })), bd: this.due(u), bdOn: this.due(u) > 0 && u.bo !== day, bx: this.boxSt(u, day), x: L.x, out: L.none ? 'soon' : L.left ? '' : 'gone', sets: L.sets, ny: L.ny };
   }
 
   due(u) { return Math.max(0, Math.floor(Object.values(u.bg || {}).filter((x) => x === 2).length / EVERY) - (u.bk || 0)); }
@@ -468,6 +470,10 @@ export class CardBank {
         for (const k of uses(b, free)) { const l = u.s[k].filter((no) => mine(k, no)), no = l.find((x) => (mk[k] || {})[x]) || l[l.length - 1]; (mk[k] = mk[k] || {})[no] = me; } } }
     return { got: Object.keys(bg), n: Object.values(bg).filter((x) => x === 2).length, un: Object.keys(bg).filter((k) => bg[k] === 1 && !alone.has(k)), did, fresh };
   }
+  /* a page asked for in a crowd: past so many in a second the badges are told as they were last counted, since counting them is most of what a page costs the bank; the next
+     look counts them, and any come meanwhile are new then. Midnight on New Year's Day brings everyone at once (31 Dec 2026) */
+  crowd() { const t = Math.floor(Date.now() / 1000); if (this.cwT !== t) { this.cwT = t; this.cwN = 0; } return ++this.cwN > CROWD; }
+  told(u) { const bg = u.bg || {}, alone = new Set((this.bl || []).filter((b) => b.alone).map((b) => b.id)); return { got: Object.keys(bg), n: Object.values(bg).filter((x) => x === 2).length, un: Object.keys(bg).filter((k) => bg[k] === 1 && !alone.has(k)), did: this.done(u), fresh: [] }; }
   /* what the badges for things done go by (the owner, 28 Dec 2026): written down as it happens (`did`), or read off what is kept anyway: a pack of the cat's, the events checked in at (`evs`) */
   done(u) { return [...new Set([...(u.did || []), ...(u.cat ? ['cat'] : []), ...(u.ch && ['passed', 'opened'].includes(u.ch.st) ? ['ace'] : []), ...(u.evs || []).map((_, i) => 'ev' + (i + 1))])]; }
   did(u, s) { if (!(u.did = u.did || []).includes(s)) u.did.push(s); }
@@ -483,23 +489,29 @@ export class CardBank {
   async resting() { const o = (await this.state.storage.get('rest')) || {}, now = Date.now(); return Object.fromEntries(Object.entries(o).filter(([, t]) => !t || t > now)); }
   /* what packs draw from: everything left in every lot the owner has opened, as one heap, but for the sets resting; `none`: no lot is open yet */
   async lot(D) {
-    const off = await this.resting(), lots = (await this.state.storage.get('lots')) || {}, ctr = (await this.state.storage.get('ctr')) || {}, made = (await this.state.storage.get('ny')) || {}, all = await Promise.all(D.series.filter((s) => lots[s.id]).map((s) => this.heap(s, lots[s.id], ctr[s.id]))), on = all.filter((x) => off[x.set.id] === undefined);
-    return { none: !all.length, all, sets: all.map((x) => x.set.id), rest: on.flatMap((x) => x.rest), left: on.reduce((a, x) => a + x.left, 0), xs: on.flatMap((x) => x.xs), x: all.filter((x) => x.nx).map((x) => x.set.id), ny: nyOf(D).filter((s) => made[s.id]).map((s) => s.id) };
+    const off = await this.resting(), lots = (await this.state.storage.get('lots')) || {}, ctr = (await this.state.storage.get('ctr')) || {}, all = await Promise.all(D.series.filter((s) => lots[s.id]).map((s) => this.heap(s, lots[s.id], ctr[s.id]))), on = all.filter((x) => off[x.set.id] === undefined);
+    return { none: !all.length, all, sets: all.map((x) => x.set.id), rest: on.flatMap((x) => x.rest), left: on.reduce((a, x) => a + x.left, 0), xs: on.flatMap((x) => x.xs), x: all.filter((x) => x.nx).map((x) => x.set.id), ny: nyOf(D).filter((s) => nyOpen(s)).map((s) => s.id) };
   }
-  /* the New Year cards: a heap a look, `ny` how many of each member the owner has let out of it, kept here alone. Drawn from by a New Year pack only, any card left
-     as likely as any other. `kept`: spoken for, by links still open and by packs taken and not opened yet (`nyq`), so a link never promises a card that is not there */
-  async nyHeap(D) {
-    const get = (k) => this.state.storage.get(k), made = (await get('ny')) || {}, all = [];
-    for (const set of nyOf(D)) { if (!made[set.id]) continue;
-      const out = (await get('lot:' + set.id)) || {}, back = (await get('back:' + set.id)) || {}, rest = [];
-      for (const id of set.members) { const k = `${set.id}:${id}:n`, n = made[set.id] - (out[k] || 0); if (n > 0) rest.push({ k, id, f: 'n', n, out, back }); }
-      all.push({ set, out, back, rest, of: made[set.id] * set.members.length, left: rest.reduce((a, x) => a + x.n, 0) }); }
-    let kept = (await get('nyq')) || 0; for (const c of (await get('gifts')) || []) { const g = await get('g:' + c); if (g && g.ny && giftSt(g) === 'ok') kept += g.n - g.got.length; }
-    return { all, made, rest: all.flatMap((x) => x.rest), left: all.reduce((a, x) => a + x.left, 0), xs: [], kept };
+  /* the New Year boxes as one reader sees them, and this clock beside them, so the page counts down by it. `nb:<reader>`: which card came out of each */
+  async boxes(D, h) {
+    const l = nyOf(D); if (l.every((s) => nyOver(s))) return {};   // all four till the last has shut, so a reader sees which they have and which they missed
+    const nb = (await this.state.storage.get('nb:' + h)) || {}, off = !!(await this.state.storage.get('nyoff')); return { nyb: l.map((s) => ({ id: s.id, at: Date.parse(s.from), till: Date.parse(s.to), ...(nb[s.id] ? { k: nb[s.id] } : {}) })), now: Date.now(), ...(off ? { nyoff: 1 } : {}) };
   }
-  async nySum(D) {
-    const H = await this.nyHeap(D);
-    return { sets: nyOf(D).map((s) => { const x = H.all.find((y) => y.set.id === s.id); return { id: s.id, n: s.members.length, each: H.made[s.id] || 0, of: x ? x.of : 0, left: x ? x.left : 0 }; }), left: H.left, free: Math.max(0, H.left - H.kept) };
+  /* for the owner alone: how many of each look have been opened, and whether the boxes are stopped */
+  async nySum(D) { return { off: !!(await this.state.storage.get('nyoff')), sets: await Promise.all(nyOf(D).map(async (s) => ({ id: s.id, n: Object.values((await this.state.storage.get('lot:' + s.id)) || {}).reduce((a, x) => a + x, 0) }))) }; }
+  /* one box opened. Cards are made as they are asked for, so none runs out: dealt to the member who has gone out least so far, by chance among those level, and never one
+     this reader has from another box while there is anyone else. Everything is read and written in one go with nothing waited for in between but the storage, one reader
+     after another (`nyLine`), and `nb:` is written with the card: asked again, after a dropped line or a second tap, the same card is told, never a second given */
+  nyTake(D, h, id, o) { const go = () => this.nyGive(D, h, id, o); return (this.nyLine = (this.nyLine || Promise.resolve()).then(go, go)); }
+  async nyGive(D, h, id, o) {
+    const st = this.state.storage, set = nyOf(D).find((s) => s.id === id); if (!set) return [{ error: 'bad' }, 400];
+    const nb = (await st.get('nb:' + h)) || {}, u = await this.user(h); if (nb[id]) return [{ k: nb[id], again: 1, album: u.c }];
+    if (!nyOpen(set)) return [{ error: 'soon', from: Date.parse(set.from), now: Date.now() }, 409]; if (nyOver(set, Date.now() - NY_LATE)) return [{ error: 'over' }, 409]; if (await st.get('nyoff')) return [{ error: 'off' }, 409];
+    const out = (await st.get('lot:' + id)) || {}, back = (await st.get('back:' + id)) || {}, had = new Set(Object.values(nb).map((k) => k.split(':')[1])), n = (m) => out[`${id}:${m}:n`] || 0;
+    const free = set.members.filter((m) => !had.has(m)), low = Math.min(...free.map(n)), at = free.filter((m) => n(m) === low), k = `${id}:${at[Math.floor(Math.random() * at.length)]}:n`, { no } = this.take({ k, n: 1, out, back });
+    u.c[k] = (u.c[k] || 0) + 1; u.s[k] = [...(u.s[k] || []), no].sort((a, b) => a - b); u.n = (u.n || 0) + 1; nb[id] = k; const day = thDay(); this.oshi(u, D, o, day, true); if (day.slice(5) === '01-01') this.did(u, 'ny');
+    this.nyN = (this.nyN || 0) + 1; await st.put({ ['m:' + h]: u, ['nb:' + h]: nb, ['lot:' + id]: out, ['back:' + id]: back });
+    return [{ k, album: u.c }];
   }
   async heap(set, of, nx = 0) {
     const out = (await this.state.storage.get('lot:' + set.id)) || {}, back = (await this.state.storage.get('back:' + set.id)) || {}, rest = [], xs = [], sp = (await this.state.storage.get('sp')) || {};   // `sp`: cards the owner gave for an activity out of what is not let out yet. They were never in this heap, so they take nothing from it
@@ -551,7 +563,7 @@ export class CardBank {
   }
   /* the links the owner has made, the newest first, with how many packs each has handed out: never who took them */
   async gifts() {
-    const all = await Promise.all(((await this.state.storage.get('gifts')) || []).map(async (c) => { const g = await this.state.storage.get('g:' + c); return g && { c, name: g.name, n: g.n, each: g.each, ...(g.ny ? { ny: 1 } : {}), got: g.got.length, at: g.at, exp: g.exp, st: giftSt(g) }; }));
+    const all = await Promise.all(((await this.state.storage.get('gifts')) || []).map(async (c) => { const g = await this.state.storage.get('g:' + c); return g && { c, name: g.name, n: g.n, each: g.each, got: g.got.length, at: g.at, exp: g.exp, st: giftSt(g) }; }));
     return all.filter(Boolean);
   }
   /* what each set's lots hold. A lot's ceiling is the first lot's own numbers, kept here and never written in the code. `lots` is a set's
@@ -577,10 +589,10 @@ export class CardBank {
     let w = 0, wn = 0, wait = 0, took = 0;
     for (let last = ''; ;) {
       const l = await this.state.storage.list({ prefix: 'm:', limit: 400, ...(last ? { startAfter: last } : {}) });
-      for (const [, u] of l) { const n = hadWeek(u, day); if (n) wn++; if (n || hadWeek(u, addDays(week, -1))) w++; for (const g of u.gf || []) if (!g.ny) wait += g.each; }
+      for (const [, u] of l) { const n = hadWeek(u, day); if (n) wn++; if (n || hadWeek(u, addDays(week, -1))) w++; for (const g of u.gf || []) wait += g.each; }
       if (l.size < 400) break; last = [...l.keys()].pop();
     }
-    const mineWait = wait; for (const c of (await get('gifts')) || []) { const g = await get('g:' + c); if (g && !g.ny) { took += g.got.length * g.each; if (giftSt(g) === 'ok') wait += (g.n - g.got.length) * g.each; } }
+    const mineWait = wait; for (const c of (await get('gifts')) || []) { const g = await get('g:' + c); if (g) { took += g.got.length * g.each; if (giftSt(g) === 'ok') wait += (g.n - g.got.length) * g.each; } }
     let seed = await get('use0');
     if (seed === undefined) {   // once, in the first week: what went out before anything was counted
       let all = 0; for (const s of D.series) all += Object.values((await get('lot:' + s.id)) || {}).reduce((a, n) => a + n, 0);
@@ -648,11 +660,11 @@ export class CardBank {
     }
     if (path === '/gift') {   // read signed out too, so nobody signs in for a link that has run out. How many are left is the owner's to know
       const g = await this.state.storage.get('g:' + String(url.searchParams.get('c') || ''));
-      return g ? say({ name: g.name, each: g.each, ...(g.ny ? { ny: 1 } : {}), st: giftSt(g, h) }) : say({ error: 'none' }, 404);
+      return g ? say({ name: g.name, each: g.each, st: giftSt(g, h) }) : say({ error: 'none' }, 404);
     }
     if (!h) return say({ error: 'who' }, 401);
     const D = await this.site(), day = thDay(), body = request.method === 'POST' ? await request.json().catch(() => ({})) : {};
-    const u = await this.user(h), own = request.headers.get('x-own') === '1', ev = request.headers.get('x-ev') === '1';   // set by cardsRoute, from the sign-in
+    let u = await this.user(h); const own = request.headers.get('x-own') === '1', ev = request.headers.get('x-ev') === '1';   // set by cardsRoute, from the sign-in
     const box = request.headers.get('x-box') || '', em = request.headers.get('x-mask') || '';
     /* the mailbox belongs to the first account that opened a pack with it */
     const sameBox = async (ask) => { if (!box || own) return false; const had = await this.state.storage.get('box:' + box); if (!had && !ask) await this.state.storage.put('box:' + box, h); return !!had && had !== h; };
@@ -662,8 +674,8 @@ export class CardBank {
       const L = await this.lot(D), acts = await this.acts(h, own), evs = (request.headers.get('x-evs') || '').split(',').filter(Boolean);
       if (acts.some((a) => a.mine && a.mine.st === 'ok')) this.did(u, 'act');
       if (evs.length) u.evs = [...new Set([...(u.evs || []), ...evs])].slice(0, 60);   // the proof of a check-in goes after 120 days: which events they were stays here
-      this.oshi(u, D, url.searchParams.get('o'), day); const bd = this.award(u, h, D, L);
-      return { album: u.c, badges: bd, ...(stop ? { hold: stop } : {}), ...(own ? { held: [...(await this.state.storage.list({ prefix: 'hold:' })).values()].filter((x) => !x.ok).length, lot: await this.lotSum(D), ny: await this.nySum(D), gifts: await this.gifts() } : {}), acts, packs: { ...this.packs(u, day, L), ...(own ? { act: acts.reduce((a, x) => a + x.n.wait, 0) } : {}) }, offers, today: day, opened: u.n, same: await sameBox(true) };
+      this.oshi(u, D, url.searchParams.get('o'), day); const bd = u.bg && !own && this.crowd() ? this.told(u) : this.award(u, h, D, L);
+      return { album: u.c, badges: bd, ...(stop ? { hold: stop } : {}), ...(own ? { held: [...(await this.state.storage.list({ prefix: 'hold:' })).values()].filter((x) => !x.ok).length, lot: await this.lotSum(D), ny: await this.nySum(D), gifts: await this.gifts() } : {}), acts, packs: { ...this.packs(u, day, L), ...await this.boxes(D, h), ...(own ? { act: acts.reduce((a, x) => a + x.n.wait, 0) } : {}) }, offers, today: day, opened: u.n, same: await sameBox(true) };
     };
 
     const m0 = decodeURIComponent(em), gg = request.headers.get('x-gg') === '1' ? 1 : 0;
@@ -671,6 +683,7 @@ export class CardBank {
     if (!own && (path === '/me' || request.method === 'POST')) await this.note(h, request.method === 'POST' ? body.dv : url.searchParams.get('dv'), NOTED.has(path) ? netOf(request.headers.get('x-ip')) : '');   // one that is stopped too, so a new name is seen beside it
     const stop = own ? '' : await this.stopped(h, em && odd({ m: m0, g: gg }) ? domOf(m0) : '');
     if (stop && SHUT.has(path)) return say({ error: 'hold', why: stop }, 403);   // nothing is used up
+    u = await this.user(h);   // read again: the notes above wait on more than the storage, and another request of theirs may have been let in meanwhile. What was read before it would be written over a card just given
     if (path === '/me' && own && !(await this.isOwner(h))) await this.state.storage.put('own', h);
     if (path === '/alike') { if (!own) return say({ error: 'owner' }, 403); return say(request.method === 'POST' ? body.m ? await this.askMail(body) : { error: 'bad' } : await this.alike(), request.method === 'POST' && !body.m ? 400 : 200); }
     if (path === '/same') { if (!own) return say({ error: 'owner' }, 403); return say(await this.same()); }
@@ -715,7 +728,7 @@ export class CardBank {
     if (path === '/find') {
       if (!own) return say({ error: 'owner' }, 403);
       const k = String(url.searchParams.get('k') || ''), L = await this.lot(D), out = {}, held = {}, at = []; let twice = 0;
-      for (const x of [...L.all, ...(await this.nyHeap(D)).all]) for (const [q, n] of Object.entries(x.out)) if (n > 0) out[q] = n;
+      for (const x of [...L.all, ...await Promise.all(nyOf(D).map(async (s) => ({ out: (await this.state.storage.get('lot:' + s.id)) || {} })))]) for (const [q, n] of Object.entries(x.out)) if (n > 0) out[q] = n;
       const mask = async (id) => ((await this.state.storage.get('em:' + id)) || {}).m || '';
       for (let last = ''; ;) {   // a few hundred readers at a time: all of them at once would be too much to hold
         const l = await this.state.storage.list({ prefix: 'm:', limit: 400, ...(last ? { startAfter: last } : {}) });
@@ -824,18 +837,6 @@ export class CardBank {
       return say({ n: sets.reduce((a, x) => a + x.x.length * n, 0), lot: await this.lotSum(D), packs: this.packs(u, day, await this.lot(D)) });
     }
 
-    /* the New Year cards (the owner, 31 Dec 2026): how many of each member of each look, let out by the owner and added to as they like, never cut. `made` is how many
-       there were when they looked, so a request sent twice adds once */
-    if (path === '/ny') {
-      if (!own) return say({ error: 'owner' }, 403);
-      const add = body.add && typeof body.add === 'object' ? body.add : {}, sets = nyOf(D), made = (await this.state.storage.get('ny')) || {}, all = () => sets.reduce((a, s) => a + (made[s.id] || 0) * s.members.length, 0), ids = Object.keys(add);
-      if (!ids.length || ids.some((id) => !sets.some((s) => s.id === id) || !Number.isInteger(add[id]) || add[id] < 0 || (made[id] || 0) + add[id] > 999) || !ids.some((id) => add[id])) return say({ error: 'number' }, 400);
-      const was = all(); if (was !== Number(body.made)) return say({ error: 'changed' }, 409);
-      for (const id of ids) if (add[id]) made[id] = (made[id] || 0) + add[id];
-      this.moves++; await this.state.storage.put('ny', made);
-      return say({ n: all() - was, ny: await this.nySum(D), packs: this.packs(u, day, await this.lot(D)) });
-    }
-
     /* the owner puts a card of theirs back (their word, 26 Dec 2026): it leaves their album and may be drawn by anyone again. What was
        made never changes, only what is left. A card promised in an open offer stays */
     /* the cat's name, or her look, changed once more than is free (the owner, 29 Dec 2026): a card of the reader's own, any one, goes back in the lot it
@@ -865,7 +866,7 @@ export class CardBank {
       for (const x of go) if ((u.mk || {})[k]) delete u.mk[k][x];
       out[k] -= n; back[k] = [...(back[k] || []), ...go];
       this.moves++; await this.state.storage.put({ ['m:' + h]: u, ['lot:' + set.id]: out, ['back:' + set.id]: back });
-      return say({ n, album: u.c, lot: await this.lotSum(D), ny: await this.nySum(D), packs: this.packs(u, day, await this.lot(D)) });
+      return say({ n, album: u.c, lot: await this.lotSum(D), packs: this.packs(u, day, await this.lot(D)) });
     }
 
     /* activities */
@@ -950,45 +951,46 @@ export class CardBank {
        opening it are two steps, so a pack taken is theirs even if they close the page. Requests come one at a time, so none is given twice */
     if (path === '/gift/new') {
       if (!own) return say({ error: 'owner' }, 403);
-      const n = Number(body.n), each = Number(body.each), days = Number(body.days), name = String(body.name || '').replace(/\s+/g, ' ').trim().slice(0, 40), ny = body.ny === true || body.ny === 1, L = ny ? await this.nyHeap(D) : await this.lot(D);
+      const n = Number(body.n), each = Number(body.each), days = Number(body.days), name = String(body.name || '').replace(/\s+/g, ' ').trim().slice(0, 40), L = await this.lot(D);
       if (!Number.isInteger(n) || n < 1 || n > GIFT_MAX || ![1, 5].includes(each) || ![1, 3, 7, 30].includes(days)) return say({ error: 'number' }, 400);
-      if (ny ? each !== 1 : false) return say({ error: 'number' }, 400);   // one New Year card a pack
-      if (n * each > (ny ? L.left - L.kept : L.left)) return say({ error: 'lot' }, 409);
+      if (n * each > L.left) return say({ error: 'lot' }, 409);
       const c = code8(), old = await this.gifts(), over = old.length + 1 - GIFT_KEEP;
       const drop = over > 0 ? old.filter((g) => g.st !== 'ok').slice(-over).map((g) => g.c) : [];   // the oldest finished ones make room, never one still open
       if (over > drop.length) return say({ error: 'many' }, 409);
-      await this.state.storage.put({ ['g:' + c]: { n, each, name, ...(ny ? { ny: 1 } : {}), at: Date.now(), exp: Date.now() + days * DAY, got: [] }, gifts: [c, ...old.map((g) => g.c).filter((x) => !drop.includes(x))] });
+      await this.state.storage.put({ ['g:' + c]: { n, each, name, at: Date.now(), exp: Date.now() + days * DAY, got: [] }, gifts: [c, ...old.map((g) => g.c).filter((x) => !drop.includes(x))] });
       for (const x of drop) await this.state.storage.delete('g:' + x);
-      return say({ code: c, gifts: await this.gifts(), ...(ny ? { ny: await this.nySum(D) } : {}) });
+      return say({ code: c, gifts: await this.gifts() });
     }
     if (path === '/gift/end') {
       if (!own) return say({ error: 'owner' }, 403);
       const c = String(body.c || ''), g = await this.state.storage.get('g:' + c);
       if (g) { g.end = 1; await this.state.storage.put('g:' + c, g); }
-      return say({ gifts: await this.gifts(), ny: await this.nySum(D) });
+      return say({ gifts: await this.gifts() });
     }
     if (path === '/gift/take') {
       if (!ev) return say({ error: 'verify' }, 403);
       if (await sameBox()) return say({ error: 'same-box' }, 403);
       const c = String(body.c || ''), g = await this.state.storage.get('g:' + c), st = g ? giftSt(g, h) : 'none';
       if (st !== 'ok') return say({ error: st }, 409);
-      g.got.push(h); u.gf = [...(u.gf || []), { c, each: g.each, name: g.name, ...(g.ny ? { ny: 1 } : {}) }];
-      await this.state.storage.put({ ['g:' + c]: g, ['m:' + h]: u, ...(g.ny ? { nyq: ((await this.state.storage.get('nyq')) || 0) + 1 } : {}) });
+      g.got.push(h); u.gf = [...(u.gf || []), { c, each: g.each, name: g.name }];
+      await this.state.storage.put({ ['g:' + c]: g, ['m:' + h]: u });
       return say({ packs: this.packs(u, day, await this.lot(D)), ...(own ? { gifts: await this.gifts() } : {}) });
     }
 
+    if (path === '/ny') {
+      if (!ev) return say({ error: 'verify' }, 403);
+      if (await sameBox()) return say({ error: 'same-box' }, 403);
+      return say(...await this.nyTake(D, h, String(body.id || ''), body.o));
+    }
+    if (path === '/ny/off') {   // the owner stops the boxes, or lets them go on: for trouble on the night
+      if (!own || request.method !== 'POST') return say({ error: 'owner' }, 403);
+      if (body.off === true) await this.state.storage.put('nyoff', 1); else await this.state.storage.delete('nyoff');
+      return say({ ny: await this.nySum(D) });
+    }
     if (path === '/open') {
       if (!ev) return say({ error: 'verify' }, 403);   // nothing is used up: the pack waits
       if (await sameBox()) return say({ error: 'same-box' }, 403);
       const kind = String(body.kind || ''), L = await this.lot(D); let many = kind === 'wk' ? 5 : 1;
-      const nyg = kind === 'gift' && (u.gf || []).find((x) => x.c === body.c && x.ny);
-      if (nyg) {   // a New Year pack: from its own heap, whatever is left of the others, and counted in none of their figures
-        const H = await this.nyHeap(D), got = H.left ? this.draw(H, kind, nyg.each) : []; if (!got.length) return say({ error: 'sold-out' }, 409);
-        u.gf = u.gf.filter((x) => x !== nyg); for (const c of got) { u.c[c.k] = (u.c[c.k] || 0) + 1; u.s[c.k] = [...(u.s[c.k] || []), c.no].sort((a, b) => a - b); }
-        u.n = (u.n || 0) + 1; this.oshi(u, D, body.o, day, true); if (day.slice(5) === '01-01') this.did(u, 'ny'); const bd = this.award(u, h, D, L), hit = H.all.filter((x) => got.some((c) => c.k.startsWith(x.set.id + ':')));
-        this.moves++; await this.state.storage.put({ ['m:' + h]: u, nyq: Math.max(0, ((await this.state.storage.get('nyq')) || 0) - 1), ...Object.fromEntries(hit.flatMap((x) => [['lot:' + x.set.id, x.out], ['back:' + x.set.id, x.back]])) });
-        return say({ cards: got.map((c) => ({ k: c.k })), album: u.c, badges: bd, ...(own ? { lot: await this.lotSum(D), ny: await this.nySum(D) } : {}), packs: this.packs(u, day, L) });
-      }
       if (!L.left) return say({ error: L.none ? 'soon' : 'sold-out' }, 409);   // nothing is used up: the pack waits for the next set
       if (kind === 'wk') { if (hadWeek(u, day) || byDay(u, day)) return say({ error: 'used' }, 409); u.wk = weekOf(day); }
       else if (kind === 'dy') { if (daySt(u, day) !== 'ready') return say({ error: 'used' }, 409); u.dy = { w: weekOf(day), d: day }; }
@@ -1228,7 +1230,7 @@ export async function cardsRoute(request, env, url, o) {
     if (o.owner && await o.owner(request, env)) headers['x-own'] = '1';
     else if (await tooFast(env.RATE_ME, h)) return slow();
     if (sub === '/back') { if (!headers['x-own']) return say({ error: 'owner' }, 403); return say(...await backRoute(env, request.method === 'POST' ? await request.json() : null)); }
-    if ((sub === '/open' || sub === '/gift/take' || sub === '/act/send' || sub === '/box') && await settled(claims, request)) headers['x-ev'] = '1';
+    if ((sub === '/open' || sub === '/gift/take' || sub === '/act/send' || sub === '/box' || sub === '/ny') && await settled(claims, request)) headers['x-ev'] = '1';
     const mail = await mailOf(claims); if (mail) { if (mail.box) headers['x-box'] = mail.box; if (mail.stem) headers['x-stem'] = mail.stem; headers['x-mask'] = encodeURIComponent(mail.mask); if (mail.gg) headers['x-gg'] = '1'; }
     let text = request.method === 'POST' ? await request.text() : '';
     if (sub === '/alike' && text) { const at = String(JSON.parse(text).mail || '').trim(), q = headers['x-own'] && /^[^\s@]{1,64}@[^\s@]+\.[^\s@]+$/.test(at) && at.length < 200 ? await mailOf({ email: at, email_verified: true }) : null; text = JSON.stringify(q ? { m: q.mask, s: q.stem, box: q.box } : {}); }   // the address itself stops here
@@ -1257,6 +1259,7 @@ export async function cardsRoute(request, env, url, o) {
     }
     return new Response(await r.text(), { status: r.status, headers: H });
   } catch (e) {
+    if (e && (e.overloaded || e.retryable)) return new Response(JSON.stringify({ error: 'busy' }), { status: 503, headers: { ...H, 'retry-after': '5' } });   // too many at the bank at once: the page waits its turn and asks again
     return say({ error: String((e && e.message) || e) }, 502);
   }
 }

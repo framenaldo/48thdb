@@ -22054,13 +22054,15 @@ const CARD_CGM = ['cgm-lookked','cgm-nana','cgm-jingjing','cgm-prae','cgm-lingli
   'cgm-nisha','cgm-valentine','cgm-satangpound','cgm-praifa','cgm-shenae','cgm-emma','cgm-hongyok','cgm-chifa','cgm-tara',
   'cgm-punpon','cgm-lewlew','cgm-namphet'];
 const cardIds = (g, names) => names.split(' ').map(n => g + '-' + n);
-/* the New Year cards (the owner, 31 Dec 2026): four looks, each a set of its own, for every member of the kimi set and with her picture from it. Kept out of CARD_SERIES,
+/* the New Year cards (the owner, 31 Dec 2026): four looks, each a set of its own, for every member of the kimi set and with her picture from it.
+   Each comes in a gift box everyone may open once, free, from `from` to `to`; the Worker opens and shuts them by its own clock (`nyGive`), so a time changed here needs
+   scripts/make-cards-data.mjs and a deploy of the Worker. Kept out of CARD_SERIES,
    so no song set, badge, quiz, home tile or card page counts them; scripts/make-cards-data.mjs writes them to data/cards.json as `ny`. The looks are drawn in scripts/cards/ny-art.js */
 const CARD_NY = [
-  { id:'ny-fire', look:1, name:'ปีใหม่ · พลุเที่ยงคืน', en:'New Year · Midnight Fireworks' },
-  { id:'ny-dawn', look:2, name:'ปีใหม่ · แสงแรก', en:'New Year · First Light' },
-  { id:'ny-party', look:3, name:'ปีใหม่ · ปาร์ตี้สติกเกอร์', en:'New Year · Sticker Party' },
-  { id:'ny-goat', look:4, name:'ปีใหม่ · ไพ่ปีแพะ', en:'New Year · Goat Tarot' },
+  { id:'ny-fire', from:'2027-01-01T00:00:00+07:00', to:'2027-01-01T05:59:59.999+07:00', look:1, name:'ปีใหม่ · พลุเที่ยงคืน', en:'New Year · Midnight Fireworks' },
+  { id:'ny-dawn', from:'2027-01-01T06:00:00+07:00', to:'2027-01-01T11:59:59.999+07:00', look:2, name:'ปีใหม่ · แสงแรก', en:'New Year · First Light' },
+  { id:'ny-party', from:'2027-01-01T12:00:00+07:00', to:'2027-01-01T17:59:59.999+07:00', look:3, name:'ปีใหม่ · ปาร์ตี้สติกเกอร์', en:'New Year · Sticker Party' },
+  { id:'ny-goat', from:'2027-01-01T18:00:00+07:00', to:'2027-01-01T23:59:59.999+07:00', look:4, name:'ปีใหม่ · ไพ่ปีแพะ', en:'New Year · Goat Tarot' },
 ];
 const CARD_SERIES = [   // in the order the songs came out: the page shows the newest first. x: its centres who have a card in it, for the Center cards; a song whose centre has left has none
   { id:'debut', name:'Debut', members:[...CARD_BNK, ...CARD_CGM] },
@@ -43017,8 +43019,9 @@ setInterval(cardCatTick, 60e3);
 // how many of them no pack has used yet (p.catTo, the last one used): in all, not in a row (the owner, 31 Dec 2026). cardpack.js counts the same way (catDue)
 const cardCatDue = p => new Set(cardCatDays().filter(d => d > (p.catTo || '') && d <= cardThDay())).size;
 function cardsCount(p){
-  if(p.out) return (p.gift || []).filter(g => g.ny).length;   // no lot open, or this one sold out: nothing opens till the next but a New Year pack, whose cards are its own
-  return (p.wk || (p.dyOn && p.dy === 'ready') ? 1 : 0) + (p.ch === 'passed' ? 1 : 0) + (p.bx === 'won' ? 1 : 0) + (cardCatDue(p) >= 5 && p.cat <= cardThDay() ? 1 : 0)
+  const at = Date.now(), ny = p.nyoff ? 0 : (p.nyb || []).filter(b => !b.k && b.at <= at && at < b.till).length;   // the New Year boxes: cards of their own, so they open whatever is left of the rest
+  if(p.out) return ny;   // no lot open, or this one sold out: nothing else opens till the next
+  return ny + (p.wk || (p.dyOn && p.dy === 'ready') ? 1 : 0) + (p.ch === 'passed' ? 1 : 0) + (p.bx === 'won' ? 1 : 0) + (cardCatDue(p) >= 5 && p.cat <= cardThDay() ? 1 : 0)
     + (p.ckOk || []).filter(x => !(p.ck || []).includes(x.d)).length + (p.gift || []).length + (p.bdOn ? 1 : 0);
 }
 /* what the bank last said of the reader's own cards, kept on the device (48thdb-cards:<uid>) so the tile and the row on a

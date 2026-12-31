@@ -10,6 +10,7 @@ const keep = (l) => { for (const [n, d] of l) { const b = Buffer.from(d.split(',
 mkdirSync(out + 'ny', { recursive: true });
 try {
   await device(c, { width: 500, height: 700, scale: 1, mobile: false }); await load(c, site);
+  keep(JSON.parse(await c.run(`(async () => { const { boxArt } = await import('/scripts/cards/ny-art.js'); return JSON.stringify([1, 2, 3, 4].map((l) => ['ny/box-' + l, boxArt(l).toDataURL('image/webp', .9)])); })()`)));   // the gift boxes they come in
   for (const look of [1, 2, 3, 4]) for (const g of ['bnk', 'cgm']) keep(JSON.parse(await c.run(`(async () => { const { festArt } = await import('/scripts/cards/ny-art.js'), a = festArt(${look}, '${g}');
     /* the mask in fewer steps, so it packs to a third: nothing of it is seen by itself */
     const x = a.mask.getContext('2d'), I = x.getImageData(0, 0, a.mask.width, a.mask.height), D = I.data; for (let i = 0; i < D.length; i += 4) { D[i] = Math.round(D[i] / 17) * 17; D[i + 1] = Math.round(D[i + 1] / 5) * 5; D[i + 2] = Math.round(D[i + 2] / 17) * 17; } x.putImageData(I, 0, 0);

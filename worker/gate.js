@@ -23,7 +23,7 @@ export const domOf = (m) => String(m || '').split('@').pop().toLowerCase();
 /* a row of `em:`. `g` is noted from 29 Dec 2026: 1 when a Google account is tied to it; not there at all means not seen since */
 export const odd = (x) => !!x && !!x.m && !x.g && !known(domOf(x.m));
 /* the ways to a new card, which are all an account that is stopped may not do */
-export const SHUT = new Set(['/open', '/gift/take', '/act/send', '/box', '/ch/start']);
+export const SHUT = new Set(['/open', '/gift/take', '/act/send', '/box', '/ch/start', '/ny']);
 /* the holds left from the day names were held by themselves: which may go, and which stay for the owner to look at. `rows`: [{ a, dev: shares a device with
    another account, gone: opened packs and has not one card left (given away or taken back), tmp: at a service that is held anyway }] */
 export function freed(rows) {
@@ -36,7 +36,7 @@ export function freed(rows) {
  * and the network a pack was opened from, both only as hashes with a salt the bank keeps to itself (`ntsalt`), gone after 14 days and in no copy.
  * A network alone proves little: a phone company, a home and a hall each put many people behind one. */
 export const NOTE_DAYS = 14, NOTE_MS = NOTE_DAYS * 864e5, NEAR = 15 * 6e4;
-export const NOTED = new Set(['/open', '/gift/take', '/act/send', '/box']);   // where the network is noted; the device wherever the cards page asks
+export const NOTED = new Set(['/open', '/gift/take', '/act/send', '/box', '/ny']);   // where the network is noted; the device wherever the cards page asks
 /* an address as its network: a home has a whole /64 of IPv6 to itself, and a phone changes its place in it by the hour */
 export function netOf(ip) {
   ip = String(ip || '').trim().toLowerCase(); if (!ip) return '';
