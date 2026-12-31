@@ -22,6 +22,8 @@
  * osc:<date> keeps a copy of osc once a day so a week's change can be told.
  */
 
+import { did } from './stats.js';
+
 const EV = /^ev-[\w-]{1,100}$/, MEM = /^[a-z]+-[\w-]{1,40}$/;
 const KEEP = 400 * 86400, PER_HOUR = 60, FAV_HOUR = 600, FAV_CAP = 3000;
 const FAVK = /^(t:[\w-]{1,100}#\d{1,2}|w:[\w-]{1,100}|m:[a-z]{2,12}:[a-z0-9\u0E00-\u0E7F-]{1,120})$/;
@@ -129,6 +131,7 @@ export async function socialRoute(request, env, url, o) {
       const has = list.includes(who), on = !!body.on;
       if (on && !has) list.push(who);
       if (!on && has) list.splice(list.indexOf(who), 1);
+      if (on && !has) did(env, 'going');
       if (on !== has) await env.IAM.put(`gs:${e}`, JSON.stringify(list), { expirationTtl: KEEP });
       return say({ n: list.length, on });
     }
@@ -143,7 +146,7 @@ export async function socialRoute(request, env, url, o) {
         if (on) mine.push(k); else mine.splice(mine.indexOf(k), 1);
         c[k] = Math.max(0, (c[k] || 0) + (on ? 1 : -1));
         if (!c[k]) delete c[k];
-        await env.IAM.put('fvc', JSON.stringify(c));
+        await env.IAM.put('fvc', JSON.stringify(c)); if (on) did(env, 'fav');
         if (mine.length) await env.IAM.put(`fv:${who}`, JSON.stringify(mine), { expirationTtl: KEEP });
         else await env.IAM.delete(`fv:${who}`);
       }
@@ -157,7 +160,7 @@ export async function socialRoute(request, env, url, o) {
         const c = await readJson(env, 'osc', {});
         gone.forEach((x) => { c[x] = Math.max(0, (c[x] || 0) - 1); if (!c[x]) delete c[x]; });
         added.forEach((x) => { c[x] = (c[x] || 0) + 1; });
-        await env.IAM.put('osc', JSON.stringify(c));
+        await env.IAM.put('osc', JSON.stringify(c)); added.forEach(() => did(env, 'oshi'));
         if (ids.length) await env.IAM.put(`os:${who}`, JSON.stringify(ids), { expirationTtl: KEEP });
         else await env.IAM.delete(`os:${who}`);
       }

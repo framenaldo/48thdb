@@ -124,6 +124,7 @@ import { dealQuiz, dealPhoto, dealShadow, dealOrder } from './quiz.js';
 import { badges, tally, uses, EVERY } from '../badges.js';
 import { ACT_HOSTS, clipOf, followAll, short } from './clips.js';
 import { unseal } from './seal.js';
+import { did } from './stats.js';
 import { NOTED, SHUT, domOf, freed, gateOf, hands, known, netOf, noteIn, odd, shutTo, standOf, THROW_URL, thrown } from './gate.js';
 const DAY = 86400e3, TRADE_TTL = 7 * DAY, CAT_EVERY = 5, GIFT_MAX = 1000, GIFT_KEEP = 30;
 const GAVE_KEEP = 120 * DAY, GAVE_MIN = 3;   // one-way giving is shown to the owner from three cards on, or any at all between addresses that look alike
@@ -1216,6 +1217,12 @@ async function offerPicture(request, env, url, bank, c) {
    before the bank hears of it. If the counter itself fails, everyone goes in. `RATE_ME` and `RATE_IP` are in wrangler.toml */
 const tooFast = async (counter, key) => { try { return !!counter && !(await counter.limit({ key })).success; } catch (e) { return false; } };
 
+/* a word for the site's own count of what people do (stats.js): what it was, never whose. A game gone back to after a reload (`left`) and a box asked about again are not another */
+function told(env, sub, text) {
+  if (!['/open', '/ny', '/ch/start', '/trade/accept'].includes(sub)) return;
+  try { const j = JSON.parse(text); if (sub === '/open') did(env, 'pack'); else if (sub === '/ny') { if (!j.again) did(env, 'ny'); } else if (sub === '/ch/start') { if (j.left === undefined) did(env, 'game'); } else did(env, (j.gave || []).length ? 'swap' : 'give'); } catch (e) {}
+}
+
 export async function cardsRoute(request, env, url, o) {
   if (!url.pathname.startsWith('/cards')) return null;
   const H = { ...o.headers, 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, OPTIONS', 'cache-control': 'no-store' };
@@ -1272,7 +1279,8 @@ export async function cardsRoute(request, env, url, o) {
       const j = await r.json(); j.packs.ckOk = Object.keys(days).sort().map((d) => ({ d, e: days[d] }));
       return new Response(JSON.stringify(j), { status: 200, headers: H });
     }
-    return new Response(await r.text(), { status: r.status, headers: H });
+    text = await r.text(); if (r.ok && request.method === 'POST' && !headers['x-own']) told(env, sub, text);
+    return new Response(text, { status: r.status, headers: H });
   } catch (e) {
     if (e && (e.overloaded || e.retryable)) return new Response(JSON.stringify({ error: 'busy' }), { status: 503, headers: { ...H, 'retry-after': '5' } });   // too many at the bank at once: the page waits its turn and asks again
     return say({ error: String((e && e.message) || e) }, 502);

@@ -5882,6 +5882,8 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
   .vis-tile b{ display:block; font-size:24px; line-height:1.2; font-weight:800; color:var(--ink); font-variant-numeric:tabular-nums; }
   .vis-tile small{ display:block; font-size:11.5px; color:var(--ink-soft); }
   .vis-now{ padding:12px 14px; border-radius:var(--r-card); border:1px solid color-mix(in srgb, #2E8C82 40%, var(--line)); background:color-mix(in srgb, #2E8C82 7%, var(--card)); display:flex; flex-direction:column; gap:6px; }
+  .vis-kept{ display:flex; flex-direction:column; gap:14px; padding:14px 0; border-block:1px solid var(--line); } .vis-kept > .vis-h{ margin:0; font-size:15px; color:var(--ink); } .vis-kept > .vis-range{ flex-wrap:wrap; margin:0; } .vis-row span small{ margin-left:4px; font-size:12px; color:var(--ink-soft); }
+  .vis-bars.is-kept{ height:80px; gap:2px; } .vis-bars.is-kept i em{ height:12px; line-height:12px; white-space:nowrap; } .vis-kept .vis-tile b{ font-size:20px; }
   .vis-high{ margin:4px 0 6px; } .vis-high .vis-tiles{ grid-template-columns:repeat(2, minmax(0,1fr)); } .vis-high .vis-tile b{ font-size:20px; } .vis-high .vis-note{ margin:6px 0 0; }
   .vis-now-n{ display:flex; align-items:baseline; gap:8px; }
   .vis-now-n b{ font-size:30px; line-height:1.1; font-weight:800; color:var(--ink); font-variant-numeric:tabular-nums; }
@@ -32089,11 +32091,51 @@ function renderVisitsCard(){
       ${list('ประเทศ · 7 วัน', D.countries || [], c => { try{ return (region && c && region.of(c)) || c || 'ไม่ทราบ'; }catch(e){ return c || 'ไม่ทราบ'; } })}
       ${list('อุปกรณ์ · 7 วัน', D.devices || [], d => DEV[d] || d || 'ไม่ทราบ')}
     </div>
+    ${visitsKept()}
     ${visitsRefDays(D)}
     ${visitsPages(D)}
     ${visitsSearch(D)}
     <p class="vis-note">ตัวเลขใหญ่คือจำนวนครั้งที่มีคนเข้าเว็บ ไม่ใช่จำนวนคนไม่ซ้ำ (Cloudflare ไม่นับคนเพื่อความเป็นส่วนตัว) · "หน้าที่เปิด" นับทุกครั้งที่เปลี่ยนหน้าในเว็บ · เป็นตัวเลขประมาณ Cloudflare สุ่มนับบางส่วนแล้วคูณกลับ จึงลงท้ายด้วย 0 บ่อย · ข้อมูลถึง ${String(at.getHours()).padStart(2,'0')}:${String(at.getMinutes()).padStart(2,'0')} น. ช้ากว่าจริงไม่กี่นาที · เห็นเฉพาะคุณ</p>
   </div>`;
+}
+
+/* The figures kept for good, day by day (worker/stats.js; the owner's word, 1 Jan 2027): a month, a year or all of it. Counts only, the owner's alone. */
+const DID_NAMES = { pack:'แกะซองการ์ด', game:'เล่นเกมรายวัน', swap:'แลกการ์ดสำเร็จ', give:'ให้การ์ดเพื่อน', ny:'เปิดกล่องปีใหม่', cat:'ดูแลแมวครบทุกอย่าง', fav:'กดหัวใจ', going:'กดว่าจะไปงาน', ck:'เช็กอินที่งาน', oshi:'เพิ่มโอชิ' };
+let keptState = null, keptRange = '';   // { at, data, err }
+async function loadKept(){
+  if(!state.isOwner || !fbAuth.currentUser || (keptState && keptState.loading)) return;
+  keptState = { ...(keptState || {}), loading:true };
+  try{
+    const res = await fetch('https://api.48thdb.com/stats', { headers:{ authorization:`Bearer ${await fbAuth.currentUser.getIdToken()}` }, cache:'no-store' }), d = await res.json().catch(() => ({}));
+    keptState = { at:Date.now(), data:res.ok && d.of ? d : (keptState.data || null), err:res.ok ? '' : d.error || `HTTP ${res.status}` };
+  }catch(e){ keptState = { at:Date.now(), data:keptState.data || null, err:'net' }; }
+  const el = document.getElementById('vis-kept'); if(el) el.outerHTML = visitsKept();
+}
+function visitsKept(){
+  const wrap = x => `<div id="vis-kept" class="vis-kept"><p class="vis-h">สถิติที่เก็บไว้</p>${x}</div>`;
+  if(!keptState || (!keptState.loading && Date.now() - keptState.at > 600000)) setTimeout(loadKept, 0);
+  const D = keptState && keptState.data; if(!D) return wrap(`<p class="vis-note">${keptState && keptState.err ? 'ยังอ่านไม่ได้ ลองกดรีเฟรช' : 'กำลังโหลด…'}</p>`);
+  if(!D.since) return wrap('<p class="vis-note">กำลังรวบรวมวันแรก ๆ อยู่ อีกสักพักจะขึ้นที่นี่</p>');
+  const M = monthsShort(), num = n => n.toLocaleString('en-US'), dm = d => `${+d.slice(8)} ${M[+d.slice(5, 7) - 1]}`, keys = Object.keys(D.of).sort().reverse(), months = keys.filter(k => k.length === 7), years = keys.filter(k => k.length === 4);
+  const range = D.of[keptRange] ? keptRange : months[0], o = D.of[range], name = k => k === 'all' ? 'ทั้งหมด' : k.length === 4 ? 'ปี ' + k : `${M[+k.slice(5) - 1]} ${k.slice(2, 4)}`, hh = h => String(h).padStart(2, '0') + ':00';
+  const CH = '<svg class="vis-ch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+  const tile = (t, v, s) => `<div class="vis-tile"><span>${t}</span><b>${v}</b><small>${s}</small></div>`, best = o.days.reduce((a, x) => x[1] > a[1] ? x : a, ['', 0]), h = o.hours.indexOf(Math.max(...o.hours));
+  const list = (t, rows, note = '') => { const top = Math.max(1, ...rows.map(r => r[1])); return rows.length ? `<div><p class="vis-h">${t}</p>${rows.map(([a, n, go, sub]) => `<div class="vis-row${go ? ' is-link' : ''}"${go ? ` role="link" tabindex="0" data-action="open-${go[0]}" data-id="${escapeAttr(go[1])}"` : ''}><span>${escapeHtml(a)}${sub ? ` <small>${sub}</small>` : ''}</span><em>${num(n)}</em><i><b style="width:${(n / top * 100).toFixed(1)}%"></b></i></div>`).join('')}${note}</div>` : ''; };
+  const groups = PAGE_GROUPS.map(([, t]) => [t, 0]); for(const [p, n] of o.pages) if(!/^bg-/.test(p)) groups[PAGE_GROUPS.findIndex(x => x[2](p))][1] += n;
+  const of = p => o.items.filter(x => x[0] === p).slice(0, 5).map(([, i, n]) => [p === 'member' ? (getMember(i) ? nickName(getMember(i)) : i) : ((SEED_SCHEDULE.find(e => e.id === i) || {}).title || i), n, [p, i]]);
+  // a month by the day, anything longer by the month
+  let bars; if(range.length === 7){ const last = new Date(Date.UTC(+range.slice(0, 4), +range.slice(5), 0)).getUTCDate(); bars = [...Array(last).keys()].map(i => { const d = `${range}-${String(i + 1).padStart(2, '0')}`; return [(D.rows[d] || [0])[0], i % 5 && i ? '' : i + 1]; }); }
+  else bars = months.filter(k => range === 'all' || k.startsWith(range)).reverse().map(k => [D.of[k].visits, M[+k.slice(5) - 1]]);
+  const top = Math.max(1, ...bars.map(b => b[0])), open = visitsOpen.has('kept'), tot = o.tot && [['หัวใจ', o.tot.fav], ['กดไปงาน', o.tot.going], ['โอชิที่เลือก', o.tot.oshi]].filter(x => x[1]);
+  return wrap(`<div class="vis-range">${[...months.slice(0, 12), ...years, 'all'].map(k => `<button class="chip${k === range ? ' is-on' : ''}" data-action="kept-range" data-id="${k}" aria-pressed="${k === range}">${name(k)}</button>`).join('')}</div>
+    <div class="vis-tiles">${tile('เข้าเว็บ', num(o.visits), `${num(o.views)} หน้าที่เปิด`)}${best[0] ? tile('วันที่คนเยอะสุด', dm(best[0]), `${num(best[1])} ครั้ง`) : ''}${o.views ? tile('ชั่วโมงที่คนเปิดเยอะสุด', hh(h), `ถึง ${hh((h + 1) % 24)} น.`) : ''}${tile('พร้อมกันสูงสุด', o.online ? num(o.online.n) : '–', o.online ? `${dm(bkkDay(o.online.at))} ${new Date(o.online.at + 7 * 3600000).toISOString().slice(11, 16)} น.` : 'เริ่มเก็บ 1 ม.ค. 2027')}</div>
+    <div><p class="vis-h">ครั้งที่เข้าเว็บ${range.length === 7 ? 'รายวัน' : 'รายเดือน'}</p><div class="vis-bars is-kept">${bars.map(([n, t]) => `<i><b style="height:${(n / top * 78).toFixed(1)}%${n ? '' : ';visibility:hidden'}"></b><em>${t}</em></i>`).join('')}</div></div>
+    ${list('หน้าที่เปิดเยอะสุด', groups.filter(g => g[1]).sort((a, b) => b[1] - a[1]).slice(0, 6))}
+    ${list('เมมเบอร์ที่คนเปิดดูเยอะสุด', of('member'))}${list('งานที่คนเปิดดูเยอะสุด', of('event'))}
+    ${list('สิ่งที่คนทำ', o.did.filter(x => DID_NAMES[x[0]]).map(([k, n]) => [DID_NAMES[k], n, null, o.didFrom[k] > o.from ? `ตั้งแต่ ${dm(o.didFrom[k])}` : '']))}
+    ${tot && tot.length ? `<p class="vis-note">ยอดรวมถึง ${dm(o.to)}: ${tot.map(([t, n]) => `${t} ${num(n)}`).join(' · ')}</p>` : ''}
+    <div><button class="vis-more" data-action="vis-fold" data-id="kept" aria-expanded="${open}">ดูทีละวัน${CH}</button>${open ? `<div class="vis-sub">${o.days.slice().reverse().map(([d, n]) => `<div><span>${dm(d)}</span><em>${num(n)}<small>${num(D.rows[d][1])} หน้า${D.rows[d][2] ? ` · พร้อมกัน ${num(D.rows[d][2])}` : ''}</small></em></div>`).join('')}</div>` : ''}</div>
+    <p class="vis-note">เก็บ ${dm(o.from)} ถึง ${dm(o.to)} · วันใหม่เข้ามาหลังเที่ยงคืน · วันเก่าเป็นตัวเลขประมาณ</p>`);
 }
 
 /* A number on a menu button counts only what the owner has not yet looked at: opening the tool marks what is in it as seen. */
@@ -43028,6 +43070,7 @@ function cardCatTick(){
   if(!['full', 'water', 'fun', 'clean', 'energy'].every(k => Math.round(p[k] || 0) >= 85)) return;
   const d = cardThDay(), a = cardCatDays(); if(a.includes(d)) return;
   cardCatKeep([...a, d].slice(-14)); cardCatShow();
+  if(location.hostname === '48thdb.com' && !state.isOwner) try{ fetch(`${HIT_API}?p=did:cat&i=`, { mode:'no-cors', keepalive:true, cache:'no-store' }).catch(() => {}); }catch(e){}   // one more cat cared for today: a count, never whose (worker/stats.js)
 }
 setInterval(cardCatTick, 60e3);
 // how many of them no pack has used yet (p.catTo, the last one used): in all, not in a row (the owner, 31 Dec 2026). cardpack.js counts the same way (catDue)
@@ -43660,9 +43703,10 @@ function bindDelegatedEvents(){
     else if(action==='fb-send'){ fbSend(el, el.dataset.value); }
     else if(action==='fb-refresh'){ loadFeedback().then(() => renderMain()); }
     else if(action==='fb-more'){ el.disabled = true; el.textContent = 'กำลังโหลด…'; fbMore().catch(() => toast('โหลดไม่ได้ ลองอีกครั้ง')).then(() => renderMain()); }
+    else if(action==='kept-range'){ keptRange = id; const k = document.getElementById('vis-kept'); if(k) k.outerHTML = visitsKept(); }
     else if(action==='vis-fold'){ if(!visitsOpen.delete(id)) visitsOpen.add(id); renderMain(); }
     else if(action==='vis-range'){ visitsItemsRange = id === '24h' ? '24h' : '7d'; renderMain(); }
-    else if(action==='visits-refresh'){ if(visitsState) visitsState.at = 0; el.textContent = 'กำลังโหลด…'; loadVisits(); }
+    else if(action==='visits-refresh'){ if(visitsState) visitsState.at = 0; if(keptState) keptState.at = 0; el.textContent = 'กำลังโหลด…'; loadVisits(); }
     // the logo reloads the home page for real: fresh data, the newest version of the site
     else if(action==='logo-home'){ e.preventDefault(); window.scrollTo(0, 0); location.assign(location.origin + '/'); }
     else if(action==='lay-edit'){ tipDone('signed'); enterLayoutEdit(id); }

@@ -12,6 +12,8 @@
  * that comes between two minutes is seen too. A row is { p: most people, l: how many of them were looking then, at: when, m: most looking, mt: when,
  * h: the most people in each hour of the day (null: not looked at) }. */
 
+import { statsPart } from './stats.js';
+
 const FRESH = 120000;   // a socket counts while its last ping is under two minutes old
 const LOOK_GAP = 15000, DAYS_SHOWN = 14;
 const bkk = (ms) => new Date(ms + 7 * 3600000);
@@ -24,6 +26,7 @@ export class Online {
   async fetch(request) {
     const url = new URL(request.url);
     if (url.pathname === '/count') { const c = this.count(); await this.keep(c).catch(() => {}); return Response.json({ ...c, high: await this.high().catch(() => null) }); }
+    if (url.pathname.startsWith('/s/')) return statsPart(this.state.storage, url.pathname, request);   // the days kept for good (stats.js)
     if (url.pathname === '/tick') { await this.keep(this.count()); return new Response(null, { status: 204 }); }
     const pair = new WebSocketPair();
     this.state.acceptWebSocket(pair[1]);

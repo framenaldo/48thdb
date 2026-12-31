@@ -19,6 +19,8 @@
  * raw answer back as `say`.
  */
 
+import { did } from './stats.js';
+
 const SITE = 'https://48thdb.com';
 const SCHEDULE_URL = `${SITE}/data/push-schedule.json`;
 const BEFORE = 90 * 60000, AFTER = 7 * 3600000;
@@ -116,6 +118,7 @@ export async function checkinRoute(request, env, url, o) {
     const pack = !await env.IAM.get(`ckd:${uid}:${day}`);
     if (pack) await env.IAM.put(`ckd:${uid}:${day}`, e, { expirationTtl: KEEP });
     await env.IAM.put(`ck:${e}:${uid}`, String(Date.now()), { expirationTtl: KEEP });
+    did(env, 'ck');
     return say({ ok: true, pack });
   } catch (err) {
     return say({ error: String((err && err.message) || err) }, 502);

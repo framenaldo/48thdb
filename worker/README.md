@@ -132,6 +132,12 @@ Worker เก็บลง Workers Analytics Engine (binding `HITS`, dataset `hit
 แล้ว `/visits` อ่านกลับด้วย SQL API ใช้โทเค็น `CF_ANALYTICS_TOKEN` ตัวเดิม
 แผนฟรีเขียนได้วันละ 100,000 ครั้ง
 
+#### สถิติที่เก็บไว้ถาวร
+
+Cloudflare เก็บหน้าที่เปิดไว้ 3 เดือน และยอดเข้าเว็บ 6 เดือน `stats.js` จึงจดแต่ละวันลง Durable Object `Online` หลังเที่ยงคืน 20 นาที
+(ทำเองทุก 5 นาทีจนครบ รวมวันเก่าที่ยังเหลือ) อ่านได้ที่ `GET /stats` เฉพาะเจ้าของเว็บ ส่วน `GET /stats/ok` บอกแค่ว่ายังเก็บอยู่ไหม ไม่มีตัวเลขคนเข้า
+สิ่งที่คนทำ (แกะซอง แลกการ์ด กดหัวใจ …) นับเป็นคำเดียวลง dataset `did_48thdb` ไม่มีว่าใครทำ
+
 #### จาก Google Search
 
 `/visits` ยังอ่านตัวเลขจาก Google Search Console (property `sc-domain:48thdb.com`) ด้วยสิทธิ์อ่านอย่างเดียว

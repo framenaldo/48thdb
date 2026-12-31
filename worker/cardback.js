@@ -78,6 +78,14 @@ export async function bankJob(bank, path, request) {
     let wait = 0, last = null; for (const [k, x] of await st.list({ prefix: 'as:' })) if (x.st === 'wait') { wait++; if (!last || x.at > last.at) last = { at: x.at, c: k.split(':')[1] }; }
     return say({ n, again, wait, name: last ? ((await st.get('ac:' + last.c)) || {}).name || '' : '' });
   }
+  /* for the site's own count of what people do (stats.js), from before anything was counted as it happens: what `use` holds with the New Year boxes so far, and the readers' own
+     lists of swaps and gifts, some readers at a time, added up by the day. Sums alone leave here */
+  if (path === '/job/use') { let ny = 0; for (const [, o] of await st.list({ prefix: 'lot:ny-' })) for (const n of Object.values(o)) if (n > 0) ny += n; return say({ now: Date.now(), d: ((await st.get('use')) || {}).d || {}, ny }); }
+  if (path === '/job/swaps') {
+    const { after, cut } = await request.json(), l = await st.list({ prefix: 'hs:', limit: 60, ...(after ? { startAfter: after } : {}) }), d = {};
+    for (const [, x] of l) for (const { t, at } of x) if (at < cut && (t === 'swap' || t === 'gave')) { const k = new Date(at + 7 * 36e5).toISOString().slice(0, 10), o = d[k] = d[k] || { swap: 0, give: 0 }; o[t === 'swap' ? 'swap' : 'give']++; }
+    return say({ d, last: l.size < 60 ? '' : [...l.keys()].pop() });
+  }
   /* the spare bank's own: never on one that holds cards */
   if (path === '/job/begin') { if (await st.get('lots') && !(await st.get('drill'))) return say({ error: 'real' }, 409); await st.deleteAll(); await st.put('drill', 1); return say({ ok: 1 }); }
   if (!(await st.get('drill'))) return say({ error: 'real' }, 409);

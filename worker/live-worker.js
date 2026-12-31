@@ -32,6 +32,7 @@ import { checkinRoute } from './checkin.js';
 import { roomRoute } from './room.js';
 import { socialRoute } from './social.js';
 import { onlineRoute, onlineTick } from './online.js';
+import { statsRoute, statsTick, did } from './stats.js';
 import { campaignRoute, campaignTick } from './campaign.js';
 import { cardsRoute } from './cards.js';
 import { backTick, oldTick, BACK_CRON } from './cardback.js';
@@ -957,6 +958,8 @@ export default {
     }
     const online = await onlineRoute(request, env, new URL(request.url), { owner: isOwner, headers: JSON_HEADERS });   // who is on the site now, for the owner (online.js)
     if (online) return online;
+    const kept = await statsRoute(request, env, new URL(request.url), { owner: isOwner, headers: JSON_HEADERS });   // the site's figures day by day, for the owner (stats.js)
+    if (kept) return kept;
     const camp = await campaignRoute(request, env, new URL(request.url), JSON_HEADERS);   // the birthday campaigns in iAM48 (campaign.js)
     if (camp) return camp;
     const pushed = await pushRoute(request, env, new URL(request.url), { owner: isOwner });
@@ -1001,7 +1004,8 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === '/hit') {
       const p = url.searchParams.get('p') || '', i = url.searchParams.get('i') || '';
-      if (env.HITS && p && hitOk(p, 40) && hitOk(i, 80)) env.HITS.writeDataPoint({ blobs: [p, i], indexes: [p] });
+      if (p === 'did:cat') did(env, 'cat');   // a cat cared for, all her bars up: told once a day by the page (stats.js)
+      else if (env.HITS && p && hitOk(p, 40) && hitOk(i, 80)) env.HITS.writeDataPoint({ blobs: [p, i], indexes: [p] });
       return new Response(null, { status: 204, headers: { 'access-control-allow-origin': '*', 'cache-control': 'no-store' } });
     }
     /* Who voted for a GE2026 candidate — the owner only. The lists (wallet code, address, Token, votes) were put in KV by hand
@@ -1146,6 +1150,7 @@ export default {
     ctx.waitUntil(iamLook(env, Math.floor(event.scheduledTime / 300000) % IAM_SLICES).catch(() => {}));
     ctx.waitUntil(ytCheck(env).catch(() => {}));
     ctx.waitUntil(campaignTick(env).catch(() => {}));
+    ctx.waitUntil(statsTick(env, { account: CF_ACCOUNT, host: SITE_HOST, hits: HITS_DATASET, sql: hitsSql }).catch((e) => console.log('stats', String(e))));   // the days kept for good (stats.js)
     ctx.waitUntil(oldTick(env).catch((e) => console.log('card old', String(e))));
   },
 };
