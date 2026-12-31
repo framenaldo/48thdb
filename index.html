@@ -22054,6 +22054,14 @@ const CARD_CGM = ['cgm-lookked','cgm-nana','cgm-jingjing','cgm-prae','cgm-lingli
   'cgm-nisha','cgm-valentine','cgm-satangpound','cgm-praifa','cgm-shenae','cgm-emma','cgm-hongyok','cgm-chifa','cgm-tara',
   'cgm-punpon','cgm-lewlew','cgm-namphet'];
 const cardIds = (g, names) => names.split(' ').map(n => g + '-' + n);
+/* the New Year cards (the owner, 31 Dec 2026): four looks, each a set of its own, for every member of the kimi set and with her picture from it. Kept out of CARD_SERIES,
+   so no song set, badge, quiz, home tile or card page counts them; scripts/make-cards-data.mjs writes them to data/cards.json as `ny`. The looks are drawn in scripts/cards/ny-art.js */
+const CARD_NY = [
+  { id:'ny-fire', look:1, name:'ปีใหม่ · พลุเที่ยงคืน', en:'New Year · Midnight Fireworks' },
+  { id:'ny-dawn', look:2, name:'ปีใหม่ · แสงแรก', en:'New Year · First Light' },
+  { id:'ny-party', look:3, name:'ปีใหม่ · ปาร์ตี้สติกเกอร์', en:'New Year · Sticker Party' },
+  { id:'ny-goat', look:4, name:'ปีใหม่ · ไพ่ปีแพะ', en:'New Year · Goat Tarot' },
+];
 const CARD_SERIES = [   // in the order the songs came out: the page shows the newest first. x: its centres who have a card in it, for the Center cards; a song whose centre has left has none
   { id:'debut', name:'Debut', members:[...CARD_BNK, ...CARD_CGM] },
   { id:'sayonara', name:'Sayonara Crawl', members:cardIds('bnk', 'fame hoop monet pancake yoghurt') },
@@ -43009,7 +43017,7 @@ setInterval(cardCatTick, 60e3);
 // how many of them no pack has used yet (p.catTo, the last one used): in all, not in a row (the owner, 31 Dec 2026). cardpack.js counts the same way (catDue)
 const cardCatDue = p => new Set(cardCatDays().filter(d => d > (p.catTo || '') && d <= cardThDay())).size;
 function cardsCount(p){
-  if(p.out) return 0;   // no lot open, or this one sold out: nothing opens till the next
+  if(p.out) return (p.gift || []).filter(g => g.ny).length;   // no lot open, or this one sold out: nothing opens till the next but a New Year pack, whose cards are its own
   return (p.wk || (p.dyOn && p.dy === 'ready') ? 1 : 0) + (p.ch === 'passed' ? 1 : 0) + (p.bx === 'won' ? 1 : 0) + (cardCatDue(p) >= 5 && p.cat <= cardThDay() ? 1 : 0)
     + (p.ckOk || []).filter(x => !(p.ck || []).includes(x.d)).length + (p.gift || []).length + (p.bdOn ? 1 : 0);
 }
@@ -43106,8 +43114,8 @@ function cardsCtx(){
 }
 function cardsLoad(){
   return _cardsLoad || (_cardsLoad = new Promise((ok, no) => {
-    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/cardpack.css?v=82'; document.head.appendChild(css);
-    const js = document.createElement('script'); js.src = '/cardpack.js?v=115'; js.onload = ok; js.onerror = no; document.head.appendChild(js);
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/cardpack.css?v=83'; document.head.appendChild(css);
+    const js = document.createElement('script'); js.src = '/cardpack.js?v=116'; js.onload = ok; js.onerror = no; document.head.appendChild(js);
   }));
 }
 /* one of her cards held up, from her page */

@@ -6,9 +6,9 @@
 (() => {
 'use strict';
 /* x is the card of a song's centre (the owner, 27 Dec 2026): a role, not a finish every member has, so it stands above Gold and is counted apart */
-const CROWN = 'M2 6.2l5.1 5.6L12 2.6l4.9 9.2L22 6.2l-2 13.2H4z', FIN = { c: ['Common', '●'], h: ['Holo', '◆'], g: ['Gold', '★'], x: ['Center', `<svg class="cp-crown" viewBox="0 0 24 22" aria-hidden="true"><path d="${CROWN}"/></svg>`] };   // a crown of our own: not every phone has the letter
-const HI = 'xghc', LO = 'chgx', byHi = (a, b) => HI.indexOf(a) - HI.indexOf(b), byLo = (a, b) => LO.indexOf(a) - LO.indexOf(b);
-const PACK_COLORS = { wk: ['#E4457E', '#B5206A'], dy: ['#B35BD6', '#74318F'], ch: ['#3B4BE0', '#5B2BD0'], cat: ['#E8A23B', '#C9702A'], ck: ['#2E8C82', '#1A5F6A'], bx: ['#3BA7DC', '#1F63A8'], gift: ['#E8503F', '#A81F45'], bd: ['#5BA84A', '#23703F'] };
+const CROWN = 'M2 6.2l5.1 5.6L12 2.6l4.9 9.2L22 6.2l-2 13.2H4z', FIN = { c: ['Common', '●'], h: ['Holo', '◆'], g: ['Gold', '★'], x: ['Center', `<svg class="cp-crown" viewBox="0 0 24 22" aria-hidden="true"><path d="${CROWN}"/></svg>`], n: ['New Year', '✦'] };   // `n`, a New Year card (the owner, 31 Dec 2026): off the ladder, four looks, each a set of its own in data.ny. A crown of our own: not every phone has the letter
+const HI = 'xghc', LO = 'chgx', ALL = 'nxghc', byHi = (a, b) => ALL.indexOf(a) - ALL.indexOf(b), byLo = (a, b) => byHi(b, a);   // HI and LO are the ladder; ALL has the New Year cards too, which stand first
+const PACK_COLORS = { wk: ['#E4457E', '#B5206A'], dy: ['#B35BD6', '#74318F'], ch: ['#3B4BE0', '#5B2BD0'], cat: ['#E8A23B', '#C9702A'], ck: ['#2E8C82', '#1A5F6A'], bx: ['#3BA7DC', '#1F63A8'], gift: ['#E8503F', '#A81F45'], bd: ['#5BA84A', '#23703F'], ny: ['#C9952F', '#3A1A5E'] };
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let X = null, root = null, me = null, view = 'packs', albumTab = 'all', busy = false, ch = null, data = null, bound = false, albumSet = 'mine', just = [], albumQ = '', setTab = 'all', step = false;   /* albumSet 'mine': every card held, from every set; 'members': a pile for each member; 'songs': a pile for each set; 'm-<id>': hers; else a set; albumQ: what is typed in the search; step: the next draw is a page of its own to come back from; just: the cards that came last */
 
@@ -41,11 +41,13 @@ async function freshen() {
   if (swap) X.toast(T('เพื่อนรับแลกแล้ว การ์ดใหม่อยู่ในอัลบั้ม', 'Your friend took the trade: the new card is in your album')); else if (taken.length && more(m.album, was.album).length) X.toast(T('เพื่อนรับการ์ดที่คุณให้แล้ว', 'Your friend took your gift'));
 }
 const ckIds = () => Object.keys(X.stamps()).filter((e) => /^ev-[\w-]{1,100}$/.test(e)).slice(-40);
-const setOf = (k) => data && data.series.find((x) => x.id === k.split(':')[0]);
+const setOf = (k) => data && (data.series.find((x) => x.id === k.split(':')[0]) || (data.ny || []).find((x) => x.id === k.split(':')[0]));
 const setName = (s) => (s ? (X.en && s.en) || s.name : '');
 /* the sets a reader knows of: those whose lot the owner has opened, and any they hold a card of */
 const mySets = () => (data ? data.series.filter((s) => ((me && me.packs.sets) || []).includes(s.id) || Object.keys((me && me.album) || {}).some((k) => k.startsWith(s.id + ':'))).reverse() : []);   // the newest first
-const curSet = () => { const l = mySets(); return l.find((s) => s.id === albumSet) || l[0] || null; };
+/* the New Year looks that are out, and any the reader holds: never among the songs, nor counted with them */
+const nySets = () => (data ? (data.ny || []).filter((s) => ((me && me.packs.ny) || []).includes(s.id) || Object.keys((me && me.album) || {}).some((k) => k.startsWith(s.id + ':'))) : []);
+const curSet = () => { const l = mySets(); return [...l, ...nySets()].find((s) => s.id === albumSet) || l[0] || null; };
 const cutOf = (k, end = '') => { const s = setOf(k); const [, id, f] = k.split(':'); return s && s.cut ? '/' + s.cut + id + (s.page && f === 'x' ? '-x' : '') + end + '.webp' : ''; };   // `page`: a picture for the whole card, its scene and all, and the Center's of its own
 const parse = (k) => { const [s, id, f] = k.split(':'); return { s, id, f }; };
 /* the one hashtag readers find each other by to swap cards (the owner, 27 Dec 2026): changed here, it changes everywhere */
@@ -97,7 +99,7 @@ const SND = (() => {
     /* the last of it: the rip itself, whole */
     rip: () => { const a = ctx(); if (a && tearBuf) piece(a, CUT, tearBuf.duration - CUT, 1, .94); },
     swish: () => hiss(.2, 500, 2600, .8, .16),
-    chime: (f) => f === 'x' ? notes([784, 1047, 1319, 1568, 2093, 2637, 3136], .08, .1, 1.5) : f === 'g' ? notes([1047, 1319, 1568, 2093, 2637], .07, .11, 1.1) : notes([1319, 1760, 2637], .06, .09, .8),
+    chime: (f) => f === 'n' ? notes([1047, 1319, 1568, 2093, 2637, 3136], .075, .1, 1.3) : f === 'x' ? notes([784, 1047, 1319, 1568, 2093, 2637, 3136], .08, .1, 1.5) : f === 'g' ? notes([1047, 1319, 1568, 2093, 2637], .07, .11, 1.1) : notes([1319, 1760, 2637], .06, .09, .8),
   };
 })();
 const sndIcon = () => SND.on
@@ -134,9 +136,33 @@ const LOOK = {
   c: (cg) => ({ bg: cg ? ['#0b3b35', '#031412'] : ['#3a0f2a', '#12040d'], ac: cg ? '#86e6d6' : '#ff9cc2', line: 'rgba(255,255,255,.35)', lv: 'rgba(255,255,255,.86)', fr: [['#fbfbfd', 0], ['#a7a9b0', .22], ['#eef0f4', .4], ['#7c7f87', .62], ['#e6e8ec', .8], ['#9a9ca4', 1]] }),
 };
 /* one card at 0,0, cw wide: the photo edge to edge, the level's frame and lettering */
-const ground = (k) => { const { id, f } = parse(k); return `/bg/card-${f === 'g' ? f : `${f}-${/^cgm/.test(id) ? 'cgm' : 'bnk'}`}-2.webp`; };   // what lies behind her, as on the page (.cp-gd)
-const front = (k) => { const { id, f } = parse(k); return f === 'x' ? `/bg/card-xf-${/^cgm/.test(id) ? 'cgm' : 'bnk'}-2.webp` : ''; };   // and what stands in front of her on a Center card (.cp-ft)
+const nyPic = (k, w) => `/bg/card-${w}${setOf(k).look}-${/^cgm/.test(parse(k).id) ? 'cgm' : 'bnk'}-1.webp`;
+const ground = (k) => { const { id, f } = parse(k); return f === 'n' ? nyPic(k, 'n') : `/bg/card-${f === 'g' ? f : `${f}-${/^cgm/.test(id) ? 'cgm' : 'bnk'}`}-2.webp`; };   // what lies behind her, as on the page (.cp-gd)
+const front = (k) => { const { id, f } = parse(k); return f === 'n' ? nyPic(k, 'nf') : f === 'x' ? `/bg/card-xf-${/^cgm/.test(id) ? 'cgm' : 'bnk'}-2.webp` : ''; };   // and what stands in front of her on a Center card (.cp-ft)
+/* a New Year card in a picture: its two drawn sheets, and her name as the 3D card prints it (`printFest` in lib/three/card3d.js), in hundredths of its width */
+const NYP = [0,
+  { plate: 'rgba(8,6,34,.72)', rim: 'rgba(240,200,120,.85)', text: '#fff', lv: '#ffdf9a', ac: ['#ffb3d4', '#a4f2de'], th: 'rgba(255,255,255,.86)', facts: ['#ffc4de', '#b6f5e4'], song: 'rgba(255,255,255,.72)', bg: '#12124a' },
+  { plate: 'rgba(255,250,241,.94)', rim: '#dba848', text: ['#5b1d3d', '#0d4f4a'], lv: '#b06f10', ac: ['#d23b78', '#12867a'], th: 'rgba(255,250,240,.94)', facts: ['#ffdca6', '#ffe9ae'], song: 'rgba(255,250,240,.82)', bg: '#c84a80' },
+  { plate: '#fffdf8', rim: '#2f2436', text: '#2f2436', lv: ['#e4457e', '#1f8577'], ac: ['#e4457e', '#1f8577'], name: ['#e4457e', '#1f8577'], th: '#4a3b52', facts: ['#b32a60', '#15695e'], song: 'rgba(47,36,54,.72)', bg: '#ffe3ee' },
+  { plate: '#f7ead0', rim: '#b98a35', text: ['#4a1230', '#093a38'], lv: ['#7a1c48', '#0f5f56'], ac: ['#c2356a', '#12867a'], th: 'rgba(255,246,226,.92)', facts: ['#f6cf86', '#f6d894'], song: 'rgba(255,246,226,.76)', bg: '#4a1230' }];
+function paintNy(g, k, m, im, cw, gd) {
+  const { id } = parse(k), set = setOf(k), look = set.look, L = NYP[look], cg = /^cgm/.test(id), c = (v) => (Array.isArray(v) ? v[+cg] : v), ch = cw * 1.42, u = cw / 100, F = font3(), gold = [['#fff3cf', 0], ['#ecc47c', .45], ['#b98440', .72], ['#ffe6ae', 1]];
+  g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 9 * u; g.shadowOffsetY = 4.3 * u; g.fillStyle = L.bg; rr(g, 0, 0, cw, ch, 7 * u); g.fill(); g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetY = 0;
+  g.save(); rr(g, 0, 0, cw, ch, 7 * u); g.clip(); if (gd) g.drawImage(gd, 0, 0, cw, ch);
+  if (im) { const sc = Math.max(cw / im.width, ch * .8 / im.height), iw = im.width * sc; g.drawImage(im, (cw - iw) / 2, cw * .037, iw, im.height * sc); }
+  if (gd && gd._ft) g.drawImage(gd._ft, 0, 0, cw, ch); g.restore();
+  g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.strokeStyle = L.rim; g.lineWidth = .4 * u; const pill = (x, w) => { g.fillStyle = L.plate; rr(g, x * u, 7.2 * u, w * u, 10 * u, 5 * u); g.fill(); g.stroke(); };
+  g.font = `800 ${6 * u}px ${F}`; const grp = cg ? 'CGM' : 'BNK', a = g.measureText(grp).width / u, b = g.measureText('48').width / u; pill(7.6, a + b + 8); g.fillStyle = c(L.text); g.fillText(grp, 11.6 * u, 14.35 * u); g.fillStyle = c(L.ac); g.fillText('48', (11.6 + a) * u, 14.35 * u);
+  g.font = `800 ${4.2 * u}px ${F}`; const w = g.measureText('NEW YEAR').width / u + 7.6; pill(92.4 - w, w); g.fillStyle = c(L.lv); g.fillText('NEW YEAR', (92.4 - w + 3.8) * u, 13.7 * u);
+  const x = (look === 4 ? 11 : 8) * u, max = (look === 4 ? 77 : look === 3 ? 70 : 83) * u, dy = look === 4 ? -2 : 0, y = (look === 4 ? 110.4 : 112) * u, nm = X.nick(m).toUpperCase(), z = (look === 4 ? 13.6 : 15.5) * u;
+  const fs = fitText(g, nm, max, z, 800); setFont(g, `italic 800 ${fs}px ${F}`);
+  if (L.name) { g.lineJoin = 'round'; g.lineWidth = 3 * u; g.strokeStyle = '#fff'; g.strokeText(nm, x, y); g.fillStyle = c(L.name); g.fillText(nm, x, y); }
+  else { g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 1.6 * u; g.shadowOffsetY = .5 * u; hueText(g, nm, x, y, y - fs * .82, y + fs * .1, gold); g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetY = 0; }
+  g.font = `500 ${6.2 * u}px ${F}`; g.fillStyle = c(L.th); g.fillText(m.nameTh || '', x, (119.8 + dy) * u); const fa = facts(id, m).join('  ·  '); fitText(g, fa, max, 4.9 * u, 700); g.fillStyle = c(L.facts); g.fillText(fa, x, (127.2 + dy) * u);
+  fitText(g, setName(set), max, 3.9 * u, 600); g.fillStyle = c(L.song); g.fillText(setName(set), x, (134.2 + dy) * u);
+}
 function paintCard(g, k, m, im, cw, gd) {
+  if (parse(k).f === 'n') { paintNy(g, k, m, im, cw, gd); return; }
   const { id, f } = parse(k), cg = /^cgm/.test(id), L = LOOK[f](cg), gilt = !!L.gilt, ink = (a) => gilt ? `rgba(255,248,236,${a})` : `rgba(255,255,255,${a})`, plate = gilt ? 'rgba(255,255,255,.86)' : 'rgba(0,0,0,.6)', ch = cw * 1.42, s = cw / 560, r0 = 40 * s, [b1, b2] = L.bg, rgb = hexRgb(b2).join(',');
   const lin = (x1, y1, x2, y2, st) => { const q = g.createLinearGradient(x1, y1, x2, y2); st.forEach(([c, o]) => q.addColorStop(o, c)); return q; };
   g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 50 * s; g.shadowOffsetY = 24 * s;
@@ -188,7 +214,7 @@ const ALB_MAX = 9;
 async function cardShot(keys, own, alb, bare) {
   const W = 1080, H = (alb && alb.h) || (alb && keys.length > 6 ? 1660 : 1350), c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
   try { if (document.fonts) await Promise.all(['800', '700', '600'].map((w) => document.fonts.load(`${w} 64px ${font3()}`, 'AAกขที่'))); } catch (e) { /* the fallback font will do */ }
-  const n = keys.length, golds = keys.filter((k) => parse(k).f === 'g').length, top = [...HI].find((f) => keys.some((k) => parse(k).f === f)) || 'c';
+  const n = keys.length, golds = keys.filter((k) => parse(k).f === 'g').length, top = [...ALL].find((f) => keys.some((k) => parse(k).f === f)) || 'c';
   const ms = keys.map((k) => X.member(parse(k).id) || { nick: parse(k).id, nameTh: '' });
   const [ims, gds, logo] = await Promise.all([Promise.all(keys.map((k, i) => loadImg(cutOf(k) || X.photo(ms[i])))), Promise.all(keys.map((k) => cutOf(k) ? loadGround(k) : null)), loadImg(LOGO_URL)]);
   const dr = alb && /^o-/.test(alb.frame || '') ? await (await import('/cardframes.js?v=4')).dress(alb.look, { g, W, H, ...badgeLib.dressed(alb.frame, badgeCtx()), C: badgeCtx(), head: alb.head, sub: alb.sub, k: { loadImg, rr, fitText, wide, font: font3(), tag: TAG, logo } }) : null;
@@ -202,15 +228,15 @@ async function cardShot(keys, own, alb, bare) {
   g.strokeStyle = 'rgba(255,255,255,.05)'; g.lineWidth = 1.5; g.beginPath();
   for (let i = -H; i < W + H; i += 22) { g.moveTo(i, 0); g.lineTo(i + H, H); g.moveTo(i, H); g.lineTo(i + H, 0); } g.stroke();
   /* light behind the cards, in the colour of the best one */
-  glow(W / 2, cy, alb ? 700 : 560, { x: 'rgba(255,205,225,.5)', g: 'rgba(255,200,80,.42)', h: 'rgba(180,140,255,.42)', c: 'rgba(255,190,220,.22)' }[top]);
+  glow(W / 2, cy, alb ? 700 : 560, { x: 'rgba(255,205,225,.5)', n: 'rgba(255,214,130,.46)', g: 'rgba(255,200,80,.42)', h: 'rgba(180,140,255,.42)', c: 'rgba(255,190,220,.22)' }[top]);
   if (top !== 'c') { g.save(); g.translate(W / 2, cy); g.fillStyle = top === 'g' ? 'rgba(255,222,120,.08)' : 'rgba(215,200,255,.07)';
     for (let i = 0; i < 24; i++) { g.rotate(Math.PI / 12); g.beginPath(); g.moveTo(0, 0); g.lineTo(-34 * H / 1350, -H / 1.5); g.lineTo(34 * H / 1350, -H / 1.5); g.closePath(); g.fill(); } g.restore(); }
   /* the heading */
   g.textAlign = 'center'; g.textBaseline = 'alphabetic'; const fn = FIN[top][0];
-  const head = alb ? alb.head : own ? T(`การ์ด ${fn} ของฉัน`, `My ${fn} Card`) : top === 'x' ? T('ได้การ์ด Center!', 'I Pulled a Center!') : golds > 1 ? T(`ได้การ์ด Gold ${golds} ใบ!`, `${golds} Gold Cards!`) : top === 'g' ? T('ได้การ์ด Gold!', 'I Pulled a Gold!') : top === 'h' ? T('ได้การ์ด Holo!', 'I Pulled a Holo!') : n > 1 ? T(`แกะซองได้ ${n} ใบ`, `My Pack of ${n}`) : T('ได้การ์ดใหม่!', 'A New Card!');
+  const head = alb ? alb.head : top === 'n' ? own ? T('การ์ดปีใหม่ของฉัน', 'My New Year Card') : T('ได้การ์ดปีใหม่!', 'I Got a New Year Card!') : own ? T(`การ์ด ${fn} ของฉัน`, `My ${fn} Card`) : top === 'x' ? T('ได้การ์ด Center!', 'I Pulled a Center!') : golds > 1 ? T(`ได้การ์ด Gold ${golds} ใบ!`, `${golds} Gold Cards!`) : top === 'g' ? T('ได้การ์ด Gold!', 'I Pulled a Gold!') : top === 'h' ? T('ได้การ์ด Holo!', 'I Pulled a Holo!') : n > 1 ? T(`แกะซองได้ ${n} ใบ`, `My Pack of ${n}`) : T('ได้การ์ดใหม่!', 'A New Card!');
   fitText(g, head, W - 160, 76, 800); g.shadowColor = 'rgba(0,0,0,.4)'; g.shadowBlur = 18;
-  hueText(g, head, W / 2 - wide(g, head) / 2, 150, 70, 160, top === 'g' ? [['#fff3c4', 0], ['#f2c862', .6], ['#d19a32', 1]] : [['#ffffff', 0], [top === 'h' ? '#dccbff' : top === 'x' ? '#ffb8d2' : '#ffd9e8', 1]]); g.shadowBlur = 0; g.shadowColor = 'transparent';
-  g.font = `600 30px ${font3()}`; g.fillStyle = top === 'g' ? 'rgba(233,201,122,.85)' : 'rgba(255,255,255,.7)'; if (alb) fitText(g, alb.sub, W - 160, 32, 600); midText(g, alb ? alb.sub : '★  MEMBER CARDS  ★', W / 2, 208);
+  hueText(g, head, W / 2 - wide(g, head) / 2, 150, 70, 160, top === 'g' || top === 'n' ? [['#fff3c4', 0], ['#f2c862', .6], ['#d19a32', 1]] : [['#ffffff', 0], [top === 'h' ? '#dccbff' : top === 'x' ? '#ffb8d2' : '#ffd9e8', 1]]); g.shadowBlur = 0; g.shadowColor = 'transparent';
+  g.font = `600 30px ${font3()}`; g.fillStyle = top === 'g' || top === 'n' ? 'rgba(233,201,122,.85)' : 'rgba(255,255,255,.7)'; if (alb) fitText(g, alb.sub, W - 160, 32, 600); midText(g, alb ? alb.sub : top === 'n' ? '✦  HAPPY NEW YEAR  ✦' : '★  MEMBER CARDS  ★', W / 2, 208);
   }
   /* up to three side by side; a whole pack in two rows, the best of it last; an album in rows of two or three */
   const cut = alb && { 3: dr && [1, 2], 4: [2, 2], 5: [2, 3], 7: [2, 3, 2], 8: [3, 2, 3], 9: [3, 3, 3] }[n], rows = cut ? cut.map((w, y) => { const a = cut.slice(0, y).reduce((q, v) => q + v, 0); return keys.slice(a, a + w); }) : n > 3 ? [keys.slice(0, 3), keys.slice(3)] : [keys],
@@ -222,7 +248,7 @@ async function cardShot(keys, own, alb, bare) {
   /* sparkles round them, for a Holo or a Gold */
   const bw = cw * most + gap * (most - 1); let seed = 48; const rnd = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
   for (let j = 0; !dr && top !== 'c' && j < 26; j++) { const x = rnd() * W, y = 240 + rnd() * 900, r = 4 + rnd() * 12; if (Math.abs(x - W / 2) < bw / 2 + 10 && Math.abs(y - cy) < all / 2 + 10) continue;
-    g.fillStyle = j % 3 ? (top === 'g' ? 'rgba(255,224,138,.9)' : top === 'x' ? 'rgba(255,196,218,.95)' : 'rgba(214,196,255,.9)') : 'rgba(255,255,255,.85)'; g.beginPath();
+    g.fillStyle = j % 3 ? (top === 'g' || top === 'n' ? 'rgba(255,224,138,.9)' : top === 'x' ? 'rgba(255,196,218,.95)' : 'rgba(214,196,255,.9)') : 'rgba(255,255,255,.85)'; g.beginPath();
     for (let q = 0; q < 8; q++) { const a = q * Math.PI / 4, rad = q % 2 ? r * .28 : r; g.lineTo(x + Math.cos(a) * rad, y + Math.sin(a) * rad); } g.closePath(); g.fill(); }
   /* the site's mark and address */
   if (dr) { dr.front(); return pngOf(c, '48thdb-album.png'); }
@@ -273,12 +299,12 @@ const facts = (id, m) => { const d = (data && data.members[id]) || {}, g = /^cgm
 function cardHtml(k) {
   const { id, f } = parse(k), m = X.member(id) || { nick: id, nameTh: '' }, g = /^cgm/.test(id) ? 'cgm' : 'bnk';
   const set = setOf(k), cut = cutOf(k, '-s');
-  return `<div class="cp-card is-${f} is-${g}${cut ? ' is-cut' : ''}${cut && set.page ? ' is-page' : ''}" data-k="${esc(k)}"><div class="cp-in">${cut ? `<img class="cp-gd" src="${ground(k)}" alt="">` : ''}
-    <div class="cp-ph"><img src="${esc(cut || X.photo(m))}" alt="" decoding="async" loading="lazy"></div><i class="cp-fr"></i>${f === 'x' ? `<img class="cp-ft" src="${front(k)}" alt="">` : ''}
+  return `<div class="cp-card is-${f}${f === 'n' ? ` is-n${set.look}` : ''} is-${g}${cut ? ' is-cut' : ''}${cut && set.page ? ' is-page' : ''}" data-k="${esc(k)}"><div class="cp-in">${cut ? `<img class="cp-gd" src="${ground(k)}" alt="">` : ''}
+    <div class="cp-ph"><img src="${esc(cut || X.photo(m))}" alt="" decoding="async" loading="lazy"></div><i class="cp-fr"></i>${f === 'x' || f === 'n' ? `<img class="cp-ft" src="${front(k)}" alt="">` : ''}
     <div class="cp-top"><span class="cp-gp">${g === 'cgm' ? 'CGM' : 'BNK'}<b>48</b></span></div>
     <div class="cp-tx"><b class="cp-nm${X.nick(m).length > 9 ? ' is-long' : ''}" data-noloc>${esc(X.nick(m))}</b><span class="cp-th" data-noloc>${esc(m.nameTh || '')}</span>
     <span class="cp-mt">${facts(id, m).map((x) => `<span>${esc(x)}</span>`).join('')}</span></div>
-    <span class="cp-sn" data-noloc>${esc(setName(set))}</span><span class="cp-rr">${FIN[f][1]} ${FIN[f][0]}</span>
+    <span class="cp-sn" data-noloc>${esc(setName(set))}</span><span class="cp-rr">${f === 'n' ? '' : FIN[f][1] + ' '}${FIN[f][0]}</span>
   </div></div>`;
 }
 function backRows(id, m) {
@@ -299,7 +325,7 @@ function cardBack(id, k) {
 /* the Center cards that are out, and any the reader holds: counted by themselves, never among the rest */
 const ctrOut = (s) => ((me && me.packs.x) || []).includes(s.id), ctrKeys = () => mySets().flatMap((s) => (s.x || []).map((id) => `${s.id}:${id}:x`).filter((k) => ctrOut(s) || (me && me.album[k] > 0)));
 function totals() {
-  const al = (me && me.album) || {}, have = new Set(Object.keys(al).filter((k) => al[k] > 0 && parse(k).f !== 'x').map((k) => k.slice(0, k.lastIndexOf(':')))), l = mySets(), cs = ctrKeys();
+  const al = (me && me.album) || {}, have = new Set(Object.keys(al).filter((k) => al[k] > 0 && !/[xn]$/.test(k)).map((k) => k.slice(0, k.lastIndexOf(':')))), l = mySets(), cs = ctrKeys();
   return { x: cs.filter((k) => al[k] > 0).length, xof: cs.length, n: have.size, of: l.reduce((a, s) => a + s.members.length, 0), name: l.length === 1 ? setName(l[0]) : l.length ? T(`${l.length} ชุด`, `${l.length} sets`) : '' };
 }
 /* today and the days after it up to Friday; none at the weekend */
@@ -315,7 +341,7 @@ function packList() {
     off: T('เล่นได้จันทร์ถึงศุกร์', 'Open Monday to Friday'), lost: bxMon() ? T('วันนี้เจอน้องแมว วันจันทร์เลือกใหม่', 'A cat today: pick again on Monday') : T('วันนี้เจอน้องแมว พรุ่งนี้เลือกใหม่', 'A cat today: pick again tomorrow'), opened: T('วันนี้ได้ซองแล้ว', 'Done for today') }[p.bx] });
   if (p.bd !== undefined) { const n = (me.badges || {}).n || 0, less = 5 - n % 5;
     out.push({ kind: 'bd', on: p.bdOn, n: p.bdOn ? p.bd : 0, book: !p.bdOn, title: T('ซองจากสมุดตรา', 'Badge pack'), sub: p.bdOn ? p.bd > 1 ? T(`มี ${p.bd} ซอง เปิดได้วันละ 1 ซอง`, `${p.bd} waiting: one a day`) : T('เปิดได้ 1 ซอง มี 1 ใบ', '1 pack to open, one card') : p.bd ? T(`วันนี้เปิดแล้ว เหลือ ${p.bd} ซอง เปิดได้อีกพรุ่งนี้`, `Opened today: ${p.bd} left, the next one tomorrow`) : T(`อีก ${less} ตรา ได้ 1 ซอง`, `${less} more badge${less === 1 ? '' : 's'} for a pack`) }); }
-  (p.gift || []).forEach((g) => out.unshift({ kind: 'gift', on: true, c: g.c, each: g.each, title: g.name ? `<span data-noloc>${esc(g.name)}</span>` : T('ซองของขวัญ', 'Gift pack'), sub: T(`รับมาแล้ว ข้างในมีการ์ด ${g.each} ใบ`, `Yours to open: ${g.each} card${g.each > 1 ? 's' : ''}`) }));
+  (p.gift || []).forEach((g) => out.unshift({ kind: 'gift', on: true, ny: g.ny, c: g.c, each: g.each, title: g.name ? `<span data-noloc>${esc(g.name)}</span>` : g.ny ? T('ซองปีใหม่', 'New Year pack') : T('ซองของขวัญ', 'Gift pack'), sub: g.ny ? T('รับมาแล้ว ข้างในมีการ์ดปีใหม่ 1 ใบ', 'Yours to open: a New Year card') : T(`รับมาแล้ว ข้างในมีการ์ด ${g.each} ใบ`, `Yours to open: ${g.each} card${g.each > 1 ? 's' : ''}`) }));
   const chName = { quiz: T('แบบทดสอบ 48', '48 quiz'), photo: T('ทายจากรูป', 'Guess the photo'), order: T('เรียงลำดับ', 'Put in order'), shadow: T('ทายเงา', 'Guess the shadow') }[p.chType];
   out.push({ kind: 'ch', sum: p.chSum && p.ch !== 'passed', on: p.ch === 'passed', play: p.ch === 'ready' || p.ch === 'playing', title: `${T('ภารกิจวันนี้', "Today's challenge")} · <span class="cp-nw">${chName}</span>`,
     sub: { ready: T('ผ่านครบทุกข้อ ได้การ์ด 1 ใบ · เล่นได้ครั้งเดียว', 'Get every one right for a card · one try'), playing: T('เล่นต่อ', 'Carry on'),
@@ -331,7 +357,7 @@ function packList() {
   const cks = ckLeft(p);
   out.push({ kind: 'ck', how: true, on: cks.length > 0, d: cks[0] && cks[0].d, e: cks[0] && cks[0].e, n: cks.length, title: T('ซองเช็กอินงาน', 'Check-in pack'),
     sub: cks.length ? T(`เช็กอิน ${X.evTitle(cks[0].e) || ''}`, `Checked in at ${X.evTitle(cks[0].e) || ''}`) : T('เช็กอินด้วยรูปที่งานจริง ได้วันละ 1 ใบ สุ่มทุกระดับ', 'Check in with a photo at an event: a card a day, of any level') });
-  if (p.out) out.forEach((x) => { x.on = false; x.play = false; x.pick = false; x.n = 0; x.sub = x.kind === 'bd' && p.bd ? T(`รอปล่อยการ์ด เก็บไว้ให้ ${p.bd} ซอง ไม่หายไปไหน`, `Waiting for more cards: ${p.bd} kept for you`) : x.kind === 'bd' ? x.sub : gone; });
+  if (p.out) out.filter((x) => !x.ny).forEach((x) => { x.on = false; x.play = false; x.pick = false; x.n = 0; x.sub = x.kind === 'bd' && p.bd ? T(`รอปล่อยการ์ด เก็บไว้ให้ ${p.bd} ซอง ไม่หายไปไหน`, `Waiting for more cards: ${p.bd} kept for you`) : x.kind === 'bd' ? x.sub : gone; });
   return out;
 }
 /* the days checked in on whose pack is still to open: one a day (the owner, 24 Dec 2026) */
@@ -340,7 +366,7 @@ const ckLeft = (p) => (p.ckOk || []).filter((x) => !p.ck.includes(x.d));
    away (the owner, 31 Dec 2026; five in a row before). A pack uses the five oldest, and any after them count for the next. index.html counts the same way (cardCatDue) */
 const catDue = (days, p) => [...new Set(days)].filter((d) => d > (p.catTo || '') && d <= thDay()).sort();
 export_badge();
-function export_badge() { window.cardsAvail = (p, catDays) => p.out ? 0 : (p.wk || (p.dyOn && p.dy === 'ready') ? 1 : 0) + (p.ch === 'passed' ? 1 : 0)
+function export_badge() { window.cardsAvail = (p, catDays) => p.out ? (p.gift || []).filter((g) => g.ny).length : (p.wk || (p.dyOn && p.dy === 'ready') ? 1 : 0) + (p.ch === 'passed' ? 1 : 0)
   + (p.bx === 'won' ? 1 : 0) + (catDue(catDays, p).length >= 5 && p.cat <= thDay() ? 1 : 0) + ckLeft(p).length + (p.gift || []).length + (p.bdOn ? 1 : 0); }
 
 /* what a reader who has not signed in sees, and Google with them (the owner, 27 Dec 2026): a card of each level, how it goes, and one card
@@ -379,7 +405,7 @@ function draw() {
 }
 /* สมุดตรา (the owner, 27 Dec 2026): cardbadges.js draws it, badges.js says what each badge asks for */
 let badgeLib = null;
-const badgeCtx = () => ({ X, T, esc, D: data, cardHtml, setName, keys: mineKeys(), sets: mySets().map((s) => s.id), ctr: ((me && me.packs.x) || []).length > 0, did: [], bd: me && !me.packs.out ? me.packs.bd || 0 : 0, bdOn: !!(me && !me.packs.out && me.packs.bdOn), ...((me && me.badges) || {}), fresh: freshB });
+const badgeCtx = () => ({ X, T, esc, D: data, cardHtml, setName, keys: mineKeys().filter((k) => parse(k).f !== 'n'), sets: mySets().map((s) => s.id), ctr: ((me && me.packs.x) || []).length > 0, did: [], bd: me && !me.packs.out ? me.packs.bd || 0 : 0, bdOn: !!(me && !me.packs.out && me.packs.bdOn), ...((me && me.badges) || {}), fresh: freshB });
 const badges = () => badgeLib && !badgeLib.page ? badgeLib : badgeLib ? Promise.resolve(badgeLib) : (badgeLib = import('/cardbadges.js?v=10').then((m) => (badgeLib = m)).catch(() => (badgeLib = null)));
 /* the badges come since the book was last open on this device: a dot on the tab, and NEW on each while the book is open */
 let freshB = []; const seenAt = () => '48thdb-badges-seen:' + X.uid;
@@ -415,7 +441,7 @@ function lotCard() {
     ${!on.length ? `${lotForm('*', T(`ปล่อยทุกชุด (${free.length} ชุด)`, `Release every set (${free.length})`))}
     <p>${T('จำนวนต่อเมมเบอร์ 1 คนในแต่ละชุด ปล่อยแล้วลดไม่ได้ และเป็นเพดานของทุกล็อตต่อไป', 'How many of each member in a set. Once released it cannot be cut, and it is the ceiling of every lot after.')}</p>` : ''}
     ${on.length ? `${lotRuns()}<button class="cp-btn cp-more-b" data-cp="even">${T('ปล่อยรอบสมดุล', 'Release a balanced round')}</button><p class="cp-even-n">${T('เลือกได้ สมดุลทุกระดับ · Holo ล้วน · Common ล้วน', 'All the levels in balance, Holo alone or Common alone')}</p><button class="cp-btn is-quiet cp-more-b" data-cp="more">${T(`ปล่อยล็อต ${openLots()[0]}`, `Release lot ${openLots()[0]}`)}</button><p class="cp-even-n cp-more-w">${lotNames(me.lot.filter((L) => L.lot === openLots()[0]))}</p>` : ''}
-    ${on.length ? ctrLot() + restLot() : ''}
+    ${on.length ? ctrLot() + restLot() : ''}${nyLot()}
     <details class="cp-lot-each" data-fold="lots"${folds.lots ? ' open' : ''}><summary>${T(`ดูทีละชุด (${me.lot.length})`, `One set at a time (${me.lot.length})`)}</summary>${me.lot.map(lotOne).join('')}</details></section>`;
 }
 /* the figures go down by themselves while the owner looks (their word, 27 Dec 2026): asked for every three seconds, only on this tab and
@@ -425,7 +451,7 @@ const lotOn = () => !!(root && root.isConnected && !document.hidden && view === 
 function lotWatch() { clearTimeout(lotT); lotT = lotOn() ? setTimeout(lotLook, 3000 * 2 ** lotBad) : 0; }
 async function lotLook() {
   if (lotOn() && !busy) {
-    try { const r = await api('/left?v=' + encodeURIComponent(lotV)); lotBad = 0; if (!busy && lotOn()) { if (r.lot) { me.lot = r.lot; lotPaint(); } if (r.acts) { me.acts = r.acts; actPaint(); } lotV = r.v; } }
+    try { const r = await api('/left?v=' + encodeURIComponent(lotV)); lotBad = 0; if (!busy && lotOn()) { if (r.lot) { me.lot = r.lot; if (r.ny) me.ny = r.ny; lotPaint(); } if (r.acts) { me.acts = r.acts; actPaint(); } lotV = r.v; } }
     catch (e) { lotBad = Math.min(4, lotBad + 1); }
   }
   if (lotOn() && !root.querySelector('.cp-bell') && X.bell && X.bell() !== 'wait') actPaint();   // the switch, once it is known what this device can do
@@ -443,6 +469,35 @@ function ctrLot() {
     ${on.length < l.length ? `<button class="cp-btn is-quiet cp-more-b" data-cp="ctr">${T(`ปล่อยการ์ด Center (เหลือ ${who(l.filter((L) => !L.x.each))} แบบ)`, `Release Center cards (${who(l.filter((L) => !L.x.each))} to go)`)}</button>` : ''}</div>`;
 }
 let ctrAsk = null;
+/* the New Year cards (the owner, 31 Dec 2026): how many of each look is typed here and is theirs alone. More may be added, nothing is taken back */
+const nyName = (id) => setName((data.ny || []).find((s) => s.id === id)).split(' · ').pop();
+function nyLot() {
+  const N = me.ny; if (!N || !N.sets.length) return ''; const of = N.sets.reduce((a, s) => a + s.of, 0);
+  return `<div class="cp-ctr cp-nyl"><div class="cp-lot-h"><b>${FIN.n[1]} ${T('การ์ดปีใหม่', 'New Year cards')}</b><span>${of ? T(`เหลือ ${num(N.left)} จาก ${num(of)} ใบ`, `${num(N.left)} left of ${num(of)}`) : T('ยังไม่ปล่อย', 'not released yet')}</span></div>
+    ${of ? `<div class="cp-nyl-g">${N.sets.map((s) => `<div><em>${esc(nyName(s.id))}</em><strong>${num(s.left)}</strong><small>${T('เหลือจาก', 'left of')} ${num(s.of)}</small></div>`).join('')}</div><p>${T(`ยังแจกได้อีก ${num(N.free)} ซอง สร้างลิงก์ที่ "แจกซองด้วยลิงก์"`, `${num(N.free)} more packs can be given: make a link under "Give packs by a link"`)}</p>` : `<p>${T('ปล่อยแล้วสร้างลิงก์แจกซองปีใหม่ได้ ไม่ปนกับซองปกติ', 'Once released, you can make New Year pack links. They never mix with the usual packs.')}</p>`}
+    <button class="cp-btn is-quiet cp-more-b" data-cp="ny">${of ? T('เพิ่มการ์ดปีใหม่', 'Add New Year cards') : T('ปล่อยการ์ดปีใหม่', 'Release New Year cards')}</button></div>`;
+}
+let nyAsk = null;
+function nyForm(was) {
+  const N = me.ny, el = sheet(`<h2 class="cp-sh">${T('ปล่อยการ์ดปีใหม่', 'Release New Year cards')}</h2><form class="cp-gf cp-more is-some">
+    <div class="cp-nyf">${N.sets.map((s) => { const set = data.ny.find((x) => x.id === s.id); return `<label><span class="cp-mini">${cardHtml(`${s.id}:${set.members.find((id) => id === (set.look % 2 ? 'bnk-praew' : 'cgm-lookked')) || set.members[0]}:n`)}</span><b>${esc(nyName(s.id))}</b><small>${s.each ? T(`มีแล้วคนละ ${s.each} ใบ`, `${s.each} each so far`) : T('ยังไม่มี', 'none yet')}</small><input class="cp-ctr-n" name="${esc(s.id)}" type="number" inputmode="numeric" min="0" max="${999 - s.each}" step="1" value="${was ? was.add[s.id] || '' : ''}" placeholder="0" aria-label="${esc(nyName(s.id))}"></label>`; }).join('')}</div>
+    <p class="cp-hint is-l">${T('ใส่จำนวนใบต่อเมมเบอร์ 1 คน ทุกคนได้เท่ากัน<br>ลายไหนใส่น้อยกว่า ลายนั้นหายากกว่า', 'How many for each member, the same for all.<br>The fewer of a look, the rarer it is.')}</p>
+    <p class="cp-hint is-sum"></p><button class="cp-btn is-big">${T('ต่อไป', 'Next')}</button></form>`, 'is-lots is-more'), f = el.querySelector('form');
+  const read = () => { const add = {}; let n = 0, ok = true; for (const s of N.sets) { const i = f.elements[s.id], v = i.value === '' ? 0 : Number(i.value); if (!Number.isInteger(v) || v < 0 || v + s.each > 999) ok = false; else if (v) { add[s.id] = v; n += v * s.n; } } return { add, n, ok: ok && n > 0 }; };
+  const say = () => { const p = read(); f.querySelector('.is-big').disabled = !p.ok; f.querySelector('.is-sum').textContent = p.ok ? T(`รวม ${num(p.n)} ใบ`, `${num(p.n)} cards in all`) : T('ใส่อย่างน้อย 1 ลาย', 'Fill in at least one look'); };
+  f.addEventListener('input', say); say(); f.onsubmit = (e) => { e.preventDefault(); const p = read(); if (p.ok) askNy(p); };
+}
+function askNy(p) {
+  nyAsk = p;
+  sheet(`<h2 class="cp-sh">${T(`ปล่อยการ์ดปีใหม่ ${num(p.n)} ใบเลยไหม?`, `Release ${num(p.n)} New Year cards?`)}</h2><p class="cp-gvn">${Object.entries(p.add).map(([id, n]) => `${esc(nyName(id))} ${T(`คนละ ${n} ใบ`, `${n} each`)}`).join('<br>')}</p>
+    <p class="cp-hint">${T('แฟน ๆ จะเห็นลายการ์ดในหน้านี้ทันที แต่ยังไม่มีใครได้การ์ดจนกว่าคุณจะส่งลิงก์แจกซอง', 'Readers see the looks on this page at once, but nobody gets a card until you send a link.')}<br><b>${T('ปล่อยแล้วเพิ่มได้ แต่ลดไม่ได้', 'More can be added later. It cannot be cut.')}</b></p>
+    <div class="cp-acts"><button class="cp-btn" data-cp="ny-go">${T('ปล่อยเลย', 'Release')}</button><button class="cp-btn is-quiet" data-cp="ny-edit">${T('กลับไปแก้', 'Change it')}</button></div>`, 'is-lots');
+}
+async function saveNy(b) {
+  const p = nyAsk; b.disabled = true;
+  try { const r = await api('/ny', { add: p.add, made: me.ny.sets.reduce((a, s) => a + s.of, 0) }); nyAsk = null; me.ny = r.ny; me.packs = { ...r.packs, ckOk: me.packs.ckOk }; closeSheet(); draw(); X.toast(T(`ปล่อยแล้ว ${num(r.n)} ใบ`, `${num(r.n)} released`)); }
+  catch (e) { b.disabled = false; if (e.message === 'changed') { me = await api('/me').catch(() => me); closeSheet(); draw(); } X.toast(e.message === 'changed' ? T('จำนวนเพิ่งเปลี่ยน ลองใหม่อีกครั้ง', 'The number has just changed: try again') : T('บันทึกไม่ได้ ลองใหม่อีกครั้ง', 'Could not save, try again')); }
+}
 /* a few sets rested (the owner, 29 Dec 2026, after two went out sooner than meant): packs draw nothing from them until the day picked, or until they are
    opened again. Nothing else about them changes: cards already found stay with whoever has them, and can be swapped and shown as before */
 const resting = (L) => L.rest !== undefined && (!L.rest || L.rest > Date.now()), stockOf = (l) => l.reduce((a, L) => a + (L.left ? sum3(L.left) : 0), 0), lotNm = (L) => setName(data.series.find((x) => x.id === L.id)) || L.id;
@@ -704,6 +759,14 @@ function levels() {
     <div class="cp-tier-g">${[songs[0], songs[n >> 1], songs[n - 1]].map((s) => `<div>${cardHtml(`${s.id}:${id}:c`)}<strong data-noloc>${esc(setName(s))}</strong></div>`).join('')}</div></div>` : ''}</div>
     <p class="cp-tier-n">${lines([T('การ์ดในภาพเป็นตัวอย่าง', 'These cards are samples.'), four ? T('เมมเบอร์ทุกคนมี Gold, Holo และ Common เท่ากันทุกคน', 'Every member comes in Gold, Holo and Common, and none is rarer than another.') : T('เมมเบอร์ทุกคนมีครบ 3 ระดับ ผลิตเท่ากันทุกคน', 'Every member comes in all three, and none is rarer than another.'), ...(four ? [T('Center มีเฉพาะเพลงที่น้องเป็นเซ็นเตอร์ นับแยกจากชุดปกติ', 'Center is only for the songs she led, and is counted apart.')] : []), T('ทุกซองสุ่มจากการ์ดที่เหลือในล็อต', 'Every pack draws from what is left of the lot.')])}</p></div>`;
 }
+/* the New Year cards, once they are out (the owner, 31 Dec 2026): the four looks side by side, and how they differ from the rest. Never how many */
+function nyTier() {
+  const l = nySets(); if (!l.length) return '';
+  const os = X.oshi(), at = Math.floor(Date.parse(thDay()) / 864e5), who = (s, i) => os.filter((id) => s.members.includes(id))[0] || s.members[(at * 7 + i * 19) % s.members.length];
+  return `<div class="cp-tier is-ny"><h2>${T(l.length > 1 ? `การ์ดปีใหม่ ${l.length} ลาย` : 'การ์ดปีใหม่', l.length > 1 ? `New Year cards, ${l.length} looks` : 'New Year cards')}</h2><p>${T('ได้จากซองปีใหม่เท่านั้น สุ่มทั้งลายและเมมเบอร์', 'Only from New Year packs: the look and the member are both drawn by chance')}</p>
+    <div class="cp-tier-g is-4">${l.map((s, i) => `<div>${cardHtml(`${s.id}:${who(s, i)}:n`)}<strong>${esc(setName(s).split(' · ').pop())}</strong></div>`).join('')}</div>
+    <p class="cp-tier-n"><span>${T('แลกได้กับการ์ดปีใหม่ด้วยกัน หรือให้เพื่อนฟรี', 'Swapped for another New Year card, or given to a friend')}</span><span>${T('นับแยกจากชุดเพลง ไม่มีผลกับตราและจำนวนที่สะสม', 'Counted apart from the songs: badges and your total stay as they are')}</span></p></div>`;
+}
 /* every card let out is in an album: said once, big, over the packs (the owner, 28 Dec 2026, who asked for the face) */
 const soldOut = () => me.packs.out !== 'gone' ? '' : `<section class="cp-out"><div class="cp-out-a" aria-hidden="true"><span>😏</span><img src="/bg/card-pack-2.webp" width="260" height="371" alt="" decoding="async"></div>
     <div class="cp-out-t"><h2>${T('การ์ดหมดคลังแล้ว', 'The cards are all gone')}</h2><p><b>${T('รอปล่อย', 'More are on the way')}</b>${T('ระหว่างนี้แลกการ์ดกับเพื่อนได้', 'Until then you can still trade with friends')}</p><button class="cp-btn" data-cp="tab" data-v="trade">${T('ไปแลกการ์ด', 'Go to trades')}</button></div></section>`;
@@ -715,23 +778,23 @@ function drawPacks() {
   if (!RM && packList().some((p) => p.on)) setTimeout(lib3d, 600);   // on its way before a pack is picked up
   const clips = me.lot && (me.acts || []).some((a) => a.n && a.n.wait);   // clips waiting come first of all
   const own = (clips ? actCard() + lotCard() : lotCard() + actCard()) + giftCard() + guardCard() + foundCard() + netCard();   // on a computer the owner's own figures stand in a column beside the packs
-  return `<div class="cp-cols is-packs${own ? ' has-own' : ''}">${own ? `<aside class="cp-aside">${own}</aside>` : ''}<div class="cp-main">${holdCard()}${soldOut()}${actZone()}<div class="cp-packs">${packList().map((p) => `<button class="cp-pk${p.on ? ' is-on' : ''}${p.play ? ' is-play' : ''}${p.sum || p.book || p.how ? ' is-sum' : ''}" data-cp="${p.play ? p.kind === 'bx' ? 'box' : 'play' : p.pick ? 'wk-pick' : p.on ? 'open' : p.sum ? 'sum' : p.book ? 'tab' : p.how ? 'ck-how' : 'nop'}"${p.book ? ' data-v="badges"' : ''} data-kind="${p.kind}"${p.d ? ` data-d="${esc(p.d)}" data-e="${esc(p.e)}"` : ''}${p.c ? ` data-c="${esc(p.c)}" data-n="${p.each}"` : ''}
-      style="--p1:${PACK_COLORS[p.kind][0]};--p2:${PACK_COLORS[p.kind][1]}">
-      <span class="cp-pk-ic">${p.on && !(p.kind === 'dy' && p.pick) ? '<i class="cp-dot"></i>' : ''}${{ wk: '✦', dy: '☀\uFE0E', bx: '?', ch: '✎', cat: '🐾', ck: '📍', gift: '🎁', bd: '<img src="/bg/badges/pin-2.webp" width="110" height="110" alt="">' }[p.kind]}</span>
+  return `<div class="cp-cols is-packs${own ? ' has-own' : ''}">${own ? `<aside class="cp-aside">${own}</aside>` : ''}<div class="cp-main">${holdCard()}${soldOut()}${actZone()}<div class="cp-packs">${packList().map((p) => `<button class="cp-pk${p.on ? ' is-on' : ''}${p.play ? ' is-play' : ''}${p.sum || p.book || p.how ? ' is-sum' : ''}" data-cp="${p.play ? p.kind === 'bx' ? 'box' : 'play' : p.pick ? 'wk-pick' : p.on ? 'open' : p.sum ? 'sum' : p.book ? 'tab' : p.how ? 'ck-how' : 'nop'}"${p.book ? ' data-v="badges"' : ''} data-kind="${p.kind}"${p.d ? ` data-d="${esc(p.d)}" data-e="${esc(p.e)}"` : ''}${p.c ? ` data-c="${esc(p.c)}" data-n="${p.each}"${p.ny ? ' data-ny="1"' : ''}` : ''}
+      style="--p1:${PACK_COLORS[p.ny ? 'ny' : p.kind][0]};--p2:${PACK_COLORS[p.ny ? 'ny' : p.kind][1]}">
+      <span class="cp-pk-ic">${p.on && !(p.kind === 'dy' && p.pick) ? '<i class="cp-dot"></i>' : ''}${{ wk: '✦', dy: '☀\uFE0E', bx: '?', ch: '✎', cat: '🐾', ck: '📍', gift: '🎁', bd: '<img src="/bg/badges/pin-2.webp" width="110" height="110" alt="">' }[p.kind].replace('🎁', p.ny ? '✦' : '🎁')}</span>
       <span class="cp-pk-t"><b>${p.title}${p.n > 1 ? ` ×${p.n}` : ''}</b><small>${esc(p.sub)}</small>
       ${p.kind === 'cat' ? `<span class="cp-days">${[0, 1, 2, 3, 4].map((i) => `<i class="${i < p.days ? 'is-on' : ''}"></i>`).join('')}</span>` : ''}</span>
       <span class="cp-pk-go${p.sum || p.book || (p.how && !p.on) ? ' is-sum' : ''}">${p.play ? p.kind === 'bx' ? T('เลือก', 'Pick') : T('เล่น', 'Play') : p.kind === 'dy' && p.pick ? T('เลือก', 'Choose') : p.on ? T('เปิด', 'Open') : p.sum ? T('ดูสรุป', 'Summary') : p.book ? T('ดูตรา', 'Badges') : p.how ? T('ดูวิธี', 'How') : ''}</span></button>`).join('')}</div>
-    ${fairPlay()}${levels() || `<p class="cp-note">${T('เมมเบอร์ทุกคนผลิตเท่ากัน ความหายากอยู่ที่ลายการ์ดเท่านั้น ทุกซองสุ่มจากการ์ดที่เหลือในล็อต', 'Every member in a set has the same number made; only the finish is rare. Every pack draws from what is left of the lot.')}</p>`}</div></div>`;
+    ${fairPlay()}${nyTier()}${levels() || `<p class="cp-note">${T('เมมเบอร์ทุกคนผลิตเท่ากัน ความหายากอยู่ที่ลายการ์ดเท่านั้น ทุกซองสุ่มจากการ์ดที่เหลือในล็อต', 'Every member in a set has the same number made; only the finish is rare. Every pack draws from what is left of the lot.')}</p>`}</div></div>`;
 }
 function bestOf(id, set) {
   const al = me.album;
   let best = null, n = 0;
-  for (const f of ['g', 'h', 'c']) { const c = al[`${set.id}:${id}:${f}`] || 0; n += c; if (c && !best) best = f; }
+  for (const f of set.look ? ['n'] : ['g', 'h', 'c']) { const c = al[`${set.id}:${id}:${f}`] || 0; n += c; if (c && !best) best = f; }
   return { best, n };
 }
 /* every card the reader holds, in one place: the ones that just came first, then the rarest (the owner, 26 Dec 2026: going through the sets
    one by one, nobody knew what they had) */
-const mineKeys = () => { const l = mySets().map((s) => s.id), at = (k) => { const i = just.indexOf(k); return i < 0 ? 99 : i; };
+const mineKeys = () => { const l = [...nySets(), ...mySets()].map((s) => s.id), at = (k) => { const i = just.indexOf(k); return i < 0 ? 99 : i; };
   return Object.keys(me.album).filter((k) => me.album[k] > 0 && l.includes(parse(k).s)).sort((a, b) => at(a) - at(b) || byHi(parse(a).f, parse(b).f) || l.indexOf(parse(a).s) - l.indexOf(parse(b).s)); };
 /* the order of the cards held is the reader's to choose (a reader's wish, 31 Dec 2026): as above, by her name as the page shows it, or by single, the
    newest first; kept on this device. A Thai name goes by its consonant (เฟม under ฟ), so it is never compared letter by letter */
@@ -747,10 +810,10 @@ function sortBy(el) {
 }
 const heldIn = (id) => new Set(Object.keys(me.album).filter((k) => me.album[k] > 0 && parse(k).s === id && parse(k).f !== 'x').map((k) => parse(k).id)).size;
 /* the album by member, and a search in it (a reader's wish, 27 Dec 2026): `albMem` is whose page is open, `albSet` the set, if one is */
-const albMem = () => (/^m-/.test(albumSet) ? albumSet.slice(2) : ''), albSet = () => (/^(mine|members|songs|m-.*)$/.test(albumSet) ? null : curSet());
+const albMem = () => (/^m-/.test(albumSet) ? albumSet.slice(2) : ''), albSet = () => (/^(mine|members|songs|ny|m-.*)$/.test(albumSet) ? null : curSet());
 const albumFind = () => `<label class="cp-q"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5L20 20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input type="search" enterkeyhint="search" autocomplete="off" value="${esc(albumQ)}" placeholder="${T('ค้นชื่อเมมเบอร์หรือเพลง', 'Find a member or a song')}" aria-label="${T('ค้นการ์ดที่มี', 'Find a card you have')}"></label>`;
 /* three ways in and no more (the owner, 27 Dec 2026: a chip a song ran on too long): the cards held, by member, by song */
-const albumPick = (on) => { const all = mineKeys(), n = (i) => new Set(all.map((k) => parse(k)[i])).size; return `${all.length ? albumFind() : ''}<div class="cp-sets">${[['mine', T('การ์ดที่มี', 'My cards'), all.length], ['members', T('เมมเบอร์', 'Members'), n('id')], ['songs', T('เพลง', 'Songs'), n('s')]].map(([k, l, x]) =>
+const albumPick = (on) => { const all = mineKeys(), n = (i) => new Set(all.filter((k) => i !== 's' || parse(k).f !== 'n').map((k) => parse(k)[i])).size, ny = nySets().length; return `${all.length ? albumFind() : ''}<div class="cp-sets">${[['mine', T('การ์ดที่มี', 'My cards'), all.length], ['members', T('เมมเบอร์', 'Members'), n('id')], ['songs', T('เพลง', 'Songs'), n('s')], ...(ny ? [['ny', T('ปีใหม่', 'New Year'), all.filter((k) => parse(k).f === 'n').length]] : [])].map(([k, l, x]) =>
   `<button class="${k === on ? 'is-on' : ''}" data-cp="aset" data-v="${k}">${l}<i>${x}</i></button>`).join('')}</div>`; };
 /* whose cards: everyone's, the oshi's or one group's; the same choice for the cards held and for the members */
 const inTab = (id) => albumTab === 'oshi' ? X.oshi().includes(id) : albumTab === 'all' || id.startsWith(albumTab);
@@ -782,11 +845,17 @@ function drawSongs() {
   return `${l.length ? `<div class="cp-grid is-piles is-songs">${l.map((s) => pileOf(by.get(s.id), 'aset', s.id, setName(s), `<em>${heldIn(s.id)}/${s.members.length}${T(' คน', '')}</em>`)).join('')}</div>` : ''}
     ${miss.length ? `<div class="cp-lack"><h3>${T(`ยังไม่มีการ์ดอีก ${miss.length} เพลง`, `${miss.length} song${miss.length === 1 ? '' : 's'} with no card yet`)}</h3><p>${miss.map((s) => `<button data-cp="aset" data-v="${s.id}" data-noloc>${esc(setName(s))}</button>`).join(' ')}</p></div>` : ''}`;
 }
+/* the New Year cards: a pile a look, as the songs have (the owner, 31 Dec 2026) */
+function drawNy() {
+  const by = pilesBy('s'), l = nySets(), miss = l.filter((s) => !by.has(s.id)), nm = (s) => esc(setName(s).split(' · ').pop());
+  return `${miss.length < l.length ? `<div class="cp-grid is-piles is-songs">${l.filter((s) => by.has(s.id)).map((s) => pileOf(by.get(s.id), 'aset', s.id, setName(s).split(' · ').pop(), `<em>${heldIn(s.id)}/${s.members.length}${T(' คน', '')}</em>`)).join('')}</div>` : `<p class="cp-empty">${T('ยังไม่มีการ์ดปีใหม่ ได้จากซองปีใหม่ หรือแลกกับเพื่อน', 'No New Year cards yet: they come from a New Year pack, or a friend')}</p>`}
+    ${miss.length ? `<div class="cp-lack"><h3>${T(`ยังไม่มีอีก ${miss.length} ลาย`, `${miss.length} look${miss.length === 1 ? '' : 's'} still to find`)}</h3><p>${miss.map((s) => `<button data-cp="aset" data-v="${s.id}">${nm(s)}</button>`).join(' ')}</p></div>` : ''}`;
+}
 const pageHead = (name, line, share) => `<div class="cp-one"><button class="back-btn is-cap" data-cp="aback"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>${T('กลับ', 'Back')}</button>
     <div class="cp-one-h"><div><h2 data-noloc>${esc(name)}</h2><p>${line}</p></div>${albBar(share)}</div></div>`;
 /* one member's cards from every set, and the sets she is still to be found in, by name only */
 function drawHers(id) {
-  const ks = albKeys(), sets = mySets().filter((s) => s.members.includes(id)), has = new Set(ks.filter((k) => parse(k).f !== 'x').map((k) => parse(k).s)), xs = ctrKeys().filter((k) => parse(k).id === id && !me.album[k]), miss = sets.filter((s) => !has.has(s.id)), n = ks.reduce((a, k) => a + me.album[k], 0), nick = `<span data-noloc>${esc(X.nick(X.member(id)))}</span>`;
+  const ks = albKeys(), sets = mySets().filter((s) => s.members.includes(id)), has = new Set(ks.filter((k) => !/[xn]$/.test(k)).map((k) => parse(k).s)), xs = ctrKeys().filter((k) => parse(k).id === id && !me.album[k]), miss = sets.filter((s) => !has.has(s.id)), n = ks.reduce((a, k) => a + me.album[k], 0), nick = `<span data-noloc>${esc(X.nick(X.member(id)))}</span>`;
   return `${pageHead(X.nick(X.member(id)), T(`มี ${n} ใบ จาก ${has.size}/${sets.length} ชุด`, `${n} card${n === 1 ? '' : 's'} from ${has.size} of ${sets.length} sets`), ks.length)}
     ${ks.length ? mineGrid(ks) : `<p class="cp-empty">${T(`ยังไม่มีการ์ดของ ${nick}`, `No cards of ${nick} yet`)}</p>`}
     ${miss.length ? `<div class="cp-lack"><h3>${T(`ยังไม่มีอีก ${miss.length} ชุด`, `${miss.length} set${miss.length === 1 ? '' : 's'} still to find`)}</h3><p>${miss.map((s) => `<span data-noloc>${esc(setName(s))}</span>`).join(' ')}</p></div>` : ''}
@@ -805,7 +874,7 @@ const albCols = (pick, body) => `<div class="cp-cols is-album${(albMem() || albS
 /* one song's cards: everyone in the set, those not found by name only, or the oshi in all three levels */
 function drawSet(set) {
   const oshi = X.oshi().filter((id) => set.members.includes(id)), h = heldIn(set.id), head = pageHead(setName(set), T(`มี ${h} จาก ${set.members.length} คน`, `${h} of ${set.members.length} members`), albKeys().length) + subTabs(TWO(), setTab, 'stab');
-  if (setTab === 'oshi') return head + (oshi.length ? oshi.map((id) => `<div class="cp-oshi"><h3 data-noloc>${esc(X.nick(X.member(id)))}</h3><div class="cp-grid is-three${ctrKeys().includes(`${set.id}:${id}:x`) ? ' is-four' : ''}">${[...(ctrKeys().includes(`${set.id}:${id}:x`) ? LO : 'chg')].map((f) => { const k = `${set.id}:${id}:${f}`, n = me.album[k] || 0;
+  if (setTab === 'oshi') return head + (oshi.length ? oshi.map((id) => `<div class="cp-oshi"><h3 data-noloc>${esc(X.nick(X.member(id)))}</h3><div class="cp-grid is-three${ctrKeys().includes(`${set.id}:${id}:x`) ? ' is-four' : ''}">${[...(set.look ? 'n' : ctrKeys().includes(`${set.id}:${id}:x`) ? LO : 'chg')].map((f) => { const k = `${set.id}:${id}:${f}`, n = me.album[k] || 0;
     return n ? `<div class="cp-slot" data-cp="card" data-k="${k}">${cardHtml(k)}${n > 1 ? `<span class="cp-n">×${n}</span>` : ''}</div>`
       : `<div class="cp-slot is-miss"><div class="cp-ghost">${FIN[f][1]}<small>${FIN[f][0]}</small></div></div>`; }).join('')}</div></div>`).join('')
     : `<p class="cp-empty">${X.oshi().length ? T('โอชิของคุณไม่มีการ์ดในชุดนี้', 'Your oshi has no card in this set') : T('ยังไม่มีโอชิ กดดาว ☆ ที่หน้าเมมเบอร์เพื่อเพิ่ม', 'No oshi yet: star ☆ a member on her page')}</p>`);
@@ -818,15 +887,15 @@ function drawSet(set) {
 }
 function drawAlbum() {
   if (!curSet()) return `<p class="cp-empty">${T('ยังไม่มีการ์ดให้สะสม เร็ว ๆ นี้', 'No cards yet: coming soon')}</p>`;
-  if (albMem() && !X.member(albMem())) albumSet = 'members';
+  if (albMem() && !X.member(albMem())) albumSet = 'members'; if (albumSet === 'ny' && !nySets().length) albumSet = 'mine';
   const who = albMem(), set = albSet(), tabs = subTabs([['all', T('ทั้งหมด', 'All')], TWO()[1], ['bnk', 'BNK48'], ['cgm', 'CGM48']], albumTab, 'atab');
-  return albCols(albumPick(who ? 'members' : set ? 'songs' : albumSet), albumQ.trim() ? drawFound() : who ? drawHers(who) : set ? drawSet(set) : albumSet === 'songs' ? drawSongs() : tabs + (albumSet === 'members' ? drawPiles() : drawMine()));
+  return albCols(albumPick(who ? 'members' : set ? set.look ? 'ny' : 'songs' : albumSet), albumQ.trim() ? drawFound() : who ? drawHers(who) : set ? drawSet(set) : albumSet === 'songs' ? drawSongs() : albumSet === 'ny' ? drawNy() : tabs + (albumSet === 'members' ? drawPiles() : drawMine()));
 }
 /* ---------- sharing the album (the owner, 26 Dec 2026) ----------
  * Up to nine cards in one picture: drawn for the reader with the rarest first (chance picks among cards of a level, and another
  * draw is a tap away), or the ones they pick. The picture on show is the very file that goes out. */
 const mix = (l) => { const a = [...l]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const albDraw = (all) => HI.split('').flatMap((f) => mix(all.filter((k) => parse(k).f === f))).slice(0, ALB_MAX);
+const albDraw = (all) => ALL.split('').flatMap((f) => mix(all.filter((k) => parse(k).f === f))).slice(0, ALB_MAX);
 function openAlb() {
   const all = albKeys(); if (!all.length) return;
   const rare = [...all].sort((a, b) => byHi(parse(a).f, parse(b).f)), set = albSet(), who = albMem(), oshi = !who && (set ? setTab : albumTab) === 'oshi', grp = !who && !set && /bnk|cgm/.test(albumTab) ? albumTab.toUpperCase() + '48' : '';
@@ -888,7 +957,7 @@ function albTap(el, k) {
   albMarks(el); albPaint(el, 220);
 }
 /* what one card may be swapped for (the same rule as `fair` in worker/cards.js): like for like, or three for one a step apart */
-const DEALS = { x: ['x', 'g'], g: ['g', 'h', 'x'], h: ['h', 'g', 'c'], c: ['c', 'h'] }, STEP = { c: 0, h: 1, g: 2, x: 3 };
+const DEALS = { x: ['x', 'g'], g: ['g', 'h', 'x'], h: ['h', 'g', 'c'], c: ['c', 'h'], n: ['n'] }, STEP = { c: 0, h: 1, g: 2, x: 3, n: 0 };
 /* a Center card is spoken of once one is out, or in the reader's own hands */
 const anyCtr = () => ctrKeys().length > 0, deals = (f) => DEALS[f].filter((w) => w !== 'x' || anyCtr());
 const three = (f, w) => STEP[w] > STEP[f] ? 'give' : STEP[w] < STEP[f] ? 'any' : '';
@@ -942,7 +1011,7 @@ function ckHow() {
     <ul class="cp-ckh-f"><li>${T('กดได้ 1 ชั่วโมงครึ่งก่อนเริ่ม ถึงครึ่งชั่วโมงหลังจบ', 'Open from an hour and a half before the start to half an hour after the end')}</li><li>${T('ได้ซองวันละ 1 ซอง งานหลายวันเช็กอินได้ทุกวัน', 'One pack a day; an event of several days can be checked in at on each')}</li><li>${T('งานออนไลน์เช็กอินไม่ได้', 'Not for online events')}</li><li>${T('รูปใช้ตรวจแล้วลบทิ้ง ไม่เก็บและไม่แสดงบนเว็บ', 'Your photo is checked and thrown away: never kept or shown')}</li></ul>
     <div class="cp-acts"><button class="cp-btn is-quiet" data-cp="close">${T('ปิด', 'Close')}</button></div>`, 'is-ckh');
 }
-const RULES = () => `<dl class="cp-rules">${anyCtr() ? `<div><dt>${lv('x', 1)}</dt><dd>${T('แลกกับ', 'for')} ${lv('x', 1)} ${T('หรือ', 'or')} ${lv('g', 3)} <span class="cp-lv">${T('หรือให้เพื่อนฟรี', 'or as a gift')}</span></dd></div>` : ''}<div><dt>${lv('g', 1)}</dt><dd>${T('แลกกับ', 'for')} ${lv('g', 1)} ${T('หรือ', 'or')} ${lv('h', 3)} <span class="cp-lv">${T('หรือให้เพื่อนฟรี', 'or as a gift')}</span></dd></div>
+const RULES = () => `<dl class="cp-rules">${nySets().length ? `<div><dt>${lv('n', 1)}</dt><dd>${T('แลกกับ', 'for')} ${lv('n', 1)} <span class="cp-lv">${T('ลายไหนก็ได้ หรือให้เพื่อนฟรี', 'of any look, or as a gift')}</span></dd></div>` : ''}${anyCtr() ? `<div><dt>${lv('x', 1)}</dt><dd>${T('แลกกับ', 'for')} ${lv('x', 1)} ${T('หรือ', 'or')} ${lv('g', 3)} <span class="cp-lv">${T('หรือให้เพื่อนฟรี', 'or as a gift')}</span></dd></div>` : ''}<div><dt>${lv('g', 1)}</dt><dd>${T('แลกกับ', 'for')} ${lv('g', 1)} ${T('หรือ', 'or')} ${lv('h', 3)} <span class="cp-lv">${T('หรือให้เพื่อนฟรี', 'or as a gift')}</span></dd></div>
   <div><dt>${lv('h', 1)}</dt><dd>${T('แลกกับ', 'for')} ${lv('h', 1)} ${T('หรือ', 'or')} ${lv('c', 3)} <span class="cp-lv">${T('หรือให้เพื่อนฟรี', 'or as a gift')}</span></dd></div>
   <div><dt>${lv('c', 1)}</dt><dd>${T('แลกกับ', 'for')} ${lv('c', 1)} <span class="cp-lv">${T('หรือให้เพื่อนฟรี', 'or as a gift')}</span></dd></div></dl>`;
 function drawTrades() {
@@ -957,11 +1026,11 @@ function drawTrades() {
 /* ---------- the card as a real thing (lib/three/card3d.js, the owner's word, 23 Dec 2026) ----------
  * Fetched only when a card is held up or a pack opened. A phone without WebGL, or one that loses it, keeps the CSS card. */
 let _3d = null, _can = null;
-const lib3d = () => _3d || (_3d = import('/lib/three/card3d.js?v=11').then((m) => { if (_can === null) _can = m.can3d(); return _can ? m : null; }).catch(() => { _3d = null; return null; }));   // raise v with every change to that file
+const lib3d = () => _3d || (_3d = import('/lib/three/card3d.js?v=12').then((m) => { if (_can === null) _can = m.can3d(); return _can ? m : null; }).catch(() => { _3d = null; return null; }));   // raise v with every change to that file
 const font3 = () => X.font || '"Noto Sans Thai", sans-serif';
 function spec3(k) {
-  const { id, f, s } = parse(k), m = X.member(id) || { nick: id, nameTh: '' }, d = (data && data.members[id]) || {}, set = data && data.series.find((x) => x.id === s);
-  return { id, f, g: /^cgm/.test(id) ? 'cgm' : 'bnk', name: X.nick(m) || id, th: m.nameTh || '', facts: facts(id, m), series: setName(set),
+  const { id, f, s } = parse(k), m = X.member(id) || { nick: id, nameTh: '' }, d = (data && data.members[id]) || {}, set = setOf(k);
+  return { id, f, look: (set && set.look) || 0, g: /^cgm/.test(id) ? 'cgm' : 'bnk', name: X.nick(m) || id, th: m.nameTh || '', facts: facts(id, m), series: setName(set),
     fin: `${FIN[f][1]} ${FIN[f][0]}`, cut: cutOf(k), page: !!(set && set.page), photo: X.photo(m), rows: backRows(id, m), foot: `48thDb · ${setName(set)}`, font: font3() };
 }
 
@@ -1074,7 +1143,7 @@ function askBack(k) {
 }
 async function putBack(b) {
   document.querySelectorAll('[data-cp="back-go"]').forEach((x) => { x.disabled = true; });
-  try { const r = await api('/return', { k: b.dataset.k, n: +b.dataset.n }); me.album = r.album; me.lot = r.lot; me.packs = { ...r.packs, ckOk: me.packs.ckOk }; X.badge(me.packs, me.album, me.badges); closeSheet(); draw(); X.toast(T(`คืนเข้าล็อตแล้ว ${r.n} ใบ`, `${r.n} put back`)); }
+  try { const r = await api('/return', { k: b.dataset.k, n: +b.dataset.n }); me.album = r.album; me.lot = r.lot; if (r.ny) me.ny = r.ny; me.packs = { ...r.packs, ckOk: me.packs.ckOk }; X.badge(me.packs, me.album, me.badges); closeSheet(); draw(); X.toast(T(`คืนเข้าล็อตแล้ว ${r.n} ใบ`, `${r.n} put back`)); }
   catch (e) { document.querySelectorAll('[data-cp="back-go"]').forEach((x) => { x.disabled = false; }); X.toast(e.message === 'offer' ? T('การ์ดนี้อยู่ในข้อเสนอแลก ยกเลิกข้อเสนอก่อน', 'It is in an open offer: cancel that first') : T('คืนไม่ได้ ลองใหม่อีกครั้ง', "Couldn't put it back, try again")); }
 }
 function tiltOn(box) {
@@ -1092,7 +1161,7 @@ function tiltOn(box) {
 const folk = () => { const os = X.oshi(), ids = [...new Set(mySets().flatMap((x) => x.members))]; return [...ids.filter((id) => os.includes(id)), ...ids.filter((id) => !os.includes(id))]; };
 function findCards(v, who, f, not) {
   const ws = v.toLowerCase().split(/\s+/).filter(Boolean), out = []; if (!ws.length && !who) return out;
-  mySets().forEach((x, n) => { const sn = `${x.name} ${x.en || ''}`.toLowerCase(); (f === 'x' ? ctrOut(x) ? x.x || [] : [] : x.members).forEach((id) => {
+  (f === 'n' ? nySets() : mySets()).forEach((x, n) => { const sn = `${x.name} ${x.en || ''}`.toLowerCase(); (f === 'x' ? ctrOut(x) ? x.x || [] : [] : x.members).forEach((id) => {
     if (`${x.id}:${id}:${f}` === not) return; if (!ws.length) { if (id === who) out.push([0, n, x.id, id]); return; }
     const m = X.member(id) || {}, a = X.nick(m).toLowerCase(), b = (m.nameTh || '').toLowerCase(); let r = 0;
     for (const w of ws) { const q = a === w || b === w ? 0 : a.startsWith(w) || b.startsWith(w) ? 1 : a.includes(w) || b.includes(w) ? 2 : sn.includes(w) ? 3 : 9; if (q === 9) return; r += q; }
@@ -1156,7 +1225,7 @@ const ownTile = (x, n, held, act = 'own') => `<button data-cp="${act}" data-k="$
  * to begin with; what they look for is remembered on the device. Nothing is sent anywhere, and no name is on it. */
 const LOOK_MAX = 6, LOOK_AT = '48thdb-card-look';
 function openLook() {
-  const held = {}, sets = new Set(mySets().map((x) => x.id)); (me.offers || []).forEach((o) => o.give.forEach((x) => { held[x] = (held[x] || 0) + 1; }));
+  const held = {}, sets = new Set([...mySets(), ...nySets()].map((x) => x.id)); (me.offers || []).forEach((o) => o.give.forEach((x) => { held[x] = (held[x] || 0) + 1; }));
   const own = Object.entries(me.album).map(([x, n]) => [x, n - (held[x] || 0)]).filter(([, n]) => n > 0).sort((a, b) => (b[1] > 1) - (a[1] > 1) || byHi(parse(a[0]).f, parse(b[0]).f));
   let kept = []; try { kept = JSON.parse(localStorage.getItem(LOOK_AT) || '[]'); } catch (e) { /* nothing remembered */ }
   const el = sheet(`<h2 class="cp-sh">${T('รูปหาแลก', 'Trade picture')}</h2>
@@ -1164,13 +1233,13 @@ function openLook() {
     ${tagBtn()}<div class="cp-look-b"><div class="cp-sub cp-look-t">${['want', 'have'].map((k) => `<button data-cp="look-t" data-v="${k}"></button>`).join('')}</div><div class="cp-look-on"></div><div class="cp-look-p"></div></div>
     <div class="cp-acts cp-alb-go">${shareBtns('', T('แชร์รูป', 'Share'), ' disabled')}</div>`, 'is-trade is-look');
   el._own = false; el._cards = own; el.dataset.f = 'c'; el._who = X.oshi().find((id) => folk().includes(id)) || '';
-  el._want = (Array.isArray(kept) ? kept : []).filter((k) => { const s = setOf(String(k)), p = parse(String(k)); return s && sets.has(s.id) && s.members.includes(p.id) && FIN[p.f] && (p.f !== 'x' || (ctrOut(s) && (s.x || []).includes(p.id))); }).slice(0, LOOK_MAX);
+  el._want = (Array.isArray(kept) ? kept : []).filter((k) => { const s = setOf(String(k)), p = parse(String(k)); return s && sets.has(s.id) && s.members.includes(p.id) && FIN[p.f] && (p.f === 'n') === !!s.look && (p.f !== 'x' || (ctrOut(s) && (s.x || []).includes(p.id))); }).slice(0, LOOK_MAX);
   el._have = own.filter(([, n]) => n > 1).map(([x]) => x).slice(0, LOOK_MAX);
   el._draw = () => lookShot(el._want, el._have); lookTab(el, 'want'); lookRow(el, 380);
 }
 function lookTab(el, tab) {
   el._tab = tab; const box = el.querySelector('.cp-look-p');
-  if (tab === 'want') { box.innerHTML = `<div class="cp-fins">${[...(anyCtr() ? LO : 'chg')].map((f) => `<button data-cp="look-f" data-f="${f}">${FIN[f][1]} ${FIN[f][0]}</button>`).join('')}</div>
+  if (tab === 'want') { box.innerHTML = `<div class="cp-fins">${[...(anyCtr() ? LO : 'chg'), ...(nySets().length ? 'n' : '')].map((f) => `<button data-cp="look-f" data-f="${f}">${FIN[f][1]} ${FIN[f][0]}</button>`).join('')}</div>
     <input class="cp-find" type="search" placeholder="${T('พิมพ์ชื่อเมมเบอร์', 'Type a name')}" autocomplete="off" autocorrect="off" enterkeyhint="search">
     <div class="cp-look-l"><div class="cp-who">${folk().map((id) => { const m = X.member(id) || {}; return `<button data-cp="who" data-id="${id}"><img src="${esc(X.photoSm(m))}" alt="" loading="lazy"><span data-noloc>${esc(X.nick(m))}</span></button>`; }).join('')}</div><div class="cp-found"></div></div>`; lookFin(el, el.dataset.f); }
   else box.innerHTML = el._cards.length ? `${el._cards.length > 12 ? `<input class="cp-find" type="search" placeholder="${T('ค้นชื่อเมมเบอร์', 'Find a member')}" autocomplete="off" autocorrect="off">` : ''}<div class="cp-found is-give">${el._cards.map(([x, n]) => ownTile(x, n)).join('')}</div>` : `<p class="cp-hint">${T('ยังไม่มีการ์ดให้แลกตอนนี้', 'No cards to swap right now')}</p>`;
@@ -1222,7 +1291,7 @@ const giveMax = () => (me.lot ? GIVE_MAX : GET_FREE);
 function openGive(k) {
   const held = {}; (me.offers || []).forEach((o) => o.give.forEach((x) => { held[x] = (held[x] || 0) + 1; }));
   const l = Object.entries(me.album).map(([x, n]) => [x, n - (held[x] || 0)]).filter(([, n]) => n > 0).sort((a, b) => (b[0] === k) - (a[0] === k) || b[1] - a[1] || byLo(parse(a[0]).f, parse(b[0]).f));
-  const total = l.reduce((a, [, n]) => a + n, 0), fs = [...LO].filter((f) => l.some(([x]) => parse(x).f === f)), dup = l.some(([x]) => me.album[x] - (held[x] || 0) > 1);
+  const total = l.reduce((a, [, n]) => a + n, 0), fs = [...LO, 'n'].filter((f) => l.some(([x]) => parse(x).f === f)), dup = l.some(([x]) => me.album[x] - (held[x] || 0) > 1);
   const el = sheet(`<h2 class="cp-sh">${T('ให้การ์ดเพื่อน', 'Give cards to a friend')}</h2>
     <p class="cp-hint">${total ? me.lot ? T('เลือกกี่ใบก็ได้ ส่งไปในลิงก์เดียว<br>แตะซ้ำถ้าอยากให้ใบเดิมหลายใบ', 'Pick as many as you like: one link carries them all.<br>Tap again to add another copy.') : T(`ลิงก์ละไม่เกิน ${GET_FREE} ใบ แตะซ้ำถ้าอยากให้ใบเดิมหลายใบ<br>แต่ละคนรับการ์ดฟรีได้สัปดาห์ละ ${GET_FREE} ใบ<br>ถ้าเพื่อนรับครบแล้ว ให้ใช้การแลกแทน`, `Up to ${GET_FREE} in a link. Tap again to add another copy.<br>Each person can take ${GET_FREE} free cards a week.<br>Past that, swap with them instead.`) : T('ยังไม่มีการ์ดที่ให้ได้ตอนนี้', 'No cards to give right now')}</p>
     ${fs.length > 1 ? `<div class="cp-sub cp-give-f">${['', ...fs].map((f) => `<button data-cp="give-f" data-f="${f}">${f ? `${FIN[f][1]} ${FIN[f][0]}` : T('ทั้งหมด', 'All')}</button>`).join('')}</div>` : ''}
@@ -1241,7 +1310,7 @@ function giveShow(el) {
   el.querySelectorAll('.cp-found button').forEach((b) => { const { id, f } = parse(b.dataset.k), m = X.member(id) || {}; b.hidden = !!(el._f && f !== el._f) || !!(v && !`${X.nick(m)} ${m.nameTh || ''}`.toLowerCase().includes(v)); });
 }
 function giveRow(el) {
-  const n = el._pick.length, go = el.querySelector('[data-cp="give-go"]'), by = [...HI].map((f) => [f, el._pick.filter((k) => parse(k).f === f).length]).filter((x) => x[1]);
+  const n = el._pick.length, go = el.querySelector('[data-cp="give-go"]'), by = [...ALL].map((f) => [f, el._pick.filter((k) => parse(k).f === f).length]).filter((x) => x[1]);
   el.querySelector('.cp-give-h span').innerHTML = n ? by.map(([f, x]) => `${FIN[f][1]} ${x}`).join('   ') : T('ยังไม่ได้เลือก', 'None picked');
   el.querySelector('[data-cp="give-none"]').disabled = !n; go.disabled = !n; go.textContent = n ? T(`สร้างลิงก์ให้ ${n} ใบ`, `Make a link for ${n} card${n > 1 ? 's' : ''}`) : T('สร้างลิงก์', 'Make the link');
 }
@@ -1291,14 +1360,14 @@ const giftLink = (c) => `${location.origin}/cards/gift/${c}`;
 const giftDay = (ms) => new Date(ms).toLocaleString(X.en ? 'en-GB' : 'th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Bangkok' });
 async function copyText(t, said) { try { await navigator.clipboard.writeText(t); X.toast(said); } catch (e) { prompt(said, t); } }
 async function sendGift(c) {
-  const g = (me.gifts || []).find((x) => x.c === c), url = giftLink(c), text = `${g && g.name ? g.name + ' ' : ''}${T('รับซองการ์ดเมมเบอร์ฟรี 🎁 มีจำนวนจำกัด คนละ 1 ซอง', 'A free pack of member cards 🎁 While they last, one each')}`;
+  const g = (me.gifts || []).find((x) => x.c === c), url = giftLink(c), text = `${g && g.name ? g.name + ' ' : ''}${g && g.ny ? T('รับซองการ์ดปีใหม่ฟรี ✦ มีจำนวนจำกัด คนละ 1 ซอง', 'A free New Year card pack ✦ While they last, one each') : T('รับซองการ์ดเมมเบอร์ฟรี 🎁 มีจำนวนจำกัด คนละ 1 ซอง', 'A free pack of member cards 🎁 While they last, one each')}`;
   try { if (navigator.share) { await navigator.share({ title: '48thDb', text, url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   copyText(url, T('คัดลอกลิงก์แล้ว', 'Link copied'));
 }
 function giftCard() {
   if (!me.gifts) return '';
   const on = me.gifts.filter((g) => g.st === 'ok'), off = me.gifts.filter((g) => g.st !== 'ok');
-  const row = (g) => `<div class="cp-gv"><div class="cp-lot-h"><b>${g.name ? `<span data-noloc>${esc(g.name)}</span>` : T('แจกซอง', 'Giveaway')}</b><small>${T(`ซองละ ${g.each} ใบ`, `${g.each} per pack`)}</small></div>
+  const row = (g) => `<div class="cp-gv"><div class="cp-lot-h"><b>${g.name ? `<span data-noloc>${esc(g.name)}</span>` : T('แจกซอง', 'Giveaway')}</b><small>${g.ny ? `${FIN.n[1]} ${T('ซองปีใหม่', 'New Year pack')}` : T(`ซองละ ${g.each} ใบ`, `${g.each} per pack`)}</small></div>
       <div class="cp-gv-n"><strong>${num(g.got)}</strong><span>/ ${num(g.n)} ${T('ซอง', 'packs')}</span><em class="${g.st === 'ok' ? 'is-on' : ''}">${g.st === 'ok' ? T('กำลังแจก', 'Open') : g.st === 'out' ? T('หมดแล้ว', 'All taken') : T('ปิดแล้ว', 'Closed')}</em></div>
       <div class="cp-gv-b"><i style="transform:scaleX(${(g.got / g.n).toFixed(3)})"></i></div>
       ${g.st === 'ok' ? `<small class="cp-gv-u">${T('รับได้ถึง', 'Until')} ${giftDay(g.exp)}</small><div class="cp-gv-a"><button class="cp-btn" data-cp="gift-send" data-c="${g.c}">${T('ส่งลิงก์', 'Send link')}</button><button class="cp-btn is-quiet" data-cp="gift-copy" data-c="${g.c}">${T('คัดลอก', 'Copy')}</button><button class="cp-btn is-quiet" data-cp="gift-end" data-c="${g.c}">${T('ปิด', 'Close')}</button></div>` : ''}</div>`;
@@ -1483,25 +1552,27 @@ async function actJudge(b, a, body) {
   catch (e) { b.disabled = false; X.toast(e.message === 'none-left' ? T('ไม่มีการ์ดเหลือให้สุ่ม', 'No card is left to draw') : e.message === 'changed' ? T('คลิปนี้เพิ่งเปลี่ยน โหลดรายการใหม่ให้แล้ว', 'This one has just changed: here is the list again') : T('บันทึกไม่ได้ ลองใหม่อีกครั้ง', 'Could not save, try again')); if (e.message === 'changed') actLook(actC); }
 }
 function giftForm() {
-  const left = me.lot.reduce((a, L) => a + (L.left && !resting(L) ? sum3(L.left) : 0), 0), pills = (name, l, at) => `<div class="cp-gf-p" role="radiogroup">${l.map(([v, t]) => `<label><input type="radio" name="${name}" value="${v}"${v === at ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div>`;
+  const left0 = me.lot.reduce((a, L) => a + (L.left && !resting(L) ? sum3(L.left) : 0), 0), nyf = (me.ny || {}).free || 0, pills = (name, l, at) => `<div class="cp-gf-p" role="radiogroup">${l.map(([v, t]) => `<label><input type="radio" name="${name}" value="${v}"${v === at ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div>`;
   const el = sheet(`<h2 class="cp-sh">${T('สร้างลิงก์แจกซอง', 'A link to give packs')}</h2><form class="cp-gf">
+    ${nyf ? `<div><em>${T('ซองแบบไหน', 'Which pack')}</em>${pills('ny', [[1, `${FIN.n[1]} ${T('ซองปีใหม่', 'New Year')}`], [0, T('ซองปกติ', 'Usual cards')]], 1)}</div>` : ''}
     <label class="cp-gf-n"><em>${T('แจกกี่ซอง', 'How many packs')}</em><input name="n" type="number" inputmode="numeric" min="1" max="1000" step="1" value="20" required></label>
-    <div><em>${T('ในซองมีกี่ใบ (สุ่ม)', 'Cards in each (drawn by chance)')}</em>${pills('each', [[1, T('1 ใบ', '1 card')], [5, T('5 ใบ', '5 cards')]], 1)}</div>
+    <div class="cp-gf-e"><em>${T('ในซองมีกี่ใบ (สุ่ม)', 'Cards in each (drawn by chance)')}</em>${pills('each', [[1, T('1 ใบ', '1 card')], [5, T('5 ใบ', '5 cards')]], 1)}</div>
     <div><em>${T('เปิดให้รับนานแค่ไหน', 'Open for')}</em>${pills('days', [[1, T('1 วัน', '1 day')], [3, T('3 วัน', '3 days')], [7, T('7 วัน', '7 days')], [30, T('30 วัน', '30 days')]], 7)}</div>
     <label><em>${T('ชื่อที่ขึ้นบนลิงก์ ไม่ใส่ก็ได้', 'A name for it, if you like')}</em><input name="name" type="text" maxlength="40" autocomplete="off" placeholder="${T('เช่น ของขวัญปีใหม่', 'e.g. New Year gift')}"></label>
     <p class="cp-hint"></p><button class="cp-btn is-big">${T('สร้างลิงก์', 'Make the link')}</button></form>`, 'is-gift');
   const f = el.querySelector('form'), say = f.querySelector('.cp-hint'), go = f.querySelector('button');
-  const sum = () => { const n = Number(f.elements.n.value) * Number(f.elements.each.value), over = n > left; say.classList.toggle('is-over', over); go.disabled = over;
-    say.innerHTML = over ? T(`การ์ดเหลือ ${num(left)} ใบ ไม่พอสำหรับ ${num(n)} ใบ`, `Only ${num(left)} cards are left: not enough for ${num(n)}`) : T(`ใช้การ์ดรวม ${num(n)} ใบ จากที่เหลือ ${num(left)} ใบ<br>รับได้บัญชีละ 1 ซอง`, `${num(n)} cards of the ${num(left)} left<br>One pack an account`); };
+  const isNy = () => !!nyf && f.elements.ny.value === '1', each = () => (isNy() ? 1 : Number(f.elements.each.value));   // one New Year card a pack
+  const sum = () => { const stock = left0, left = isNy() ? nyf : stock, n = Number(f.elements.n.value) * each(), over = n > left; f.querySelector('.cp-gf-e').hidden = isNy(); say.classList.toggle('is-over', over); go.disabled = over;
+    say.innerHTML = over ? isNy() ? T(`การ์ดปีใหม่แจกได้อีก ${num(left)} ซอง ไม่พอสำหรับ ${num(n)} ซอง`, `Only ${num(left)} New Year packs can still be given: not enough for ${num(n)}`) : T(`การ์ดเหลือ ${num(left)} ใบ ไม่พอสำหรับ ${num(n)} ใบ`, `Only ${num(left)} cards are left: not enough for ${num(n)}`) : isNy() ? T(`ซองละ 1 ใบ สุ่มทั้งลายและเมมเบอร์<br>แจกได้อีก ${num(left)} ซอง รับได้บัญชีละ 1 ซอง`, `One card a pack, the look and the member by chance<br>${num(left)} can be given, one pack an account`) : T(`ใช้การ์ดรวม ${num(n)} ใบ จากที่เหลือ ${num(left)} ใบ<br>รับได้บัญชีละ 1 ซอง`, `${num(n)} cards of the ${num(left)} left<br>One pack an account`); };
   f.addEventListener('input', sum); sum();
   f.onsubmit = async (e) => { e.preventDefault(); go.disabled = true;
-    try { const r = await api('/gift/new', { n: Number(f.elements.n.value), each: Number(f.elements.each.value), days: Number(f.elements.days.value), name: f.elements.name.value }); me.gifts = r.gifts; draw(); giftMade(r.code); }
+    try { const r = await api('/gift/new', { n: Number(f.elements.n.value), each: each(), ...(isNy() ? { ny: true } : {}), days: Number(f.elements.days.value), name: f.elements.name.value }); me.gifts = r.gifts; if (r.ny) me.ny = r.ny; draw(); giftMade(r.code); }
     catch (err) { go.disabled = false; X.toast(err.message === 'lot' ? T('การ์ดในล็อตเหลือไม่พอ', 'Not enough cards are left') : err.message === 'many' ? T('มีลิงก์ที่ยังแจกอยู่ครบ 30 อันแล้ว ปิดบางอันก่อน', '30 links are open: close some first') : T('สร้างไม่ได้ ลองใหม่อีกครั้ง', 'Could not make it, try again')); } };
 }
 function giftMade(c) {
   const g = me.gifts.find((x) => x.c === c);
   sheet(`<h2 class="cp-sh">${T('ลิงก์พร้อมแจกแล้ว', 'The link is ready')}</h2>${giftPic(g)}
-    <p class="cp-hint">${T(`แจก ${num(g.n)} ซอง ซองละ ${g.each} ใบ ใครกดก่อนได้ก่อน<br>รับได้ถึง ${giftDay(g.exp)}`, `${num(g.n)} packs of ${g.each}, first come first served<br>Until ${giftDay(g.exp)}`)}</p>
+    <p class="cp-hint">${T(`แจก ${num(g.n)} ซอง ${g.ny ? 'การ์ดปีใหม่ซองละ 1 ใบ' : `ซองละ ${g.each} ใบ`} ใครกดก่อนได้ก่อน<br>รับได้ถึง ${giftDay(g.exp)}`, `${num(g.n)} packs of ${g.each}, first come first served<br>Until ${giftDay(g.exp)}`)}</p>
     <button class="cp-gf-l" data-cp="gift-copy" data-c="${c}" data-noloc>${esc(giftLink(c).replace(/^https?:\/\//, ''))}</button>
     <div class="cp-acts"><button class="cp-btn" data-cp="gift-send" data-c="${c}">${T('ส่งลิงก์', 'Send link')}</button><button class="cp-btn is-quiet" data-cp="gift-copy" data-c="${c}">${T('คัดลอกลิงก์', 'Copy link')}</button></div>`, 'is-gift');
 }
@@ -1510,17 +1581,18 @@ function giftEndAsk(c) {
     <div class="cp-acts"><button class="cp-btn" data-cp="gift-end-go" data-c="${c}">${T('ปิดลิงก์', 'Close it')}</button><button class="cp-btn is-quiet" data-cp="close">${T('ยังก่อน', 'Not yet')}</button></div>`, 'is-gift');
 }
 /* what the reader finds behind the link */
-const giftPic = (g, off) => `<div class="cp-gift-p${off ? ' is-off' : ''}" style="--p1:${PACK_COLORS.gift[0]};--p2:${PACK_COLORS.gift[1]}" aria-hidden="true"><span class="cp-pk-ic">🎁</span></div>${g && g.name ? `<p class="cp-gift-nm" data-noloc>${esc(g.name)}</p>` : ''}`;
+const giftPic = (g, off) => `<div class="cp-gift-p${off ? ' is-off' : ''}" style="--p1:${PACK_COLORS[g && g.ny ? 'ny' : 'gift'][0]};--p2:${PACK_COLORS[g && g.ny ? 'ny' : 'gift'][1]}" aria-hidden="true"><span class="cp-pk-ic">${g && g.ny ? '✦' : '🎁'}</span></div>${g && g.name ? `<p class="cp-gift-nm" data-noloc>${esc(g.name)}</p>` : ''}`;
 function giftSheet(c, g) {
   const st = g ? g.st : 'none', mine = me && (me.packs.gift || []).find((x) => x.c === c);
-  const [h, p] = st === 'ok' ? [T('มีซองการ์ดให้คุณ', 'A pack of cards for you'), T(`สุ่มการ์ดเมมเบอร์ ${g.each} ใบ รับได้คนละ 1 ซอง<br>มีจำนวนจำกัด ใครกดก่อนได้ก่อน`, `${g.each} member card${g.each > 1 ? 's' : ''}, drawn by chance. One pack each<br>First come, first served`)]
+  const [h, p] = st === 'ok' && g.ny ? [T('มีซองปีใหม่ให้คุณ', 'A New Year pack for you'), T('ข้างในมีการ์ดปีใหม่ 1 ใบ สุ่มทั้งลายและเมมเบอร์<br>รับได้คนละ 1 ซอง ใครกดก่อนได้ก่อน', 'A New Year card inside, the look and the member by chance.<br>One pack each, first come, first served')]
+    : st === 'ok' ? [T('มีซองการ์ดให้คุณ', 'A pack of cards for you'), T(`สุ่มการ์ดเมมเบอร์ ${g.each} ใบ รับได้คนละ 1 ซอง<br>มีจำนวนจำกัด ใครกดก่อนได้ก่อน`, `${g.each} member card${g.each > 1 ? 's' : ''}, drawn by chance. One pack each<br>First come, first served`)]
     : st === 'had' ? (mine ? [T('ซองนี้เป็นของคุณแล้ว', 'This pack is yours'), T('ยังไม่ได้แกะ เปิดได้เลย', 'Not opened yet: go ahead')] : [T('คุณรับซองนี้ไปแล้ว', 'You have had this one'), T('รับได้คนละ 1 ซอง การ์ดอยู่ในอัลบั้มของคุณ', 'One pack each. The cards are in your album')])
     : st === 'out' ? [T('หมดแล้ว', 'All gone'), T('ซองถูกรับไปครบทุกซองแล้ว ไว้เจอกันรอบหน้า', 'Every pack has been taken. See you next time')]
     : st === 'ended' ? [T('ปิดรับแล้ว', 'This one has closed'), T('ลิงก์นี้หมดเวลารับซองแล้ว', 'The time to take a pack is over')]
     : [T('ลิงก์นี้ใช้ไม่ได้', 'This link does not work'), T('ลองเช็กลิงก์อีกครั้ง', 'Check the link once more')];
   sheet(`<h2 class="cp-sh">${h}</h2>${giftPic(g, st !== 'ok' && !mine)}<p class="cp-hint">${p}</p><div class="cp-acts">${
     st === 'ok' ? (X.uid ? `<button class="cp-btn is-big" data-cp="gift-take" data-c="${esc(c)}">${T('รับซอง', 'Take the pack')}</button>` : `<button class="cp-btn is-big" data-cp="signin">${T('เข้าสู่ระบบเพื่อรับซอง', 'Sign in to take it')}</button>`)
-    : mine ? `<button class="cp-btn is-big" data-cp="open" data-kind="gift" data-c="${esc(c)}" data-n="${mine.each}">${T('เปิดซอง', 'Open the pack')}</button>`
+    : mine ? `<button class="cp-btn is-big" data-cp="open" data-kind="gift" data-c="${esc(c)}" data-n="${mine.each}"${mine.ny ? ' data-ny="1"' : ''}>${T('เปิดซอง', 'Open the pack')}</button>`
     : `<button class="cp-btn is-quiet" data-cp="close">${X.uid ? T('ดูซองอื่นของฉัน', 'See my other packs') : T('ปิด', 'Close')}</button>`}</div>${st === 'ok' && !X.uid ? `<p class="cp-hint is-foot">${T('ยังไม่มีบัญชีก็สมัครได้ฟรี', 'No account yet? Making one is free')}</p>` : ''}`, 'is-gift');
 }
 async function openGift(c) {
@@ -1540,8 +1612,8 @@ async function takeGift(b) {
   const c = b.dataset.c; if (me.same) { boxSheet(); return; }
   b.disabled = true; SND.wake();
   try { const r = await api('/gift/take', { c }); me.packs = { ...r.packs, ckOk: me.packs.ckOk }; if (r.gifts) me.gifts = r.gifts; X.badge(me.packs, me.album, me.badges); draw(); X.clearTrade();
-    if (me.packs.out) { closeSheet(); X.toast(T('รับซองแล้ว เก็บไว้ในแท็บซอง', 'Yours: it waits in the Packs tab')); return; }
-    const g = me.packs.gift.find((x) => x.c === c); closeSheet(); openPack('gift', { c, n: g.each }); }
+    if (me.packs.out && !(me.packs.gift.find((x) => x.c === c) || {}).ny) { closeSheet(); X.toast(T('รับซองแล้ว เก็บไว้ในแท็บซอง', 'Yours: it waits in the Packs tab')); return; }
+    const g = me.packs.gift.find((x) => x.c === c); closeSheet(); openPack('gift', { c, n: g.each, ny: g.ny }); }
   catch (e) { if (['out', 'ended', 'had', 'none'].includes(e.message)) openGift(c); else if (e.message === 'same-box') boxSheet(); else { b.disabled = false; X.toast(T('รับไม่ได้ ลองใหม่อีกครั้ง', "Couldn't take it, try again")); } }
 }
 
@@ -1580,7 +1652,7 @@ function foundCard() {
   function foundList() { return foundRows() + (foundK ? foundAt(who) : ''); }
 }
 const foundName = (k) => { const { f, id } = parse(k); return `<span data-noloc>${esc(X.nick(X.member(id) || {}) || id)} · ${esc(setName(setOf(k)))}</span><small>${FIN[f][1]} ${FIN[f][0]}</small>`; };
-const foundRows = () => { const q = foundQ.trim(); return !q || foundK ? '' : [...HI].flatMap((f) => findCards(q, '', f).map((x) => `${x}:${f}`)).slice(0, 24).map((k) => `<button type="button" class="cp-fc-b" data-cp="find-k" data-k="${esc(k)}">${foundName(k)}</button>`).join('') || `<p>${T('ไม่พบการ์ดนี้', 'No such card')}</p>`; };
+const foundRows = () => { const q = foundQ.trim(); return !q || foundK ? '' : [...ALL].flatMap((f) => findCards(q, '', f).map((x) => `${x}:${f}`)).slice(0, 24).map((k) => `<button type="button" class="cp-fc-b" data-cp="find-k" data-k="${esc(k)}">${foundName(k)}</button>`).join('') || `<p>${T('ไม่พบการ์ดนี้', 'No such card')}</p>`; };
 function foundAt(who) {
   const c = found.card; if (!c || c.k !== foundK) return `<div class="cp-al-g"><div>${foundName(foundK)}</div><small>${T('กำลังโหลด…', 'Loading…')}</small></div>`;
   const miss = c.out - c.at.reduce((a, x) => a + x.n, 0), line = (l, h) => l.length ? `<b>${h}</b>${l.join('')}` : '';
@@ -1641,7 +1713,7 @@ async function netCopy(b) {
 }
 const gvDay = (t) => new Date(t).toLocaleDateString(X.en ? 'en-GB' : 'th-TH', { day: 'numeric', month: 'short', timeZone: 'Asia/Bangkok' });
 function gaveList() {
-  const who = (x) => `<span data-noloc>${esc(x.m || T('ไม่ทราบอีเมล', 'No address'))}</span>`, fins = (x) => [...HI].filter((f) => x[f]).map((f) => `${FIN[f][1]} ${num(x[f])}`).join('  ');
+  const who = (x) => `<span data-noloc>${esc(x.m || T('ไม่ทราบอีเมล', 'No address'))}</span>`, fins = (x) => [...HI].filter((f) => x[f]).map((f) => `${FIN[f][1]} ${num(x[f])}`).concat(x.ny ? `${FIN.n[1]} ${num(x.ny)}` : []).join('  ');
   return `${gave.to.map((g) => `<div class="cp-al-g is-gave"><b>${who(g)}</b><div><small>${T(`ได้ฟรี ${num(g.sum)} ใบ จาก ${num(g.by || g.from.length)} บัญชี · แกะเอง ${num(g.n)} ซอง`, `Given ${num(g.sum)} by ${num(g.by || g.from.length)} account${(g.by || g.from.length) > 1 ? 's' : ''} · ${num(g.n)} packs of their own`)}</small></div>
       ${g.from.map((x) => `<div class="cp-gvf"><span>← ${who(x)}${x.like ? ` <i>${T('อีเมลคล้ายกัน', 'looks alike')}</i>` : ''}</span><small>${fins(x)} · ${gvDay(x.at)}${x.back ? ` · ${T(`ให้กลับ ${num(x.back)}`, `${num(x.back)} back`)}` : ''}</small></div>`).join('')}${g.by > g.from.length ? `<div class="cp-gvf"><small>${T(`และอีก ${num(g.by - g.from.length)} บัญชี`, `and ${num(g.by - g.from.length)} more`)}</small></div>` : ''}${g.can && sum3(g.can) + (g.can.x || 0) ? `<button class="cp-btn is-quiet cp-gvb" data-cp="gave-back" data-a="${esc(g.a)}">${T('ดึงการ์ดคืน', 'Take the cards back')}</button>` : ''}</div>`).join('')}
       <p class="cp-ac-n">${T('นับเฉพาะการ์ดที่ให้ฟรีตั้งแต่ 27 ธ.ค. 2569 ไม่นับการแลก ขึ้นเมื่อได้ตั้งแต่ 3 ใบโดยไม่เคยให้กลับ หรืออีเมลคล้ายกัน เพื่อนให้กันก็เป็นแบบนี้ได้', 'Cards given for nothing since 27 Dec 2026, never swaps. Shown from 3 cards with none given back, or when the addresses look alike. Friends do this too.')}</p>`;
@@ -1650,7 +1722,7 @@ function gaveList() {
 function askGave(a) {
   const g = gave && gave.to && gave.to.find((x) => x.a === a); if (!g) return;
   const n = sum3(g.can) + (g.can.x || 0), rest = g.sum - n;
-  sheet(`<h2 class="cp-sh">${T(`ดึงการ์ดคืน ${num(n)} ใบไหม?`, `Take ${num(n)} card${n > 1 ? 's' : ''} back?`)}</h2><p class="cp-gvm" data-noloc>${esc(g.m)}</p><p class="cp-gvn">${[...HI].filter((f) => g.can[f]).map((f) => `<span>${FIN[f][1]} ${FIN[f][0]} <b>${num(g.can[f])}</b></span>`).join('')}</p>
+  sheet(`<h2 class="cp-sh">${T(`ดึงการ์ดคืน ${num(n)} ใบไหม?`, `Take ${num(n)} card${n > 1 ? 's' : ''} back?`)}</h2><p class="cp-gvm" data-noloc>${esc(g.m)}</p><p class="cp-gvn">${[...ALL].filter((f) => g.can[f]).map((f) => `<span>${FIN[f][1]} ${FIN[f][0]} <b>${num(g.can[f])}</b></span>`).join('')}</p>
     <p class="cp-hint">${T('การ์ดจะออกจากอัลบั้มของบัญชีนี้ กลับเข้าล็อตให้คนอื่นสุ่มเจอได้<br>ทำแล้วย้อนกลับไม่ได้ และระบบไม่ได้แจ้งเจ้าของบัญชี', 'They leave this album for the lot, where anyone may draw them.<br>This cannot be undone, and the account is not told.')}${rest > 0 ? `<br>${T(`อีก ${num(rest)} ใบไม่อยู่กับบัญชีนี้แล้ว ดึงคืนไม่ได้`, `${num(rest)} more are no longer there`)}` : ''}</p>
     <div class="cp-acts"><button class="cp-btn" data-cp="gave-go" data-a="${esc(a)}" data-n="${g.sum}">${T(`ดึงคืน ${num(n)} ใบ`, `Take ${num(n)} back`)}</button><button class="cp-btn is-quiet" data-cp="gd" data-k="gave">${T('ยังก่อน', 'Not yet')}</button></div>`);
 }
@@ -1925,13 +1997,15 @@ function tearLine() {
 }
 const crimp = (x0, x1) => [[x0, 0], [x1, 0]];   // cut straight, as a sachet is (the owner, 27 Dec 2026)
 const poly = (pts) => `polygon(${pts.map(([x, y]) => `${(+x).toFixed(1)}px ${(+y).toFixed(1)}px`).join(',')})`;
+let giftNy = false;   // the gift pack in hand is a New Year one: it looks and is named otherwise, and that is all
+const packAs = (kind) => (kind === 'gift' && giftNy ? 'ny' : kind);
 let giftEach = 1;   // how many cards the gift pack in hand holds
 const inPack = (kind) => (kind === 'wk' || (kind === 'gift' && giftEach === 5) ? '5 CARDS' : '1 CARD');
-const packLabel = (kind) => ({ wk: T('ซองประจำสัปดาห์', 'WEEKLY'), dy: T('ซองรายวัน', 'DAILY'), ch: T('ภารกิจ', 'CHALLENGE'), cat: T('เลี้ยงแมว', 'CAT CARE'), ck: T('เช็กอิน', 'CHECK-IN'), gift: T('ของขวัญ', 'GIFT'), bd: T('สมุดตรา', 'BADGES'), bx: T('เลือกกล่อง', 'WHICH BOX') })[kind];
+const packLabel = (kind) => ({ wk: T('ซองประจำสัปดาห์', 'WEEKLY'), dy: T('ซองรายวัน', 'DAILY'), ch: T('ภารกิจ', 'CHALLENGE'), cat: T('เลี้ยงแมว', 'CAT CARE'), ck: T('เช็กอิน', 'CHECK-IN'), gift: T('ของขวัญ', 'GIFT'), bd: T('สมุดตรา', 'BADGES'), bx: T('เลือกกล่อง', 'WHICH BOX'), ny: T('สวัสดีปีใหม่', 'NEW YEAR') })[packAs(kind)];
 /* from ten badges on, a reader's packs come printed with stickers of their own: the last six they earned (the ladder in badges.js) */
 const packStick = () => { const b = me && me.badges; return badgeLib && badgeLib.art && b && b.n >= 10 ? b.got.slice(-6).map((id) => badgeLib.art(id, badgeCtx())).filter(Boolean) : []; };
 function packHtml(kind) {
-  const [a, b] = PACK_COLORS[kind], label = packLabel(kind);
+  const [a, b] = PACK_COLORS[packAs(kind)], label = packLabel(kind);
   const line = tearLine(), foil = foilUrl(a, b);
   const y0 = line[0][1], y1 = line[line.length - 1][1], body = poly([[0, y0 + 6], [5, y0], ...line.slice(1, -1), [PW - 5, y1], [PW, y1 + 6], [PW, PH], [0, PH]]);   // a notch each side, where the tear starts
   const slices = [];
@@ -2040,13 +2114,13 @@ async function openPack(kind, ck, flat) {
   if (busy) return; busy = true;
   let res;
   const body = { kind, o: X.oshi() };
-  if (kind === 'gift') { body.c = ck.c; giftEach = +ck.n || 1; }
+  if (kind === 'gift') { body.c = ck.c; giftEach = +ck.n || 1; giftNy = !!ck.ny; }
   if (kind === 'ck') { body.d = ck.d; body.e = ck.e; }
   if (kind === 'cat') body.days = catDue(X.catDays(), me.packs).slice(0, 5);
   const el = sheet(packHtml(kind), 'is-pack' + (flat || RM ? '' : ' is-wait'));
   el.appendChild(el.querySelector('.cp-snd'));
   el.appendChild(el.querySelector('.cp-fx'));   // the sheet slides in with translate, which would hold a fixed canvas inside it
-  { const [r, g, b] = hexRgb(PACK_COLORS[kind][0]); el.style.setProperty('--glow', `rgba(${r},${g},${b},.5)`); }
+  { const [r, g, b] = hexRgb(PACK_COLORS[packAs(kind)][0]); el.style.setProperty('--glow', `rgba(${r},${g},${b},.5)`); }
   if (!flat && !RM && await pack3(el, kind, body)) return;
   busy = false;   // closed again unopened, a pack can still be picked up
   if (!el.isConnected) return;
@@ -2111,29 +2185,29 @@ async function openPack(kind, ck, flat) {
 
 /* what the bank answered, kept: the album with the new cards in it */
 const toMine = () => { albumQ = ''; view = 'album'; albumSet = 'mine'; albumTab = 'all'; };
-function got(res) { just = [...new Set(pileOrder(res.cards).map((c) => c.k))].reverse(); me.album = res.album; me.lot = res.lot; if (res.badges) me.badges = res.badges; me.packs = { ...res.packs, ckOk: me.packs.ckOk }; X.badge(me.packs, me.album, me.badges); busy = false; }
+function got(res) { just = [...new Set(pileOrder(res.cards).map((c) => c.k))].reverse(); me.album = res.album; me.lot = res.lot; if (res.ny) me.ny = res.ny; if (res.badges) me.badges = res.badges; me.packs = { ...res.packs, ckOk: me.packs.ckOk }; X.badge(me.packs, me.album, me.badges); busy = false; }
 /* the pile goes from the plainest to the rarest, so the best of a pack is the last one seen (the owner, 23 Dec 2026: face up,
    the first on top, one after another till they are gone; no blank backs, a card's back is her facts) */
 const pileOrder = (cards) => cards.map((c) => ({ ...c, f: parse(c.k).f })).sort((a, b) => byLo(a.f, b.f));
 const pile = (cards) => cards.map((c) => ({ ...c, f: parse(c.k).f, fresh: (me.album[c.k] || 0) <= 1 })).sort((a, b) => byLo(a.f, b.f));
 function counted(el, i, n) { if (n < 2) return; const h = el.querySelector('.cp-turn-hint'), all = el.querySelector('.cp-all'); if (h) { h.hidden = false; h.querySelector('.cp-count').textContent = `${i + 1} / ${n}`; } if (all) all.hidden = i >= n - 1; }
 function sparkle(el, f, r) {
-  if (navigator.vibrate) navigator.vibrate(f === 'x' ? [20, 40, 20, 40, 60] : f === 'g' ? [20, 40, 30] : 18);
+  if (navigator.vibrate) navigator.vibrate(f === 'x' || f === 'n' ? [20, 40, 20, 40, 60] : f === 'g' ? [20, 40, 30] : 18);
   SND.chime(f); if (RM) return;
   const fx = fxOf(el), ps = [], cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-  for (let i = 0; i < (f === 'x' ? 64 : f === 'g' ? 40 : 32); i++) { const a = Math.random() * Math.PI * 2, v = 5 + Math.random() * 9;   // from round its edge, so nothing covers her
-    ps.push({ kind: 'spark', x: cx + Math.cos(a) * r.width * .52, y: cy + Math.sin(a) * r.height * .52, vx: Math.cos(a) * v, vy: Math.sin(a) * v, s: 4 + Math.random() * 7, c: f === 'x' ? TW.x[i % 4] : f === 'g' ? (i % 3 ? '#ffd75e' : '#fff6d0') : `hsl(${Math.random() * 360},100%,75%)`, age: 0, life: 50 + Math.random() * 30 }); }
+  for (let i = 0; i < (f === 'x' || f === 'n' ? 64 : f === 'g' ? 40 : 32); i++) { const a = Math.random() * Math.PI * 2, v = 5 + Math.random() * 9;   // from round its edge, so nothing covers her
+    ps.push({ kind: 'spark', x: cx + Math.cos(a) * r.width * .52, y: cy + Math.sin(a) * r.height * .52, vx: Math.cos(a) * v, vy: Math.sin(a) * v, s: 4 + Math.random() * 7, c: f === 'x' || f === 'n' ? TW[f][i % 4] : f === 'g' ? (i % 3 ? '#ffd75e' : '#fff6d0') : `hsl(${Math.random() * 360},100%,75%)`, age: 0, life: 50 + Math.random() * 30 }); }
   fx.add(ps);
 }
 /* stars that twinkle round a Holo, a Gold or a Center for as long as it is up (the owner, 27 Dec 2026): along its edge and just outside it, never on
    her face; each comes up somewhere else the next time. `list`: where the cards are on the screen, [{ f, left, top, width, height }] */
-const TW = { x: ['#ff8fb8', '#ffffff', '#8fe6d5', '#ffd1e2'], g: ['#ffd75e', '#ffe9a6', '#ffffff'], h: ['#ff9ed2', '#c9b3ff', '#8fe9ff', '#ffffff'] };
+const TW = { n: ['#ffe2a0', '#ffffff', '#ffc4de', '#b6f5e4'], x: ['#ff8fb8', '#ffffff', '#8fe6d5', '#ffd1e2'], g: ['#ffd75e', '#ffe9a6', '#ffffff'], h: ['#ff9ed2', '#c9b3ff', '#8fe9ff', '#ffffff'] };
 const twStar = (c) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -50 100 100"><defs><radialGradient id="g"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".35" stop-color="${c}" stop-opacity=".22"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient></defs><circle r="50" fill="url(#g)"/><path d="M0-46Q4-4 46 0Q4 4 0 46Q-4 4-46 0Q-4-4 0-46Z" fill="${c}"/><circle r="6" fill="#fff"/></svg>`)}")`;
 function twinkle(el, list, wait = 0) {
   el.querySelectorAll('.cp-tw').forEach((o) => { o.classList.add('is-off'); setTimeout(() => o.remove(), 260); });
   const rare = (list || []).filter((r) => r.f !== 'c'); if (RM || !rare.length) return;
   const at = el.getBoundingClientRect(), box = document.createElement('div'); box.className = 'cp-tw'; box.setAttribute('aria-hidden', 'true');
-  for (const r of rare) { const big = r.width > 200, rich = r.f === 'g' || r.f === 'x', n = big ? (rich ? 24 : 15) : (rich ? 10 : 6), out = big ? 26 : 9;
+  for (const r of rare) { const big = r.width > 200, rich = r.f !== 'h', n = big ? (rich ? 24 : 15) : (rich ? 10 : 6), out = big ? 26 : 9;
     for (let i = 0; i < n; i++) { const s = document.createElement('i'), cols = TW[r.f], size = big ? (i % 5 ? 12 + Math.random() * 14 : 30 + Math.random() * 14) : 9 + Math.random() * 10;
       const put = () => { let q = Math.random() * (r.width + r.height) * 2, x, y; const d = Math.random() * (out + 4) - 4;   // a place along the edge, and how far out of it
         if (q < r.width) { x = q; y = -d; } else if ((q -= r.width) < r.height) { x = r.width + d; y = q; } else if ((q -= r.height) < r.width) { x = q; y = r.height + d; } else { x = -d; y = q - r.width; }
@@ -2161,16 +2235,16 @@ async function pack3(el, kind, body) {
       if (!el.isConnected) { busy = false; if (!res.error) got(res); return; }
       if (res.error) { fail(res.error); return; }
       got(res); list = pile(res.cards); el._keys = list.map((c) => c.k);
-      if (el._gl) el._gl.deal(list.map((c) => ({ ...spec3(c.k), fresh: c.fresh }))).then(() => SND.swish()); else reveal(el, res.cards);
+      if (el._gl) el._gl.deal(list.map((c) => ({ ...spec3(c.k), fresh: c.fresh }))).then(() => SND.swish()).catch(() => { const x = el._gl; on.lost('cards'); if (x) x.stop(); }); else reveal(el, res.cards);
     },
     pile: () => {}, toss: () => { SND.swish(); if (navigator.vibrate) navigator.vibrate(5); },
     top: (i, f) => { counted(el, i, list.length); if (f === 'c') twinkle(el); else { const s = stageOf().getBoundingClientRect(), w = Math.min(innerWidth * .72, 330), k = Math.min(w, (s.height - 40) / 1.42); twinkle(el, [{ f, left: s.left + s.width / 2 - k / 2, top: s.top + s.height / 2 - 8 - k * .71, width: k, height: k * 1.42 }], 300); sparkle(el, f, { left: s.left + s.width / 2 - w / 2, top: s.top + s.height / 2 - w * .71, width: w, height: w * 1.42 }); } },
     grid: () => allUp(el, 500), look: (l, one) => { if (list.length > 1 || !el.querySelector('.cp-tw:not(.is-off)')) twinkle(el, l, one ? 250 : 750); },
-    lost: (at) => { el._gl = null; if (at === 'pack') { busy = false; closeSheet(); openPack(kind, body, true); } else if (list) reveal(el, list, true); },
+    lost: (at) => { el._gl = null; if (at === 'pack') { busy = false; closeSheet(); openPack(kind, { ...body, n: giftEach, ny: giftNy }, true); } else if (list) reveal(el, list, true); },
   };
   const [logo, stick] = await Promise.all([loadImg(LOGO_URL), Promise.race([Promise.all(packStick().map(loadImg)), new Promise((ok) => setTimeout(() => ok([]), 1200))])]);
   const m = await Promise.race([lib3d(), new Promise((ok) => setTimeout(() => ok(null), 2500))]);
-  if (m && el.isConnected) g = await Promise.race([m.mountPack(el, stageOf(), { colors: PACK_COLORS[kind], label, set: `BNK48 & CGM48 · ${inPack(kind)}`, logo, stick: stick.filter(Boolean), font: font3(), on }).then((x) => { if (late && x) { x.stop(); return null; } return x; }).catch(() => null), new Promise((ok) => setTimeout(() => { ok(null); }, 2500))]);
+  if (m && el.isConnected) g = await Promise.race([m.mountPack(el, stageOf(), { colors: PACK_COLORS[packAs(kind)], label, set: `BNK48 & CGM48 · ${inPack(kind)}`, logo, stick: stick.filter(Boolean), font: font3(), on }).then((x) => { if (late && x) { x.stop(); return null; } return x; }).catch(() => null), new Promise((ok) => setTimeout(() => { ok(null); }, 2500))]);
   late = true; el.classList.remove('is-wait');
   if (!g) return false;
   if (!el.isConnected) { g.stop(); busy = false; return true; }
@@ -2209,7 +2283,7 @@ function allUp(el, wait) {
   if (el._keys) setTimeout(() => { if (el.isConnected) shotReady(el, el._keys); }, wait + 300);
   setTimeout(() => { if (!el.isConnected) return; const a = el.querySelector('.cp-after'); if (!a) return; a.hidden = false;
     const fr = freshHtml((me.badges || {}).fresh); if (fr && !a.querySelector('.mb-fresh')) a.insertAdjacentHTML('afterbegin', fr);
-    const top = [...HI].find((f) => (el._keys || []).some((k) => parse(k).f === f)); if (top === 'g') a.querySelector('[data-cp="share-cards"]').classList.replace('is-quiet', 'is-gold'); else if (top === 'x') a.querySelector('[data-cp="share-cards"]').classList.remove('is-quiet'); }, wait);
+    const top = [...ALL].find((f) => (el._keys || []).some((k) => parse(k).f === f)); if (top === 'g' || top === 'n') a.querySelector('[data-cp="share-cards"]').classList.replace('is-quiet', 'is-gold'); else if (top === 'x') a.querySelector('[data-cp="share-cards"]').classList.remove('is-quiet'); }, wait);
 }
 /* ---------- the daily challenge ---------- */
 /* the day's two boxes (the owner, 28 Dec 2026: instead of a pack a day for everyone, one or nothing, half and half): a pack in one, a cat asleep in the other. The bank
@@ -2372,7 +2446,7 @@ function onClick(e) {
   if (a === 'signin') { closeSheet(); return X.signIn(); }
   if (a === 'tab') { albumQ = ''; view = b.dataset.v; draw(); return; }
   if (a === 'amem') { step = true; albumSet = 'm-' + b.dataset.v; draw(); return; }   // a page of its own, so going back lands on the piles where they were
-  if (a === 'aback') { X.back(() => { albumSet = albMem() ? 'members' : 'songs'; draw(); }); return; }
+  if (a === 'aback') { X.back(() => { albumSet = albMem() ? 'members' : (albSet() || {}).look ? 'ny' : 'songs'; draw(); }); return; }
   if (a === 'aset') { albumQ = ''; albumSet = b.dataset.v; if (albSet()) { step = true; setTab = 'all'; } draw(); return; }   // a song is a page of its own as well
   if (a === 'bfam') { badgeLib.pick(b.dataset.v); draw(); const y = root.querySelector('.mb-fams').getBoundingClientRect().top; if (y < 60) scrollBy(0, y - 76); return; }
   if (a === 'badge') { sheet(`<div class="mb-sheet">${badgeLib.sheet(b.dataset.v, badgeCtx())}</div>`, 'is-badge'); return; }
@@ -2390,11 +2464,14 @@ function onClick(e) {
   if (a === 'act-no') { actNo(b.dataset.a); return; }
   if (a === 'act-list') { actLook(actC, true); return; }
   if (a === 'act-go') { actJudge(b, b.dataset.a, { ok: true }); return; }
+  if (a === 'ny') { nyForm(); return; }
+  if (a === 'ny-edit') { nyForm(nyAsk); return; }
+  if (a === 'ny-go') { saveNy(b); return; }
   if (a === 'gift-new') { giftForm(); return; }
   if (a === 'gift-copy') { copyText(giftLink(b.dataset.c), T('คัดลอกลิงก์แล้ว', 'Link copied')); return; }
   if (a === 'gift-send') { sendGift(b.dataset.c); return; }
   if (a === 'gift-end') { giftEndAsk(b.dataset.c); return; }
-  if (a === 'gift-end-go') { b.disabled = true; api('/gift/end', { c: b.dataset.c }).then((r) => { me.gifts = r.gifts; closeSheet(); draw(); X.toast(T('ปิดลิงก์แล้ว', 'Link closed')); }).catch(() => { b.disabled = false; X.toast(T('ปิดไม่ได้ ลองใหม่อีกครั้ง', 'Could not close it, try again')); }); return; }
+  if (a === 'gift-end-go') { b.disabled = true; api('/gift/end', { c: b.dataset.c }).then((r) => { me.gifts = r.gifts; if (r.ny) me.ny = r.ny; closeSheet(); draw(); X.toast(T('ปิดลิงก์แล้ว', 'Link closed')); }).catch(() => { b.disabled = false; X.toast(T('ปิดไม่ได้ ลองใหม่อีกครั้ง', 'Could not close it, try again')); }); return; }
   if (a === 'gift-take') { takeGift(b); return; }
   if (a === 'play') { play(); return; }
   if (a === 'wk-pick') { weekPick(); return; }

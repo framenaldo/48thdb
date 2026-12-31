@@ -37,7 +37,8 @@ const data = JSON.parse(await run(`JSON.stringify((() => {
     if(!c.length || c.length > 2) continue;
     const song = trackShortName(t.track); if(seen.has(song)) continue; seen.add(song);
     centres.push({ song, ids:c }); }
-  return { series:CARD_SERIES.map(s => ({ id:s.id, name:s.name, en:s.en, cut:'photos/cardcut/' + (s.cut || s.id) + '/', members:s.members.filter(id => members[id]), ...(s.x ? { x:s.x } : {}), ...(s.page ? { page:1 } : {}) })), members, centres };
+  return { series:CARD_SERIES.map(s => ({ id:s.id, name:s.name, en:s.en, cut:'photos/cardcut/' + (s.cut || s.id) + '/', members:s.members.filter(id => members[id]), ...(s.x ? { x:s.x } : {}), ...(s.page ? { page:1 } : {}) })), members, centres,
+    ny:(k => CARD_NY.map(s => ({ id:s.id, name:s.name, en:s.en, look:s.look, cut:'photos/cardcut/' + (k.cut || k.id) + '/', members:k.members.filter(id => members[id]) })))(CARD_SERIES.find(s => s.id === 'kimi')) };
 })())`));
 ws.close(); chrome.kill();
 

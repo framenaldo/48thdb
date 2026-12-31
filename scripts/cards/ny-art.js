@@ -1,4 +1,5 @@
-/* New Year's cards: four looks to choose from (31 Dec 2026). Each is drawn here by hand, once a look and a group, on four sheets the shader in card3d.js puts together:
+/* New Year's cards: four looks, all four the owner's choice (31 Dec 2026). Each is drawn here by code, once a look and a group, on four sheets the shader in lib/three/card3d.js puts together. No reader's
+   phone draws them: scripts/cards/make-ny.mjs runs this and keeps the sheets as pictures in bg/ny/, and a look changed here needs them made again under a new number.
    far (deep inside the card), mid (in the air behind her), front (the plate, the edge and what stands before her) and a mask that says where the ink is foil:
    red for far, green for mid (for the fireworks: how far out from the middle of its burst), blue for front. Drawn in hundredths of the card's width, 100 by 142; far and mid run OVER past the edge, for the depth.
    No numbers, and nothing near her face but behind her. */
@@ -172,9 +173,3 @@ const made = new Map();
 export function festArt(look, gp){ const k = look + gp; if(made.has(k)) return made.get(k); const mask = document.createElement('canvas'); mask.width = W; mask.height = Math.round(W * 1.42); const m = mask.getContext('2d', { willReadFrequently: true }); m.fillStyle = '#000'; m.fillRect(0, 0, W, mask.height);
   const S = { far: new Layer(true, mask, 0, '#000'), mid: new Layer(true, mask, 1), front: new Layer(false, mask, 2) }; [midnight, sunrise, party, tarot][look - 1](gp, S); const out = { far: S.far.c, mid: S.mid.c, front: S.front.c, mask }; for(const [q, v] of made){ made.delete(q); for(const c of Object.values(v)) c.width = c.height = 0; }      /* one look's sheets at a time: they are large, and an iPhone gives a page only so much */
   made.set(k, out); return out; }
-/* how each look prints her name and the small lines */
-export const FEST = {
-  1: { plate: 'rgba(8,6,34,.72)', rim: 'rgba(240,200,120,.85)', text: '#fff', lv: '#ffdf9a', ac: { bnk: '#ffb3d4', cgm: '#a4f2de' }, name: 'gold', th: 'rgba(255,255,255,.86)', facts: { bnk: '#ffc4de', cgm: '#b6f5e4' }, song: 'rgba(255,255,255,.72)', look: { bnk: ['#5a2f9a', '#12124a', '#05061f'], cgm: ['#1a7f86', '#07284a', '#020d1f'] } },
-  2: { plate: 'rgba(255,250,241,.94)', rim: '#dba848', text: { bnk: '#5b1d3d', cgm: '#0d4f4a' }, lv: '#b06f10', ac: { bnk: '#d23b78', cgm: '#12867a' }, name: 'gold', th: 'rgba(255,250,240,.94)', facts: { bnk: '#ffdca6', cgm: '#ffe9ae' }, song: 'rgba(255,250,240,.82)', look: { bnk: ['#c84a80', '#ffd2c8', '#f3b3bf'], cgm: ['#249083', '#e2f3d6', '#b7dccb'] } },
-  3: { plate: '#fffdf8', rim: '#2f2436', text: '#2f2436', lv: { bnk: '#e4457e', cgm: '#1f8577' }, ac: { bnk: '#e4457e', cgm: '#1f8577' }, name: 'ink', nameCol: { bnk: '#e4457e', cgm: '#1f8577' }, th: '#4a3b52', facts: { bnk: '#b32a60', cgm: '#15695e' }, song: 'rgba(47,36,54,.72)', look: { bnk: ['#e4457e', '#ffe3ee', '#ffc3dc'], cgm: ['#1f8577', '#dcf7ef', '#b4ecdd'] } },
-  4: { plate: '#f7ead0', rim: '#b98a35', text: { bnk: '#4a1230', cgm: '#093a38' }, lv: { bnk: '#7a1c48', cgm: '#0f5f56' }, ac: { bnk: '#c2356a', cgm: '#12867a' }, name: 'gold', th: 'rgba(255,246,226,.92)', facts: { bnk: '#f6cf86', cgm: '#f6d894' }, song: 'rgba(255,246,226,.76)', look: { bnk: ['#7a1c48', '#6d1640', '#2a0a2c'], cgm: ['#0f5f56', '#0c4d47', '#04211f'] } } };
