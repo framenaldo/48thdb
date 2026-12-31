@@ -45,6 +45,7 @@ async function freshen() {
 const ckIds = () => Object.keys(X.stamps()).filter((e) => /^ev-[\w-]{1,100}$/.test(e)).slice(-40);
 const setOf = (k) => data && (data.series.find((x) => x.id === k.split(':')[0]) || (data.ny || []).find((x) => x.id === k.split(':')[0]));
 const setName = (s) => (s ? (X.en && s.en) || s.name : '');
+const cardLine = (s) => (s && s.look ? T('ปีใหม่ 2027', 'New Year 2027') : setName(s));   // the small line at a card's foot: a New Year card says the year, not its look (the owner, 31 Dec 2026)
 /* the sets a reader knows of: those whose lot the owner has opened, and any they hold a card of */
 const mySets = () => (data ? data.series.filter((s) => ((me && me.packs.sets) || []).includes(s.id) || Object.keys((me && me.album) || {}).some((k) => k.startsWith(s.id + ':'))).reverse() : []);   // the newest first
 /* the New Year looks that are out, and any the reader holds: never among the songs, nor counted with them */
@@ -161,7 +162,7 @@ function paintNy(g, k, m, im, cw, gd) {
   if (L.name) { g.lineJoin = 'round'; g.lineWidth = 3 * u; g.strokeStyle = '#fff'; g.strokeText(nm, x, y); g.fillStyle = c(L.name); g.fillText(nm, x, y); }
   else { g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 1.6 * u; g.shadowOffsetY = .5 * u; hueText(g, nm, x, y, y - fs * .82, y + fs * .1, gold); g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetY = 0; }
   g.font = `500 ${6.2 * u}px ${F}`; g.fillStyle = c(L.th); g.fillText(m.nameTh || '', x, (119.8 + dy) * u); const fa = facts(id, m).join('  ·  '); fitText(g, fa, max, 4.9 * u, 700); g.fillStyle = c(L.facts); g.fillText(fa, x, (127.2 + dy) * u);
-  fitText(g, setName(set), max, 3.9 * u, 600); g.fillStyle = c(L.song); g.fillText(setName(set), x, (134.2 + dy) * u);
+  fitText(g, cardLine(set), max, 3.9 * u, 600); g.fillStyle = c(L.song); g.fillText(cardLine(set), x, (134.2 + dy) * u);
 }
 function paintCard(g, k, m, im, cw, gd) {
   if (parse(k).f === 'n') { paintNy(g, k, m, im, cw, gd); return; }
@@ -306,7 +307,7 @@ function cardHtml(k) {
     <div class="cp-top"><span class="cp-gp">${g === 'cgm' ? 'CGM' : 'BNK'}<b>48</b></span></div>
     <div class="cp-tx"><b class="cp-nm${X.nick(m).length > 9 ? ' is-long' : ''}" data-noloc>${esc(X.nick(m))}</b><span class="cp-th" data-noloc>${esc(m.nameTh || '')}</span>
     <span class="cp-mt">${facts(id, m).map((x) => `<span>${esc(x)}</span>`).join('')}</span></div>
-    <span class="cp-sn" data-noloc>${esc(setName(set))}</span><span class="cp-rr">${f === 'n' ? 'New Year' : `${FIN[f][1]} ${FIN[f][0]}`}</span>
+    <span class="cp-sn" data-noloc>${esc(cardLine(set))}</span><span class="cp-rr">${f === 'n' ? 'New Year' : `${FIN[f][1]} ${FIN[f][0]}`}</span>
   </div></div>`;
 }
 function backRows(id, m) {
@@ -320,7 +321,7 @@ function backRows(id, m) {
 function cardBack(id, k) {
   const m = X.member(id) || {}, rows = backRows(id, m);
   return `<div class="cp-back is-${/^cgm/.test(id) ? 'cgm' : 'bnk'}"><b data-noloc>${esc(X.nick(m))}</b><span data-noloc>${esc(m.nameTh || '')}</span>
-    <dl>${rows.map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl><i data-noloc>48thDb · ${esc(setName(setOf(k)))}</i></div>`;
+    <dl>${rows.map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl><i data-noloc>48thDb · ${esc(cardLine(setOf(k)))}</i></div>`;
 }
 
 /* ---------- the page ---------- */
@@ -1098,8 +1099,8 @@ const lib3d = () => _3d || (_3d = import('/lib/three/card3d.js?v=13').then((m) =
 const font3 = () => X.font || '"Noto Sans Thai", sans-serif';
 function spec3(k) {
   const { id, f, s } = parse(k), m = X.member(id) || { nick: id, nameTh: '' }, d = (data && data.members[id]) || {}, set = setOf(k);
-  return { id, f, look: (set && set.look) || 0, g: /^cgm/.test(id) ? 'cgm' : 'bnk', name: X.nick(m) || id, th: m.nameTh || '', facts: facts(id, m), series: setName(set),
-    fin: `${FIN[f][1]} ${FIN[f][0]}`, cut: cutOf(k), page: !!(set && set.page), photo: X.photo(m), rows: backRows(id, m), foot: `48thDb · ${setName(set)}`, font: font3() };
+  return { id, f, look: (set && set.look) || 0, g: /^cgm/.test(id) ? 'cgm' : 'bnk', name: X.nick(m) || id, th: m.nameTh || '', facts: facts(id, m), series: cardLine(set),
+    fin: `${FIN[f][1]} ${FIN[f][0]}`, cut: cutOf(k), page: !!(set && set.page), photo: X.photo(m), rows: backRows(id, m), foot: `48thDb · ${cardLine(set)}`, font: font3() };
 }
 
 /* ---------- overlays ---------- */
