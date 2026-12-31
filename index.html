@@ -8094,7 +8094,7 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
   .meow-home .meow-room, .meow-home .meow-wt, .meow-home .m-3 > :last-child{ margin-bottom:0; } .m-6 > .lay-sheet-note{ margin:10px 2px 0; }
   .meow-door{ display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; margin:0; padding:12px 14px; border:1.5px solid var(--line); border-radius:var(--r-card); background:linear-gradient(90deg, var(--card) 34%, color-mix(in srgb, var(--card) 72%, transparent) 62%, transparent), var(--p) 9% 74% / auto 170px var(--card); image-rendering:pixelated; color:var(--ink); font:inherit; text-align:left; cursor:pointer; touch-action:manipulation; } .meow-door:active{ transform:scale(.985); }
   .meow-door b{ display:block; font-size:15px; } .meow-door small{ display:block; font-size:12.5px; line-height:1.45; color:var(--ink-soft); } .meow-door i{ flex:none; padding:9px 16px; border-radius:var(--r-pill); background:#E4457E; color:#fff; font-style:normal; font-weight:700; font-size:14px; }
-  .meow-card{ padding:12px 14px; border-radius:var(--r-card); border:1px solid var(--line); background:var(--card); } .meow-card p{ margin:6px 0 0; padding-top:9px; border-top:1px solid var(--line); font-size:12.5px; line-height:1.5; color:var(--ink-soft); }
+  .meow-card{ padding:12px 14px; border-radius:var(--r-card); border:1px solid var(--line); background:var(--card); } .meow-care{ display:block; margin-top:3px; color:var(--ink); font-weight:600; } .meow-card p{ margin:6px 0 0; padding-top:9px; border-top:1px solid var(--line); font-size:12.5px; line-height:1.5; color:var(--ink-soft); }
   .meow-card-h{ display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin:0 0 4px; } .meow-card-h b, .meow-more summary b{ font-size:15px; } .meow-card-h small{ font-size:12px; color:var(--ink-soft); }
   .meow-stat button{ display:grid; grid-template-columns:50px minmax(0,1fr) 28px 20px; align-items:center; gap:8px; width:100%; min-height:38px; margin:0; padding:0; border:0; background:none; color:var(--ink); font:inherit; font-size:13.5px; font-weight:700; text-align:left; cursor:pointer; touch-action:manipulation; }
   .meow-stat button:active{ transform:scale(.985); } .meow-stat em{ font-style:normal; text-align:right; color:var(--ink-soft); font-variant-numeric:tabular-nums; }
@@ -42533,7 +42533,7 @@ function meowSheetPaint(){
     </div><div class="m-r">
     <div class="m-2 meow-card"><div class="meow-card-h"><b>${t('น้องเป็นยังไงบ้าง', 'How she is')}</b><small>${t('กดเพื่อดูวิธีเพิ่ม', 'Press to see what helps')}</small></div>
       ${bars.map(([k, th, v, c]) => `<div class="meow-stat${v < 25 ? ' is-low' : ''}"><button type="button" data-meow-tip="${k}" aria-expanded="${S.tip === k}"><span>${th}</span><span class="meow-bar"><i style="--v:${v}%;--c:${c}"></i></span><em>${Math.round(v)}</em><small aria-hidden="true">?</small></button><div class="meow-tip">${S.tip === k ? meowTips(k) : ''}</div></div>`).join('')}
-      ${_cardsOn ? `<p>${t('เปิดเว็บตอนทุกแถบถึง 85 พร้อมกัน ครบ 5 วันได้ซองการ์ด ไม่ต้องติดกัน', 'Every bar at 85 or more at once while the site is open, on five days, in a row or not: a card pack')}</p>` : ''}</div>
+      ${_cardsOn ? `<p>${t('เปิดเว็บตอนทุกแถบถึง 85 พร้อมกัน ครบ 5 วันได้ซองการ์ด ไม่ต้องติดกัน', 'Every bar at 85 or more at once while the site is open, on five days, in a row or not: a card pack')}<b class="meow-care">${meowCareSay()}</b></p>` : ''}</div>
     <details class="m-5 meow-card meow-more"${(S.more == null ? innerWidth >= 960 : S.more) ? ' open' : ''}><summary><b>${t(`รู้จัก ${escapeHtml(p.name)}`, `About ${escapeHtml(p.name)}`)}</b><i aria-hidden="true"></i></summary><dl data-noloc>${more.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></details>
     <div class="m-6">${cardBadges() >= 25 ? `<div class="meow-cols"><b>${t('ปลอกคอ', 'Collar')}</b><div class="meow-sws">${[...MEOW_COLLARS, ...MEOW_COLLARS_B].map(c => `<button class="meow-sw" data-meow-col="${c}" style="--c:${c}" aria-pressed="${p.col === c}" aria-label="${c}"></button>`).join('')}</div></div>` : ''}
     ${_meow.home || sleeping ? '' : `<button class="lay-row" data-meow="call"><span><b>${t('เรียกน้องมาตรงนี้', 'Call her here')}</b><small>${t('น้องเดินเล่นอยู่ที่ไหนสักแห่งในหน้า กดแล้วน้องจะกระโดดมาหา', 'She roams the whole page; she will leap over to you')}</small></span><i>›</i></button>`}
@@ -42738,6 +42738,11 @@ function meowSheetAct(a){
   if(a === 'bath'){ p.clean = 100; w.plan([{ act:'brush', dur:2.6 }]); fx('✦', 6); meowSheetSay(t('ขนฟูนุ่มแล้ว', 'All fluffy now')); }
   p.bond = Math.min(100, (p.bond || 0) + 1);
   meowSave(); meowSheetBars();
+}
+// under her bars: how many good days there are for the pack, and whether today is one of them (a reader could not tell; the owner's screenshot, 31 Dec 2026)
+function meowCareSay(){
+  const a = cardCatDays(), on = a.includes(cardThDay()), n = _cardsMe ? Math.min(5, cardCatDue(_cardsMe)) : -1, en = isEN();
+  return (n < 0 ? '' : en ? `${n}/5 days · ` : `สะสมแล้ว ${n}/5 วัน · `) + (on ? (en ? 'today is counted ✓' : 'วันนี้นับแล้ว ✓') : (en ? 'today is not counted yet' : 'วันนี้ยังไม่นับ'));
 }
 function meowSheetBars(){
   const S = _meowSheet, p = _meow.pet; if(!S || !p) return;
@@ -42992,7 +42997,7 @@ const cardCatSum = (...l) => [...new Set(l.flat().filter(d => /^\d{4}-\d\d-\d\d$
 function cardCatJoin(p, q){ const l = cardCatSum(p.care || [], (q && q.care) || [], cardCatAll()[p.born || 0] || []); if(l.length) p.care = l; }
 function cardCatDays(){ const p = typeof _meow !== 'undefined' && _meow && _meow.pet; return p ? cardCatSum(p.care || [], cardCatAll()[p.born || 0] || []) : []; }
 // a day more, here or from the account: the count of packs, and the row on the cards page if it is open
-function cardCatShow(){ if(_cardsMe) cardsPaint(_cardsMe); if(state.view === 'cards' && window.CardPack && window.CardPack.cat) window.CardPack.cat(); }
+function cardCatShow(){ if(_cardsMe) cardsPaint(_cardsMe); const c = _meowSheet && _meowSheet.el.querySelector('.meow-care'); if(c) c.textContent = meowCareSay(); if(state.view === 'cards' && window.CardPack && window.CardPack.cat) window.CardPack.cat(); }
 function cardCatKeep(days){ const p = _meow && _meow.pet; if(!p) return; const all = cardCatAll(), k = String(p.born || 0); delete all[k]; try{ localStorage.setItem('48thdb-cardcat', JSON.stringify(Object.fromEntries([...Object.entries(all).slice(-5), [k, days]]))); }catch(e){} }
 function cardCatTick(){
   const p = typeof _meow !== 'undefined' && _meow && _meow.pet; if(!p) return;

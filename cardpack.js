@@ -321,11 +321,12 @@ function packList() {
     sub: { ready: T('ผ่านครบทุกข้อ ได้การ์ด 1 ใบ · เล่นได้ครั้งเดียว', 'Get every one right for a card · one try'), playing: T('เล่นต่อ', 'Carry on'),
       passed: T('ผ่านแล้ว! เปิดซองได้', 'Passed! Open your pack'), failed: T('วันนี้ไม่ผ่าน พรุ่งนี้ลองใหม่', 'Not today — try again tomorrow'),
       opened: T('วันนี้ได้ซองแล้ว', 'Done for today') }[p.ch] });
-  const care = catDue(X.catDays(), p).length, catReady = care >= 5 && p.cat <= today;
+  const days = catDue(X.catDays(), p), care = days.length, catReady = care >= 5 && p.cat <= today;
   out.push({ kind: 'cat', on: catReady, title: T('ซองเลี้ยงแมว', 'Cat-care pack'), days: Math.min(5, care),
     sub: !X.hasCat ? T('รับแมวมาเลี้ยงก่อน แล้วดูแลให้ทุกหลอด 85 ขึ้นไป ครบ 5 วัน ไม่ต้องติดกัน', 'Adopt a cat, then bring every bar to 85 or more on five days, in a row or not')
       : catReady ? T('ครบ 5 วัน! ลุ้น Holo และ Gold มากขึ้น', 'Five days! Better odds of Holo and Gold')
       : p.cat > today ? T(`ซองถัดไปได้ตั้งแต่ ${p.cat}`, `Next one from ${p.cat}`)
+      : days.includes(today) ? T(`สะสม ${Math.min(5, care)}/5 วัน · วันนี้นับแล้ว ✓`, `${Math.min(5, care)}/5 days · today is counted ✓`)
       : T(`ทุกหลอด 85 ขึ้นไป สะสม ${Math.min(5, care)}/5 วัน ไม่ต้องติดกัน`, `Every bar at 85 or more: ${Math.min(5, care)}/5 days, in a row or not`) });
   const cks = ckLeft(p);
   out.push({ kind: 'ck', how: true, on: cks.length > 0, d: cks[0] && cks[0].d, e: cks[0] && cks[0].e, n: cks.length, title: T('ซองเช็กอินงาน', 'Check-in pack'),
