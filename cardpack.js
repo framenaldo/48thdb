@@ -449,11 +449,17 @@ function lotCard() {
   for (const L of on) for (const f of 'ghc') { all.of[f] += L.of[f]; all.left[f] += L.left[f]; }
   const n = on.length ? Math.min(...on.map((L) => L.lot)) : 0;
   return `<section class="cp-lot is-all"><div class="cp-lot-h"><b>${T('ล็อตการ์ด', 'Card lots')}${on.length ? '' : ` · ${T('ยังไม่ปล่อย', 'not released yet')}`}</b>${lotLock()}</div>
-    ${on.length ? `<div class="cp-lot-sum"><strong>${num(sum3(all.left))}</strong><span>${T(`ใบที่เหลือ จาก ${num(sum3(all.of))} ใบ`, `cards left of ${num(sum3(all.of))}`)}</span><em>${T(`อยู่ในอัลบั้มแล้ว ${num(sum3(all.of) - sum3(all.left))} ใบ`, `${num(sum3(all.of) - sum3(all.left))} in albums`)}</em></div>${lotBars(all)}` : ''}
+    ${on.length ? `<div class="cp-lot-sum"><strong>${num(sum3(all.left))}</strong><span>${T(`การ์ดเพลงเหลือ จาก ${num(sum3(all.of))}`, `song cards left of ${num(sum3(all.of))}`)}</span>${lotAll(on)}</div>${lotBars(all)}` : ''}
     ${!on.length ? `${lotForm('*', T(`ปล่อยทุกชุด (${free.length} ชุด)`, `Release every set (${free.length})`))}
     <p>${T('จำนวนต่อเมมเบอร์ 1 คนในแต่ละชุด ปล่อยแล้วลดไม่ได้ และเป็นเพดานของทุกล็อตต่อไป', 'How many of each member in a set. Once released it cannot be cut, and it is the ceiling of every lot after.')}</p>` : ''}
     ${on.length ? `${lotNew(free)}<div class="cp-lot-go"><button class="cp-btn" data-cp="even">${T('ปล่อยรอบสมดุล', 'Balanced round')}</button><button class="cp-btn is-quiet" data-cp="more" data-lot="${n}">${T(`ปล่อยล็อต ${n}`, `Release lot ${n}`)}</button></div><p class="cp-lot-w">${lotName(n)}: ${lotNames(me.lot.filter((L) => L.lot === n))}</p>` : ''}
     <div class="cp-lot-k">${lotKinds().map(([k, t, p, c]) => `<button class="cp-ac" data-cp="lk" data-k="${k}"><span><b>${t}</b>${p ? `<small>${p}</small>` : ''}</span><strong>${c}</strong></button>`).join('')}</div></section>`;
+}
+/* every card that is in an album, of whatever kind (the owner, 1 Jan 2027: the figure above it is the songs' lots alone). A song's: what went out of its lots and what was given for
+   activities ahead of them (`sp`). A New Year card is made as its box is opened, so there are as many as the boxes opened */
+function lotAll(on) {
+  const x = (l, f) => l.reduce((a, L) => a + f(L), 0), song = x(on, (L) => sum3(L.of) - sum3(L.left) + (L.sp ? L.sp.g + L.sp.h : 0)), ctr = x(on.filter((L) => L.x), (L) => x(L.x.out || [], (n) => n)), ny = me.ny ? x(me.ny.sets, (s) => s.n) : 0;
+  return `<em>${T(`อยู่ในอัลบั้มแล้ว รวมทุกการ์ด <b>${num(song + ctr + ny)}</b> ใบ`, `In albums, every kind of card: <b>${num(song + ctr + ny)}</b>`)}<br>${[[T('เพลง', 'Songs'), song], ['Center', ctr], ...(me.ny && me.ny.sets.length ? [[T('ปีใหม่', 'New Year'), ny]] : [])].map(([t, n]) => `${t} ${num(n)}`).join(' · ')}</em>`;
 }
 /* sets that have never been released, above everything else that can be let out: the newest one's own card and a button that opens the sheet with them ticked */
 function lotNew(l) {
