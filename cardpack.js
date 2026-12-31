@@ -440,18 +440,53 @@ function lotForm(id, go) {
 }
 const lotBars = (L) => `<div class="cp-lot-g">${['g', 'h', 'c'].map((f) => `<div class="is-${f}"><em>${FIN[f][1]} ${FIN[f][0]}</em><strong>${num(L.left[f])}</strong><small>${T('เหลือจาก', 'left of')} ${num(L.of[f])}</small><i><u style="transform:scaleX(${(L.of[f] ? L.left[f] / L.of[f] : 0).toFixed(4)})"></u></i></div>`).join('')}</div>`;
 const lotLock = () => `<span>🔒 ${T('เห็นเฉพาะคุณ', 'Only you')}</span>`;
-/* every set together: the totals, one form for all the sets not released yet, and the sets one by one folded under it */
+/* every set together, in one short box (the owner, 31 Dec 2026: the page had grown very long, and a set just made could not be found in it): what is left, a set
+   not released yet with its own button, the two ways to release, and the rest a line each, opened in a sheet (`lotSheet`). A new kind of figure is a line
+   there, not another block here */
 function lotCard() {
   if (!Array.isArray(me.lot) || !me.lot.length) return '';
   const on = me.lot.filter((L) => L.each), free = me.lot.filter((L) => !L.each), all = { of: { g: 0, h: 0, c: 0 }, left: { g: 0, h: 0, c: 0 } };
   for (const L of on) for (const f of 'ghc') { all.of[f] += L.of[f]; all.left[f] += L.left[f]; }
+  const n = on.length ? Math.min(...on.map((L) => L.lot)) : 0;
   return `<section class="cp-lot is-all"><div class="cp-lot-h"><b>${T('ล็อตการ์ด', 'Card lots')}${on.length ? '' : ` · ${T('ยังไม่ปล่อย', 'not released yet')}`}</b>${lotLock()}</div>
     ${on.length ? `<div class="cp-lot-sum"><strong>${num(sum3(all.left))}</strong><span>${T(`ใบที่เหลือ จาก ${num(sum3(all.of))} ใบ`, `cards left of ${num(sum3(all.of))}`)}</span><em>${T(`อยู่ในอัลบั้มแล้ว ${num(sum3(all.of) - sum3(all.left))} ใบ`, `${num(sum3(all.of) - sum3(all.left))} in albums`)}</em></div>${lotBars(all)}` : ''}
     ${!on.length ? `${lotForm('*', T(`ปล่อยทุกชุด (${free.length} ชุด)`, `Release every set (${free.length})`))}
     <p>${T('จำนวนต่อเมมเบอร์ 1 คนในแต่ละชุด ปล่อยแล้วลดไม่ได้ และเป็นเพดานของทุกล็อตต่อไป', 'How many of each member in a set. Once released it cannot be cut, and it is the ceiling of every lot after.')}</p>` : ''}
-    ${on.length ? `${lotRuns()}<button class="cp-btn cp-more-b" data-cp="even">${T('ปล่อยรอบสมดุล', 'Release a balanced round')}</button><p class="cp-even-n">${T('เลือกได้ สมดุลทุกระดับ · Holo ล้วน · Common ล้วน', 'All the levels in balance, Holo alone or Common alone')}</p><button class="cp-btn is-quiet cp-more-b" data-cp="more">${T(`ปล่อยล็อต ${openLots()[0]}`, `Release lot ${openLots()[0]}`)}</button><p class="cp-even-n cp-more-w">${lotNames(me.lot.filter((L) => L.lot === openLots()[0]))}</p>` : ''}
-    ${on.length ? ctrLot() + restLot() : ''}${nyLot()}
-    <details class="cp-lot-each" data-fold="lots"${folds.lots ? ' open' : ''}><summary>${T(`ดูทีละชุด (${me.lot.length})`, `One set at a time (${me.lot.length})`)}</summary>${me.lot.map(lotOne).join('')}</details></section>`;
+    ${on.length ? `${lotNew(free)}<div class="cp-lot-go"><button class="cp-btn" data-cp="even">${T('ปล่อยรอบสมดุล', 'Balanced round')}</button><button class="cp-btn is-quiet" data-cp="more" data-lot="${n}">${T(`ปล่อยล็อต ${n}`, `Release lot ${n}`)}</button></div><p class="cp-lot-w">${lotName(n)}: ${lotNames(me.lot.filter((L) => L.lot === n))}</p>` : ''}
+    <div class="cp-lot-k">${lotKinds().map(([k, t, p, c]) => `<button class="cp-ac" data-cp="lk" data-k="${k}"><span><b>${t}</b>${p ? `<small>${p}</small>` : ''}</span><strong>${c}</strong></button>`).join('')}</div></section>`;
+}
+/* sets that have never been released, above everything else that can be let out: the newest one's own card and a button that opens the sheet with them ticked */
+function lotNew(l) {
+  if (!l.length) return ''; const one = l.length === 1 && l[0], s = data.series.find((x) => x.id === l[0].id);
+  return `<div class="cp-lot-new"><div class="cp-mini">${cardHtml(`${s.id}:${s.members[0]}:g`)}</div><div><small>${one ? T('ชุดใหม่ ยังไม่ปล่อย', 'A new set, not released') : T(`ชุดใหม่ ${l.length} ชุด ยังไม่ปล่อย`, `${l.length} new sets, not released`)}</small><b>${lotNames(l)}</b></div><button class="cp-btn" data-cp="more"${one ? ` data-id="${esc(one.id)}"` : ' data-new="1"'}>${T('ปล่อย', 'Release')}</button></div>`;
+}
+/* the lines under the buttons: [which, its name, what it says, its figure] */
+function lotKinds() {
+  const on = me.lot.filter((L) => L.each), ctr = ctrSets(), out = ctr.filter((L) => L.x.each), rest = on.filter(resting), N = nyLot(), last = Math.max(0, ...on.map((L) => (L.runs || []).length)), R = last && lotRun(last);
+  return [['sets', T('ดูทีละชุด', 'One set at a time'), '', T(`${me.lot.length} ชุด`, `${me.lot.length} sets`)],
+    ...(R ? [['runs', T('ปล่อยไปแล้วเท่าไหร่', 'How much is out'), R.r ? T(`${lotName(last)} ปล่อยแล้ว ${num(R.o)} จาก ${num(R.o + R.r)} ใบ`, `${lotName(last)}: ${num(R.o)} of ${num(R.o + R.r)} cards out`) : T(`${lotName(last)} ปล่อยครบแล้ว`, `${lotName(last)} is all out`), T(`${last} ล็อต`, `${last} lot${last > 1 ? 's' : ''}`)]] : []),
+    ...(ctr.length ? [['ctr', `${FIN.x[1]} ${T('การ์ด Center', 'Center cards')}`, out.length ? T(`ยังไม่มีใครเจอ ${num(out.reduce((a, L) => a + L.x.left, 0))} ใบ`, `${num(out.reduce((a, L) => a + L.x.left, 0))} not found yet`) : T('ยังไม่ปล่อย', 'not released yet'), T(`${out.length}/${ctr.length} เพลง`, `${out.length} of ${ctr.length}`)]] : []),
+    ...(on.length ? [['rest', T('พักชุดการ์ด', 'Rest a set'), rest.length ? rest.length > 3 ? '' : rest.map((L) => `<span data-noloc>${esc(lotNm(L))}</span>`).join(', ') : '', rest.length ? T(`พักอยู่ ${rest.length} ชุด`, `${rest.length} resting`) : T('ไม่ได้พัก', 'none')]] : []),
+    ...(N ? [['ny', `${FIN.n[1]} ${T('กล่องปีใหม่', 'New Year boxes')}`, T(`เปิดไปแล้ว ${num(me.ny.sets.reduce((a, s) => a + s.n, 0))} กล่อง`, `${num(me.ny.sets.reduce((a, s) => a + s.n, 0))} opened`), nyState()]] : [])];
+}
+/* one of those lines, opened. Its figures go down as the box's do (`lotPaint`), and a thing done from it comes back to it (`lotDone`) */
+let lotFrom = '', lotQ = '', lotTop = 0;
+const lotBody = (k) => ({ sets: lotSets, runs: lotRuns, ctr: ctrLot, rest: restLot, ny: nyLot }[k]());
+function lotSheet(k, back) {
+  if (!back) { lotQ = ''; for (const x in folds) if (x.startsWith('set-')) delete folds[x]; }
+  const el = sheet(`<h2 class="cp-sh">${(lotKinds().find((x) => x[0] === k) || [])[1] || ''}</h2>${k === 'sets' ? albumFind().replace(/value="[^"]*"/, 'value=""').replace(/placeholder="[^"]*"/, `placeholder="${T('ค้นชื่อเพลง', 'Find a song')}"`).replace(/(type="search"[^>]*?)aria-label="[^"]*"/, `$1aria-label="${T('ค้นชื่อเพลง', 'Find a song')}"`) : ''}<div class="cp-lot cp-lk">${lotBody(k)}</div>
+    <div class="cp-acts cp-alb-go"><button class="cp-btn is-quiet" data-cp="close">${T('ปิด', 'Close')}</button></div>`, 'is-alm is-lk'), q = el.querySelector('.cp-q input'); el._k = k;
+  if (q) { q.value = lotQ; q.addEventListener('input', (e) => { e.stopPropagation(); lotQ = q.value; lotFind(el); }); kbFit(el, q); lotFind(el); }
+  if (back) { el.classList.add('is-on'); el.querySelector('.cp-sheet').scrollTop = lotTop; }
+}
+const lotFind = (el) => { const q = lotQ.trim().toLowerCase(); let n = 0; el.querySelectorAll('.cp-lot-s').forEach((d) => { d.hidden = !!q && !d.dataset.q.includes(q); n += !d.hidden; }); const no = el.querySelector('.cp-lot-no'); if (no) no.hidden = n > 0; };
+const lotAt = (b) => { const ov = b.closest('.cp-ov.is-lk'); lotFrom = ov ? ov._k : ''; lotTop = ov ? ov.querySelector('.cp-sheet').scrollTop : 0; };
+const lotDone = () => { closeSheet(); draw(); if (lotFrom) lotSheet(lotFrom, true); lotFrom = ''; };
+/* every set, a line each: those not released yet first, then the newest first */
+function lotSets() {
+  const l = [...me.lot.filter((L) => !L.each), ...me.lot.filter((L) => L.each)];
+  return l.map((L) => { const s = data.series.find((x) => x.id === L.id) || {}, k = 'set-' + L.id;
+    return `<details class="cp-lot-s" data-fold="${esc(k)}" data-q="${esc([s.name, s.en].filter(Boolean).join(' ').toLowerCase())}"${folds[k] ? ' open' : ''}><summary><span><b data-noloc>${esc(lotNm(L))}</b><small>${L.each ? `${resting(L) ? `${T('พักอยู่', 'resting')} · ` : ''}${T(`เหลือ ${num(sum3(L.left))} จาก ${num(sum3(L.of))} ใบ`, `${num(sum3(L.left))} left of ${num(sum3(L.of))}`)}` : T('ยังไม่ปล่อย', 'not released yet')}</small></span>${L.each ? `<i><u style="transform:scaleX(${(sum3(L.of) ? sum3(L.left) / sum3(L.of) : 0).toFixed(4)})"></u></i>` : ''}</summary>${lotOne(L)}</details>`; }).join('') + `<p class="cp-lot-no" hidden>${T('ไม่มีชุดชื่อนี้', 'No set of that name')}</p>`;
 }
 /* the figures go down by themselves while the owner looks (their word, 27 Dec 2026): asked for every three seconds, only on this tab and
    while the page is in front, and written in where they stand, so nothing folded open or typed is lost */
@@ -473,17 +508,18 @@ const ctrOut1 = (on) => { const l = on.flatMap((L) => L.x.who.map((id, i) => ({ 
 const ctrSets = () => me.lot.filter((L) => L.each && L.x);
 function ctrLot() {
   const l = ctrSets(), on = l.filter((L) => L.x.each), who = (q) => q.reduce((a, L) => a + L.x.who.length, 0); if (!l.length) return '';
-  return `<div class="cp-ctr"><div class="cp-lot-h"><b>${FIN.x[1]} ${T('การ์ด Center', 'Center cards')}</b><span>${on.length ? T(`ปล่อยแล้ว ${on.length}/${l.length} เพลง`, `${on.length} of ${l.length} songs`) : T('ยังไม่ปล่อย', 'not released yet')}</span></div>
-    ${on.length ? `<div class="cp-lot-g is-one"><div class="is-x"><strong>${num(on.reduce((a, L) => a + L.x.left, 0))}</strong><small>${T('ยังไม่มีใครเจอ จาก', 'not found yet, of')} ${num(on.reduce((a, L) => a + L.x.who.length * L.x.each, 0))}</small><i><u style="transform:scaleX(${(on.reduce((a, L) => a + L.x.left, 0) / on.reduce((a, L) => a + L.x.who.length * L.x.each, 0)).toFixed(4)})"></u></i></div></div>${ctrOut1(on)}` : ''}
-    ${on.length < l.length ? `<button class="cp-btn is-quiet cp-more-b" data-cp="ctr">${T(`ปล่อยการ์ด Center (เหลือ ${who(l.filter((L) => !L.x.each))} แบบ)`, `Release Center cards (${who(l.filter((L) => !L.x.each))} to go)`)}</button>` : ''}</div>`;
+  return `<div class="cp-ctr"><p class="cp-lk-s">${on.length ? T(`ปล่อยแล้ว ${on.length}/${l.length} เพลง`, `${on.length} of ${l.length} songs`) : T('ยังไม่ปล่อย', 'not released yet')}</p>
+    ${on.length ? `<div class="cp-lot-g is-one"><div class="is-x"><strong>${num(on.reduce((a, L) => a + L.x.left, 0))}</strong><small>${T('ยังไม่มีใครเจอ จาก', 'not found yet, of')} ${num(on.reduce((a, L) => a + L.x.who.length * L.x.each, 0))}</small><i><u style="transform:scaleX(${(on.reduce((a, L) => a + L.x.left, 0) / on.reduce((a, L) => a + L.x.who.length * L.x.each, 0)).toFixed(4)})"></u></i></div></div>` : ''}
+    ${on.length < l.length ? `<button class="cp-btn is-quiet cp-more-b" data-cp="ctr">${T(`ปล่อยการ์ด Center (เหลือ ${who(l.filter((L) => !L.x.each))} แบบ)`, `Release Center cards (${who(l.filter((L) => !L.x.each))} to go)`)}</button>` : ''}${ctrOut1(on)}</div>`;
 }
 let ctrAsk = null;
 /* the New Year boxes (the owner, 31 Dec 2026): how many have been opened, theirs alone to see, and a switch that stops them for a while */
 const nyName = (id) => setName((data.ny || []).find((s) => s.id === id)).split(' · ').pop();
+const nyState = () => me.ny.off ? T('หยุดไว้', 'stopped') : (me.packs.nyb || []).some((b) => b.till > nowS()) ? T('เปิดเองตามเวลา', 'by themselves') : T('จบแล้ว', 'over');
 function nyLot() {
   const N = me.ny; if (!N || !N.sets.length) return '';
   const live = (me.packs.nyb || []).some((b) => b.till > nowS()); if (!N.cap && live) return '';   // told on its own, above everything (`nyNeed`)
-  return `<div class="cp-ctr cp-nyl"><div class="cp-lot-h"><b>${FIN.n[1]} ${T('กล่องปีใหม่', 'New Year boxes')}</b><span>${N.off ? T('หยุดไว้ชั่วคราว', 'stopped for now') : live ? T('เปิดและปิดเองตามเวลา', 'open and shut by themselves') : T('จบแล้ว', 'over')}</span></div>
+  return `<div class="cp-ctr cp-nyl"><p class="cp-lk-s">${N.off ? T('หยุดไว้ชั่วคราว', 'stopped for now') : live ? T('เปิดและปิดเองตามเวลา', 'open and shut by themselves') : T('จบแล้ว', 'over')}</p>
     <div class="cp-nyl-g">${N.sets.map((s) => `<div><em>${esc(nyName(s.id))}</em><strong>${num(s.n)}</strong><small>${T('เปิดแล้ว จาก', 'opened of')} ${num(N.cap)}</small></div>`).join('')}</div>${live ? `<button class="cp-btn is-quiet cp-more-b" data-cp="ny-cap">${T('เปลี่ยนจำนวนต่อกล่อง', 'Change how many a box gives')}</button><button class="cp-btn is-quiet cp-more-b" data-cp="ny-off" data-v="${N.off ? 0 : 1}">${N.off ? T('แจกต่อ', 'Carry on') : T('หยุดแจกชั่วคราว', 'Stop them for now')}</button>` : ''}</div>`;
 }
 /* the number a box may give is typed here and kept by the bank, never in this file: until it is, no box opens, so it is asked for before all else */
@@ -493,13 +529,13 @@ function nyCapForm() {
   const val = () => Number(i.value.replace(/\D/g, '')), show = () => { const n = val(), most = Math.max(...N.sets.map((s) => s.n)); if (i.value) i.value = n ? num(n) : ''; go.disabled = !n || n > 999999; say.innerHTML = !n ? T('กล่องละ 1 ใบต่อบัญชี ใส่เท่ากับจำนวนบัญชีที่อยากให้ได้', 'One a box for each account: as many as the accounts to have one') : T(`พอสำหรับ ${num(n)} บัญชี · เมมเบอร์ละประมาณ ${num(Math.round(n / m))} ใบต่อลาย<br>ครบ 4 กล่อง ไม่เกิน ${num(n * 4)} ใบ`, `Enough for ${num(n)} accounts, about ${num(Math.round(n / m))} of each member a look<br>${num(n * 4)} at most in the four boxes`) + (n < most ? `<br>${T('น้อยกว่าที่แจกไปแล้ว กล่องจะขึ้นว่าหมด', 'Fewer than are out already: the box will say it is all given')}` : ''); };
   i.addEventListener('input', show); show(); if (matchMedia('(pointer: fine)').matches) i.focus();
   f.onsubmit = async (e) => { e.preventDefault(); const n = val(); if (!n || go.disabled) return; go.disabled = true;
-    try { const r = await api('/ny/cap', { n }); me.ny = r.ny; me = await api('/me').catch(() => me); closeSheet(); draw(); X.toast(T(`บันทึกแล้ว กล่องละ ${num(n)} ใบ`, `Saved: ${num(n)} a box`)); }
+    try { const r = await api('/ny/cap', { n }); me.ny = r.ny; me = await api('/me').catch(() => me); lotDone(); X.toast(T(`บันทึกแล้ว กล่องละ ${num(n)} ใบ`, `Saved: ${num(n)} a box`)); }
     catch (x) { go.disabled = false; X.toast(T('บันทึกไม่ได้ ลองใหม่อีกครั้ง', 'Could not save, try again')); } };
 }
 async function nyStop(b) {
   const off = b.dataset.v === '1'; if (off && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = T('กดอีกครั้งเพื่อหยุดแจก', 'Press again to stop them'); return; }
   b.disabled = true;
-  try { const r = await api('/ny/off', { off }); me.ny = r.ny; me.packs.nyoff = r.ny.off ? 1 : 0; draw(); X.toast(r.ny.off ? T('หยุดแจกแล้ว กดแจกต่อได้ทุกเมื่อ', 'Stopped. Carry on whenever you like') : T('แจกต่อแล้ว', 'Carrying on')); }
+  try { const r = await api('/ny/off', { off }); me.ny = r.ny; me.packs.nyoff = r.ny.off ? 1 : 0; lotAt(b); lotDone(); X.toast(r.ny.off ? T('หยุดแจกแล้ว กดแจกต่อได้ทุกเมื่อ', 'Stopped. Carry on whenever you like') : T('แจกต่อแล้ว', 'Carrying on')); }
   catch (e) { b.disabled = false; X.toast(T('บันทึกไม่ได้ ลองใหม่อีกครั้ง', 'Could not save, try again')); }
 }
 /* a few sets rested (the owner, 29 Dec 2026, after two went out sooner than meant): packs draw nothing from them until the day picked, or until they are
@@ -508,7 +544,7 @@ const resting = (L) => L.rest !== undefined && (!L.rest || L.rest > Date.now()),
 const tillWord = (t) => t ? T(`เปิดเอง${new Date(t).toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'Asia/Bangkok' })}`, `opens by itself on ${new Date(t).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'Asia/Bangkok' })}`) : T('จนกว่าจะกดเปิด', 'until you open it');
 function restLot() {
   const l = me.lot.filter((L) => L.each && resting(L)), can = me.lot.filter((L) => L.each && !resting(L)).length;
-  return `<div class="cp-ctr cp-rest"><div class="cp-lot-h"><b>${T('พักชุดการ์ด', 'Rest a set')}</b><span>${l.length ? T(`พักอยู่ ${l.length} ชุด`, `${l.length} resting`) : T('ไม่ได้พักชุดไหน', 'none resting')}</span></div>
+  return `<div class="cp-ctr cp-rest"><p class="cp-lk-s">${l.length ? T(`พักอยู่ ${l.length} ชุด`, `${l.length} resting`) : T('ซองจะไม่สุ่มเจอชุดที่พักไว้ ตอนนี้ไม่ได้พักชุดไหน', 'Packs draw nothing from a set that rests. None is resting now')}</p>
     ${l.map((L) => `<div class="cp-rest-1"><div><b data-noloc>${esc(lotNm(L))}</b><small>${tillWord(L.rest)}</small></div><button class="cp-btn is-quiet" data-cp="rest-open" data-id="${esc(L.id)}">${T('เปิดอีกครั้ง', 'Open again')}</button></div>`).join('')}
     ${can ? `<button class="cp-btn is-quiet cp-more-b" data-cp="rest">${T('เลือกชุดที่จะพัก', 'Pick sets to rest')}</button>` : ''}</div>`;
 }
@@ -526,7 +562,7 @@ function restForm() {
 }
 async function saveRest(ids, till, b) {
   b.disabled = true;
-  try { const r = await api('/lot/rest', { ids, till }); me.lot = r.lot; me.packs = keepP(r.packs); X.badge(me.packs, me.album, me.badges); closeSheet(); draw(); X.toast(till === null ? T('เปิดแล้ว ซองสุ่มเจอได้อีกครั้ง', 'Open again: packs can draw it') : T(`พักแล้ว ${ids.length} ชุด`, `${ids.length} resting`)); }
+  try { const r = await api('/lot/rest', { ids, till }); me.lot = r.lot; me.packs = keepP(r.packs); X.badge(me.packs, me.album, me.badges); lotDone(); X.toast(till === null ? T('เปิดแล้ว ซองสุ่มเจอได้อีกครั้ง', 'Open again: packs can draw it') : T(`พักแล้ว ${ids.length} ชุด`, `${ids.length} resting`)); }
   catch (e) { b.disabled = false; X.toast(T('บันทึกไม่ได้ ลองใหม่อีกครั้ง', 'Could not save, try again')); }
 }
 function ctrForm(was) {
@@ -547,16 +583,19 @@ function askCtr(p) {
 }
 async function saveCtr(b) {
   const p = ctrAsk; b.disabled = true;
-  try { const r = await api('/ctr', { ids: p.ids, n: p.n }); ctrAsk = null; me.lot = r.lot; me.packs = keepP(r.packs); X.badge(me.packs, me.album, me.badges); closeSheet(); draw(); X.toast(T(`ปล่อยแล้ว ${r.n} ใบ`, `${r.n} released`)); }
+  try { const r = await api('/ctr', { ids: p.ids, n: p.n }); ctrAsk = null; me.lot = r.lot; me.packs = keepP(r.packs); X.badge(me.packs, me.album, me.badges); lotDone(); X.toast(T(`ปล่อยแล้ว ${r.n} ใบ`, `${r.n} released`)); }
   catch (e) { b.disabled = false; X.toast(e.message === 'fixed' ? T('มีเพลงที่ปล่อยไปแล้ว', 'One of them is out already') : T('บันทึกไม่ได้ ลองใหม่อีกครั้ง', 'Could not save, try again')); }
 }
 function lotPaint() {
-  const old = root.querySelector('.cp-lot.is-all'), box = document.createElement('div'); if (!old) return;
-  box.innerHTML = lotCard();
-  const now = box.firstElementChild, words = (el) => { const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), l = []; while (w.nextNode()) l.push(w.currentNode); return l; };
+  const card = root.querySelector('.cp-lot.is-all'), ov = document.querySelector('.cp-ov.is-lk'), list = ov && ov.querySelector('.cp-lk'), box = document.createElement('div');
+  if (card) { box.innerHTML = lotCard(); lotPut(card, box.firstElementChild); }
+  if (list) { const now = list.cloneNode(false); now.innerHTML = lotBody(ov._k); lotPut(list, now); lotFind(ov); }
+}
+function lotPut(old, now) {
+  const words = (el) => { const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), l = []; while (w.nextNode()) l.push(w.currentNode); return l; };
   const a = words(old), b = words(now), bars = old.querySelectorAll('u'), to = now.querySelectorAll('u');
   if (a.length !== b.length || bars.length !== to.length) { old.replaceWith(now); return; }   // a lot was released: other rows
-  b.forEach((n, i) => { const p = a[i].parentNode; if (p.tagName === 'STRONG') roll(p, Number(n.data.replace(/,/g, ''))); else if (a[i].data !== n.data) a[i].data = n.data; });
+  b.forEach((n, i) => { const p = a[i].parentNode; if (p.tagName === 'STRONG' && /^[\d,]+$/.test(n.data)) roll(p, Number(n.data.replace(/,/g, ''))); else if (a[i].data !== n.data) a[i].data = n.data; });
   to.forEach((u, i) => { if (bars[i].style.transform !== u.style.transform) bars[i].style.transform = u.style.transform; });
 }
 function roll(el, n) {
@@ -566,9 +605,7 @@ function roll(el, n) {
   requestAnimationFrame(step);
 }
 function lotOne(L) {
-  const set = data.series.find((x) => x.id === L.id), name = esc(set ? setName(set) : L.id);
-  return `<div class="cp-lot-1"><div class="cp-lot-h"><b><span data-noloc>${name}</span>${resting(L) ? ` · ${T('พักอยู่', 'resting')}` : ''}${L.each ? ` ${T('ผลิต', '·')} ${num(sum3(L.of))} ${T('ใบ', 'cards made')}` : ` · ${T('ยังไม่ปล่อย', 'not released yet')}`}</b><small>${T(`${L.n} คน`, `${L.n} members`)}</small></div>
-      ${L.each ? `${lotBars(L)}<div class="cp-run">${runLine(L)}</div><p>${T(`เหลือ ${num(sum3(L.left))} ใบ · เมมเบอร์คนละ ${num(sum3(L.each))} ใบ: Gold ${L.each.g} · Holo ${L.each.h} · Common ${L.each.c}`, `${num(sum3(L.left))} left · ${num(sum3(L.each))} of each member: ${L.each.g} Gold · ${L.each.h} Holo · ${L.each.c} Common`)}</p><button class="cp-btn is-quiet cp-more-1" data-cp="more" data-id="${esc(L.id)}">${T(`ปล่อยล็อต ${L.lot} ของชุดนี้`, `Release lot ${L.lot} of this set`)}</button>`
+  return `<div class="cp-lot-1">${L.each ? `${lotBars(L)}<div class="cp-run">${runLine(L)}</div><p>${T(`${L.n} คน คนละ ${num(sum3(L.each))} ใบ: Gold ${L.each.g} · Holo ${L.each.h} · Common ${L.each.c}`, `${L.n} member${L.n > 1 ? 's' : ''}, ${num(sum3(L.each))} of each: ${L.each.g} Gold · ${L.each.h} Holo · ${L.each.c} Common`)}</p><button class="cp-btn is-quiet cp-more-1" data-cp="more" data-id="${esc(L.id)}">${T(`ปล่อยล็อต ${L.lot} ของชุดนี้`, `Release lot ${L.lot} of this set`)}</button>`
     : L.cap ? `<button class="cp-btn is-quiet cp-more-1" data-cp="more" data-id="${esc(L.id)}">${T(`ปล่อยล็อต ${L.lot} ของชุดนี้`, `Release lot ${L.lot} of this set`)}</button>` : lotForm(L.id, T('ปล่อยชุดนี้', 'Release this set'))}</div>`;
 }
 /* asked about first, with what it comes to, because it cannot be taken back */
@@ -576,7 +613,7 @@ function askLots(form) {
   const v = Object.fromEntries(['g', 'h', 'c'].map((f) => [f, Number(form.elements[f].value)])), id = form.dataset.id, free = me.lot.filter((L) => !L.each && (id === '*' || L.id === id)), n = free.reduce((a, L) => a + L.n, 0);
   if (!sum3(v)) { X.toast(T('ใส่จำนวนก่อน', 'Type the numbers first')); return; }
   const set = id !== '*' && data.series.find((x) => x.id === id);
-  lotAsk = { id, v };
+  lotAsk = { id, v }; lotAt(form);
   sheet(`<h2 class="cp-sh">${set ? T(`ปล่อย <span data-noloc>${esc(setName(set))}</span> เลยไหม?`, `Release <span data-noloc>${esc(setName(set))}</span>?`) : T(`ปล่อย ${free.length} ชุดเลยไหม?`, `Release ${free.length} sets?`)}</h2>
     <div class="cp-lot-g is-ask">${['g', 'h', 'c'].map((f) => `<div class="is-${f}"><em>${FIN[f][1]} ${FIN[f][0]}</em><strong>${num(v[f] * n)}</strong><small>${T(`คนละ ${num(v[f])} ใบ`, `${num(v[f])} of each`)}</small></div>`).join('')}</div>
     <p class="cp-hint">${T(`รวม ${num(sum3(v) * n)} ใบ แฟน ๆ จะเปิดซองได้ทันที`, `${num(sum3(v) * n)} cards in all. Packs can be opened straight away.`)}<br><b>${T('ปล่อยแล้วลดจำนวนไม่ได้', 'Once released, the numbers can never be cut.')}</b></p>
@@ -722,7 +759,7 @@ function askEven(p) {
 }
 async function saveMore(b) {
   const p = moreAsk, made = p.l.reduce((a, L) => a + (L.of ? sum3(L.of) : 0), 0); b.disabled = true;
-  try { const r = await api('/lot/more', { ...(p.even ? { even: true, amt: p.amt, ...(p.only ? { only: p.only } : {}) } : { lot: p.at.lot, ...p.v }), ids: p.l.map((L) => L.id), made }); moreAsk = null; me.lot = r.lot; me.packs = keepP(r.packs); X.badge(me.packs, me.album, me.badges); closeSheet(); draw(); X.toast(p.even ? T(`ปล่อย${p.only ? ` ${FIN[p.only][0]} ` : 'รอบสมดุล'}แล้ว ${num(r.n)} ใบ`, `${num(r.n)} cards released`) : T(`ปล่อยล็อต ${p.at.lot} แล้ว ${num(r.n)} ใบ`, `Lot ${p.at.lot}: ${num(r.n)} cards released`)); }
+  try { const r = await api('/lot/more', { ...(p.even ? { even: true, amt: p.amt, ...(p.only ? { only: p.only } : {}) } : { lot: p.at.lot, ...p.v }), ids: p.l.map((L) => L.id), made }); moreAsk = null; me.lot = r.lot; me.packs = keepP(r.packs); X.badge(me.packs, me.album, me.badges); lotDone(); X.toast(p.even ? T(`ปล่อย${p.only ? ` ${FIN[p.only][0]} ` : 'รอบสมดุล'}แล้ว ${num(r.n)} ใบ`, `${num(r.n)} cards released`) : T(`ปล่อยล็อต ${p.at.lot} แล้ว ${num(r.n)} ใบ`, `Lot ${p.at.lot}: ${num(r.n)} cards released`)); }
   catch (e) { b.disabled = false;
     if (e.message !== 'changed') { X.toast(T('บันทึกไม่ได้ ลองใหม่อีกครั้ง', 'Could not save, try again')); return; }
     moreAsk = null; try { me = await api('/me'); } catch (x) { /* the old figures stay until the next look */ } closeSheet(); draw(); X.toast(T('ล็อตนี้เพิ่งเปลี่ยนไป ดูจำนวนล่าสุดก่อน', 'This lot has just changed: look at the new figures first')); }
@@ -730,19 +767,25 @@ async function saveMore(b) {
 /* every lot so far: how many cards of it are out and how many are still to go out, level by level (the owner, 28 Dec 2026). A lot all out is
    one line; a set not begun yet counts as still to go out */
 const spAt = (L, f, n) => { let s = (L.sp || {})[f] || 0, k = 0; for (let i = L.lot - 1; s > 0 && i < n && i < (L.runs || []).length; i++) { k = Math.min(s, Math.max(0, L.cap[f] - L.runs[i][f]) * L.n); s -= k; if (i === n - 1) return k; } return 0; };   // cards given for an activity, counted in the first lots with room for them
+const lotCap = () => (me.lot.find((L) => L.cap) || {}).cap;
+function lotRun(n) {
+  const cap = lotCap(); if (!cap) return null;
+  const l = me.lot.filter((L) => (L.runs || []).length >= n), out = {}, to = {};
+  for (const f of 'ghc') { out[f] = l.reduce((a, L) => a + Math.min(L.runs[n - 1][f], cap[f]) * L.n, 0); to[f] = me.lot.reduce((a, L) => a + cap[f] * L.n, 0) - out[f]; if (f !== 'c') { const sp = me.lot.reduce((a, L) => a + spAt(L, f, n), 0); out[f] += sp; to[f] -= sp; } }   // `sp`: given for an activity
+  return { l, out, to, o: sum3(out), r: sum3(to) };
+}
 function lotRuns() {
-  const most = Math.max(1, ...me.lot.map((L) => (L.runs || []).length)), cap = (me.lot.find((L) => L.cap) || {}).cap; if (!cap) return '';
-  const row = (n) => { const l = me.lot.filter((L) => (L.runs || []).length >= n), out = {}, to = {};
-    for (const f of 'ghc') { out[f] = l.reduce((a, L) => a + Math.min(L.runs[n - 1][f], cap[f]) * L.n, 0); to[f] = me.lot.reduce((a, L) => a + cap[f] * L.n, 0) - out[f]; if (f !== 'c') { const sp = me.lot.reduce((a, L) => a + spAt(L, f, n), 0); out[f] += sp; to[f] -= sp; } }   // `sp`: given for an activity
-    const o = sum3(out), r = sum3(to), line = (t, v, c, none) => `<tr class="${c}"><th scope="row">${t}</th>${[...'ghc'].map((f) => `<td${v[f] ? '' : ' class="is-0"'}>${v[f] ? num(v[f]) : none}</td>`).join('')}</tr>`;
-    return `<div><p><b>${lotName(n)}</b><span>${r ? T(`ปล่อยแล้ว ${num(o)} จาก ${num(o + r)} ใบ`, `${num(o)} of ${num(o + r)} cards out`) : T(`ปล่อยครบแล้ว ${num(o)} ใบ`, `all ${num(o)} cards out`)}</span></p>${r ? `<table><thead><tr><td></td>${[...'ghc'].map((f) => `<th scope="col" class="is-${f}">${FIN[f][1]} ${FIN[f][0]}</th>`).join('')}</tr></thead>
-      <tbody>${line(T('ปล่อยแล้ว', 'Released'), out, '', '0')}${line(T('ยังไม่ปล่อย', 'Not released'), to, 'is-to', T('ครบแล้ว', 'full'))}</tbody></table>${l.length < me.lot.length ? `<small>${T(`เริ่มปล่อยแล้ว ${l.length} จาก ${me.lot.length} ชุด`, `begun in ${l.length} of ${me.lot.length} sets`)}</small>` : ''}` : ''}</div>`; };
-  return `<div class="cp-runs">${Array.from({ length: most }, (_, i) => row(i + 1)).join('')}</div>`;
+  const most = Math.max(1, ...me.lot.map((L) => (L.runs || []).length)); if (!lotCap()) return '';
+  const row = (n) => { const { l, out, to, o, r } = lotRun(n), late = me.lot.filter((L) => !l.includes(L)), full = !r || r === late.reduce((a, L) => a + sum3(L.cap) * L.n, 0);   // `full`: all out but for sets that have not come to this lot; they are named, and there is no table to read
+    const line = (t, v, c, none) => `<tr class="${c}"><th scope="row">${t}</th>${[...'ghc'].map((f) => `<td${v[f] ? '' : ' class="is-0"'}>${v[f] ? num(v[f]) : none}</td>`).join('')}</tr>`;
+    return `<div><p><b>${lotName(n)}</b><span>${full ? T(`ปล่อยครบแล้ว ${num(o)} ใบ`, `all ${num(o)} cards out`) : T(`ปล่อยแล้ว ${num(o)} จาก ${num(o + r)} ใบ`, `${num(o)} of ${num(o + r)} cards out`)}</span></p>${full ? '' : `<table><thead><tr><td></td>${[...'ghc'].map((f) => `<th scope="col" class="is-${f}">${FIN[f][1]} ${FIN[f][0]}</th>`).join('')}</tr></thead>
+      <tbody>${line(T('ปล่อยแล้ว', 'Released'), out, '', '0')}${line(T('ยังไม่ปล่อย', 'Not released'), to, 'is-to', T('ครบแล้ว', 'full'))}</tbody></table>`}${late.length ? `<small>${late.length <= 6 ? T(`ยังไม่ถึงล็อตนี้: ${lotNames(late)}`, `Not at this lot yet: ${lotNames(late)}`) : T(`เริ่มปล่อยแล้ว ${l.length} จาก ${me.lot.length} ชุด`, `begun in ${l.length} of ${me.lot.length} sets`)}</small>` : ''}</div>`; };
+  return `<div class="cp-runs">${Array.from({ length: most }, (_, i) => row(most - i)).join('')}</div>`;
 }
 const runLine = (L) => L.runs.map((r, i) => `<span>${lotName(i + 1)}${[...'ghc'].some((f) => r[f] < L.cap[f]) ? `: Gold ${r.g}/${L.cap.g} · Holo ${r.h}/${L.cap.h} · Common ${r.c}/${L.cap.c}` : ` ${T('ครบ', 'full')}`}</span>`).join('');
 async function saveLot(b) {
   const { id, v } = lotAsk; b.disabled = true;
-  try { const r = await api('/lot', { id, ...v }); lotAsk = null; me.lot = r.lot; me.packs = keepP(r.packs); X.badge(me.packs, me.album, me.badges); closeSheet(); draw(); X.toast(T(`ปล่อยแล้ว ${r.sets} ชุด`, `${r.sets} released`)); }
+  try { const r = await api('/lot', { id, ...v }); lotAsk = null; me.lot = r.lot; me.packs = keepP(r.packs); X.badge(me.packs, me.album, me.badges); lotDone(); X.toast(T(`ปล่อยแล้ว ${r.sets} ชุด`, `${r.sets} released`)); }
   catch (e) { b.disabled = false; X.toast(e.message === 'fixed' ? T('ปล่อยไปแล้ว แก้จำนวนไม่ได้', 'Already released: it is fixed') : T('บันทึกไม่ได้ ลองใหม่อีกครั้ง', 'Could not save, try again')); }
 }
 document.addEventListener('submit', (e) => { const f = e.target.closest && e.target.closest('.cp-lot-f'); if (!f) return; e.preventDefault(); askLots(f); });
@@ -2552,7 +2595,7 @@ function onClick(e) {
   if (a === 'act-list') { actLook(actC, true); return; }
   if (a === 'act-go') { actJudge(b, b.dataset.a, { ok: true }); return; }
   if (a === 'ny-off') { nyStop(b); return; }
-  if (a === 'ny-cap') { nyCapForm(); return; }
+  if (a === 'ny-cap') { lotAt(b); nyCapForm(); return; }
   if (a === 'nyo') { nyBox(b.dataset.id); return; }
   if (a === 'nyo-go') { nyOpen(b.closest('.cp-ov')); return; }
   if (a === 'gift-new') { giftForm(); return; }
@@ -2634,7 +2677,9 @@ function onClick(e) {
   if (a === 'net-undo') { askNet({ act: 'undo', at: +b.dataset.at }); return; }
   if (a === 'net-key') { const c = net.copies.find((x) => x.key === b.dataset.k); if (c) askNet({ act: 'load', key: c.key }, c.at); return; }
   if (a === 'net-go') { goNet(b); return; }
-  if (a === 'more') { moreForm(b.dataset.id); return; }
+  if (a === 'lk') { lotSheet(b.dataset.k); return; }
+  if (['more', 'even', 'rest', 'rest-open', 'ctr'].includes(a)) lotAt(b);   // opened from a list: back to it when it is done
+  if (a === 'more') { const l = b.dataset.new && me.lot.filter((L) => !L.each); moreForm(b.dataset.id, l ? { lot: l[0].lot, ids: l.map((L) => L.id), set: {} } : b.dataset.lot ? { lot: +b.dataset.lot, ids: null, set: {} } : null); return; }
   if (a === 'even') { evenForm(); return; }
   if (a === 'more-edit' && moreAsk && moreAsk.even) { evenForm(moreAsk.at); return; }
   if (a === 'more-edit') { moreForm('', moreAsk && moreAsk.at); return; }
