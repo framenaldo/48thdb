@@ -2541,5 +2541,7 @@ async function show(ctx, k) {
 }
 /* gone back or forward: the tab and the part of the album the address now names */
 function sync(tab, set) { const v = tab || 'packs', s = set || 'mine'; if (!root || !root.isConnected || !me || (v === view && (v !== 'album' || s === albumSet))) return; view = v; if (v === 'album') albumSet = s; albumQ = ''; draw(); }
-window.CardPack = { mount, show, sync, fresh: () => { freshAt = 0; freshen(); }, catDue, card: cardHtml };
+/* the cat's own row drawn anew: her days came from the account, or today was counted, after the page was drawn */
+function cat() { const a = root && root.isConnected && me && view === 'packs' && root.querySelector('.cp-pk[data-kind="cat"]'); if (!a) return; const d = document.createElement('div'); d.innerHTML = drawPacks(); const b = d.querySelector('.cp-pk[data-kind="cat"]'); if (b && b.outerHTML !== a.outerHTML) a.replaceWith(b); }
+window.CardPack = { mount, cat, show, sync, fresh: () => { freshAt = 0; freshen(); }, catDue, card: cardHtml };
 })();

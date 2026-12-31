@@ -40497,7 +40497,7 @@ function meowPushNow(){
     const m = d.exists ? d.data().meow : null, c = m && m.pet, mine = _meow && _meow.pet;
     if(c && mine && (c.born !== mine.born || (m.saved || 0) > (_meowBase || 0))){ meowFromAccount(m); return 'took'; }
     if(!_meow || !_meow.pet || fbAuth.currentUser !== u) return false;   // signed out, or in to another account, meanwhile
-    _meow.base = _meow.saved;
+    _meow.base = _meow.saved; cardCatJoin(_meow.pet, c);
     let data; try{ data = JSON.parse(JSON.stringify(_meow)); }catch(e){ return false; }   // no undefined values, which Firestore refuses
     return ref.set({ meow:data }, { merge:true }).then(() => { if(!u.isAnonymous && _meow && _meow.pet && _meow.pet.born === data.pet.born) meowOfSet(u.uid); _meowBase = data.saved || 0; try{ localStorage.setItem(MEOW_KEY, JSON.stringify(_meow)); }catch(e){} return true; });
   })
@@ -40555,7 +40555,8 @@ function meowFromAccount(m){
   // the same cat: the account's copy wins when it changed since this device last shared with it; else this device's stands, and goes
   // up only if it holds something the account does not
   if(same && me) meowOfSet(me.uid);
-  if(same && !((m.saved || 0) > (_meowBase || 0))){ if((_meow.saved || 0) > (_meowBase || 0)) meowSave(); return; }
+  cardCatJoin(theirs, same ? mine : null); if(same) mine.care = theirs.care;   // her good days: this device's and the account's together, whichever copy stands
+  if(same && !((m.saved || 0) > (_meowBase || 0))){ cardCatShow(); if((_meow.saved || 0) > (_meowBase || 0)) meowSave(); return; }
   // the name given last stands, whichever copy is newer in everything else, and so does how often she has been given one
   if(same && (mine.rn || 0) > (theirs.rn || 0)) theirs.rn = mine.rn;
   // and so do the look given last and the looks given
@@ -40568,7 +40569,7 @@ function meowFromAccount(m){
   if(me) meowOfSet(me.uid);
   if(!same && typeof toast === 'function') toast(isEN() ? `${theirs.name} came along from your account` : `น้อง${theirs.name}ตามมาจากบัญชีของคุณแล้ว`);
   if(mineNamed || mineLook) meowSave();
-  meowMount();
+  meowMount(); cardCatShow();
   if(_meowSheet && typeof meowSheetPaint === 'function') meowSheetPaint();
   if(typeof state !== 'undefined' && state.view === 'profile' && typeof render === 'function') render();
 }
@@ -42984,14 +42985,20 @@ let _cardsOn = false, _cardsN = 0, _cardsAct = 0, _cardsP = null, _cardsLoad = n
 const cardThDay = (ms = Date.now()) => new Date(ms + 7 * 3600e3).toISOString().slice(0, 10);
 // the days are each cat's own, { her birth: [days] }: kept by the device alone, one cat's care opened the pack of every account signed in there (29 Dec 2026)
 function cardCatAll(){ const p = typeof _meow !== 'undefined' && _meow && _meow.pet; try{ const a = JSON.parse(localStorage.getItem('48thdb-cardcat') || '{}'); return Array.isArray(a) ? p ? { [p.born || 0]:a } : {} : a && typeof a === 'object' ? a : {}; }catch(e){ return {}; } }
-function cardCatDays(){ const p = typeof _meow !== 'undefined' && _meow && _meow.pet, a = p && cardCatAll()[p.born || 0]; return Array.isArray(a) ? a : []; }
+/* and they go with her: `care` on the cat, in the write made for her already (users/<uid>.meow), so another phone, the browser inside another app or a Home
+   Screen app counts on from the same days. They were the device's alone, and the same cat began again from nothing there (the owner, 31 Dec 2026). Joined
+   day by day, never one list in place of another, whichever copy of the cat is the newer */
+const cardCatSum = (...l) => [...new Set(l.flat().filter(d => /^\d{4}-\d\d-\d\d$/.test(d)))].sort().slice(-14);
+function cardCatJoin(p, q){ const l = cardCatSum(p.care || [], (q && q.care) || [], cardCatAll()[p.born || 0] || []); if(l.length) p.care = l; }
+function cardCatDays(){ const p = typeof _meow !== 'undefined' && _meow && _meow.pet; return p ? cardCatSum(p.care || [], cardCatAll()[p.born || 0] || []) : []; }
+// a day more, here or from the account: the count of packs, and the row on the cards page if it is open
+function cardCatShow(){ if(_cardsMe) cardsPaint(_cardsMe); if(state.view === 'cards' && window.CardPack && window.CardPack.cat) window.CardPack.cat(); }
 function cardCatKeep(days){ const p = _meow && _meow.pet; if(!p) return; const all = cardCatAll(), k = String(p.born || 0); delete all[k]; try{ localStorage.setItem('48thdb-cardcat', JSON.stringify(Object.fromEntries([...Object.entries(all).slice(-5), [k, days]]))); }catch(e){} }
 function cardCatTick(){
   const p = typeof _meow !== 'undefined' && _meow && _meow.pet; if(!p) return;
   if(!['full', 'water', 'fun', 'clean', 'energy'].every(k => Math.round(p[k] || 0) >= 85)) return;
   const d = cardThDay(), a = cardCatDays(); if(a.includes(d)) return;
-  cardCatKeep([...a, d].slice(-14));
-  if(_cardsMe) cardsPaint(_cardsMe);
+  cardCatKeep([...a, d].slice(-14)); cardCatShow();
 }
 setInterval(cardCatTick, 60e3);
 // how many of them no pack has used yet (p.catTo, the last one used): in all, not in a row (the owner, 31 Dec 2026). cardpack.js counts the same way (catDue)
@@ -43072,7 +43079,7 @@ function cardsCtx(){
     token:() => fbAuth.currentUser.getIdToken(),
     member:id => getMember(id), nick:m => m ? nickName(m) : '', photo:m => (m && m.photo) || '', photoSm:m => photoSm((m && m.photo) || ''),
     oshi:() => state.oshi || [], stamps:() => ckStamps(), evTitle:id => { const e = SEED_SCHEDULE.find(x => x.id === id); return e ? eventShortName(e) : ''; },
-    catDays:cardCatDays, hasCat:!!(typeof _meow !== 'undefined' && _meow && _meow.pet),
+    catDays:cardCatDays, get hasCat(){ return !!(typeof _meow !== 'undefined' && _meow && _meow.pet); },   // asked anew each time: she may come from the account a moment later
     // the tab and the album's set are in the address, so a reload lands on them (the owner, 27 Dec 2026)
     tab:state.cardTab, set:state.cardSet, at:(tab, set, push) => { if(state.view !== 'cards' || state.selectedId || state.selectedEvent) return; const t = tab === 'packs' ? null : tab, s = tab === 'album' && set !== 'mine' ? set : '';
       if((state.cardTab || null) === t && (state.cardSet || '') === s) return; state.cardTab = t; state.cardSet = s; if(push) pushHistory(); else replaceHistory(); },
