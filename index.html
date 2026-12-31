@@ -42532,7 +42532,7 @@ function meowSheetPaint(){
     </div><div class="m-r">
     <div class="m-2 meow-card"><div class="meow-card-h"><b>${t('น้องเป็นยังไงบ้าง', 'How she is')}</b><small>${t('กดเพื่อดูวิธีเพิ่ม', 'Press to see what helps')}</small></div>
       ${bars.map(([k, th, v, c]) => `<div class="meow-stat${v < 25 ? ' is-low' : ''}"><button type="button" data-meow-tip="${k}" aria-expanded="${S.tip === k}"><span>${th}</span><span class="meow-bar"><i style="--v:${v}%;--c:${c}"></i></span><em>${Math.round(v)}</em><small aria-hidden="true">?</small></button><div class="meow-tip">${S.tip === k ? meowTips(k) : ''}</div></div>`).join('')}
-      ${_cardsOn ? `<p>${t('เปิดเว็บตอนทุกแถบถึง 85 พร้อมกัน 5 วันติดกัน ได้ซองการ์ด', 'Every bar at 85 or more at once while the site is open, five days in a row: a card pack')}</p>` : ''}</div>
+      ${_cardsOn ? `<p>${t('เปิดเว็บตอนทุกแถบถึง 85 พร้อมกัน ครบ 5 วันได้ซองการ์ด ไม่ต้องติดกัน', 'Every bar at 85 or more at once while the site is open, on five days, in a row or not: a card pack')}</p>` : ''}</div>
     <details class="m-5 meow-card meow-more"${(S.more == null ? innerWidth >= 960 : S.more) ? ' open' : ''}><summary><b>${t(`รู้จัก ${escapeHtml(p.name)}`, `About ${escapeHtml(p.name)}`)}</b><i aria-hidden="true"></i></summary><dl data-noloc>${more.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></details>
     <div class="m-6">${cardBadges() >= 25 ? `<div class="meow-cols"><b>${t('ปลอกคอ', 'Collar')}</b><div class="meow-sws">${[...MEOW_COLLARS, ...MEOW_COLLARS_B].map(c => `<button class="meow-sw" data-meow-col="${c}" style="--c:${c}" aria-pressed="${p.col === c}" aria-label="${c}"></button>`).join('')}</div></div>` : ''}
     ${_meow.home || sleeping ? '' : `<button class="lay-row" data-meow="call"><span><b>${t('เรียกน้องมาตรงนี้', 'Call her here')}</b><small>${t('น้องเดินเล่นอยู่ที่ไหนสักแห่งในหน้า กดแล้วน้องจะกระโดดมาหา', 'She roams the whole page; she will leap over to you')}</small></span><i>›</i></button>`}
@@ -42979,7 +42979,7 @@ function replaceHistory(){
 /* การ์ดเมมเบอร์ (the owner's word, 18 Dec 2026): the page itself is cardpack.js + cardpack.css, fetched only when /cards
    opens; the cards are kept by api.48thdb.com/cards (worker/cards.js). Here: the ☰ menu's row with a count of packs to
    open (a new one every day), the way in, and the cat's days with every bar at 85 or more (localStorage 48thdb-cardcat: the
-   Thai dates, a list a cat, for the cat pack every five days in a row). Hidden until the bank answers, so the page can ship first. */
+   Thai dates, a list a cat, for the cat pack every five such days). Hidden until the bank answers, so the page can ship first. */
 let _cardsOn = false, _cardsN = 0, _cardsAct = 0, _cardsP = null, _cardsLoad = null, _cardsMe = null, _cardsKeep = null;
 const cardThDay = (ms = Date.now()) => new Date(ms + 7 * 3600e3).toISOString().slice(0, 10);
 // the days are each cat's own, { her birth: [days] }: kept by the device alone, one cat's care opened the pack of every account signed in there (29 Dec 2026)
@@ -42994,15 +42994,11 @@ function cardCatTick(){
   if(_cardsMe) cardsPaint(_cardsMe);
 }
 setInterval(cardCatTick, 60e3);
-function cardStreak(days){
-  const set = new Set(days); let d = cardThDay(), n = 0;
-  if(!set.has(d)) d = cardThDay(Date.parse(d + 'T00:00:00+07:00') - 1);
-  while(set.has(d)){ n++; d = cardThDay(Date.parse(d + 'T00:00:00+07:00') - 1); }
-  return n;
-}
+// how many of them no pack has used yet (p.catTo, the last one used): in all, not in a row (the owner, 31 Dec 2026). cardpack.js counts the same way (catDue)
+const cardCatDue = p => new Set(cardCatDays().filter(d => d > (p.catTo || '') && d <= cardThDay())).size;
 function cardsCount(p){
   if(p.out) return 0;   // no lot open, or this one sold out: nothing opens till the next
-  return (p.wk || (p.dyOn && p.dy === 'ready') ? 1 : 0) + (p.ch === 'passed' ? 1 : 0) + (p.bx === 'won' ? 1 : 0) + (cardStreak(cardCatDays()) >= 5 && p.cat <= cardThDay() ? 1 : 0)
+  return (p.wk || (p.dyOn && p.dy === 'ready') ? 1 : 0) + (p.ch === 'passed' ? 1 : 0) + (p.bx === 'won' ? 1 : 0) + (cardCatDue(p) >= 5 && p.cat <= cardThDay() ? 1 : 0)
     + (p.ckOk || []).filter(x => !(p.ck || []).includes(x.d)).length + (p.gift || []).length + (p.bdOn ? 1 : 0);
 }
 /* what the bank last said of the reader's own cards, kept on the device (48thdb-cards:<uid>) so the tile and the row on a
@@ -43099,7 +43095,7 @@ function cardsCtx(){
 function cardsLoad(){
   return _cardsLoad || (_cardsLoad = new Promise((ok, no) => {
     const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/cardpack.css?v=82'; document.head.appendChild(css);
-    const js = document.createElement('script'); js.src = '/cardpack.js?v=114'; js.onload = ok; js.onerror = no; document.head.appendChild(js);
+    const js = document.createElement('script'); js.src = '/cardpack.js?v=115'; js.onload = ok; js.onerror = no; document.head.appendChild(js);
   }));
 }
 /* one of her cards held up, from her page */

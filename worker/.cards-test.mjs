@@ -33,7 +33,7 @@ ok(!('lot' in r) && r.cards.every((c) => Object.keys(c).join() === 'k'), 'the an
 [s, r] = await call('A', '/open', { kind: 'ck', d: '2026-12-26' }, { 'x-ck': '2026-12-26' }); ok(s === 200 && r.packs.ck.length === 2, 'the next day gives another');
 const today = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10), back = (n) => new Date(Date.parse(today) - n * 864e5).toISOString().slice(0, 10);
 [s, r] = await call('A', '/open', { kind: 'cat', days: [back(3), back(2), back(1), today] }); ok(s === 409, 'cat pack needs five days');
-[s, r] = await call('A', '/open', { kind: 'cat', days: [back(5), back(3), back(2), back(1), today] }); ok(s === 409, 'cat pack needs days in a row');
+[s, r] = await call('A', '/open', { kind: 'cat', days: [back(3), back(2), back(1), today, today] }); ok(s === 409, 'cat pack needs five different days');
 [s, r] = await call('A', '/open', { kind: 'cat', days: [back(4), back(3), back(2), back(1), today] }); ok(s === 200 && r.cards.length === 1, 'cat pack: one card');
 [s, r] = await call('A', '/open', { kind: 'cat', days: [back(4), back(3), back(2), back(1), today] }); ok(s === 409, 'cat pack not again within five days');
 

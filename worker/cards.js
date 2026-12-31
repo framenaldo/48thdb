@@ -40,7 +40,8 @@
  *   ck   one card, Holo or Gold while there are any, one a day for a check-in by photo, however many events that day; an
  *        event of several days gives one each day (checkin.js keeps ckd:<uid>:<day> in KV IAM, and ck:<event>:<uid> with
  *        the time of the latest)
- *   cat  one card, Holo and Gold likelier, every five days, for five days in a row with all the cat's bars at 85 or more (told by
+ *   cat  one card, Holo and Gold likelier, every five days, for five days with all the cat's bars at 85 or more, in all and not in a row: a day
+ *        missed takes nothing away (the owner, 31 Dec 2026; five running before). A day is used once: `u.catTo`, the last one used, goes to the page (told by
  *        the page: the cat lives on the reader's device, so this one can be fibbed; at most one in five days, which is why
  *        it is allowed)
  *   ch   one card for the daily challenge passed: the quiz (10 of 10), on Mondays the photo game (3 in a row; 5 until the owner's word, 30 Dec 2026), on Wednesdays
@@ -146,6 +147,8 @@ const NONE = { g: 0, h: 0, c: 0 }, sum3 = (o) => o.g + o.h + o.c;
 const thDay = (ms = Date.now()) => new Date(ms + 7 * 3600e3).toISOString().slice(0, 10);
 const thWeekday = (ms = Date.now()) => new Date(ms + 7 * 3600e3).getUTCDay();
 const addDays = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * DAY).toISOString().slice(0, 10);
+/* a day of the calendar, and the last of the cat's days a pack has used ('' for none yet) */
+const isDay = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d)) && addDays(d, 0) === d, catUsed = (u) => u.catTo || u.cat || '';
 /* The rule for swaps (the owner's word, 26 Dec 2026): like for like, one for one; three of a finish for one of the finish above it.
    Any cards can be given away, whatever their finish and however many (the owner, 27 Dec 2026; before, only a Common could, so that a Holo or a Gold was not sold by a gift link). */
 const FOR = 3, ABOVE = { c: 'h', h: 'g', g: 'x' }, BELOW = { x: 'g', g: 'h', h: 'c' }, fin = (k) => k.slice(-1);
@@ -447,7 +450,7 @@ export class CardBank {
   boxSt(u, day) { const b = u.bx, wd = new Date(day + 'T00:00:00Z').getUTCDay(), go = wd > 0 && wd < 6 ? 'ready' : 'off'; return !b ? go : b.w && !b.o ? 'won' : b.d !== day ? go : b.w ? 'opened' : 'lost'; }
   packs(u, day, L) {
     const ch = u.ch && u.ch.day === day ? u.ch.st : 'ready';
-    return { wk: !hadWeek(u, day) && !byDay(u, day), dy: daySt(u, day), dyOn: byDay(u, day), ch, chType: chType(), chSum: !!(ch !== 'ready' && ch !== 'playing' && u.ch.log), cat: u.cat ? addDays(u.cat, CAT_EVERY) : day, ck: u.ck, gift: (u.gf || []).map((g) => ({ c: g.c, each: g.each, name: g.name })), bd: this.due(u), bdOn: this.due(u) > 0 && u.bo !== day, bx: this.boxSt(u, day), x: L.x, out: L.none ? 'soon' : L.left ? '' : 'gone', sets: L.sets };
+    return { wk: !hadWeek(u, day) && !byDay(u, day), dy: daySt(u, day), dyOn: byDay(u, day), ch, chType: chType(), chSum: !!(ch !== 'ready' && ch !== 'playing' && u.ch.log), cat: u.cat ? addDays(u.cat, CAT_EVERY) : day, catTo: catUsed(u), ck: u.ck, gift: (u.gf || []).map((g) => ({ c: g.c, each: g.each, name: g.name })), bd: this.due(u), bdOn: this.due(u) > 0 && u.bo !== day, bx: this.boxSt(u, day), x: L.x, out: L.none ? 'soon' : L.left ? '' : 'gone', sets: L.sets };
   }
 
   due(u) { return Math.max(0, Math.floor(Object.values(u.bg || {}).filter((x) => x === 2).length / EVERY) - (u.bk || 0)); }
@@ -956,10 +959,9 @@ export class CardBank {
         if (!d || request.headers.get('x-ck') !== d || u.ck.includes(d)) return say({ error: 'no' }, 409);
         u.ck = [...u.ck, d].slice(-500);
       } else if (kind === 'cat') {
-        const days = Array.isArray(body.days) ? body.days.map(String).sort() : [];
-        const ok = days.length === CAT_EVERY && days.every((d, i) => /^\d{4}-\d{2}-\d{2}$/.test(d) && (!i || addDays(days[i - 1], 1) === d))
-          && days[CAT_EVERY - 1] >= addDays(day, -1) && days[CAT_EVERY - 1] <= day;
-        if (!ok || (u.cat && addDays(u.cat, CAT_EVERY) > day) || (u.catTo && days[0] <= u.catTo)) return say({ error: 'no' }, 409);
+        const days = Array.isArray(body.days) ? body.days.map(String).sort() : [];   // any five, each its own day, none used before and none still to come
+        const ok = days.length === CAT_EVERY && days.every((d, i) => isDay(d) && d <= day && d > (i ? days[i - 1] : catUsed(u)));
+        if (!ok || (u.cat && addDays(u.cat, CAT_EVERY) > day)) return say({ error: 'no' }, 409);
         u.cat = day; u.catTo = days[CAT_EVERY - 1];
       } else if (kind === 'gift') {
         const g = (u.gf || []).find((x) => x.c === body.c); if (!g) return say({ error: 'used' }, 409);

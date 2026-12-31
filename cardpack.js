@@ -321,12 +321,12 @@ function packList() {
     sub: { ready: T('ผ่านครบทุกข้อ ได้การ์ด 1 ใบ · เล่นได้ครั้งเดียว', 'Get every one right for a card · one try'), playing: T('เล่นต่อ', 'Carry on'),
       passed: T('ผ่านแล้ว! เปิดซองได้', 'Passed! Open your pack'), failed: T('วันนี้ไม่ผ่าน พรุ่งนี้ลองใหม่', 'Not today — try again tomorrow'),
       opened: T('วันนี้ได้ซองแล้ว', 'Done for today') }[p.ch] });
-  const cat = X.catDays(), streak = catStreak(cat), catReady = streak.length >= 5 && p.cat <= today;
-  out.push({ kind: 'cat', on: catReady, title: T('ซองเลี้ยงแมว', 'Cat-care pack'), days: Math.min(5, streak.length),
-    sub: !X.hasCat ? T('รับแมวมาเลี้ยงก่อน แล้วดูแลให้ทุกหลอด 85 ขึ้นไป 5 วันติด', 'Adopt a cat, keep every bar at 85 or more five days running')
+  const care = catDue(X.catDays(), p).length, catReady = care >= 5 && p.cat <= today;
+  out.push({ kind: 'cat', on: catReady, title: T('ซองเลี้ยงแมว', 'Cat-care pack'), days: Math.min(5, care),
+    sub: !X.hasCat ? T('รับแมวมาเลี้ยงก่อน แล้วดูแลให้ทุกหลอด 85 ขึ้นไป ครบ 5 วัน ไม่ต้องติดกัน', 'Adopt a cat, then bring every bar to 85 or more on five days, in a row or not')
       : catReady ? T('ครบ 5 วัน! ลุ้น Holo และ Gold มากขึ้น', 'Five days! Better odds of Holo and Gold')
       : p.cat > today ? T(`ซองถัดไปได้ตั้งแต่ ${p.cat}`, `Next one from ${p.cat}`)
-      : T(`ทุกหลอด 85 ขึ้นไป ติดกัน ${Math.min(5, streak.length)}/5 วัน`, `Every bar at 85 or more: ${Math.min(5, streak.length)}/5 days`) });
+      : T(`ทุกหลอด 85 ขึ้นไป สะสม ${Math.min(5, care)}/5 วัน ไม่ต้องติดกัน`, `Every bar at 85 or more: ${Math.min(5, care)}/5 days, in a row or not`) });
   const cks = ckLeft(p);
   out.push({ kind: 'ck', how: true, on: cks.length > 0, d: cks[0] && cks[0].d, e: cks[0] && cks[0].e, n: cks.length, title: T('ซองเช็กอินงาน', 'Check-in pack'),
     sub: cks.length ? T(`เช็กอิน ${X.evTitle(cks[0].e) || ''}`, `Checked in at ${X.evTitle(cks[0].e) || ''}`) : T('เช็กอินด้วยรูปที่งานจริง ได้วันละ 1 ใบ สุ่มทุกระดับ', 'Check in with a photo at an event: a card a day, of any level') });
@@ -335,17 +335,12 @@ function packList() {
 }
 /* the days checked in on whose pack is still to open: one a day (the owner, 24 Dec 2026) */
 const ckLeft = (p) => (p.ckOk || []).filter((x) => !p.ck.includes(x.d));
-/* days in a row, ending today or yesterday, on which every bar of the cat was at 85 or more at once (the owner, 26 Dec 2026; 90 before) */
-function catStreak(days) {
-  const set = new Set(days), out = [];
-  let d = thDay();
-  if (!set.has(d)) d = new Date(Date.parse(d) - 864e5).toISOString().slice(0, 10);
-  while (set.has(d)) { out.unshift(d); d = new Date(Date.parse(d) - 864e5).toISOString().slice(0, 10); }
-  return out;
-}
+/* the days on which every bar of the cat was at 85 or more at once and no pack has used yet, the oldest first: counted in all, so a day missed takes nothing
+   away (the owner, 31 Dec 2026; five in a row before). A pack uses the five oldest, and any after them count for the next. index.html counts the same way (cardCatDue) */
+const catDue = (days, p) => [...new Set(days)].filter((d) => d > (p.catTo || '') && d <= thDay()).sort();
 export_badge();
 function export_badge() { window.cardsAvail = (p, catDays) => p.out ? 0 : (p.wk || (p.dyOn && p.dy === 'ready') ? 1 : 0) + (p.ch === 'passed' ? 1 : 0)
-  + (p.bx === 'won' ? 1 : 0) + (catStreak(catDays).length >= 5 && p.cat <= thDay() ? 1 : 0) + ckLeft(p).length + (p.gift || []).length + (p.bdOn ? 1 : 0); }
+  + (p.bx === 'won' ? 1 : 0) + (catDue(catDays, p).length >= 5 && p.cat <= thDay() ? 1 : 0) + ckLeft(p).length + (p.gift || []).length + (p.bdOn ? 1 : 0); }
 
 /* what a reader who has not signed in sees, and Google with them (the owner, 27 Dec 2026): a card of each level, how it goes, and one card
  * of every set that is out, each a link to its plain page (card/<set>, scripts/make-card-pages.mjs, which also writes card/sets.json) */
@@ -2046,7 +2041,7 @@ async function openPack(kind, ck, flat) {
   const body = { kind, o: X.oshi() };
   if (kind === 'gift') { body.c = ck.c; giftEach = +ck.n || 1; }
   if (kind === 'ck') { body.d = ck.d; body.e = ck.e; }
-  if (kind === 'cat') body.days = catStreak(X.catDays()).slice(-5);
+  if (kind === 'cat') body.days = catDue(X.catDays(), me.packs).slice(0, 5);
   const el = sheet(packHtml(kind), 'is-pack' + (flat || RM ? '' : ' is-wait'));
   el.appendChild(el.querySelector('.cp-snd'));
   el.appendChild(el.querySelector('.cp-fx'));   // the sheet slides in with translate, which would hold a fixed canvas inside it
@@ -2546,5 +2541,5 @@ async function show(ctx, k) {
 }
 /* gone back or forward: the tab and the part of the album the address now names */
 function sync(tab, set) { const v = tab || 'packs', s = set || 'mine'; if (!root || !root.isConnected || !me || (v === view && (v !== 'album' || s === albumSet))) return; view = v; if (v === 'album') albumSet = s; albumQ = ''; draw(); }
-window.CardPack = { mount, show, sync, fresh: () => { freshAt = 0; freshen(); }, catStreak, card: cardHtml };
+window.CardPack = { mount, show, sync, fresh: () => { freshAt = 0; freshen(); }, catDue, card: cardHtml };
 })();
