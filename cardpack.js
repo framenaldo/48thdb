@@ -815,7 +815,7 @@ function nyBox(id) {
     <p class="cp-hint cp-nyo-w" role="status">${T(`แตะกล่องเพื่อเปิด · เปิดได้ถึง ${nyHm(b.till)} น.`, `Tap the box to open it, until ${nyHm(b.till)}`)}</p>
     <div class="cp-acts cp-after" hidden><p class="cp-hint cp-nyo-n">${nyNext(b)}</p>${shareBtns(' is-quiet', T('แชร์การ์ด', 'Share'))}<button class="cp-btn is-quiet" data-cp="close-pack">${T('ดูอัลบั้ม', 'The album')}</button><button class="cp-btn" data-cp="pack-ok">${T('ตกลง', 'Done')}</button></div>
     <button class="cp-snd" data-cp="sound" aria-label="${T('เปิดหรือปิดเสียง', 'Sound on or off')}" aria-pressed="${SND.on}">${sndIcon()}</button>`, 'is-pack is-nyo');
-  el.appendChild(el.querySelector('.cp-snd')); el.appendChild(el.querySelector('.cp-fx')); { const [r, g, q] = hexRgb(c1); el.style.setProperty('--glow', `rgba(${r},${g},${q},.55)`); }
+  el.appendChild(el.querySelector('.cp-snd')); el.insertBefore(el.querySelector('.cp-fx'), el.querySelector('.cp-sheet')); /* the paper flies behind the box, the card and the words: nothing lies over her face */ { const [r, g, q] = hexRgb(c1); el.style.setProperty('--glow', `rgba(${r},${g},${q},.55)`); }
   const bx = el.querySelector('.cp-nyo-b'); el._ny = { id, b, hint: el.querySelector('.cp-nyo-w').textContent };
   /* the 3D card gets ready while the box is looked at, and the look's own pictures with it */
   for (const g of ['bnk', 'cgm']) for (const w of ['far', 'mid', 'front', 'mask']) new Image().src = `/bg/ny/${set.look}-${g}-${w}-1.webp`;
@@ -1118,7 +1118,7 @@ function drawTrades() {
 /* ---------- the card as a real thing (lib/three/card3d.js, the owner's word, 23 Dec 2026) ----------
  * Fetched only when a card is held up or a pack opened. A phone without WebGL, or one that loses it, keeps the CSS card. */
 let _3d = null, _can = null;
-const lib3d = () => _3d || (_3d = import('/lib/three/card3d.js?v=14').then((m) => { if (_can === null) _can = m.can3d(); return _can ? m : null; }).catch(() => { _3d = null; return null; }));   // raise v with every change to that file
+const lib3d = () => _3d || (_3d = import('/lib/three/card3d.js?v=15').then((m) => { if (_can === null) _can = m.can3d(); return _can ? m : null; }).catch(() => { _3d = null; return null; }));   // raise v with every change to that file
 const font3 = () => X.font || '"Noto Sans Thai", sans-serif';
 function spec3(k) {
   const { id, f, s } = parse(k), m = X.member(id) || { nick: id, nameTh: '' }, d = (data && data.members[id]) || {}, set = setOf(k);
