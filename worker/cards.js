@@ -91,7 +91,11 @@
  *   POST /cards/act/edit { c, name, how, from, to? } -> { acts }     (the owner: its words and its last day, `to`, a Thai day that counts to its end; what was sent and answered stays as it is)
  *   POST /cards/act/send { c, url }        -> { acts }     (a link to a public clip; one an account, changed while it waits, sent again when turned down)
  *   POST /cards/act/seen { c }             -> { acts }     (the answer has been read)
- *   GET  /cards/act/list?c=                -> { list:[{ a, m, at, st, url, why, k, twin }], stock:{ g, h } }     (the owner: what was sent, and how many Gold and Holo there are to give)
+ *   GET  /cards/act/list?c=                -> { list:[{ a, m, at, st, url, n?, why, k, twin }], stock:{ g, h }, ask }     (the owner: what was sent, and how many Gold and Holo there are to give; n: the
+ *        channel, when it is known; ask: how many short links, of every activity, have yet to be followed)
+ *   POST /cards/act/names { c }            -> { list, ask }     (the owner: some of those are followed now)
+ *   POST /cards/act/find { url }           -> { hits:[{ c, name, a, m, at, st, url, n?, why, k, past? }], n, read, left }     (the owner: has this clip been sent, to any activity; read: whether the link
+ *        said which clip it is; left: how many links sent do not; past: a clip turned down, another sent since)
  *   POST /cards/act/judge { c, a, at, ok, why? } -> { k?, list, stock, lot }     (the owner: passed, and a card is drawn for it, or turned down and why)
  *   POST /cards/ch/start                   -> { type, n, i, q, limit }
  *   POST /cards/ch/answer { a }            -> { ok, i, next?, passed?, right? }
@@ -117,11 +121,12 @@ import BUILT from '../data/cards.json';
 import { picture, words } from './cardog.js';
 import { dealQuiz, dealPhoto, dealShadow, dealOrder } from './quiz.js';
 import { badges, tally, uses, EVERY } from '../badges.js';
+import { ACT_HOSTS, clipOf, followAll, short } from './clips.js';
 import { NOTED, SHUT, domOf, freed, gateOf, hands, known, netOf, noteIn, odd, shutTo, standOf, THROW_URL, thrown } from './gate.js';
 const DAY = 86400e3, TRADE_TTL = 7 * DAY, CAT_EVERY = 5, GIFT_MAX = 1000, GIFT_KEEP = 30;
 const GAVE_KEEP = 120 * DAY, GAVE_MIN = 3;   // one-way giving is shown to the owner from three cards on, or any at all between addresses that look alike
 /* activities: where a clip may be, so what the owner opens is never just any address */
-const ACT_KEEP = 20, ACT_SHOW = 30 * DAY, ACT_HOSTS = /(^|\.)(tiktok\.com|instagram\.com|facebook\.com|fb\.watch|youtube\.com|youtu\.be|x\.com|twitter\.com)$/;
+const ACT_KEEP = 20, ACT_SHOW = 30 * DAY, CLIP_ASK = 18, CLIP_TRY = 4;   // short links followed at a time, and how often one that does not open is tried, a day apart
 const clipUrl = (t) => { try { const u = new URL(/^https?:\/\//i.test(t) ? t : 'https://' + t); if (!/^https?:$/.test(u.protocol) || u.username || u.port || !ACT_HOSTS.test(u.hostname) || u.pathname.length < 2) return '';
   u.protocol = 'https:'; u.hash = ''; for (const k of [...u.searchParams.keys()]) if (/^(utm_|si$|igsh|igshid|fbclid|_r$|_t$|s$|t$|feature$|mibextid|is_from|sender_)/.test(k)) u.searchParams.delete(k); return u.href.length > 300 ? '' : u.href; } catch (e) { return ''; } };
 const line = (t, n) => String(t || '').replace(/\s+/g, ' ').trim().slice(0, n);
@@ -494,10 +499,28 @@ export class CardBank {
     }
     return all;
   }
+  /* which clip each link is and whose channel (clips.js). `cl:<link>` what a short one led to, or how often it did not open, kept apart from what the reader sent, so the list asks nobody twice */
+  async clips() {
+    const cl = await this.state.storage.list({ prefix: 'cl:' }), of = (u) => { const c = clipOf(u); if (c) return c; const x = cl.get('cl:' + u); return x && x.i ? x : null; };
+    return { of, id: (u) => { const c = of(u); return c ? c.i : 'u:' + u; }, ask: (u) => { if (!short(u) || of(u)) return false; const x = cl.get('cl:' + u); return !x || (x.t < CLIP_TRY && Date.now() - x.x > DAY); }, cl };
+  }
+  async sentLinks() { return [...new Set([...await this.state.storage.list({ prefix: 'as:' })].flatMap(([, x]) => [x.url, ...(x.old || []).map((o) => o.url)]).filter(Boolean))]; }
   async actList(c) {
-    const l = [...await this.state.storage.list({ prefix: `as:${c}:` })].map(([k, x]) => ({ a: k.split(':')[2], ...x })), by = {}; for (const x of l) by[x.uh] = (by[x.uh] || 0) + 1;
-    const top = (x) => (x.st === 'wait' ? 0 : 1);   // those waiting first, the one who sent it first on top; then the answered, the latest first
-    return Promise.all(l.sort((x, y) => top(x) - top(y) || (top(x) ? y.done - x.done : x.at - y.at)).slice(0, 300).map(async (x) => ({ a: x.a, m: ((await this.state.storage.get('em:' + x.a)) || {}).m || '', at: x.at, st: x.st, url: x.url || '', why: x.why || '', k: x.k || '', twin: by[x.uh] > 1, ...(x.tries ? { tries: x.tries, old: x.old || [] } : {}) })));
+    const C = await this.clips(), l = [...await this.state.storage.list({ prefix: `as:${c}:` })].map(([k, x]) => ({ a: k.split(':')[2], id: C.id(x.url || ''), ...x })), by = {}; for (const x of l) by[x.id] = (by[x.id] || 0) + 1;
+    const top = (x) => (x.st === 'wait' ? 0 : 1), n = (u) => { const y = C.of(u); return y && y.n ? { n: y.n } : {}; };   // those waiting first, the one who sent it first on top; then the answered, the latest first
+    return Promise.all(l.sort((x, y) => top(x) - top(y) || (top(x) ? y.done - x.done : x.at - y.at)).slice(0, 300).map(async (x) => ({ a: x.a, m: ((await this.state.storage.get('em:' + x.a)) || {}).m || '', at: x.at, st: x.st, url: x.url || '', ...n(x.url), why: x.why || '', k: x.k || '', twin: !!x.url && by[x.id] > 1,
+      ...(x.tries ? { tries: x.tries, old: (x.old || []).map((o) => ({ ...o, ...n(o.url), same: C.id(o.url) === x.id })) } : {}) })));
+  }
+  async actAsk(C) { C = C || await this.clips(); return (await this.sentLinks()).filter(C.ask); }
+  /* has this clip been sent, to any activity: the owner pastes its link. `got`: what a short one led to just now */
+  async actFind(u, got) {
+    const C = await this.clips(), me = clipOf(u) || got || C.of(u), id = me ? me.i : 'u:' + u, hits = [], names = {}, same = (x) => x === u || C.id(x) === id;
+    for (const [k, x] of await this.state.storage.list({ prefix: 'as:' })) {
+      const [, c, a] = k.split(':'), o = same(x.url) ? x : (x.old || []).filter((y) => same(y.url)).pop(); if (!o) continue;
+      if (!(c in names)) names[c] = ((await this.state.storage.get('ac:' + c)) || {}).name || '';
+      const y = C.of(o.url); hits.push({ c, name: names[c], a, m: ((await this.state.storage.get('em:' + a)) || {}).m || '', at: o.at, st: o === x ? x.st : 'no', url: o.url, ...(y && y.n ? { n: y.n } : {}), why: o.why || '', k: o.k || '', ...(o === x ? {} : { past: 1 }) });
+    }
+    return { hits: hits.sort((x, y) => x.at - y.at).slice(0, 50), n: (me && me.n) || '', read: !!me, left: (await this.sentLinks()).filter((x) => short(x) && !C.of(x)).length };
   }
   /* the Gold and Holo of the lots each set has begun that have not been let out: how many of each member, less those given already */
   async actStock(D) {
@@ -818,7 +841,7 @@ export class CardBank {
       const name = line(body.name, 60), how = line(body.how, 300), from = String(body.from || ''), days = Number(body.days), old = (await this.state.storage.get('acts')) || [];
       if (!name || !how || !/^\d{4}-\d{2}-\d{2}$/.test(from) || Number.isNaN(Date.parse(from)) || ![3, 7, 14, 30].includes(days)) return say({ error: 'bad' }, 400);
       if (old.length >= ACT_KEEP) {   // the oldest finished one goes, with what was sent to it, but never one with a clip still waiting
-        let drop = ''; for (const c of [...old].reverse()) { const a = await this.state.storage.get('ac:' + c), l = [...await this.state.storage.list({ prefix: `as:${c}:` })]; if ((!a || a.end || a.exp < Date.now()) && !l.some(([, x]) => x.st === 'wait')) { drop = c; for (const [k] of l) await this.state.storage.delete(k); break; } }
+        let drop = ''; for (const c of [...old].reverse()) { const a = await this.state.storage.get('ac:' + c), l = [...await this.state.storage.list({ prefix: `as:${c}:` })]; if ((!a || a.end || a.exp < Date.now()) && !l.some(([, x]) => x.st === 'wait')) { drop = c; for (const [k, x] of l) { await this.state.storage.delete(k); for (const y of [x, ...(x.old || [])]) if (short(y.url)) await this.state.storage.delete('cl:' + y.url); } break; } }
         if (!drop) return say({ error: 'many' }, 409); await this.state.storage.delete('ac:' + drop); old.splice(old.indexOf(drop), 1);
       }
       const c = code8(); await this.state.storage.put({ ['ac:' + c]: { name, how, from, at: Date.now(), exp: Date.now() + days * DAY }, acts: [c, ...old] });
@@ -862,7 +885,16 @@ export class CardBank {
       const k = `as:${String(body.c || '')}:${h}`, e = await this.state.storage.get(k); if (e && e.nw) { delete e.nw; await this.state.storage.put(k, e); }
       return say({ acts: await this.acts(h, own) });
     }
-    if (path === '/act/list') { if (!own) return say({ error: 'owner' }, 403); return say({ list: await this.actList(String(url.searchParams.get('c') || '')), stock: (await this.actStock(D)).n }); }
+    if (path === '/act/list') { if (!own) return say({ error: 'owner' }, 403); return say({ list: await this.actList(String(url.searchParams.get('c') || '')), stock: (await this.actStock(D)).n, ask: (await this.actAsk()).length }); }
+    /* the short links: which are to be followed, then what they led to. Following is done outside the bank (cardsRoute), so nobody's pack waits for another site */
+    if (path === '/act/ask') { if (!own) return say({ error: 'owner' }, 403); return say({ l: (await this.actAsk()).slice(0, CLIP_ASK) }); }
+    if (path === '/act/names') {
+      if (!own) return say({ error: 'owner' }, 403);
+      const C = await this.clips(), may = new Set(await this.actAsk(C));
+      for (const [u, x] of Array.isArray(body.got) ? body.got : []) if (may.has(u)) await this.state.storage.put('cl:' + u, x ? { i: x.i, n: x.n } : { x: Date.now(), t: ((C.cl.get('cl:' + u) || {}).t || 0) + 1 });
+      return say({ list: await this.actList(String(body.c || '')), ask: (await this.actAsk()).length });
+    }
+    if (path === '/act/find') { if (!own) return say({ error: 'owner' }, 403); const u = clipUrl(line(body.url, 600)); if (!u) return say({ error: 'link' }, 400); return say(await this.actFind(u, body.got)); }
     /* the owner's answer. A clip passed has a card drawn for it, any Gold or Holo not let out as likely as any other, and it is in the reader's album at once; all in one write */
     if (path === '/act/judge') {
       if (!own) return say({ error: 'owner' }, 403);
@@ -1174,6 +1206,9 @@ export async function cardsRoute(request, env, url, o) {
       await Promise.all(keys.keys.map(async ({ name }) => { const e = await env.IAM.get(name) || ''; days[name.slice(pre.length)] = e; if (EV.test(e)) evs.add(e); }));
       if (evs.size) headers['x-evs'] = [...evs].slice(0, 60).join(',');   // for the badge of events checked in at
     }
+    if (sub === '/act/ask' || ((sub === '/act/names' || sub === '/act/find') && !(headers['x-own'] && text))) return say({ error: 'owner' }, 403);
+    if (sub === '/act/names') { const r = await bank.fetch('https://bank/act/ask', { headers }), l = r.ok ? (await r.json()).l : []; text = JSON.stringify({ c: String(JSON.parse(text).c || ''), got: await followAll(l) }); }
+    if (sub === '/act/find') { const u = clipUrl(line(JSON.parse(text).url, 600)); text = JSON.stringify({ url: u, got: u && short(u) ? (await followAll([u]))[0][1] : null }); }
     const r = await bank.fetch(`https://bank${sub}${url.search}`, { method: request.method, headers, body: request.method === 'POST' ? text : undefined });
     if (days && r.ok) {
       const j = await r.json(); j.packs.ckOk = Object.keys(days).sort().map((d) => ({ d, e: days[d] }));
