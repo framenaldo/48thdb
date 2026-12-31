@@ -83,7 +83,7 @@ export async function bankJob(bank, path, request) {
   if (path === '/job/use') { let ny = 0; for (const [, o] of await st.list({ prefix: 'lot:ny-' })) for (const n of Object.values(o)) if (n > 0) ny += n; return say({ now: Date.now(), d: ((await st.get('use')) || {}).d || {}, ny }); }
   if (path === '/job/swaps') {
     const { after, cut } = await request.json(), l = await st.list({ prefix: 'hs:', limit: 60, ...(after ? { startAfter: after } : {}) }), d = {};
-    for (const [, x] of l) for (const { t, at } of x) if (at < cut && (t === 'swap' || t === 'gave')) { const k = new Date(at + 7 * 36e5).toISOString().slice(0, 10), o = d[k] = d[k] || { swap: 0, give: 0 }; o[t === 'swap' ? 'swap' : 'give']++; }
+    for (const [, x] of l) for (const { t, at } of Array.isArray(x) ? x : []) if (at < cut && (t === 'swap' || t === 'gave')) { const k = new Date(at + 7 * 36e5).toISOString().slice(0, 10), o = d[k] = d[k] || { swap: 0, give: 0 }; o[t === 'swap' ? 'swap' : 'give']++; }
     return say({ d, last: l.size < 60 ? '' : [...l.keys()].pop() });
   }
   /* the spare bank's own: never on one that holds cards */

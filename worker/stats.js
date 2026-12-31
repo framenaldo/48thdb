@@ -101,7 +101,7 @@ async function before(env, sh) {
   }
   if (sh.step === 'hs') for (let i = 0; i < 8 && sh.step === 'hs'; i++) {
     const r = await bank(env, 'swaps', { after: sh.after, cut: sh.cut }); for (const [d, x] of Object.entries(r.d)) { const o = sh.half[d] = sh.half[d] || {}; add(o, 'swap', x.swap); add(o, 'give', x.give); }
-    sh.after = r.last; if (!r.last) { for (const [d, x] of Object.entries(sh.half)) { const o = sh.days[d] = sh.days[d] || {}; if (x.swap) o.swap = Math.round(x.swap / 2); if (x.give) o.give = x.give; } delete sh.half; delete sh.after; sh.step = 'ck'; }   // a swap is in both readers' lists
+    delete sh.err; sh.after = r.last; if (!r.last) { for (const [d, x] of Object.entries(sh.half)) { const o = sh.days[d] = sh.days[d] || {}; if (x.swap) o.swap = Math.round(x.swap / 2); if (x.give) o.give = x.give; } delete sh.half; delete sh.after; sh.step = 'ck'; }   // a swap is in both readers' lists
     await box(env, 'old', sh);
   }
   else if (sh.step === 'ck') {
@@ -110,7 +110,7 @@ async function before(env, sh) {
     await names('ckd:', (l) => { for (const n of l) seen.add(n.slice(4)); });
     await names('ck:', async (l) => { for (let i = 0; i < l.length; i += 40) await Promise.all(l.slice(i, i + 40).map(async (n) => { const t = Number(await env.IAM.get(n)); if (t) seen.add(n.split(':').pop() + ':' + thDay(t)); })); });
     const by = {}; for (const x of seen) { const d = x.slice(-10); if (begins(d) < sh.cut && d >= START) add(by, d, 1); }
-    for (const [d, n] of Object.entries(by)) (sh.days[d] = sh.days[d] || {}).ck = n; sh.step = 'done'; delete sh.tries; await box(env, 'old', sh);
+    for (const [d, n] of Object.entries(by)) (sh.days[d] = sh.days[d] || {}).ck = n; sh.step = 'done'; delete sh.tries; delete sh.err; await box(env, 'old', sh);
   }
 }
 /* which days are still to be written: yesterday first (from twenty past midnight), then the days before it; and a day again once it is a day old and more */
@@ -121,7 +121,7 @@ export function due(sx, now) {
 }
 export async function statsTick(env, o, now = Date.now()) {
   if (!env.ONLINE || !env.CF_ANALYTICS_TOKEN) return;
-  const { sx, sh } = await box(env, 'plan'); if (!sh || sh.step !== 'done') await before(env, sh).catch((e) => console.log('stats before', String(e)));
+  const { sx, sh } = await box(env, 'plan'); if (!sh || sh.step !== 'done') await before(env, sh).catch(async (e) => { console.log('stats before', String(e)); if (sh) await box(env, 'old', { ...sh, err: String((e && e.message) || e).slice(0, 80) }); });   // what stopped it is kept for /stats/ok; the next look tries again from where it was
   if (!sh) return;   // the first time: from the next look on, `cut` is known
   for (const day of due(sx, now).slice(0, PER_RUN)) {
     const tries = (sx[day] || {}).t || 0, yes = day === thDay(now - DAY), part = await Promise.allSettled([web(env, day, o), day >= HITS_FROM ? screens(env, day, o) : { pg: {}, items: [] }, acts(env, day, sh.cut, o),
@@ -139,7 +139,7 @@ export async function statsRoute(request, env, url, { owner, headers }) {
     if (url.pathname === '/stats/ok') {
       if (env.RATE_IP && !(await env.RATE_IP.limit({ key: 'st:' + (request.headers.get('cf-connecting-ip') || '-') }).catch(() => ({ success: true }))).success) return say({ error: 'slow' }, 429);
       const { sx, sh } = await box(env, 'plan'), l = Object.values(sx), kept = l.filter((x) => !x.w).length, left = due(sx, Date.now()).filter((d) => !sx[d] || sx[d].w).length;
-      return say({ ok: !!sx[thDay(Date.now() - DAY - 36e5)] && !sx[thDay(Date.now() - DAY - 36e5)].w, days: kept, left, parts: l.filter((x) => x.b).length, tries: Math.max(0, ...l.map((x) => x.t || 0)), before: sh ? sh.step : 'no' });
+      return say({ ok: !!sx[thDay(Date.now() - DAY - 36e5)] && !sx[thDay(Date.now() - DAY - 36e5)].w, days: kept, left, parts: l.filter((x) => x.b).length, tries: Math.max(0, ...l.map((x) => x.t || 0)), before: sh ? sh.step : 'no', ...(sh && sh.step === 'hs' ? { through: Math.round(parseInt(String(sh.after || '').slice(3, 5) || '0', 16) / 2.56) } : {}), ...(sh && sh.err ? { err: sh.err } : {}) });   // `through`: how far down the readers' lists, in a hundred, by the first letters of a hash
     }
     if (!(await owner(request, env))) return say({ error: 'owner only' }, 403);
     return say(await box(env, 'all'));
