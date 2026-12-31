@@ -495,19 +495,22 @@ export class CardBank {
   /* the New Year boxes as one reader sees them, and this clock beside them, so the page counts down by it. `nb:<reader>`: which card came out of each */
   async boxes(D, h) {
     const l = nyOf(D); if (l.every((s) => nyOver(s))) return {};   // all four till the last has shut, so a reader sees which they have and which they missed
-    const nb = (await this.state.storage.get('nb:' + h)) || {}, off = !!(await this.state.storage.get('nyoff')); return { nyb: l.map((s) => ({ id: s.id, at: Date.parse(s.from), till: Date.parse(s.to), ...(nb[s.id] ? { k: nb[s.id] } : {}) })), now: Date.now(), ...(off ? { nyoff: 1 } : {}) };
+    const st = this.state.storage, nb = (await st.get('nb:' + h)) || {}, cap = (await st.get('nycap')) || 0, on = l.find((s) => nyOpen(s) && !nyOver(s)), off = !!(await st.get('nyoff')) || !!(on && !cap), gone = on && !nb[on.id] && cap && await this.nyOut(on.id) >= cap;   // `gone` for the box now open, and never how many
+    return { nyb: l.map((s) => ({ id: s.id, at: Date.parse(s.from), till: Date.parse(s.to), ...(nb[s.id] ? { k: nb[s.id] } : gone && s === on ? { gone: 1 } : {}) })), now: Date.now(), ...(off ? { nyoff: 1 } : {}) };
   }
   /* for the owner alone: how many of each look have been opened, and whether the boxes are stopped */
-  async nySum(D) { return { off: !!(await this.state.storage.get('nyoff')), sets: await Promise.all(nyOf(D).map(async (s) => ({ id: s.id, n: Object.values((await this.state.storage.get('lot:' + s.id)) || {}).reduce((a, x) => a + x, 0) }))) }; }
-  /* one box opened. Cards are made as they are asked for, so none runs out: dealt to the member who has gone out least so far, by chance among those level, and never one
+  async nySum(D) { return { off: !!(await this.state.storage.get('nyoff')), cap: (await this.state.storage.get('nycap')) || 0, sets: await Promise.all(nyOf(D).map(async (s) => ({ id: s.id, n: await this.nyOut(s.id) }))) }; }
+  async nyOut(id) { return Object.values((await this.state.storage.get('lot:' + id)) || {}).reduce((a, x) => a + x, 0); }
+  /* one box opened. Cards are made as they are asked for, up to the number the owner has typed for a box (`nycap`, theirs alone; with none typed no box opens): dealt to the member who has gone out least so far, by chance among those level, and never one
      this reader has from another box while there is anyone else. Everything is read and written in one go with nothing waited for in between but the storage, one reader
      after another (`nyLine`), and `nb:` is written with the card: asked again, after a dropped line or a second tap, the same card is told, never a second given */
   nyTake(D, h, id, o) { const go = () => this.nyGive(D, h, id, o); return (this.nyLine = (this.nyLine || Promise.resolve()).then(go, go)); }
   async nyGive(D, h, id, o) {
     const st = this.state.storage, set = nyOf(D).find((s) => s.id === id); if (!set) return [{ error: 'bad' }, 400];
     const nb = (await st.get('nb:' + h)) || {}, u = await this.user(h); if (nb[id]) return [{ k: nb[id], again: 1, album: u.c }];
-    if (!nyOpen(set)) return [{ error: 'soon', from: Date.parse(set.from), now: Date.now() }, 409]; if (nyOver(set, Date.now() - NY_LATE)) return [{ error: 'over' }, 409]; if (await st.get('nyoff')) return [{ error: 'off' }, 409];
-    const out = (await st.get('lot:' + id)) || {}, back = (await st.get('back:' + id)) || {}, had = new Set(Object.values(nb).map((k) => k.split(':')[1])), n = (m) => out[`${id}:${m}:n`] || 0;
+    if (!nyOpen(set)) return [{ error: 'soon', from: Date.parse(set.from), now: Date.now() }, 409]; if (nyOver(set, Date.now() - NY_LATE)) return [{ error: 'over' }, 409]; const cap = (await st.get('nycap')) || 0; if (!cap || await st.get('nyoff')) return [{ error: 'off' }, 409];
+    const out = (await st.get('lot:' + id)) || {}; if (Object.values(out).reduce((a, x) => a + x, 0) >= cap) return [{ error: 'gone' }, 409];
+    const back = (await st.get('back:' + id)) || {}, had = new Set(Object.values(nb).map((k) => k.split(':')[1])), n = (m) => out[`${id}:${m}:n`] || 0;
     const free = set.members.filter((m) => !had.has(m)), low = Math.min(...free.map(n)), at = free.filter((m) => n(m) === low), k = `${id}:${at[Math.floor(Math.random() * at.length)]}:n`, { no } = this.take({ k, n: 1, out, back });
     u.c[k] = (u.c[k] || 0) + 1; u.s[k] = [...(u.s[k] || []), no].sort((a, b) => a - b); u.n = (u.n || 0) + 1; nb[id] = k; const day = thDay(); this.oshi(u, D, o, day, true); if (day.slice(5) === '01-01') this.did(u, 'ny');
     this.nyN = (this.nyN || 0) + 1; await st.put({ ['m:' + h]: u, ['nb:' + h]: nb, ['lot:' + id]: out, ['back:' + id]: back });
@@ -982,9 +985,14 @@ export class CardBank {
       if (await sameBox()) return say({ error: 'same-box' }, 403);
       return say(...await this.nyTake(D, h, String(body.id || ''), body.o));
     }
+    if (path === '/ny/cap') {   // how many a box may give, typed by the owner and told to nobody else
+      if (!own || request.method !== 'POST') return say({ error: 'owner' }, 403);
+      if (!Number.isInteger(body.n) || body.n < 1 || body.n > 999999) return say({ error: 'bad' }, 400);
+      await this.state.storage.put('nycap', body.n); this.nyN = (this.nyN || 0) + 1; return say({ ny: await this.nySum(D) });
+    }
     if (path === '/ny/off') {   // the owner stops the boxes, or lets them go on: for trouble on the night
       if (!own || request.method !== 'POST') return say({ error: 'owner' }, 403);
-      if (body.off === true) await this.state.storage.put('nyoff', 1); else await this.state.storage.delete('nyoff');
+      if (body.off === true) await this.state.storage.put('nyoff', 1); else await this.state.storage.delete('nyoff'); this.nyN = (this.nyN || 0) + 1;
       return say({ ny: await this.nySum(D) });
     }
     if (path === '/open') {

@@ -2,7 +2,7 @@
    phone draws them: scripts/cards/make-ny.mjs runs this and keeps the sheets as pictures in bg/ny/, and a look changed here needs them made again under a new number.
    far (deep inside the card), mid (in the air behind her), front (the plate, the edge and what stands before her) and a mask that says where the ink is foil:
    red for far, green for mid (for the fireworks: how far out from the middle of its burst), blue for front. Drawn in hundredths of the card's width, 100 by 142; far and mid run OVER past the edge, for the depth.
-   No numbers but the year, which the owner asked for on these four alone (`year`), and nothing near her face but behind her. */
+   No numbers, and nothing near her face but behind her. */
 const TAU = Math.PI * 2, W = 1024, OVER = 1.12;
 const rnd = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
 const noise = seed => { const r = rnd(seed * 7919 % 2147483646 + 1), t = [...Array(512)].map(r); return x => { x = Math.abs(x) % 511; const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return (t[i] * (1 - u) + t[i + 1] * u) * 2 - 1; }; };
@@ -148,7 +148,7 @@ function party(gp, S){ const b = gp === 'bnk', { far, mid, front } = S, g = far.
   /* the plate: a strip of paper torn from a pad */
   const f = front.g, t0 = noise(31), t1 = noise(33), edge = (y, n, k) => [...Array(101)].map((_, i) => [i, y + n(i / 2.4) * k + n(i * 1.7 + 90) * k * .5]); const torn = (y, n, k, c, sh) => { const d = 'M0 142' + edge(y, n, k).map(([x, v]) => `L${x} ${v}`).join('') + 'V142Z'; f.save(); if(sh){ f.shadowColor = 'rgba(70,30,80,.34)'; f.shadowBlur = 12; f.shadowOffsetY = -3; } f.fillStyle = c; f.fill(new Path2D(d)); f.restore(); front.fill(d, c); };
   torn(95.6, t0, .7, '#fffdf8', 1); torn(97, t1, .8, b ? '#ffe9f1' : '#e4f8f2'); f.save(); f.globalCompositeOperation = 'source-atop'; f.strokeStyle = b ? 'rgba(228,69,126,.13)' : 'rgba(46,140,130,.14)'; f.lineWidth = .22; for(let x = 2; x < 100; x += 4.2){ f.beginPath(); f.moveTo(x, 98.6); f.lineTo(x, 142); f.stroke(); } for(let y = 101; y < 142; y += 4.2){ f.beginPath(); f.moveTo(0, y); f.lineTo(100, y); f.stroke(); } f.restore();
-  stick(front, 'popper', 15.6, 90, 19, -.06, 85); stick(front, 'goat', 82.6, 91.4, 23, .08, 105); stick(front, 'heart', 28.4, 95.6, 7.4, -.2, 141); stick(front, 'star', 71.4, 97, 8, .2, 151); grain(g, 5, 7); }
+  stick(front, 'popper', 15.6, 90, 19, -.06, 85); stick(front, 'goat', 82.6, 91.4, 23, .08, 105); stick(front, 'gift', 85.4, 126, 13.6, .12, 125); stick(front, 'heart', 28.4, 95.6, 7.4, -.2, 141); stick(front, 'star', 71.4, 97, 8, .2, 151); grain(g, 5, 7); }
 
 /* ---------- 4 ไพ่ปีแพะ: a tarot card for the year of the goat, in ink and gold ---------- */
 /* a goat standing, looking right, in a square of 100 */
@@ -177,18 +177,7 @@ function tarot(gp, S){ const b = gp === 'bnk', { far, mid, front } = S, g = far.
   for(let i = 0; i < 44; i++){ const x = 5.6 + i * 2.06 + r() * .8, h = 1.1 + r() * 1.8; front.pen([[x, 93.6], [x + (r() - .5) * 1.2, 93.6 - h]], C.deep, .42, 0, { wob: 0, end: .3 }); } for(const x of [36, 42.6, 50, 57.4, 64]){ front.pen([[x, 93.6], [x + .3, 90.6]], C.deep, .4, 0, { wob: 0 }); for(let k = 0; k < 5; k++) front.dot(x + .3 + Math.cos(k * TAU / 5 - 1.57) * .95, 90 + Math.sin(k * TAU / 5 - 1.57) * .95, .62, b ? '#e8648f' : '#46b49e'); front.dot(x + .3, 90, .55, gold, 1); }
   const G = { coat: '#fff8e8', shade: b ? '#f2cfc6' : '#cfe6d8', gold, ink: C.ink }; goat(front, 17.6, 93.6, 21, 1, G); goat(front, 82.4, 93.6, 21, -1, G); grain(front.g, 9, 11); grain(g, 5, 7); }
 
-/* 2027, at the foot of the plate on the right, beside the small lines and under the longest name: two over two, each look its own way */
-const DIG = { 2: 'M.5 2.9C.5 1 1.8 0 3.5 0C5.3 0 6.6 1.1 6.6 2.8C6.6 4.8 4.5 6.1 .5 9H6.9', 0: 'M3.6 0C1.5 0 .4 2 .4 4.5C.4 7 1.5 9 3.6 9C5.7 9 6.8 7 6.8 4.5C6.8 2 5.7 0 3.6 0Z', 7: 'M.4 0H6.8C5 2.6 3.6 5.4 3 9' };
-function year(L, look, b){ const at = (x, y, k, t) => [['2', 0, 0], ['0', 1, 0], ['2', 0, 1], ['7', 1, 1]].map(([c, i, j], n) => { const m = new DOMMatrix().translate(x, y).rotate(t).scale(k).translate(i * 8.7 - 8, j * 11.2 - 10.1), d = new Path2D(); d.addPath(new Path2D(DIG[c]), m); return [d, n]; }), g = L.g;
-  const gold = (y0, y1, s = ['#fff3cf', '#ecc47c', '#b98440', '#ffe6ae']) => { const q = g.createLinearGradient(0, y0, 0, y1); s.forEach((c, i) => q.addColorStop([0, .42, .72, 1][i], c)); return q; };
-  if(look === 1){ const l = at(84.6, 124.9, .85, -5), au = gold(113, 135); for(const [d] of l) L.line(d, '#0a0626', 3.3); for(const [d] of l) L.line(d, au, 2.1, 1); for(const [d] of l) L.line(d, '#2a1450', .42);
-    for(const [x, y, r] of [[76.6, 116.2, 1.4], [92.6, 133.6, 1.2], [92.8, 115, .8]]) L.fill(star(x, y, r, .22, 4), '#ffe9b4', 1); }
-  if(look === 2){ const l = at(84.8, 124.9, .85, 0), au = gold(113, 135, ['#fff4d2', '#f0c678', '#c98f3c', '#ffe9b6']); for(const [d] of l){ const m = new Path2D(); m.addPath(d, new DOMMatrix().translate(.5, .6)); L.line(m, b ? 'rgba(90,10,52,.55)' : 'rgba(4,60,56,.55)', 2.9); } for(const [d] of l) L.line(d, '#fff8ea', 2.9); for(const [d] of l) L.line(d, au, 1.9, 1); }
-  if(look === 3){ const l = at(84.4, 124.6, .88, 7), ink = '#2f2436', c = b ? ['#e4457e', '#ffc23d', '#45b8ac', '#6f8df0'] : ['#1f8577', '#ffc23d', '#e4457e', '#6f8df0']; for(const [d] of l){ const m = new Path2D(); m.addPath(d, new DOMMatrix().translate(.4, .8)); L.line(m, 'rgba(47,36,54,.2)', 6.4); }
-    for(const [d] of l) L.line(d, '#fff', 5.8); for(const [d] of l) L.line(d, ink, 4.1); for(const [d, n] of l) L.line(d, c[n], 2.9); for(const [d] of l){ const m = new Path2D(); m.addPath(d, new DOMMatrix().translate(-.45, -.45)); g.save(); g.setLineDash([2.2, 40]); g.lineDashOffset = -1.2; g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = .6; g.stroke(m); g.restore(); } }
-  if(look === 4){ const l = at(82.6, 122.2, .82, 0), au = gold(112.4, 132, ['#fff0c4', '#e9c06e', '#b07a30', '#ffe2a2']), deep = b ? '#3a0c26' : '#06302e'; for(const [d] of l) L.line(d, au, 2.5, 1); for(const [d] of l) L.line(d, deep, 1.6); for(const [d] of l) L.line(d, au, .5, 1); } }
-
 const made = new Map();
 export function festArt(look, gp){ const k = look + gp; if(made.has(k)) return made.get(k); const mask = document.createElement('canvas'); mask.width = W; mask.height = Math.round(W * 1.42); const m = mask.getContext('2d', { willReadFrequently: true }); m.fillStyle = '#000'; m.fillRect(0, 0, W, mask.height);
-  const S = { far: new Layer(true, mask, 0, '#000'), mid: new Layer(true, mask, 1), front: new Layer(false, mask, 2) }; [midnight, sunrise, party, tarot][look - 1](gp, S); year(S.front, look, gp === 'bnk'); const out = { far: S.far.c, mid: S.mid.c, front: S.front.c, mask }; for(const [q, v] of made){ made.delete(q); for(const c of Object.values(v)) c.width = c.height = 0; }      /* one look's sheets at a time: they are large, and an iPhone gives a page only so much */
+  const S = { far: new Layer(true, mask, 0, '#000'), mid: new Layer(true, mask, 1), front: new Layer(false, mask, 2) }; [midnight, sunrise, party, tarot][look - 1](gp, S); const out = { far: S.far.c, mid: S.mid.c, front: S.front.c, mask }; for(const [q, v] of made){ made.delete(q); for(const c of Object.values(v)) c.width = c.height = 0; }      /* one look's sheets at a time: they are large, and an iPhone gives a page only so much */
   made.set(k, out); return out; }

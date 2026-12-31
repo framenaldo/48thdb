@@ -43019,7 +43019,7 @@ setInterval(cardCatTick, 60e3);
 // how many of them no pack has used yet (p.catTo, the last one used): in all, not in a row (the owner, 31 Dec 2026). cardpack.js counts the same way (catDue)
 const cardCatDue = p => new Set(cardCatDays().filter(d => d > (p.catTo || '') && d <= cardThDay())).size;
 function cardsCount(p){
-  const at = Date.now(), ny = p.nyoff ? 0 : (p.nyb || []).filter(b => !b.k && b.at <= at && at < b.till).length;   // the New Year boxes: cards of their own, so they open whatever is left of the rest
+  const at = Date.now(), ny = p.nyoff ? 0 : (p.nyb || []).filter(b => !b.k && !b.gone && b.at <= at && at < b.till).length;   // the New Year boxes: cards of their own, so they open whatever is left of the rest
   if(p.out) return ny;   // no lot open, or this one sold out: nothing else opens till the next
   return ny + (p.wk || (p.dyOn && p.dy === 'ready') ? 1 : 0) + (p.ch === 'passed' ? 1 : 0) + (p.bx === 'won' ? 1 : 0) + (cardCatDue(p) >= 5 && p.cat <= cardThDay() ? 1 : 0)
     + (p.ckOk || []).filter(x => !(p.ck || []).includes(x.d)).length + (p.gift || []).length + (p.bdOn ? 1 : 0);

@@ -37,7 +37,7 @@ const still = () => !!(me && X && X.uid && root && root.isConnected && !busy && 
 async function freshen() {
   if (!still() || Date.now() - freshAt < 4000) return; freshAt = Date.now();
   const was = me, m = await api('/me').catch(() => null); if (!m || me !== was || !still()) return;
-  const open = (l) => (l || []).map((o) => o.c).join(), got = more(was.album, m.album); if (open(was.offers) === open(m.offers) && JSON.stringify([was.album, was.acts, was.packs.out, was.hold]) === JSON.stringify([m.album, m.acts, m.packs.out, m.hold])) return;
+  const open = (l) => (l || []).map((o) => o.c).join(), got = more(was.album, m.album); if (open(was.offers) === open(m.offers) && JSON.stringify([was.album, was.acts, was.packs.out, was.hold, was.packs.nyoff, was.packs.nyb]) === JSON.stringify([m.album, m.acts, m.packs.out, m.hold, m.packs.nyoff, m.packs.nyb])) return;
   const taken = (was.offers || []).filter((o) => o.exp > Date.now() && !(m.offers || []).some((x) => x.c === o.c)), swap = taken.some((o) => o.want.length || o.any) && got.length;
   me = m; if (got.length) just = got; X.badge(me.packs, me.album, me.badges); draw();
   if (swap) X.toast(T('เพื่อนรับแลกแล้ว การ์ดใหม่อยู่ในอัลบั้ม', 'Your friend took the trade: the new card is in your album')); else if (taken.length && more(m.album, was.album).length) X.toast(T('เพื่อนรับการ์ดที่คุณให้แล้ว', 'Your friend took your gift'));
@@ -102,6 +102,9 @@ const SND = (() => {
     /* the last of it: the rip itself, whole */
     rip: () => { const a = ctx(); if (a && tearBuf) piece(a, CUT, tearBuf.duration - CUT, 1, .94); },
     swish: () => hiss(.2, 500, 2600, .8, .16),
+    /* a gift box: satin drawn through a bow, and a lid coming off with a soft pop */
+    satin: () => { hiss(.5, 900, 3600, .7, .07); setTimeout(() => hiss(.34, 2600, 1100, .6, .05), 460); },
+    lid: () => { const a = ctx(); if (!a) return; const t = a.currentTime, o = a.createOscillator(), g = a.createGain(); o.frequency.setValueAtTime(210, t); o.frequency.exponentialRampToValueAtTime(92, t + .13); env(a, g, t, .006, .34, .16); o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + .25); hiss(.3, 420, 1500, .7, .1); },
     chime: (f) => f === 'n' ? notes([1047, 1319, 1568, 2093, 2637, 3136], .075, .1, 1.3) : f === 'x' ? notes([784, 1047, 1319, 1568, 2093, 2637, 3136], .08, .1, 1.5) : f === 'g' ? notes([1047, 1319, 1568, 2093, 2637], .07, .11, 1.1) : notes([1319, 1760, 2637], .06, .09, .8),
   };
 })();
@@ -479,9 +482,19 @@ let ctrAsk = null;
 const nyName = (id) => setName((data.ny || []).find((s) => s.id === id)).split(' · ').pop();
 function nyLot() {
   const N = me.ny; if (!N || !N.sets.length) return '';
-  const live = (me.packs.nyb || []).some((b) => b.till > nowS());
+  const live = (me.packs.nyb || []).some((b) => b.till > nowS()); if (!N.cap && live) return '';   // told on its own, above everything (`nyNeed`)
   return `<div class="cp-ctr cp-nyl"><div class="cp-lot-h"><b>${FIN.n[1]} ${T('กล่องปีใหม่', 'New Year boxes')}</b><span>${N.off ? T('หยุดไว้ชั่วคราว', 'stopped for now') : live ? T('เปิดและปิดเองตามเวลา', 'open and shut by themselves') : T('จบแล้ว', 'over')}</span></div>
-    <div class="cp-nyl-g">${N.sets.map((s) => `<div><em>${esc(nyName(s.id))}</em><strong>${num(s.n)}</strong><small>${T('คนเปิดแล้ว', 'opened')}</small></div>`).join('')}</div>${live ? `<button class="cp-btn is-quiet cp-more-b" data-cp="ny-off" data-v="${N.off ? 0 : 1}">${N.off ? T('แจกต่อ', 'Carry on') : T('หยุดแจกชั่วคราว', 'Stop them for now')}</button>` : ''}</div>`;
+    <div class="cp-nyl-g">${N.sets.map((s) => `<div><em>${esc(nyName(s.id))}</em><strong>${num(s.n)}</strong><small>${T('เปิดแล้ว จาก', 'opened of')} ${num(N.cap)}</small></div>`).join('')}</div>${live ? `<button class="cp-btn is-quiet cp-more-b" data-cp="ny-cap">${T('เปลี่ยนจำนวนต่อกล่อง', 'Change how many a box gives')}</button><button class="cp-btn is-quiet cp-more-b" data-cp="ny-off" data-v="${N.off ? 0 : 1}">${N.off ? T('แจกต่อ', 'Carry on') : T('หยุดแจกชั่วคราว', 'Stop them for now')}</button>` : ''}</div>`;
+}
+/* the number a box may give is typed here and kept by the bank, never in this file: until it is, no box opens, so it is asked for before all else */
+const nyNeed = () => (me.ny && !me.ny.cap && (me.packs.nyb || []).some((b) => b.till > nowS()) ? `<section class="cp-nyn"><h2>${T('ใส่จำนวนการ์ดปีใหม่ก่อนเที่ยงคืน', 'Set how many New Year cards before midnight')}</h2><p>${T('กล่องปีใหม่จะยังไม่เปิดให้ใคร จนกว่าคุณจะใส่จำนวน<br>มีแค่คุณที่เห็นข้อความนี้', 'No box opens for anyone until you set it.<br>Only you see this.')}</p><button class="cp-btn is-big" data-cp="ny-cap">${T('ใส่จำนวน', 'Set the number')}</button></section>` : '');
+function nyCapForm() {
+  const N = me.ny, m = data.ny[0].members.length, el = sheet(`<h2 class="cp-sh">${T('แต่ละกล่องแจกได้กี่ใบ?', 'How many may each box give?')}</h2><form class="cp-nyc"><input name="n" type="text" inputmode="numeric" autocomplete="off" maxlength="7" value="${N.cap ? num(N.cap) : ''}" aria-label="${T('จำนวนต่อกล่อง', 'Cards a box')}"><p class="cp-hint" role="status"></p><button class="cp-btn is-big">${T('บันทึก', 'Save')}</button><p class="cp-hint">${T('ใช้กับทั้ง 4 กล่อง เปลี่ยนได้ตลอด แฟน ๆ ไม่เห็นตัวเลขนี้', 'For all four boxes. It can be changed at any time, and readers never see it.')}</p></form>`, 'is-gift'), f = el.querySelector('form'), i = f.elements.n, say = f.querySelector('p'), go = f.querySelector('button');
+  const val = () => Number(i.value.replace(/\D/g, '')), show = () => { const n = val(), most = Math.max(...N.sets.map((s) => s.n)); if (i.value) i.value = n ? num(n) : ''; go.disabled = !n || n > 999999; say.innerHTML = !n ? T('กล่องละ 1 ใบต่อบัญชี ใส่เท่ากับจำนวนบัญชีที่อยากให้ได้', 'One a box for each account: as many as the accounts to have one') : T(`พอสำหรับ ${num(n)} บัญชี · เมมเบอร์ละประมาณ ${num(Math.round(n / m))} ใบต่อลาย<br>ครบ 4 กล่อง ไม่เกิน ${num(n * 4)} ใบ`, `Enough for ${num(n)} accounts, about ${num(Math.round(n / m))} of each member a look<br>${num(n * 4)} at most in the four boxes`) + (n < most ? `<br>${T('น้อยกว่าที่แจกไปแล้ว กล่องจะขึ้นว่าหมด', 'Fewer than are out already: the box will say it is all given')}` : ''); };
+  i.addEventListener('input', show); show(); if (matchMedia('(pointer: fine)').matches) i.focus();
+  f.onsubmit = async (e) => { e.preventDefault(); const n = val(); if (!n || go.disabled) return; go.disabled = true;
+    try { const r = await api('/ny/cap', { n }); me.ny = r.ny; me = await api('/me').catch(() => me); closeSheet(); draw(); X.toast(T(`บันทึกแล้ว กล่องละ ${num(n)} ใบ`, `Saved: ${num(n)} a box`)); }
+    catch (x) { go.disabled = false; X.toast(T('บันทึกไม่ได้ ลองใหม่อีกครั้ง', 'Could not save, try again')); } };
 }
 async function nyStop(b) {
   const off = b.dataset.v === '1'; if (off && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = T('กดอีกครั้งเพื่อหยุดแจก', 'Press again to stop them'); return; }
@@ -768,27 +781,28 @@ const fairPlay = () => `<aside class="cp-fair" role="note"><i aria-hidden="true"
    worker/cards.js, which goes by its own clock). `/me` tells all four at once, so a page left open turns a box over by itself at its hour and asks nothing. */
 const NYC = { 1: ['#6a55d6', '#2c2169'], 2: ['#ff9f7a', '#d9604e'], 3: ['#4fb4e6', '#e4457e'], 4: ['#b8436f', '#651a40'] };
 const nyBoxes = () => { const mine = me && me.packs.nyb, l = X.uid ? mine || [] : ((data && data.ny) || []).map((s) => ({ id: s.id, at: Date.parse(s.from), till: Date.parse(s.to) })); return l.length && data && nowS() < Math.max(...l.map((b) => b.till)) ? l : []; };
-const nySt = (b) => (b.k ? 'got' : nowS() < b.at ? 'soon' : nowS() > b.till ? 'over' : 'on');
-const nyReady = (p) => (p.nyoff ? 0 : (p.nyb || []).filter((b) => !b.k && b.at <= nowS() && nowS() < b.till).length);
+const nySt = (b) => (b.k ? 'got' : nowS() < b.at ? 'soon' : nowS() > b.till ? 'over' : b.gone ? 'gone' : 'on');
+const nyReady = (p) => (p.nyoff ? 0 : (p.nyb || []).filter((b) => !b.k && !b.gone && b.at <= nowS() && nowS() < b.till).length);
 const nyHm = (t) => new Date(t + 7 * 36e5).toISOString().slice(11, 16), nyHrs = (b) => T(`${nyHm(b.at)}–${nyHm(b.till)} น.`, `${nyHm(b.at)}–${nyHm(b.till)}`);
 const nyLeft = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return h ? T(`${h} ชม. ${m} นาที`, `${h} h ${m} min`) : `${m}:${String(s % 60).padStart(2, '0')}`; };
 const nyImg = (b) => `/bg/ny/box-${data.ny.find((s) => s.id === b.id).look}-1.webp`;
 function nySay(b, l) {
   const st = nySt(b), first = l.find((x) => nowS() < x.at);
-  return st === 'on' ? me && me.packs.nyoff ? T('พักแจกชั่วคราว', 'Stopped for a while') : T(`ปิดในอีก ${nyLeft(b.till - nowS())}`, `Shuts in ${nyLeft(b.till - nowS())}`) : st === 'soon' ? b === first ? T(`เปิดในอีก ${nyLeft(b.at - nowS())}`, `Opens in ${nyLeft(b.at - nowS())}`) : T('ยังไม่ถึงเวลา', 'Not yet') : st === 'got' ? T('ได้การ์ดแล้ว ✓', 'You have it ✓') : X.uid ? T('หมดเวลาแล้ว แลกกับเพื่อนได้', 'Over: swap with a friend for it') : T('หมดเวลาแล้ว', 'Over');
+  return st === 'on' ? me && me.packs.nyoff ? T('พักแจกชั่วคราว รอสักครู่', 'Stopped for a while') : T(`ปิดในอีก ${nyLeft(b.till - nowS())}`, `Shuts in ${nyLeft(b.till - nowS())}`) : st === 'soon' ? b === first ? T(`เปิดในอีก ${nyLeft(b.at - nowS())}`, `Opens in ${nyLeft(b.at - nowS())}`) : T('ยังไม่ถึงเวลา', 'Not yet') : st === 'got' ? T('ได้การ์ดแล้ว ✓', 'You have it ✓') : st === 'gone' ? T('การ์ดหมดแล้ว แลกกับเพื่อนได้', 'All given out: swap with a friend for it') : X.uid ? T('หมดเวลาแล้ว แลกกับเพื่อนได้', 'Over: swap with a friend for it') : T('หมดเวลาแล้ว', 'Over');
 }
-const nyIn = () => { const l = nyBoxes(); return `<h2>${T('กล่องของขวัญปีใหม่ 2027', 'New Year gift boxes, 2027')}</h2><p>${T('เปิดฟรี กล่องละ 1 ใบ วันที่ 1 มกราคมวันเดียว<br>แต่ละกล่องเปิดได้เฉพาะในช่วงเวลาของกล่องนั้น', 'Free, a card in each, on 1 January only.<br>Each box can be opened only in its own hours, Thai time.')}</p>
+const nyIn = () => { const l = nyBoxes(); return `<h2>${T('กล่องของขวัญปีใหม่ 2027', 'New Year gift boxes, 2027')}</h2><p>${T('เปิดฟรี กล่องละ 1 ใบ วันที่ 1 มกราคมวันเดียว<br>แต่ละกล่องเปิดได้เฉพาะในช่วงเวลาของกล่องนั้น การ์ดมีจำนวนจำกัด มาก่อนได้ก่อน', 'Free, a card in each, on 1 January only.<br>Each box can be opened only in its own hours, Thai time, while its cards last.')}</p>
     <ol>${l.map((b) => { const st = nySt(b), off = me && me.packs.nyoff; return `<li class="is-${st}"><span class="cp-nyz-p">${st === 'got' ? me.album[b.k] ? `<button data-cp="card" data-k="${esc(b.k)}" aria-label="${T('ดูการ์ด', 'See the card')}">${cardHtml(b.k)}</button>` : cardHtml(b.k) : `<img src="${nyImg(b)}" width="360" height="360" alt="">`}</span><span class="cp-nyz-t"><b>${esc(nyName(b.id))}</b><strong>${nyHrs(b)}</strong><small>${nySay(b, l)}</small></span>${st === 'on' && !off ? `<button class="cp-btn" data-cp="${X.uid ? 'nyo' : 'signin'}" data-id="${b.id}">${X.uid ? T('เปิดกล่อง', 'Open it') : T('เข้าสู่ระบบ', 'Sign in')}</button>` : ''}</li>`; }).join('')}</ol>
     <p class="cp-nyz-n">${T('พลาดกล่องไหน แลกลายนั้นกับเพื่อนได้<br>การ์ดปีใหม่แลกกันเองได้ทุกลาย 1 ใบต่อ 1 ใบ', 'Missed one? Swap with a friend for that look:<br>any New Year card for any other, one for one.')}</p>`; };
 const nyZone = () => (nyBoxes().length ? `<section class="cp-nyz">${nyIn()}</section>` : '');
 /* the hours left are written in where they stand; the boxes are drawn again only when one opens or shuts */
-let nyT = 0, nyWas = '';
+let nyT = 0, nyWas = '', nyAsked = 0;
 const nyKey = () => nyBoxes().map((b) => nySt(b)).join() + (me && me.packs.nyoff ? 'x' : '');
 function nyWatch() {
   clearTimeout(nyT); const el = root && root.querySelector('.cp-nyz'); if (!el) return; nyWas = nyKey();
   const tick = () => { if (!el.isConnected) return; const k = nyKey(), l = nyBoxes();
     if (k !== nyWas) { nyWas = k; if (!l.length) { el.remove(); return; } el.innerHTML = nyIn(); if (me) X.badge(me.packs, me.album, me.badges); }
     else [...el.querySelectorAll('li small')].forEach((s, i) => { const t = nySay(l[i], l); if (s.textContent !== t) s.textContent = t; });
+    if (me && me.packs.nyoff && !document.hidden && l.some((b) => nySt(b) === 'on') && Date.now() > nyAsked) { nyAsked = Date.now() + 40000 + Math.random() * 30000; freshen(); }   // stopped: looked at again now and then, so a page left open learns when they go on
     nyT = setTimeout(tick, document.hidden ? 5000 : 1000 - nowS() % 1000 + 20); };
   nyT = setTimeout(tick, 1000 - nowS() % 1000 + 20);
 }
@@ -797,20 +811,26 @@ function nyBox(id) {
   const b = (me.packs.nyb || []).find((x) => x.id === id), set = b && data.ny.find((x) => x.id === id); if (!b || nySt(b) !== 'on' || busy) return;
   SND.wake(); SND.load(); const pic = nyImg(b), [c1, c2] = NYC[set.look];
   const el = sheet(`<div class="cp-nyo-h"><h2>${T('เฉลิมฉลอง', 'Celebrating')} <em>2027</em></h2><p>${T('มีให้สะสม 4 ลาย 4 ช่วงเวลา <span>วันเดียวเท่านั้น</span>', 'Four looks at four times of day, <span>for one day only</span>')}</p><p class="is-s">${T('เป็นการ์ดพิเศษสำหรับปีใหม่', 'A special card for the New Year')}</p></div>
-    <div class="cp-stage"><button class="cp-nyo-b" data-cp="nyo-go" aria-label="${T('เปิดกล่อง', 'Open the box')}"><i style="background-image:url(${pic})"></i><i style="background-image:url(${pic})"></i></button><div class="cp-cards"></div></div><canvas class="cp-fx"></canvas>
+    <div class="cp-stage"><button class="cp-nyo-b${RM ? '' : ' is-wait'}" data-cp="nyo-go" aria-label="${T('เปิดกล่อง', 'Open the box')}"><i style="background-image:url(${pic})"></i><i style="background-image:url(${pic})"></i></button><div class="cp-cards"></div></div><canvas class="cp-fx"></canvas>
     <p class="cp-hint cp-nyo-w" role="status">${T(`แตะกล่องเพื่อเปิด · เปิดได้ถึง ${nyHm(b.till)} น.`, `Tap the box to open it, until ${nyHm(b.till)}`)}</p>
     <div class="cp-acts cp-after" hidden><p class="cp-hint cp-nyo-n">${nyNext(b)}</p>${shareBtns(' is-quiet', T('แชร์การ์ด', 'Share'))}<button class="cp-btn is-quiet" data-cp="close-pack">${T('ดูอัลบั้ม', 'The album')}</button><button class="cp-btn" data-cp="pack-ok">${T('ตกลง', 'Done')}</button></div>
     <button class="cp-snd" data-cp="sound" aria-label="${T('เปิดหรือปิดเสียง', 'Sound on or off')}" aria-pressed="${SND.on}">${sndIcon()}</button>`, 'is-pack is-nyo');
   el.appendChild(el.querySelector('.cp-snd')); el.appendChild(el.querySelector('.cp-fx')); { const [r, g, q] = hexRgb(c1); el.style.setProperty('--glow', `rgba(${r},${g},${q},.55)`); }
-  el._ny = { id, b, hint: el.querySelector('.cp-nyo-w').textContent };
+  const bx = el.querySelector('.cp-nyo-b'); el._ny = { id, b, hint: el.querySelector('.cp-nyo-w').textContent };
   /* the 3D card gets ready while the box is looked at, and the look's own pictures with it */
   for (const g of ['bnk', 'cgm']) for (const w of ['far', 'mid', 'front', 'mask']) new Image().src = `/bg/ny/${set.look}-${g}-${w}-1.webp`;
-  el._g3 = RM ? Promise.resolve(null) : lib3d().then((m) => (m && el.isConnected ? m.mountPack(el, el.querySelector('.cp-stage'), { box: true, colors: [c1, c2], label: '', set: '', logo: null, stick: [], font: font3(), on: nyOn(el) }) : null)).then((g) => { if (g && !el.isConnected) { g.stop(); return null; } el._gl = g; return g; }).catch(() => null);
+  el._g3 = RM ? Promise.resolve(null) : lib3d().then((m) => (m && el.isConnected ? m.mountPack(el, el.querySelector('.cp-stage'), { box: set.look, colors: [c1, c2], label: '', set: '', logo: null, stick: [], font: font3(), on: nyOn(el) }) : null)).then((g) => { if (g && (!el.isConnected || el._late)) { g.stop(); return null; } el._gl = g; if (g) bx.classList.add('is-3d'); return g; }).catch(() => null).then((g) => { bx.classList.remove('is-wait'); return g; });
+  setTimeout(() => { if (bx.classList.contains('is-wait')) { el._late = 1; bx.classList.remove('is-wait'); } }, 2600);   // a slow phone or line: the drawn box, and no wait for the other
 }
+/* the owner's number for a box is all given out (31 Dec 2026): told kindly, with when the next one opens, and never how many there were */
+const nyGone = (b) => sheet(`<img class="cp-nyg" src="${nyImg(b)}" width="360" height="360" alt=""><h2 class="cp-sh">${T('การ์ดในกล่องนี้หมดแล้ว', 'This box is all given out')}</h2><p class="cp-hint">${T(`ขอบคุณที่มาฉลองด้วยกัน<br>ลาย${esc(nyName(b.id))}แลกกับเพื่อนได้`, `Thank you for celebrating with us.<br>You can swap with a friend for ${esc(nyName(b.id))}.`)}</p>${(me.packs.nyb || []).some((x) => x.at > b.at && !x.k) ? `<p class="cp-hint"><b>${nyNext(b)}</b></p>` : ''}
+    <div class="cp-acts"><button class="cp-btn" data-cp="close">${T('ตกลง', 'OK')}</button></div>`, 'is-gift');
 const nyNext = (b) => { const n = (me.packs.nyb || []).find((x) => x.at > b.at && !x.k); return n ? T(`กล่องต่อไป ${esc(nyName(n.id))} ${nyHrs(n)}`, `Next box: ${esc(nyName(n.id))}, ${nyHrs(n)}`) : T('กล่องสุดท้ายของวันแล้ว ลายที่ยังขาดแลกกับเพื่อนได้', 'That was the last box of the day: swap with friends for the looks you miss'); };
 const nyOn = (el) => ({ pile: () => {}, toss: () => {}, hold: () => {}, free: () => {}, slip: () => {}, torn: () => {}, moved: () => {}, grid: () => allUp(el, 500), look: (l, one) => { if (!el.querySelector('.cp-tw:not(.is-off)')) twinkle(el, l, one ? 250 : 750); },
   top: (i, f) => { const s = el.querySelector('.cp-stage').getBoundingClientRect(), w = Math.min(innerWidth * .72, (s.height - 40) / 1.42, 330), at = { left: s.left + s.width / 2 - w / 2, top: s.top + s.height / 2 - 8 - w * .71, width: w, height: w * 1.42 }; twinkle(el, [{ f, ...at }], 300); sparkle(el, f, at); },
-  lost: () => { el._gl = null; el._g3 = Promise.resolve(null); if (el._list) reveal(el, el._list, true); } });
+  box: { bow: () => { SND.satin(); if (navigator.vibrate) navigator.vibrate(12); }, lid: () => { SND.lid(); nyPour(el); if (navigator.vibrate) navigator.vibrate([18, 30, 10]); } },
+  lost: () => { el._gl = null; el._g3 = Promise.resolve(null); el.querySelector('.cp-nyo-b').classList.remove('is-3d', 'is-wait'); if (el._list) reveal(el, el._list, true); } });
+const nyPour = (el) => { const q = el.querySelector('.cp-stage').getBoundingClientRect(), w = Math.min(innerWidth * .5, 210); pour(el, { left: q.left + q.width / 2 - w / 2, top: q.top + q.height * .5, width: w, box: 1 }); };
 /* everyone comes in the same minute: a call that finds the bank busy, or no line at all, is asked again by itself after a while that grows and is never the same
    for two readers. The bank keeps which card a box gave, so asking twice brings the same one */
 async function nyAsk(id, el) {
@@ -822,13 +842,14 @@ async function nyAsk(id, el) {
 }
 async function nyOpen(el) {
   if (!el || !el._ny || el._ny.go || busy) return; const { id, b, hint } = el._ny, w = el.querySelector('.cp-nyo-w'), bx = el.querySelector('.cp-nyo-b'), say = (t) => { if (el.isConnected) w.textContent = t; };
-  el._ny.go = busy = true; SND.wake(); bx.classList.add('is-go'); w.textContent = T('กำลังเปิดกล่อง…', 'Opening it…'); if (navigator.vibrate) navigator.vibrate([8, 60, 8]);
+  el._ny.go = busy = true; SND.wake(); bx.classList.add('is-go'); if (el._gl) el._gl.shake(true); w.textContent = T('กำลังเปิดกล่อง…', 'Opening it…'); if (navigator.vibrate) navigator.vibrate([8, 60, 8]);
   const slow = setTimeout(() => say(T('คนเปิดพร้อมกันเยอะ กำลังต่อคิวให้ ไม่ต้องกดซ้ำ', 'Many are opening at once: you are in the queue, no need to press again')), 2600);
   let r, err; [r] = await Promise.all([nyAsk(id, el).catch((e) => { err = e; }), new Promise((ok) => setTimeout(ok, RM ? 0 : 950))]); clearTimeout(slow); busy = false;
   if (err) {
-    bx.classList.remove('is-go'); el._ny.go = false;
+    bx.classList.remove('is-go'); el._ny.go = false; if (el._gl) el._gl.shake(false);
     if (!err.status || err.status === 429 || err.status >= 500) { say(T('คนเปิดพร้อมกันเยอะมาก กล่องยังอยู่ แตะเพื่อลองอีกครั้ง', 'Very many are opening at once. Your box is still here: tap it to try again')); return; }
     if (err.message === 'hold') return; if (err.message === 'same-box') { boxSheet(); return; }   // told by `api`
+    if (err.message === 'gone') { const x = (me.packs.nyb || []).find((q) => q.id === id); if (x) x.gone = 1; X.badge(me.packs, me.album, me.badges); draw(); if (el.isConnected) nyGone(b); return; }
     if (el.isConnected) closeSheet(); me = await api('/me').catch(() => me); draw();
     X.toast(err.message === 'over' ? T('กล่องนี้หมดเวลาแล้ว แลกลายนี้กับเพื่อนได้', 'This box has shut: swap with a friend for its card') : err.message === 'off' ? T('พักแจกชั่วคราว ลองใหม่อีกสักครู่', 'Stopped for a while: try again a little later') : err.message === 'soon' ? T('กล่องนี้ยังไม่ถึงเวลาเปิด', 'This box is not open yet') : err.message === 'verify' ? T('ยืนยันอีเมลก่อน แล้วเปิดกล่องได้เลย', 'Confirm your e-mail first, then open the box') : T('เปิดกล่องไม่ได้ ลองใหม่อีกครั้ง', "Couldn't open it, try again"));
     return;
@@ -837,9 +858,11 @@ async function nyOpen(el) {
   if (!el.isConnected) { X.toast(T('เปิดกล่องแล้ว การ์ดอยู่ในอัลบั้ม', 'Opened: the card is in your album')); return; }
   const list = el._list = pile([{ k: r.k }]); el._keys = [r.k]; w.hidden = true;
   const g = await Promise.race([el._g3, new Promise((ok) => setTimeout(() => ok(null), 1500))]); if (!el.isConnected) return;
-  const at = bx.getBoundingClientRect(); bx.classList.add('is-off'); SND.rip(); if (navigator.vibrate) navigator.vibrate([10, 30, 24]); pour(el, { left: at.left + at.width * .12, top: at.top + at.height * .42, width: at.width * .76 });
-  if (g && el._gl) g.deal(list.map((c) => ({ ...spec3(c.k), fresh: c.fresh }))).then(() => SND.swish()).catch(() => { const x = el._gl; el._gl = null; if (x) x.stop(); if (el.isConnected) reveal(el, list, true); });
-  else { if (el._gl) { el._gl.stop(); el._gl = null; } setTimeout(() => { if (el.isConnected) reveal(el, list); }, RM ? 0 : 260); }
+  /* the box opens; and whatever becomes of that, the card is up a few seconds later */
+  const flat = () => { const x = el._gl; el._gl = null; if (x) x.stop(); if (el.isConnected && !el._up) { el._up = 1; reveal(el, list, true); } };
+  bx.classList.add('is-off');
+  if (g && el._gl) { setTimeout(() => { if (el.isConnected && el.querySelector('.cp-after').hidden) flat(); }, 7000); g.deal(list.map((c) => ({ ...spec3(c.k), fresh: c.fresh }))).then(() => SND.swish()).catch(flat); }
+  else { el._late = 1; if (el._gl) { el._gl.stop(); el._gl = null; } SND.satin(); setTimeout(() => { if (!el.isConnected) return; bx.classList.add('is-up'); SND.lid(); nyPour(el); }, RM ? 0 : 420); setTimeout(() => { if (el.isConnected && !el._up) { el._up = 1; reveal(el, list); } }, RM ? 0 : 760); }
 }
 function drawPacks() {
   if (me.badges) badges();   // the badges a pack may bring are shown under its cards
@@ -847,7 +870,7 @@ function drawPacks() {
   if (!RM && packList().some((p) => p.on)) setTimeout(lib3d, 600);   // on its way before a pack is picked up
   const clips = me.lot && (me.acts || []).some((a) => a.n && a.n.wait);   // clips waiting come first of all
   const own = (clips ? actCard() + lotCard() : lotCard() + actCard()) + giftCard() + guardCard() + foundCard() + netCard();   // on a computer the owner's own figures stand in a column beside the packs
-  return `<div class="cp-cols is-packs${own ? ' has-own' : ''}">${own ? `<aside class="cp-aside">${own}</aside>` : ''}<div class="cp-main">${holdCard()}${nyZone()}${soldOut()}${actZone()}<div class="cp-packs">${packList().map((p) => `<button class="cp-pk${p.on ? ' is-on' : ''}${p.play ? ' is-play' : ''}${p.sum || p.book || p.how ? ' is-sum' : ''}" data-cp="${p.play ? p.kind === 'bx' ? 'box' : 'play' : p.pick ? 'wk-pick' : p.on ? 'open' : p.sum ? 'sum' : p.book ? 'tab' : p.how ? 'ck-how' : 'nop'}"${p.book ? ' data-v="badges"' : ''} data-kind="${p.kind}"${p.d ? ` data-d="${esc(p.d)}" data-e="${esc(p.e)}"` : ''}${p.c ? ` data-c="${esc(p.c)}" data-n="${p.each}"` : ''}
+  return `<div class="cp-cols is-packs${own ? ' has-own' : ''}">${own ? `<aside class="cp-aside">${own}</aside>` : ''}<div class="cp-main">${holdCard()}${nyNeed()}${nyZone()}${soldOut()}${actZone()}<div class="cp-packs">${packList().map((p) => `<button class="cp-pk${p.on ? ' is-on' : ''}${p.play ? ' is-play' : ''}${p.sum || p.book || p.how ? ' is-sum' : ''}" data-cp="${p.play ? p.kind === 'bx' ? 'box' : 'play' : p.pick ? 'wk-pick' : p.on ? 'open' : p.sum ? 'sum' : p.book ? 'tab' : p.how ? 'ck-how' : 'nop'}"${p.book ? ' data-v="badges"' : ''} data-kind="${p.kind}"${p.d ? ` data-d="${esc(p.d)}" data-e="${esc(p.e)}"` : ''}${p.c ? ` data-c="${esc(p.c)}" data-n="${p.each}"` : ''}
       style="--p1:${PACK_COLORS[p.kind][0]};--p2:${PACK_COLORS[p.kind][1]}">
       <span class="cp-pk-ic">${p.on && !(p.kind === 'dy' && p.pick) ? '<i class="cp-dot"></i>' : ''}${{ wk: '✦', dy: '☀\uFE0E', bx: '?', ch: '✎', cat: '🐾', ck: '📍', gift: '🎁', bd: '<img src="/bg/badges/pin-2.webp" width="110" height="110" alt="">' }[p.kind]}</span>
       <span class="cp-pk-t"><b>${p.title}${p.n > 1 ? ` ×${p.n}` : ''}</b><small>${esc(p.sub)}</small>
@@ -1095,7 +1118,7 @@ function drawTrades() {
 /* ---------- the card as a real thing (lib/three/card3d.js, the owner's word, 23 Dec 2026) ----------
  * Fetched only when a card is held up or a pack opened. A phone without WebGL, or one that loses it, keeps the CSS card. */
 let _3d = null, _can = null;
-const lib3d = () => _3d || (_3d = import('/lib/three/card3d.js?v=13').then((m) => { if (_can === null) _can = m.can3d(); return _can ? m : null; }).catch(() => { _3d = null; return null; }));   // raise v with every change to that file
+const lib3d = () => _3d || (_3d = import('/lib/three/card3d.js?v=14').then((m) => { if (_can === null) _can = m.can3d(); return _can ? m : null; }).catch(() => { _3d = null; return null; }));   // raise v with every change to that file
 const font3 = () => X.font || '"Noto Sans Thai", sans-serif';
 function spec3(k) {
   const { id, f, s } = parse(k), m = X.member(id) || { nick: id, nameTh: '' }, d = (data && data.members[id]) || {}, set = setOf(k);
@@ -2157,7 +2180,7 @@ function pour(el, at) {
   let n = 0;
   const tick = () => {
     const mist = [];
-    for (let i = 0; i < 7; i++) { const u = Math.random();
+    for (let i = 0; i < (at.box ? 0 : 7); i++) { const u = Math.random();   // no mist out of a gift box: it would lie over her face
       mist.push({ kind: 'mist', x: x0 + u * w, y: y0 + 4, vx: (u - .5) * 1.6, vy: -(2.6 + Math.random() * 2.6), s: 34 + Math.random() * 30, h: Math.min(23, Math.floor((u * 270 + n * 2) / 15) % 24),
         a: .12 + Math.random() * .07, ph: Math.random() * 6, age: 0, life: 38 + Math.random() * 22 }); }
     if (n < 26) for (let i = 0; i < (n < 6 ? 9 : 3); i++) { const a = -Math.PI / 2 + (Math.random() - .5) * 1.5, v = 7 + Math.random() * 7, sh = Math.random();
@@ -2529,6 +2552,7 @@ function onClick(e) {
   if (a === 'act-list') { actLook(actC, true); return; }
   if (a === 'act-go') { actJudge(b, b.dataset.a, { ok: true }); return; }
   if (a === 'ny-off') { nyStop(b); return; }
+  if (a === 'ny-cap') { nyCapForm(); return; }
   if (a === 'nyo') { nyBox(b.dataset.id); return; }
   if (a === 'nyo-go') { nyOpen(b.closest('.cp-ov')); return; }
   if (a === 'gift-new') { giftForm(); return; }
