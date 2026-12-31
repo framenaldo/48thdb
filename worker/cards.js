@@ -123,6 +123,7 @@ import { picture, words } from './cardog.js';
 import { dealQuiz, dealPhoto, dealShadow, dealOrder } from './quiz.js';
 import { badges, tally, uses, EVERY } from '../badges.js';
 import { ACT_HOSTS, clipOf, followAll, short } from './clips.js';
+import { unseal } from './seal.js';
 import { NOTED, SHUT, domOf, freed, gateOf, hands, known, netOf, noteIn, odd, shutTo, standOf, THROW_URL, thrown } from './gate.js';
 const DAY = 86400e3, TRADE_TTL = 7 * DAY, CAT_EVERY = 5, GIFT_MAX = 1000, GIFT_KEEP = 30;
 const GAVE_KEEP = 120 * DAY, GAVE_MIN = 3;   // one-way giving is shown to the owner from three cards on, or any at all between addresses that look alike
@@ -167,6 +168,8 @@ function fair(give, want, any) {
    `payOf` say so by themselves, since `n` stands in neither ABOVE nor BELOW). They are `D.ny`, never in `D.series`: no song set, badge, quiz or daily pack knows of them.
    Each look is a gift box everyone may open once, for its own hours of 1 January, `from` to `to` (CARD_NY in index.html), by this clock and never the reader's */
 const cnt = (x) => x.g + x.h + x.c + (x.x || 0) + (x.n || 0), nyOf = (D) => D.ny || [], anySet = (D, id) => D.series.find((s) => s.id === id) || nyOf(D).find((s) => s.id === id);
+/* the owner's number for a box, sealed: nobody can read it here (seal.js) */
+const NY_CAP = 'BGRj5Zd9hgYDo1RmSa43JNaBN8VoRDrJP0brvWZKjsjs-zG7zvqAXp6UxfIquEA1rHd3SFoTTFLd-iFMZLFcaSw.yOj_Ko-ciGf6_kSM.uTtBqaZV_fq4sX9VZL5KX1XnD01038Co2wsLsA';
 const nyOpen = (s, now = Date.now()) => now >= Date.parse(s.from), nyOver = (s, now = Date.now()) => now > Date.parse(s.to), NY_LATE = 3 * 60e3;   // who pressed in time and was kept waiting in the crowd is not turned away: so long after a box has shut on the page, the bank still takes it
 const KEY = /^[a-z][a-z0-9-]{0,31}:[a-z]+-[\w-]{1,40}:[chgxn]$/;
 const M_TH = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
@@ -288,7 +291,7 @@ const giftSt = (g, h) => (h && g.got.includes(h) ? 'had' : g.got.length >= g.n ?
 /* a check-in's card: any level, a Gold hard to come by (the owner, 26 Dec 2026; only Holo or Gold before) */
 const CK_ODDS = { c: 60, h: 38, g: 2 }, X_TOP = .01, CROWD = 40;
 export class CardBank {
-  constructor(state) { this.state = state; this.data = null; this.dataAt = 0; this.boot = crypto.randomUUID().slice(0, 8); this.moves = 0; this.sum = null; }
+  constructor(state, env) { this.state = state; this.env = env || {}; this.data = null; this.dataAt = 0; this.boot = crypto.randomUUID().slice(0, 8); this.moves = 0; this.sum = null; }
   /* how the lots stand, by a stamp that changes with every card out or back: the owner's page asks every few seconds and is sent the figures only when they moved */
   async leftNow(D) {
     const v = `${this.boot}.${this.moves}.${this.nyN || 0}`;
@@ -492,23 +495,25 @@ export class CardBank {
     const off = await this.resting(), lots = (await this.state.storage.get('lots')) || {}, ctr = (await this.state.storage.get('ctr')) || {}, all = await Promise.all(D.series.filter((s) => lots[s.id]).map((s) => this.heap(s, lots[s.id], ctr[s.id]))), on = all.filter((x) => off[x.set.id] === undefined);
     return { none: !all.length, all, sets: all.map((x) => x.set.id), rest: on.flatMap((x) => x.rest), left: on.reduce((a, x) => a + x.left, 0), xs: on.flatMap((x) => x.xs), x: all.filter((x) => x.nx).map((x) => x.set.id), ny: nyOf(D).filter((s) => nyOpen(s)).map((s) => s.id) };
   }
+  /* how many a box may give: what the owner typed, else the number sealed below, which only this Worker can open (seal.js). Opened once, before anything of a box is read */
+  async nyCap() { if (this.nyS === undefined) this.nyS = await unseal(this.env.NY_CAP || NY_CAP, 'nycap', this.env); return (await this.state.storage.get('nycap')) || this.nyS; }
   /* the New Year boxes as one reader sees them, and this clock beside them, so the page counts down by it. `nb:<reader>`: which card came out of each */
   async boxes(D, h) {
     const l = nyOf(D); if (l.every((s) => nyOver(s))) return {};   // all four till the last has shut, so a reader sees which they have and which they missed
-    const st = this.state.storage, nb = (await st.get('nb:' + h)) || {}, cap = (await st.get('nycap')) || 0, on = l.find((s) => nyOpen(s) && !nyOver(s)), off = !!(await st.get('nyoff')) || !!(on && !cap), gone = on && !nb[on.id] && cap && await this.nyOut(on.id) >= cap;   // `gone` for the box now open, and never how many
+    const st = this.state.storage, cap = await this.nyCap(), nb = (await st.get('nb:' + h)) || {}, on = l.find((s) => nyOpen(s) && !nyOver(s)), off = !!(await st.get('nyoff')) || !!(on && !cap), gone = on && !nb[on.id] && cap && await this.nyOut(on.id) >= cap;   // `gone` for the box now open, and never how many
     return { nyb: l.map((s) => ({ id: s.id, at: Date.parse(s.from), till: Date.parse(s.to), ...(nb[s.id] ? { k: nb[s.id] } : gone && s === on ? { gone: 1 } : {}) })), now: Date.now(), ...(off ? { nyoff: 1 } : {}) };
   }
   /* for the owner alone: how many of each look have been opened, and whether the boxes are stopped */
-  async nySum(D) { return { off: !!(await this.state.storage.get('nyoff')), cap: (await this.state.storage.get('nycap')) || 0, sets: await Promise.all(nyOf(D).map(async (s) => ({ id: s.id, n: await this.nyOut(s.id) }))) }; }
+  async nySum(D) { return { off: !!(await this.state.storage.get('nyoff')), cap: await this.nyCap(), sets: await Promise.all(nyOf(D).map(async (s) => ({ id: s.id, n: await this.nyOut(s.id) }))) }; }
   async nyOut(id) { return Object.values((await this.state.storage.get('lot:' + id)) || {}).reduce((a, x) => a + x, 0); }
-  /* one box opened. Cards are made as they are asked for, up to the number the owner has typed for a box (`nycap`, theirs alone; with none typed no box opens): dealt to the member who has gone out least so far, by chance among those level, and never one
+  /* one box opened. Cards are made as they are asked for, up to the owner's number for a box (`nyCap`, theirs alone; with none no box opens): dealt to the member who has gone out least so far, by chance among those level, and never one
      this reader has from another box while there is anyone else. Everything is read and written in one go with nothing waited for in between but the storage, one reader
      after another (`nyLine`), and `nb:` is written with the card: asked again, after a dropped line or a second tap, the same card is told, never a second given */
   nyTake(D, h, id, o) { const go = () => this.nyGive(D, h, id, o); return (this.nyLine = (this.nyLine || Promise.resolve()).then(go, go)); }
   async nyGive(D, h, id, o) {
-    const st = this.state.storage, set = nyOf(D).find((s) => s.id === id); if (!set) return [{ error: 'bad' }, 400];
+    const st = this.state.storage, set = nyOf(D).find((s) => s.id === id); if (!set) return [{ error: 'bad' }, 400]; const cap = await this.nyCap();
     const nb = (await st.get('nb:' + h)) || {}, u = await this.user(h); if (nb[id]) return [{ k: nb[id], again: 1, album: u.c }];
-    if (!nyOpen(set)) return [{ error: 'soon', from: Date.parse(set.from), now: Date.now() }, 409]; if (nyOver(set, Date.now() - NY_LATE)) return [{ error: 'over' }, 409]; const cap = (await st.get('nycap')) || 0; if (!cap || await st.get('nyoff')) return [{ error: 'off' }, 409];
+    if (!nyOpen(set)) return [{ error: 'soon', from: Date.parse(set.from), now: Date.now() }, 409]; if (nyOver(set, Date.now() - NY_LATE)) return [{ error: 'over' }, 409]; if (!cap || await st.get('nyoff')) return [{ error: 'off' }, 409];
     const out = (await st.get('lot:' + id)) || {}; if (Object.values(out).reduce((a, x) => a + x, 0) >= cap) return [{ error: 'gone' }, 409];
     const back = (await st.get('back:' + id)) || {}, had = new Set(Object.values(nb).map((k) => k.split(':')[1])), n = (m) => out[`${id}:${m}:n`] || 0;
     const free = set.members.filter((m) => !had.has(m)), low = Math.min(...free.map(n)), at = free.filter((m) => n(m) === low), k = `${id}:${at[Math.floor(Math.random() * at.length)]}:n`, { no } = this.take({ k, n: 1, out, back });
@@ -658,6 +663,7 @@ export class CardBank {
       const o = { give: t.give, want: t.want, any: t.any || '' };
       return say({ ...o, ...words(o, await this.site()), data: url.searchParams.has('d') ? await this.site() : undefined });
     }
+    if (path === '/ny/ok') return say({ ok: !!(await this.nyCap()) && !(await this.state.storage.get('nyoff')) });   // the boxes will open or not, never a figure: looked at after a deploy
     if (path === '/sets') {   // which sets are out, for the plain pages search engines read (scripts/make-card-pages.mjs): their names, never a figure
       const D = await this.site(); return say({ sets: (await this.lot(D)).sets });
     }
@@ -1221,12 +1227,13 @@ export async function cardsRoute(request, env, url, o) {
   const byIp = () => tooFast(env.RATE_IP, request.headers.get('cf-connecting-ip') || '-');
   try {
     if (sub === '/back/ok') return say(await backOk(env));   // the safety net holds or not, never a figure (cardback.js)
-    if ((sub === '/img' || sub === '/sets' || /^\/(peek|og)\//.test(sub)) && await byIp()) return slow();
+    if ((sub === '/img' || sub === '/sets' || sub === '/ny/ok' || /^\/(peek|og)\//.test(sub)) && await byIp()) return slow();
     if (sub === '/img') return bank.fetch(`https://bank/img?t=${encodeURIComponent(url.searchParams.get('t') || '')}`);
     const seen = /^\/(?:peek|og)\/([A-Z0-9]{8})(?:\.jpg)?$/.exec(sub);
     if (seen && sub.startsWith('/peek')) { const r = await bank.fetch(`https://bank/peek?c=${seen[1]}`); return say(await r.json(), r.status); }
     if (seen) return await offerPicture(request, env, url, bank, seen[1]);
     if (sub === '/' ) return say({ error: 'POST or GET a part' }, 405);   // the page asks this to know the bank is there
+    if (sub === '/ny/ok') { const r = await bank.fetch('https://bank/ny/ok'); return say(await r.json(), r.status); }
     if (sub === '/sets') { const r = await bank.fetch('https://bank/sets'); return say(await r.json(), r.status); }
     const claims = await o.claims(request);
     if (!claims || (claims.firebase && claims.firebase.sign_in_provider === 'anonymous')) {
