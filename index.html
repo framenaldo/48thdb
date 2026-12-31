@@ -8053,6 +8053,12 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
   .is-bye b{ display:block; font-size:23px; font-weight:600; line-height:1.3; } .is-bye p{ margin:4px 0 22px; font-size:17px; line-height:1.5; color:var(--ink-soft); text-wrap:balance; }
   .is-bye button{ display:block; width:100%; min-height:48px; border:0; border-radius:999px; font:inherit; font-size:16px; font-weight:600; cursor:pointer; transition:scale .12s; } .is-bye button:active{ scale:.97; }
   .bye-stay{ background:#E4457E; color:#fff; } .bye-go{ margin-top:4px; background:none; color:var(--ink-soft); }
+  /* a word before an account is made at a mail service not known to the site */
+  .is-far .share-panel{ width:min(360px, calc(100% - 40px)); padding:26px 22px 14px; } .is-far b{ font-size:21px; text-wrap:balance; }
+  .is-far .far-m{ margin:4px 0 0; font-size:15px; font-weight:600; color:var(--ink); overflow-wrap:anywhere; }
+  .is-far p{ margin:14px 0 0; font-size:15px; line-height:1.6; text-wrap:pretty; } .is-far p.far-ok{ margin:8px 0 20px; font-size:14px; }
+  .is-far p span{ display:inline-block; }   /* Thai is broken between phrases, not inside one */
+  .is-far .far-gg{ display:flex; align-items:center; justify-content:center; gap:8px; margin-top:8px; background:none; border:1.5px solid var(--line); color:var(--ink); }
   @media (prefers-reduced-motion:reduce){ .is-bye .share-panel{ transform:none; transition:opacity .18s ease; } }
   .meow-sheet .share-panel{ padding-bottom:calc(16px + env(safe-area-inset-bottom)); }
   .meow-room{ position:relative; height:132px; margin:0 0 10px; border-radius:var(--r-card); overflow:hidden; border:1.5px solid var(--line); isolation:isolate;
@@ -33143,6 +33149,40 @@ function bindVerify(){
     if(!document.hidden && _vfSent && await vfLook().catch(() => false) && card.isConnected){ document.removeEventListener('visibilitychange', back); done(); } };
   document.addEventListener('visibilitychange', back);
 }
+/* Before an account is made with an e-mail at a service not known to the site, the reader is told what may come of a throw-away address
+   (the owner, 31 Dec 2026): it may be stopped from opening packs, and its cards may be taken back. Told, never turned away. Known services are those of
+   `DOMS` in worker/gate.js (change both), so with Gmail and the like nobody sees it, nor does an address not typed whole: Firebase says so by itself. */
+const MAIL_KNOWN = new Set(('gmail.com googlemail.com icloud.com me.com mac.com outlook.com outlook.co.th hotmail.com hotmail.co.th hotmail.co.uk hotmail.co.jp hotmail.fr live.com live.co.th live.jp live.co.uk '
+  + 'msn.com windowslive.com passport.com yahoo.com yahoo.co.th yahoo.co.jp yahoo.co.uk yahoo.com.sg yahoo.com.hk yahoo.com.tw yahoo.co.id ymail.com rocketmail.com ku.th kkumail.com').split(' '));
+const mailFar = m => { const d = (/^[^\s@]+@((?:[^\s@.]+\.)+[^\s@.]{2,})$/.exec(m) || [])[1]; return !!d && !MAIL_KNOWN.has(d.toLowerCase()) && !/(^|\.)ac\.th$/i.test(d); };
+let _farOk = '';   // the address the reader chose to go on with: not asked about again
+function openFarMail(email, go){
+  const en = isEN(), el = document.createElement('div'), t0 = Date.now(); closeShareSheet();
+  el.className = 'share-sheet is-bye is-far';
+  el.innerHTML = `<div class="share-back"></div>
+    <div class="share-panel" role="alertdialog" aria-modal="true" aria-labelledby="far-t" aria-describedby="far-d" data-noloc><b id="far-t">${en ? 'Is this a temporary e-mail?' : 'ใช้อีเมลชั่วคราวอยู่หรือเปล่า?'}</b>
+      <p class="far-m">${escapeHtml(email)}</p>
+      <div id="far-d"><p>${en ? 'An account made with a temporary e-mail may be stopped from opening card packs, and its cards may be taken back. Please think it over before you decide.'
+        : '<span>บัญชีที่สมัครด้วยอีเมลชั่วคราว</span> <span>อาจถูกพักไม่ให้เปิดซองการ์ด</span> <span>และอาจถูกดึงการ์ดคืน</span><br><span>โปรดคิดดี ๆ ก่อนตัดสินใจ</span>'}</p>
+      <p class="far-ok">${en ? 'If this is the e-mail you really use, go ahead.' : 'ถ้าเป็นอีเมลที่ใช้จริง สมัครต่อได้เลย'}</p></div>
+      <button type="button" class="bye-stay" data-far="edit">${en ? 'Use another e-mail' : 'เปลี่ยนอีเมล'}</button>
+      <button type="button" class="far-gg" data-far="google">${en ? 'Sign up with Google' : 'สมัครด้วย Google'}</button>
+      <button type="button" class="bye-go" data-far="go">${en ? 'Go on with this e-mail' : 'ใช้อีเมลนี้ต่อ'}</button></div>`;
+  document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show')); el.querySelector('.bye-stay').focus({ preventScroll:true });
+  const edit = () => { closeShareSheet(); const box = document.getElementById('auth-email-input'); if(box) box.focus(); };
+  el.addEventListener('keydown', e => {
+    if(e.key === 'Escape'){ e.stopPropagation(); edit(); return; }
+    if(e.key !== 'Tab') return;
+    const l = [...el.querySelectorAll('button')], i = l.indexOf(document.activeElement); e.preventDefault(); l[(i + (e.shiftKey ? l.length - 1 : 1)) % l.length].focus();
+  });
+  el.addEventListener('click', e => {
+    const b = e.target.closest('[data-far]'); if(!b || Date.now() - t0 < 500) return;   // the second tap of a double press on the button behind
+    if(b.dataset.far === 'edit'){ edit(); return; }
+    closeShareSheet();
+    if(b.dataset.far === 'go'){ _farOk = email; go(); return; }
+    const g = document.getElementById('google-signin-btn'); if(g) g.click();   // in the same press, or Safari keeps Google's window shut
+  });
+}
 function renderAuth(){
   if(typeof fbAuth !== 'undefined' && fbAuth && halfIn(fbAuth.currentUser)) return renderVerify();
   const mode = state.authMode || 'signin';
@@ -36446,6 +36486,7 @@ function attachMainEvents(){
           const again = (document.getElementById('auth-password2-input')||{}).value || '';
           if(password.length < 6) throw { message:'รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร' };
           if(password !== again) throw { message:'รหัสผ่านทั้งสองช่องไม่ตรงกัน' };
+          if(email !== _farOk && mailFar(email)){ authBtn.disabled = false; authBtn.textContent = 'สร้างบัญชี'; openFarMail(email, () => { const b = document.getElementById('auth-submit-btn'); if(b) b.click(); }); return; }
         }
         const cred = firebase.auth.EmailAuthProvider.credential(email, password);
         if(mode==='signup' && fbAuth.currentUser && fbAuth.currentUser.isAnonymous){
