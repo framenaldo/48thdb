@@ -17,7 +17,7 @@ let s, r;
 
 /* what the badges ask for */
 const every = badges(data, data.series.map((x) => x.id), true), all = every.filter((b) => b.fam !== 'oshi'), by = Object.fromEntries(all.map((b) => [b.id, b])), T = (keys, did) => Object.fromEntries(tally(all, keys, did).map((b) => [b.id, b]));
-ok(all.length === 144 && new Set(all.map((b) => b.id)).size === 144, '144 badges, each its own'); ok(!badges(data, ['kimi'], false).some((b) => b.id === 'first-x'), 'no Center out: none is asked for');
+ok(all.length === 145 && new Set(all.map((b) => b.id)).size === 145, '145 badges, each its own'); ok(!badges(data, ['kimi'], false).some((b) => b.id === 'first-x'), 'no Center out: none is asked for');
 ok(T(song('s2565')).s2565 === undefined && T(song('s2565'))['song-s2565'].got && !T(song('s2565').slice(1))['song-s2565'].got, 'a song needs everyone in it');
 ok(!T(S('cnx').members.map((m) => `cnx:${m}:x`))['song-cnx'].have, 'a Center fills no place in a song'); ok(T(['cnx:cgm-prae:x'])['first-x'].got, 'but it is a first Center');
 ok(all.every((b) => { const full = data.series.flatMap((q) => q.members.flatMap((m) => [...'chg'].map((f) => `${q.id}:${m}:${f}`))).concat('cnx:cgm-prae:x'), t = tally([b], full, ['oshi', 'bday', 'swap', 'give', 'ace', 'cat', 'act', 'ny', ...[...Array(10)].map((_, i) => 'ev' + (i + 1))])[0]; return t.full && (b.fam === 'secret' || b.alone || uses(b, full).length === b.steps[0]); }), 'every badge can be had, and knows the cards it stands on');
