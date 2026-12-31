@@ -1416,16 +1416,51 @@ function actEndAsk(c) {
 /* the same reader once more (the owner, 29 Dec 2026): which time this is, and the clip before it with why it was turned down */
 const actTry = (x) => (x.tries > 1 ? `<span class="cp-act-n">${T(`ส่งครั้งที่ ${num(x.tries)}`, `Sent ${num(x.tries)} times`)}</span>` : '');
 const actOld = (x) => { const o = x.tries > 1 && (x.old || [])[x.old.length - 1]; if (!o) return ''; const same = o.url === x.url;
-  return `<div class="cp-act-o"><b>${T('ครั้งก่อนไม่ผ่าน', 'Turned down before')}</b>${o.why ? `<span data-noloc>${esc(o.why)}</span>` : `<span>${T('ไม่ได้เขียนเหตุผลไว้', 'No reason was given')}</span>`}${same ? `<em>${T('รอบนี้ส่งลิงก์เดิมมา', 'The same link this time')}</em>` : actSafe(o.url) ? `<a href="${esc(o.url)}" target="_blank" rel="noopener noreferrer nofollow">${T('ดูคลิปครั้งก่อน', 'See the clip before')}</a>` : ''}</div>`; };
+  return `<div class="cp-act-o"><b>${T('ครั้งก่อนไม่ผ่าน', 'Turned down before')}</b>${o.why ? `<span data-noloc>${esc(o.why)}</span>` : `<span>${T('ไม่ได้เขียนเหตุผลไว้', 'No reason was given')}</span>`}${same ? `<em>${T('รอบนี้ส่งลิงก์เดิมมา', 'The same link this time')}</em>` : `${o.same ? `<em>${T('รอบนี้ส่งคลิปเดิมมา แต่คนละลิงก์', 'The same clip this time, by another link')}</em>` : ''}${actLink(o, T('ดูคลิปครั้งก่อน', 'See the clip before'))}`}</div>`; };
+/* a clip's link, with whose channel it is on once that is known, and the link as it was sent (the owner, 31 Dec 2026) */
+const actName = (x) => (x.n ? `<span data-noloc>${actWhere(x.url) === 'Facebook' ? '' : '@'}${esc(x.n)}</span>` : ''), actText = (x) => `<span data-noloc>${esc(String(x.url || '').replace(/^https:\/\/(www\.)?/, ''))}</span>`;
+const actLink = (x, t) => (actSafe(x.url) ? `<a class="cp-act-l" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer nofollow"><b>${t} · ${x.n ? actName(x) : actWhere(x.url)}</b><small>${actText(x)}</small></a>` : '');
+const actWho = (x, act) => `<b data-noloc>${esc(x.m || T('ไม่ทราบอีเมล', 'No address'))}</b><small>${giftDay(x.at)}${act ? ` · <span data-noloc>${esc(actSay(act))}</span>` : ''}</small>`;
+const actDone = (x, act) => `<div class="cp-act-d">${x.k ? cardHtml(x.k) : `<i aria-hidden="true">${x.st === 'wait' ? '…' : '✕'}</i>`}<div class="cp-act-x">${actWho(x, act)}${actTry(x)}<span>${x.st === 'wait' ? T('รอตรวจ', 'Waiting') : x.st === 'ok' ? `${T('ผ่าน', 'Passed')} · ${FIN[parse(x.k).f][0]} <span data-noloc>${esc(X.nick(X.member(parse(x.k).id)))} · ${esc(setName(setOf(x.k)))}</span>` : `${x.past ? T('ไม่ผ่านรอบก่อน', 'Turned down before') : T('ไม่ผ่าน', 'Turned down')}${x.why ? ` · <span data-noloc>${esc(x.why)}</span>` : ''}`}</span>${actLink(x, T('ดูคลิป', 'See the clip'))}</div></div>`;
 async function actLook(c, still) {
   actC = c; const a = me.acts.find((x) => x.c === c);
   if (!still) { sheet(`<h2 class="cp-sh">${T('ตรวจคลิป', 'Look at clips')}</h2><p class="cp-hint">${T('กำลังโหลด…', 'Loading…')}</p>`, 'is-act is-list'); try { actGot = await api('/act/list?c=' + c); } catch (e) { closeSheet(); X.toast(T('โหลดไม่ได้ ลองใหม่อีกครั้ง', 'Could not load it, try again')); return; } }
-  const w = actGot.list.filter((x) => x.st === 'wait'), d = actGot.list.filter((x) => x.st !== 'wait'), who = (x) => `<b data-noloc>${esc(x.m || T('ไม่ทราบอีเมล', 'No address'))}</b><small>${giftDay(x.at)}</small>`;
-  sheet(`<h2 class="cp-sh">${T('ตรวจคลิป', 'Look at clips')}</h2><p class="cp-hint"><span data-noloc>${esc(actSay(a.name))}</span></p>${actFrom(a)}<p class="cp-act-g">${T('การ์ดที่สุ่มให้ได้', 'Cards to draw from')} <b>${FIN.g[1]} Gold ${num(actGot.stock.g)}</b> <b>${FIN.h[1]} Holo ${num(actGot.stock.h)}</b></p>
-    ${w.length ? w.map((x) => `<div class="cp-act-i"><div class="cp-act-w">${who(x)}${actTry(x)}</div>${x.twin ? `<p class="cp-act-t">${T('มีอีกบัญชีส่งลิงก์เดียวกัน', 'Another account sent the same link')}</p>` : ''}${actOld(x)}
-      <a class="cp-act-a" href="${actSafe(x.url) ? esc(x.url) : '#'}" target="_blank" rel="noopener noreferrer nofollow"><b>▶ ${T(`เปิดคลิปใน ${actWhere(x.url)}`, `Open on ${actWhere(x.url)}`)}</b><small data-noloc>${esc(x.url.replace(/^https:\/\/(www\.)?/, ''))}</small></a>
+  const el = sheet(`<h2 class="cp-sh">${T('ตรวจคลิป', 'Look at clips')}</h2><p class="cp-hint"><span data-noloc>${esc(actSay(a.name))}</span></p>${actFrom(a)}<p class="cp-act-g">${T('การ์ดที่สุ่มให้ได้', 'Cards to draw from')} <b>${FIN.g[1]} Gold ${num(actGot.stock.g)}</b> <b>${FIN.h[1]} Holo ${num(actGot.stock.h)}</b></p>
+    <form class="cp-gf cp-act-q" novalidate><label for="cp-act-q">${T('เช็กว่าคลิปนี้เคยส่งมาไหม', 'Has this clip been sent before?')}</label><div><input id="cp-act-q" name="url" type="text" inputmode="url" maxlength="600" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${T('วางลิงก์คลิป', 'Paste its link')}"><button class="cp-btn">${T('เช็ก', 'Check')}</button></div><div class="cp-act-qr" aria-live="polite"></div></form>
+    <div class="cp-act-ls">${actRows()}</div>`, 'is-act is-list'), f = el.querySelector('form');
+  kbFit(el, f.elements.url); f.onsubmit = (e) => { e.preventDefault(); actFind(f); };
+  if (!still && actGot.ask) actRead = actNames(c);
+}
+function actRows() {
+  const w = actGot.list.filter((x) => x.st === 'wait'), d = actGot.list.filter((x) => x.st !== 'wait');
+  return `${w.length ? w.map((x) => `<div class="cp-act-i"><div class="cp-act-w">${actWho(x)}${actTry(x)}</div>${x.twin ? `<p class="cp-act-t">${T('มีอีกบัญชีส่งคลิปเดียวกัน', 'Another account sent the same clip')}</p>` : ''}${actOld(x)}
+      <a class="cp-act-a" href="${actSafe(x.url) ? esc(x.url) : '#'}" target="_blank" rel="noopener noreferrer nofollow"><b>▶ ${T(`เปิดคลิปใน ${actWhere(x.url)}`, `Open on ${actWhere(x.url)}`)}</b><small>${x.n ? actName(x) + ' · ' : ''}${actText(x)}</small></a>
       <div class="cp-gv-a"><button class="cp-btn" data-cp="act-ok" data-a="${x.a}">${T('ผ่าน', 'Pass')}</button><button class="cp-btn is-quiet" data-cp="act-no" data-a="${x.a}">${T('ไม่ผ่าน', 'Turn down')}</button></div></div>`).join('') : `<p class="cp-empty">${T('ไม่มีคลิปรอตรวจ', 'No clip is waiting')}</p>`}
-    ${d.length ? `<h3 class="cp-step">${T(`ตรวจแล้ว ${num(d.length)}`, `Answered ${num(d.length)}`)}</h3>${d.map((x) => `<div class="cp-act-d">${x.k ? cardHtml(x.k) : '<i aria-hidden="true">✕</i>'}<div class="cp-act-x">${who(x)}${actTry(x)}<span>${x.st === 'ok' ? `${T('ผ่าน', 'Passed')} · ${FIN[parse(x.k).f][0]} <span data-noloc>${esc(X.nick(X.member(parse(x.k).id)))} · ${esc(setName(setOf(x.k)))}</span>` : `${T('ไม่ผ่าน', 'Turned down')}${x.why ? ` · <span data-noloc>${esc(x.why)}</span>` : ''}`}</span>${actSafe(x.url) ? `<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer nofollow">${T('ดูคลิป', 'See the clip')}</a>` : ''}</div></div>`).join('')}` : ''}`, 'is-act is-list');
+    ${d.length ? `<h3 class="cp-step">${T(`ตรวจแล้ว ${num(d.length)}`, `Answered ${num(d.length)}`)}</h3>${d.map((x) => actDone(x)).join('')}` : ''}`;
+}
+/* the short links not followed yet: the bank does some at a time and the list, already open, is told as they come. Only what is known of the links changes, never an answer given meanwhile */
+let actRead = Promise.resolve();
+async function actNames(c) {
+  try {
+    for (let i = 0; i < 20; i++) {
+      const r = await api('/act/names', { c }), by = new Map(r.list.map((x) => [x.a + x.at, x]));
+      if (actC !== c || !actGot) return;
+      for (const x of actGot.list) { const y = by.get(x.a + x.at); if (y) { if (y.n) x.n = y.n; x.twin = y.twin; if (y.old) x.old = y.old; } }
+      const el = document.querySelector('.cp-ov.is-list .cp-act-ls'), h = actRows(); if (el && el._h !== h) { el.innerHTML = h; el._h = h; }
+      if (!r.ask) return;
+    }
+  } catch (e) { /* the list stands as it is */ }
+}
+async function actFind(f) {
+  const box = f.querySelector('.cp-act-qr'), go = f.querySelector('button'), u = f.elements.url.value.trim(), say = (t) => { box.innerHTML = `<p>${t}</p>`; }; if (!u) { f.elements.url.focus(); return; }
+  go.disabled = true; say(T('กำลังเช็ก…', 'Checking…')); f.elements.url.blur();
+  try {
+    await actRead; const r = await api('/act/find', { url: u });
+    box.innerHTML = `<p class="${r.hits.length ? 'is-had' : ''}"><b>${r.hits.length ? T(`เคยส่งมาแล้ว ${num(r.hits.length)} ครั้ง`, `Sent before: ${num(r.hits.length)}`) : T('ไม่พบคลิปนี้ในรายการที่ส่งมา', 'Not among the clips sent')}</b>${r.n ? ` · ${actName({ n: r.n, url: u })}` : ''}</p>
+      ${r.hits.map((x) => actDone(x, x.name)).join('')}${r.read ? '' : `<small>${T('อ่านไม่ออกว่าลิงก์นี้เป็นคลิปไหน จึงเทียบได้แค่ตัวลิงก์ ลองวางลิงก์เต็มจากเบราว์เซอร์', 'Could not tell which clip this link is, so only the link itself was compared. Try the full link from a browser')}</small>`}
+      ${r.left ? `<small>${T(`มี ${num(r.left)} ลิงก์ที่ส่งมาแล้วเปิดอ่านไม่ได้ จึงยังไม่ได้เทียบ`, `${num(r.left)} of the links sent could not be read, so they were not compared`)}</small>` : ''}`;
+  } catch (e) { say(e.message === 'link' ? T('ลิงก์นี้ใช้ไม่ได้ ก๊อปลิงก์คลิปจากแอปมาวางอีกครั้ง', 'That link will not do: copy it from the app once more') : T('เช็กไม่ได้ ลองใหม่อีกครั้ง', 'Could not check it, try again')); }
+  go.disabled = false;
 }
 /* passed: a card is drawn by the bank, Gold and Holo together, and is theirs at once (the owner, 28 Dec 2026: drawn, not picked) */
 function actAsk(a) {
