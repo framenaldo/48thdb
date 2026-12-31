@@ -5,9 +5,16 @@
  * hidden. The sockets hibernate: a ping every 45 s is answered by the runtime without waking the object
  * (setWebSocketAutoResponse), and its time tells a live page from one a phone froze without closing.
  * GET /online (no Upgrade) answers the owner's sign-in only: people (devices), of them looking right now (a tab in
- * front), and the screens they are on. Nothing is stored; the count is the sockets open at that moment. */
+ * front), and the screens they are on; the count is the sockets open at that moment.
+ *
+ * The most at once is kept (the owner's word, 1 Jan 2027): one small row a day of Thailand's, `d:<date>`, and the highest of all, `top`. Figures
+ * only, never who. A look is taken every minute (the Worker's cron, onlineTick) and as pages open, 15 s apart at the least, so a crowd
+ * that comes between two minutes is seen too. A row is { p: most people, l: how many of them were looking then, at: when, m: most looking, mt: when,
+ * h: the most people in each hour of the day (null: not looked at) }. */
 
 const FRESH = 120000;   // a socket counts while its last ping is under two minutes old
+const LOOK_GAP = 15000, DAYS_SHOWN = 14;
+const bkk = (ms) => new Date(ms + 7 * 3600000);
 
 export class Online {
   constructor(state) {
@@ -16,11 +23,33 @@ export class Online {
   }
   async fetch(request) {
     const url = new URL(request.url);
-    if (url.pathname === '/count') return Response.json(this.count());
+    if (url.pathname === '/count') { const c = this.count(); await this.keep(c).catch(() => {}); return Response.json({ ...c, high: await this.high().catch(() => null) }); }
+    if (url.pathname === '/tick') { await this.keep(this.count()); return new Response(null, { status: 204 }); }
     const pair = new WebSocketPair();
     this.state.acceptWebSocket(pair[1]);
     pair[1].serializeAttachment({ d: request.headers.get('x-d'), v: request.headers.get('x-v') || '', h: 0, at: Date.now() });
+    if (Date.now() - (this.looked || 0) >= LOOK_GAP) this.state.waitUntil(this.keep(this.count()).catch((e) => console.log('online high', String(e))));
     return new Response(null, { status: 101, webSocket: pair[0] });
+  }
+  /* the day's row, written only when something in it is higher than before */
+  async keep(c) {
+    this.looked = c.at;
+    if (!c.people) return;
+    const st = this.state.storage, t = bkk(c.at), key = 'd:' + t.toISOString().slice(0, 10), hour = t.getUTCHours();
+    const d = (await st.get(key)) || { p: 0, l: 0, at: 0, m: 0, mt: 0, h: Array(24).fill(null) }, put = {};
+    if (c.people > (d.h[hour] || 0)) { d.h[hour] = c.people; put[key] = d; }
+    if (c.look > d.m) { d.m = c.look; d.mt = c.at; put[key] = d; }
+    if (c.people > d.p) {
+      d.p = c.people; d.l = c.look; d.at = c.at; put[key] = d;
+      const top = await st.get('top');
+      if (!top || c.people > top.p) put.top = { p: d.p, l: d.l, at: d.at };
+    }
+    if (!(await st.get('since'))) put.since = c.at;
+    if (Object.keys(put).length) await st.put(put);
+  }
+  async high() {
+    const st = this.state.storage, days = [...(await st.list({ prefix: 'd:', reverse: true, limit: DAYS_SHOWN }))].map(([k, d]) => [k.slice(2), d]);
+    return { since: (await st.get('since')) || null, top: (await st.get('top')) || null, days };
   }
   count() {
     const now = Date.now(), devs = new Map();
@@ -53,6 +82,9 @@ export class Online {
   webSocketClose(ws, code) { try { ws.close(code === 1005 || code === 1006 ? 1000 : code, 'bye'); } catch (e) {} }
   webSocketError() {}
 }
+
+/* every minute, from the Worker's cron */
+export async function onlineTick(env) { if (env.ONLINE) await env.ONLINE.get(env.ONLINE.idFromName('site')).fetch('https://online/tick'); }
 
 /* /online: the page's socket (Upgrade, ?d=<device id>&v=<screen>), or the owner's count. */
 export async function onlineRoute(request, env, url, { owner, headers }) {

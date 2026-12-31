@@ -31,7 +31,7 @@ import { pushRoute, pushTick, clipTick } from './push.js';
 import { checkinRoute } from './checkin.js';
 import { roomRoute } from './room.js';
 import { socialRoute } from './social.js';
-import { onlineRoute } from './online.js';
+import { onlineRoute, onlineTick } from './online.js';
 import { campaignRoute, campaignTick } from './campaign.js';
 import { cardsRoute } from './cards.js';
 import { backTick, oldTick, BACK_CRON } from './cardback.js';
@@ -1139,7 +1139,7 @@ export default {
     if (event.cron === PUSH_CRON) { ctx.waitUntil(pushTick(env, event.scheduledTime).catch(() => {})); ctx.waitUntil(clipTick(env).catch((e) => console.log('clips', String(e)))); return; }
     if (event.cron === CHECK_CRON) { ctx.waitUntil(checkClock(env)); return; }
     if (event.cron === BACK_CRON) { ctx.waitUntil(backTick(env, event.scheduledTime).catch((e) => console.log('card back', String(e)))); return; }   // the cards' copies (cardback.js)
-    if (event.cron !== MAIN_CRON) { ctx.waitUntil(tlScan(env).catch(() => {})); return; }
+    if (event.cron !== MAIN_CRON) { ctx.waitUntil(tlScan(env).catch(() => {})); ctx.waitUntil(onlineTick(env).catch((e) => console.log('online tick', String(e)))); return; }   // and a look at how many are on the site (online.js)
     const at = new Date(event.scheduledTime);
     const h = at.getUTCHours();
     if (h >= 10 && h <= 16) ctx.waitUntil(check(true, env).catch(() => {}));
