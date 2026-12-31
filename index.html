@@ -17157,19 +17157,68 @@ function liftProfileFacts(m){
   return changed;
 }
 
+/* The whole list in one document, ge/members (31 Dec 2026). Firestore bills by the document read, and every opening of the site used to
+   read all 158 of them, about 165 reads in all. The page listens to `ge` anyway, so a reader now gets the list with it, for one read.
+   The members' own documents stay the only truth: the owner's device always reads those, and writes this copy of them again after each
+   edit (membersChanged) and whenever it finds, as it opens the site, that the two differ (an edit made in the Firebase console or by a
+   script reaches readers then). With no such document, or one that is not whole, readers read every member's own, as before. */
+const MEMBERS_ONE = 'members';
+let _memOne = null, _geTold = null;   // the document as the listener last had it
+const geFirst = new Promise(r => { _geTold = r; });   // the listener has answered, or cannot
+function membersOne(){
+  try{ const l = JSON.parse(_memOne.list);
+    return Array.isArray(l) && l.length && l.length === _memOne.n && l.every(m => m && typeof m.id === 'string' && m.id) ? l : null; }catch(e){ return null; }
+}
+/* Every member's own document, from the server or not at all: cut off, Firestore answers from its own copy and no error, and read as "nothing
+   is stored" that would have had the owner's device write the page's list over everything they had edited. */
+async function readMembers(){
+  const l = (await fbDb.collection('members').get({ source:'server' })).docs.map(d => d.data());
+  l.forEach(m => ['gen', 'height'].forEach(k => { if(typeof m[k] === 'string') m[k] = +m[k] || null; }));   // numbers, printed as they are
+  return l;
+}
+const membersById = l => l.slice().sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+async function writeMembersOne(){
+  const ref = fbDb.collection('ge').doc(MEMBERS_ONE), revOf = d => d.exists ? +d.data().rev || 0 : 0;
+  for(let i = 0; i < 4; i++){
+    const rev = revOf(await ref.get({ source:'server' })), l = membersById(await readMembers());
+    const list = JSON.stringify(l), fits = l.length && list.length < 3e5;   // a document holds 1 MB; past that readers go back to the members' own
+    // another device of the owner's wrote one meanwhile: the list just read may be older than theirs, so it is read again
+    if(await fbDb.runTransaction(async t => { if(revOf(await t.get(ref)) !== rev) return false;
+      t.set(ref, { rev:rev + 1, n:fits ? l.length : 0, list:fits ? list : '', at:firebase.firestore.FieldValue.serverTimestamp() }); return true; })) return;
+  }
+  throw new Error('busy');
+}
+let _memSend = null, _memAgain = false, _memT = 0, _memTry = 0;
+function membersChanged(){   // the owner's device only; one at a time, and asked again when the line drops
+  if(!state.isOwner) return;
+  clearTimeout(_memT);
+  if(_memSend){ _memAgain = true; return; }
+  _memSend = writeMembersOne().then(() => { _memTry = 0; }, e => { console.warn('members in one', e);
+    if(e.code !== 'permission-denied' && _memTry < 5) _memT = setTimeout(membersChanged, 5e3 * 3 ** _memTry++); })
+    .then(() => { _memSend = null; if(_memAgain){ _memAgain = false; membersChanged(); } });
+}
+/* Before the owner writes a member: the stored list, if this visit has only had a reader's copy of it so far. */
+async function ownerMembers(){
+  if(_membersAs === 'owner') return true;
+  try{ state.members = await loadMembers(); _membersAs = 'owner'; learnNames(); return true; }catch(e){ return false; }
+}
+
 async function loadMembers(){
-  const snap = await fbDb.collection('members').get();
-  // cut off, Firestore answers with its own empty copy and no error: read as "nothing is stored", it would have had the owner's
-  // device write the page's list over everything they had edited
-  if(snap.empty && snap.metadata && snap.metadata.fromCache) throw new Error('offline');
-  let stored = snap.docs.map(d => d.data());
-  stored.forEach(m => ['gen', 'height'].forEach(k => { if(typeof m[k] === 'string') m[k] = +m[k] || null; }));   // numbers, printed as they are
+  const owner = state.isOwner;   // as it was when asked: a reader's copy is never written back, whoever signs in meanwhile
+  let stored = null;
+  if(!owner){
+    listenGE();
+    await Promise.race([geFirst, new Promise(r => setTimeout(r, 12e3))]);
+    stored = membersOne();
+  }
+  if(!stored) stored = await readMembers();
 
   if(stored.length === 0){
-    if(!state.isOwner) return SEED_ALL_MEMBERS.slice();
+    if(!owner) return SEED_ALL_MEMBERS.slice();
     const batch = fbDb.batch();
     SEED_ALL_MEMBERS.forEach(m => batch.set(fbDb.collection('members').doc(m.id), m));
     await batch.commit();
+    membersChanged();
     return SEED_ALL_MEMBERS.slice();
   }
 
@@ -17222,7 +17271,11 @@ async function loadMembers(){
       }
     }
   }
-  if(changed && state.isOwner){ try{ await batch.commit(); }catch(e){} }
+  if(owner){
+    if(changed){ try{ await batch.commit(); }catch(e){} }
+    const now = membersById(stored);
+    geFirst.then(() => { const one = membersOne(); if(!one || !sameMembers(membersById(one), now)) membersChanged(); });
+  }
   // in the page's own order: Firestore hands them over by id
   const at = new Map(SEED_ALL_MEMBERS.map((m, i) => [m.id, i])), pos = m => at.has(m.id) ? at.get(m.id) : at.size;
   return stored.sort((a, b) => pos(a) - pos(b));
@@ -17336,6 +17389,7 @@ async function saveMembers(members){
   const batch = fbDb.batch();
   members.forEach(m => batch.set(fbDb.collection('members').doc(m.id), m));
   await batch.commit();
+  membersChanged();
 }
 async function deleteMemberDoc(id){
   await fbDb.collection('members').doc(id).delete();
@@ -22128,9 +22182,11 @@ function listenGE(){
   if(_geUnsub) return;
   try{
     _geUnsub = fbDb.collection('ge').onSnapshot(snap => {
-      if(snap.empty && snap.metadata && snap.metadata.fromCache) return;   // cut off: no answer, not "no results" (it wiped the copy kept here)
+      if(snap.empty && snap.metadata && snap.metadata.fromCache){ _geTold(); return; }   // cut off: no answer, not "no results" (it wiped the copy kept here)
       const next = { ...GE_DONE };   // the finished rounds stand whatever comes back; the owner's own document wins over the page's copy
-      snap.docs.forEach(d => { next[d.id] = d.data(); });
+      _memOne = null;
+      snap.docs.forEach(d => { if(d.id === MEMBERS_ONE) _memOne = d.data(); else next[d.id] = d.data(); });   // the member list travels with them (loadMembers)
+      _geTold();
       // what is drawn from them, in one order: the database hands the fields over in its own, and carries more (the ticker's speed, the theme)
       const sig = r => JSON.stringify(GE_ROUNDS.map(({ id }) => { const x = (r || {})[id] || {}; return [!!x.live, x.last || 0, Object.entries(x.slots || {}).map(([n, y]) => [+n, y && y.id, y && y.v])]; }));
       const same = sig(next) === sig(state.geRounds), topWas = geFinalTopKey();
@@ -22147,8 +22203,8 @@ function listenGE(){
       if(document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return;
       if(same) return;
       if(state.view === 'timeline' || state.view === 'gelive' || state.view === 'feed') calmRender(() => { const hold = geHoldScroll(); renderMain(); hold(); });
-    }, () => {});
-  }catch(e){}
+    }, () => { _geTold(); });
+  }catch(e){ _geTold(); }
 }
 /* Read out from 36 upward, each new rank lands above where a reader may have
    scrolled to. Keep the row in view where it is, as Chrome does by itself and
@@ -36667,8 +36723,16 @@ function attachMainEvents(){
       toast('ส่งให้ผู้ดูแลตรวจแล้ว จะขึ้นเว็บเมื่ออนุมัติ');
       return;
     }
+    let base = before;
+    if(_membersAs !== 'owner'){   // the stored list has not come yet: it comes first, and only what was changed in the form goes over it
+      sendBtn.disabled = true;
+      const ok = await ownerMembers(); sendBtn.disabled = false;
+      if(!ok){ say('บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง'); return; }
+      if(before && (base = getMember(before.id) || before)) for(const k in data)
+        if(k in base && JSON.stringify(data[k] || null) === JSON.stringify(before[k] || null)) data[k] = base[k];
+    }
     // an edit keeps whatever the form does not show (history, graduation…)
-    const saved = before ? { ...plain(before), ...data } : data;
+    const saved = before ? { ...plain(base), ...data } : data;
     if(before){
       const idx = state.members.findIndex(x=>x.id===before.id);
       if(idx>=0) state.members[idx] = saved;
@@ -36678,6 +36742,7 @@ function attachMainEvents(){
     sendBtn.disabled = true;
     try{ await fbDb.collection('members').doc(saved.id).set(plain(saved)); }
     catch(err){ sendBtn.disabled = false; say('บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง'); return; }
+    membersChanged();
     learnNames();
     state.view = 'browse';
     state.selectedId = data.id;
@@ -43848,6 +43913,7 @@ function bindDelegatedEvents(){
       if(m && state.isOwner && confirm(`ยืนยันการลบ ${m.nameTh}?`)){
         state.members = state.members.filter(x=>x.id!==id);
         await deleteMemberDoc(id);
+        membersChanged();
         learnNames();
         state.view='browse'; state.selectedId=null;
         render(); replaceHistory();
@@ -43864,6 +43930,7 @@ function bindDelegatedEvents(){
           if(state.selectedId === p.memberId) bioRefresh(p.memberId);
         }
         else if(action==='approve-pending'){
+          if(!await ownerMembers()) throw new Error('offline');
           const cur = getMember(p.memberId);
           let next;
           if(p.kind === 'edit' && cur){
@@ -43873,6 +43940,7 @@ function bindDelegatedEvents(){
               if(JSON.stringify(p.data[k]) !== JSON.stringify((p.before || {})[k])) next[k] = p.data[k];
           } else next = plain(p.data);
           await fbDb.collection('members').doc(next.id).set(next);
+          membersChanged();
           const idx = state.members.findIndex(x => x.id === next.id);
           if(idx >= 0) state.members[idx] = next; else state.members.push(next);
           learnNames();

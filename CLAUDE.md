@@ -29,6 +29,14 @@ one at a time: `favSend`), and waits on the device until it has arrived. Never p
 wiped the tag counts). Nobody is signed out by an accident either (29 Dec 2026): only an answer that the account or its sign-in is over drops it, never a busy server's (the `fetch` beside `initializeApp`), a guest's session that comes late never takes the place of an account just signed in to, and where an account was in use (`48thdb-in`) a phone's storage that is slow to wake is asked again before anyone is made a guest (`stillIn`). When Firebase's own scripts do not arrive (a dropped line), a stand-in runs and everyone looks signed out: the page asks for them again and opens anew by itself, three times a visit at most (`fbFetch`, `fbCalm`; the owner's screenshot, 28 Dec 2026: Sign in only said "offline"). Signing out by the button is asked first, in the owner's own playful words (`openBye`, 30 Dec 2026). What others write or a server sends is printed through `escapeHtml`/`escapeAttr`, a zone fed by a server is drawn inside
 `zoneSafe`, and a list that could not be loaded says so (`loadAgainNote`), never "none yet".
 
+**The member list comes in one read** (31 Dec 2026; the owner asked what made the Firebase bill go up): Firestore bills by the document, and every
+opening read all 158 members (about 165 reads; now 8). Readers get the list as one document, `ge/members` (`{ rev, n, list }`, the list as JSON), with the
+`ge` listener the page has anyway (`membersOne`). The members' own documents stay the truth: the owner's device always reads those (`readMembers`,
+from the server or not at all) and writes the one document again after each edit and whenever the two differ as it opens the site (`membersChanged`,
+`writeMembersOne`), so an edit made in the Firebase console or by a script reaches readers after the owner's next visit. **Anything new that writes to
+`members` must call `membersChanged()` after it.** A missing or damaged document only means readers read every member's own, as before. Anything that goes over all of `ge` must
+skip `members`.
+
 ## 48thForum (forum/)
 
 A web board for fans, its own site (the owner's choice, 26 Nov 2026: build it, keep it apart from
