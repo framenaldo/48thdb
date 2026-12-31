@@ -11,7 +11,7 @@
  * An account stopped by either gets no new card from the bank (the owner's word, 29 Dec: that and nothing more). Its album stays, and it gives, takes and
  * swaps as anyone does. What the owner has let through (`ok`) passes the gate too. */
 const DOMS = new Set(('gmail.com googlemail.com icloud.com me.com mac.com outlook.com outlook.co.th hotmail.com hotmail.co.th hotmail.co.uk hotmail.co.jp hotmail.fr live.com live.co.th live.jp live.co.uk '
-  + 'msn.com windowslive.com passport.com yahoo.com yahoo.co.th yahoo.co.jp yahoo.co.uk yahoo.com.sg yahoo.com.hk yahoo.com.tw yahoo.co.id ymail.com rocketmail.com ku.th kkumail.com').split(' '));
+  + 'msn.com windowslive.com passport.com yahoo.com yahoo.co.th yahoo.co.jp yahoo.co.uk yahoo.com.sg yahoo.com.hk yahoo.com.tw yahoo.co.id ymail.com rocketmail.com ku.th kkumail.com bumail.net silpakorn.edu').split(' '));
 export const known = (d) => DOMS.has(d) || /(^|\.)ac\.th$/.test(d);   // and every Thai school and university
 /* the gate as the owner set it: `no` the services held, `yes` those looked at and left to play, `all` whether one never seen before is held, `ok` those let play though
    they are on the public list. A `yes` does not open one on the list: before the list held anybody, a service left without a tick went there. A gate from its first hours is only a time: all of them */
