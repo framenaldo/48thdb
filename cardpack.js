@@ -449,18 +449,22 @@ function lotCard() {
   for (const L of on) for (const f of 'ghc') { all.of[f] += L.of[f]; all.left[f] += L.left[f]; }
   const n = on.length ? Math.min(...on.map((L) => L.lot)) : 0;
   return `<section class="cp-lot is-all"><div class="cp-lot-h"><b>${T('ล็อตการ์ด', 'Card lots')}${on.length ? '' : ` · ${T('ยังไม่ปล่อย', 'not released yet')}`}</b>${lotLock()}</div>
-    ${on.length ? `<div class="cp-lot-sum"><strong>${num(sum3(all.left))}</strong><span>${T(`การ์ดเพลงเหลือ จาก ${num(sum3(all.of))}`, `song cards left of ${num(sum3(all.of))}`)}</span>${lotAll(on)}</div>${lotBars(all)}` : ''}
+    ${on.length ? `${lotAll(on)}<h3 class="cp-lot-o">${T(`การ์ดเพลง ปล่อยไปแล้ว ${num(sum3(all.of))} ใบ`, `Song cards, ${num(sum3(all.of))} released`)}</h3>${lotBars(all)}` : ''}
     ${!on.length ? `${lotForm('*', T(`ปล่อยทุกชุด (${free.length} ชุด)`, `Release every set (${free.length})`))}
     <p>${T('จำนวนต่อเมมเบอร์ 1 คนในแต่ละชุด ปล่อยแล้วลดไม่ได้ และเป็นเพดานของทุกล็อตต่อไป', 'How many of each member in a set. Once released it cannot be cut, and it is the ceiling of every lot after.')}</p>` : ''}
     ${on.length ? `${lotNew(free)}<div class="cp-lot-go"><button class="cp-btn" data-cp="even">${T('ปล่อยรอบสมดุล', 'Balanced round')}</button><button class="cp-btn is-quiet" data-cp="more" data-lot="${n}">${T(`ปล่อยล็อต ${n}`, `Release lot ${n}`)}</button></div><p class="cp-lot-w">${lotName(n)}: ${lotNames(me.lot.filter((L) => L.lot === n))}</p>` : ''}
     <div class="cp-lot-k">${lotKinds().map(([k, t, p, c]) => `<button class="cp-ac" data-cp="lk" data-k="${k}"><span><b>${t}</b>${p ? `<small>${p}</small>` : ''}</span><strong>${c}</strong></button>`).join('')}</div></section>`;
 }
-/* every card that is in an album, of whatever kind (the owner, 1 Jan 2027: the figure above it is the songs' lots alone). A song's: what went out of its lots and what was given for
-   activities ahead of them (`sp`). A New Year card is made as its box is opened, so there are as many as the boxes opened */
+/* every kind of card, in the albums and left, together and apart (the owner, 1 Jan 2027). In the albums: a song's went out of its lots or was given for an activity ahead of
+   them (`sp`); a New Year card is made as its box is opened, so there are as many as the boxes opened. Left: what is released and not found yet. The New Year row tells only
+   the box open now, which the total leaves out: a box takes what is left in it with it when it shuts, and the total would fall by all of that at each one's hour */
 function lotAll(on) {
-  const x = (l, f) => l.reduce((a, L) => a + f(L), 0), song = x(on, (L) => sum3(L.of) - sum3(L.left) + (L.sp ? L.sp.g + L.sp.h : 0)), ctr = x(on.filter((L) => L.x), (L) => x(L.x.out || [], (n) => n)), ny = me.ny ? x(me.ny.sets, (s) => s.n) : 0;
-  return `<em>${T(`อยู่ในอัลบั้มแล้ว รวมทุกการ์ด <b>${num(song + ctr + ny)}</b> ใบ`, `In albums, every kind of card: <b>${num(song + ctr + ny)}</b>`)}<br>${[[T('เพลง', 'Songs'), song], ['Center', ctr], ...(me.ny && me.ny.sets.length ? [[T('ปีใหม่', 'New Year'), ny]] : [])].map(([t, n]) => `${t} ${num(n)}`).join(' · ')}</em>`;
+  const x = (l, f) => l.reduce((a, L) => a + f(L), 0), c = on.filter((L) => L.x), N = me.ny && me.ny.sets.length ? me.ny : null, b = nyNow();
+  const song = [x(on, (L) => sum3(L.of) - sum3(L.left) + (L.sp ? L.sp.g + L.sp.h : 0)), x(on, (L) => sum3(L.left))], ctr = [x(c, (L) => x(L.x.out || [], (n) => n)), x(c, (L) => L.x.left || 0)], ny = N ? x(N.sets, (q) => q.n) : 0;
+  const row = (t, n, l, say = '') => `<tr><th scope="row">${t}</th><td><strong>${num(n)}</strong></td><td>${l === null ? `<small>${say}</small>` : `<strong>${num(l)}</strong>`}</td></tr>`;
+  return `<table class="cp-lot-t"><thead><tr><td></td><th scope="col">${T('อยู่ในอัลบั้ม', 'In albums')}</th><th scope="col">${T('เหลือ', 'Left')}</th></tr></thead><tbody>${row(T('รวม', 'Total'), song[0] + ctr[0] + ny, song[1] + ctr[1])}${row(T('เพลง', 'Songs'), ...song)}${ctrSets().length ? row('Center', ctr[0], ...(c.some((L) => L.x.each) ? [ctr[1]] : [null, T('ยังไม่ปล่อย', 'not released yet')])) : ''}${!N ? '' : b && N.cap ? row(T('ปีใหม่', 'New Year'), ny, Math.max(0, N.cap - N.sets.find((q) => q.id === b.id).n)) + `<tr class="is-say"><td colspan="3">${N.off ? T('หยุดแจกไว้ ไม่นับในใบที่เหลือรวม', 'Stopped, and not in the total left') : T(`กล่องที่เปิดอยู่ ถึง ${nyHm(b.till)} น. ไม่นับในใบที่เหลือรวม`, `The box open until ${nyHm(b.till)}, not in the total left`)}</td></tr>` : row(T('ปีใหม่', 'New Year'), ny, null, nySoon() ? T('ยังไม่เปิด', 'not open yet') : T('แจกจบแล้ว', 'over'))}</tbody></table>`;
 }
+const nySoon = () => (me.packs.nyb || []).some((b) => b.till > nowS()), nyNow = () => (me.packs.nyb || []).find((b) => b.at <= nowS() && nowS() < b.till);
 /* sets that have never been released, above everything else that can be let out: the newest one's own card and a button that opens the sheet with them ticked */
 function lotNew(l) {
   if (!l.length) return ''; const one = l.length === 1 && l[0], s = data.series.find((x) => x.id === l[0].id);
@@ -471,9 +475,9 @@ function lotKinds() {
   const on = me.lot.filter((L) => L.each), ctr = ctrSets(), out = ctr.filter((L) => L.x.each), rest = on.filter(resting), N = nyLot(), last = Math.max(0, ...on.map((L) => (L.runs || []).length)), R = last && lotRun(last);
   return [['sets', T('ดูทีละชุด', 'One set at a time'), '', T(`${me.lot.length} ชุด`, `${me.lot.length} sets`)],
     ...(R ? [['runs', T('ปล่อยไปแล้วเท่าไหร่', 'How much is out'), R.r ? T(`${lotName(last)} ปล่อยแล้ว ${num(R.o)} จาก ${num(R.o + R.r)} ใบ`, `${lotName(last)}: ${num(R.o)} of ${num(R.o + R.r)} cards out`) : T(`${lotName(last)} ปล่อยครบแล้ว`, `${lotName(last)} is all out`), T(`${last} ล็อต`, `${last} lot${last > 1 ? 's' : ''}`)]] : []),
-    ...(ctr.length ? [['ctr', `${FIN.x[1]} ${T('การ์ด Center', 'Center cards')}`, out.length ? T(`ยังไม่มีใครเจอ ${num(out.reduce((a, L) => a + L.x.left, 0))} ใบ`, `${num(out.reduce((a, L) => a + L.x.left, 0))} not found yet`) : T('ยังไม่ปล่อย', 'not released yet'), T(`${out.length}/${ctr.length} เพลง`, `${out.length} of ${ctr.length}`)]] : []),
+    ...(ctr.length ? [['ctr', `${FIN.x[1]} ${T('การ์ด Center', 'Center cards')}`, '', T(`${out.length}/${ctr.length} เพลง`, `${out.length} of ${ctr.length}`)]] : []),
     ...(on.length ? [['rest', T('พักชุดการ์ด', 'Rest a set'), rest.length ? rest.length > 3 ? '' : rest.map((L) => `<span data-noloc>${esc(lotNm(L))}</span>`).join(', ') : '', rest.length ? T(`พักอยู่ ${rest.length} ชุด`, `${rest.length} resting`) : T('ไม่ได้พัก', 'none')]] : []),
-    ...(N ? [['ny', `${FIN.n[1]} ${T('กล่องปีใหม่', 'New Year boxes')}`, T(`เปิดไปแล้ว ${num(me.ny.sets.reduce((a, s) => a + s.n, 0))} กล่อง`, `${num(me.ny.sets.reduce((a, s) => a + s.n, 0))} opened`), nyState()]] : [])];
+    ...(N ? [['ny', `${FIN.n[1]} ${T('กล่องปีใหม่', 'New Year boxes')}`, '', nyState()]] : [])];
 }
 /* one of those lines, opened. Its figures go down as the box's do (`lotPaint`), and a thing done from it comes back to it (`lotDone`) */
 let lotFrom = '', lotQ = '', lotTop = 0;
@@ -496,12 +500,12 @@ function lotSets() {
 }
 /* the figures go down by themselves while the owner looks (their word, 27 Dec 2026): asked for every three seconds, only on this tab and
    while the page is in front, and written in where they stand, so nothing folded open or typed is lost */
-let lotT = 0, lotV = '', lotBad = 0;
+let lotT = 0, lotV = '', lotBad = 0, lotNy = '';   // lotNy: the New Year box open when last looked, so its row turns over at the hour with nothing opened meanwhile
 const lotOn = () => !!(root && root.isConnected && !document.hidden && view === 'packs' && me && Array.isArray(me.lot) && me.lot.some((L) => L.each));
 function lotWatch() { clearTimeout(lotT); lotT = lotOn() ? setTimeout(lotLook, 3000 * 2 ** lotBad) : 0; }
 async function lotLook() {
   if (lotOn() && !busy) {
-    try { const r = await api('/left?v=' + encodeURIComponent(lotV)); lotBad = 0; if (!busy && lotOn()) { if (r.lot) { me.lot = r.lot; if (r.ny) me.ny = r.ny; lotPaint(); } if (r.acts) { me.acts = r.acts; actPaint(); } lotV = r.v; } }
+    try { const r = await api('/left?v=' + encodeURIComponent(lotV)); lotBad = 0; if (!busy && lotOn()) { if (r.lot) { me.lot = r.lot; if (r.ny) me.ny = r.ny; } const b = (nyNow() || {}).id || ''; if (r.lot || b !== lotNy) { lotNy = b; lotPaint(); } if (r.acts) { me.acts = r.acts; actPaint(); } lotV = r.v; } }
     catch (e) { lotBad = Math.min(4, lotBad + 1); }
   }
   if (lotOn() && !root.querySelector('.cp-bell') && X.bell && X.bell() !== 'wait') actPaint();   // the switch, once it is known what this device can do
