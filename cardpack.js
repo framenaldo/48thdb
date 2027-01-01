@@ -476,7 +476,9 @@ function lotNew(l) {
 /* the lines under the buttons: [which, its name, what it says, its figure] */
 function lotKinds() {
   const on = me.lot.filter((L) => L.each), ctr = ctrSets(), out = ctr.filter((L) => L.x.each), rest = on.filter(resting), N = nyLot(), last = Math.max(0, ...on.map((L) => (L.runs || []).length)), R = last && lotRun(last);
-  return [['sets', T('ดูทีละชุด', 'One set at a time'), '', T(`${me.lot.length} ชุด`, `${me.lot.length} sets`)],
+  const sch = schOn();
+  return [...(on.length ? [['sch', T('ตั้งเวลาปล่อย', 'Set for later'), sch.length ? whenWord(sch[0].at) : '', sch.length ? T(`${sch.length} รายการ`, `${sch.length} waiting`) : T('ยังไม่ได้ตั้ง', 'none')]] : []),
+    ['sets', T('ดูทีละชุด', 'One set at a time'), '', T(`${me.lot.length} ชุด`, `${me.lot.length} sets`)],
     ...(R ? [['runs', T('ปล่อยไปแล้วเท่าไหร่', 'How much is out'), R.r ? T(`${lotName(last)} ปล่อยแล้ว ${num(R.o)} จาก ${num(R.o + R.r)} ใบ`, `${lotName(last)}: ${num(R.o)} of ${num(R.o + R.r)} cards out`) : T(`${lotName(last)} ปล่อยครบแล้ว`, `${lotName(last)} is all out`), T(`${last} ล็อต`, `${last} lot${last > 1 ? 's' : ''}`)]] : []),
     ...(ctr.length ? [['ctr', `${FIN.x[1]} ${T('การ์ด Center', 'Center cards')}`, '', T(`${out.length}/${ctr.length} เพลง`, `${out.length} of ${ctr.length}`)]] : []),
     ...(on.length ? [['rest', T('พักชุดการ์ด', 'Rest a set'), rest.length ? rest.length > 3 ? '' : rest.map((L) => `<span data-noloc>${esc(lotNm(L))}</span>`).join(', ') : '', rest.length ? T(`พักอยู่ ${rest.length} ชุด`, `${rest.length} resting`) : T('ไม่ได้พัก', 'none')]] : []),
@@ -495,9 +497,48 @@ function pickLot() {
   return `${l.length > 1 ? row(all, T('รวมทุกสัปดาห์', 'Every week together'), T(`${l.length} สัปดาห์`, `${l.length} weeks`)) : ''}${l.slice(0, 12).map((r) => row(r, on(r) ? T('สัปดาห์นี้', 'This week') : `${day(r.w, 0)} – ${day(r.w, 6)}`, on(r) ? `${day(r.w, 0)} – ${day(r.w, 6)}` : '')).join('')}
     <p class="cp-ac-n">${T('นับคนที่เลือกแล้วในสัปดาห์นั้น คนละครั้ง', 'Each account counts once a week, when it has chosen.')}${l.some((r) => r.w === '2026-12-26') ? `<br>${T('สัปดาห์ 26 ธ.ค. ซองรายวันเพิ่งเริ่มวันที่ 30 ตัวเลขเลยน้อยกว่าปกติ', 'In the week of 26 Dec the daily pack only began on the 30th, so its figure is low.')}` : ''}</p>`;
 }
+/* let out at an hour the owner sets (their word, 1 Jan 2027, for everywhere cards are let out): the sheet that asks once more takes it, now or later, Thai time. The bank does
+   it at the hour by itself (`setOut`, `onTime` in worker/cards.js); until then it is a line in the box and can be called off. Readers are told nothing of it */
+const SCH_FAR = 60, schOn = () => ((me && me.sch) || []).filter((x) => !x.end), schNames = (x) => lotNames(me.lot.filter((L) => x.body.ids.includes(L.id)));
+const whenWord = (t) => { const d = new Date(t), o = { timeZone: 'Asia/Bangkok' }, day = d.toLocaleDateString(X.en ? 'en-GB' : 'th-TH', { ...o, weekday: 'short', day: 'numeric', month: 'short' }), hm = d.toLocaleTimeString('en-GB', { ...o, hour: '2-digit', minute: '2-digit' }); return T(`${day} เวลา ${hm}\u00a0น.`, `${day}, ${hm} Thai time`); };
+const whenIn = (t) => { const m = Math.max(1, Math.round((t - nowS()) / 6e4)), h = Math.floor(m / 60), d = Math.floor(h / 24); return d ? T(`อีก ${d} วัน${h % 24 ? ` ${h % 24} ชม.` : ''}`, `in ${d} d${h % 24 ? ` ${h % 24} h` : ''}`) : h ? T(`อีก ${h} ชม.${m % 60 ? ` ${m % 60} นาที` : ''}`, `in ${h} h${m % 60 ? ` ${m % 60} min` : ''}`) : T(`อีก ${m} นาที`, `in ${m} min`); };
+function whenHtml() {
+  const n = schOn().length, r = (v, on, t) => `<label><input type="radio" name="when" value="${v}"${on ? ' checked' : ''}><span>${t}</span></label>`;
+  return `<div class="cp-gf cp-when"><em>${T('ปล่อยเมื่อไหร่', 'When')}</em><div class="cp-gf-p" role="radiogroup" aria-label="${T('ปล่อยเมื่อไหร่', 'When')}">${r('', true, T('ปล่อยตอนนี้', 'Now'))}${r('1', false, T('ตั้งเวลา', 'Later'))}</div>
+      <div class="cp-when-t" hidden><input name="at" type="datetime-local" aria-label="${T('วันและเวลาที่ปล่อย เวลาไทย', 'The day and time, Thai time')}"><p></p></div>${n ? `<p>${T(`มีที่ตั้งเวลาไว้แล้ว ${n} รายการ`, `${n} already set for later`)}</p>` : ''}</div>`;
+}
+function whenSet(el) {
+  const w = el.querySelector('.cp-when'), i = w.querySelector('[name="at"]'), box = w.querySelector('.cp-when-t'), b = el.querySelector('.cp-acts .cp-btn'), last = el.querySelector('.cp-hint b'), was = last.textContent, go = b.textContent;
+  i.min = thLocal(nowS() + 6e4); i.max = thLocal(nowS() + SCH_FAR * DAYMS); i.value = thLocal(satAfter(nowS()));
+  const say = () => { const later = w.querySelector('[name="when"]:checked').value, t = ofLocal(i.value), ok = t > nowS() && t <= nowS() + SCH_FAR * DAYMS; box.hidden = !later; b.disabled = !!later && !ok; b.textContent = later ? T('ตั้งเวลาปล่อย', 'Set it') : go;
+    box.querySelector('p').innerHTML = ok ? `<b>${whenWord(t)}</b> · ${whenIn(t)}` : t <= nowS() ? T('เวลานี้ผ่านไปแล้ว เลือกใหม่', 'That time has passed: pick another') : i.value ? T(`ตั้งล่วงหน้าได้ไม่เกิน ${SCH_FAR} วัน`, `${SCH_FAR} days ahead at most`) : T('เลือกวันและเวลา', 'Pick a day and time');
+    last.textContent = later ? T('ยกเลิกได้จนกว่าจะถึงเวลา ปล่อยแล้วเอาคืนไม่ได้', 'It can be called off until then. Once released, they cannot be taken back.') : was; };
+  w.addEventListener('input', (e) => { e.stopPropagation(); say(); }); say();
+}
+/* the hour picked, 0 for now, false when it has just gone by */
+function whenOf(b) { const w = b.closest('.cp-ov').querySelector('.cp-when'); if (!w || !w.querySelector('[name="when"]:checked').value) return 0; const t = ofLocal(w.querySelector('[name="at"]').value); if (t > nowS()) return t; X.toast(T('เวลานี้ผ่านไปแล้ว เลือกใหม่', 'That time has passed: pick another')); return false; }
+const whenKey = (b) => { const o = b.closest('.cp-ov'); return o._when = o._when || Math.random().toString(36).slice(2) + Date.now().toString(36); };   // one a sheet: sent again after a dropped line it is the same one, and the same round set again on purpose is another
+const whenSaid = (t) => T(`ตั้งเวลาแล้ว: ${whenWord(t)}`, `Set for ${whenWord(t)}`), whenBad = (e) => (e.message === 'time' ? T('เวลานี้ผ่านไปแล้ว เลือกใหม่', 'That time has passed: pick another') : e.message === 'many' ? T('ตั้งไว้เยอะแล้ว ยกเลิกบางรายการก่อน', 'Too many are waiting: call one off first') : '');
+const schName = (x) => (x.kind === 'ctr' ? T('การ์ด Center', 'Center cards') : x.body.even ? x.body.only ? T(`${FIN[x.body.only][0]} ล้วน`, `${FIN[x.body.only][0]} only`) : T('รอบสมดุล', 'Balanced round') : lotName(x.body.lot));
+const schAdd = (x) => (x.kind === 'ctr' ? T(`แบบละ ${x.body.n} ใบ`, `${x.body.n} of each`) : [...'ghc'].filter((f) => x.add[f]).map((f) => `${FIN[f][0]} ${num(x.add[f])}`).join(' · '));
+function schLot() {
+  const on = schOn(), done = ((me && me.sch) || []).filter((x) => x.end).sort((a, b) => b.at - a.at);
+  return `${on.map((x) => `<div class="cp-sch"><p><b>${whenWord(x.at)}</b><span>${schName(x)}</span></p><strong>${T(`${num(x.n)} ใบ`, `${num(x.n)} cards`)}</strong><small>${schAdd(x)}</small><small>${schNames(x)}</small><button class="cp-btn is-quiet" data-cp="sch-off" data-id="${x.id}">${T('ยกเลิกรายการนี้', 'Call it off')}</button></div>`).join('') || `<p class="cp-ac-n">${T('ยังไม่มีที่ตั้งเวลาไว้<br>กดปล่อยการ์ดตามปกติ แล้วเลือก “ตั้งเวลา” ในหน้ายืนยัน', 'Nothing is waiting.<br>Release cards as usual, and pick “Later” on the last step.')}</p>`}
+    ${done.length ? `<h3 class="cp-lot-o">${T('ปล่อยตามเวลาไปแล้ว', 'Gone out on time')}</h3>${done.map((x) => `<div class="cp-sch is-end"><p><b>${whenWord(x.at)}</b><span>${schName(x)}</span></p><strong>${x.got ? T(`${num(x.got)} ใบ`, `${num(x.got)} cards`) : T('ไม่ได้ปล่อย', 'not released')}</strong>${x.got ? '' : `<small>${x.late ? T('เลยเวลาไปนานแล้ว เลยไม่ปล่อยให้เอง', 'Found long after its time, so it was left') : T('ถูกปล่อยไปก่อนถึงเวลาแล้ว', 'They had gone out before then')}</small>`}</div>`).join('')}` : ''}`;
+}
+function schAsk(id) {
+  const x = schOn().find((y) => y.id === id); if (!x) { lotDone(); return; }
+  sheet(`<h2 class="cp-sh">${T('ยกเลิกที่ตั้งเวลาไว้ไหม?', 'Call it off?')}</h2><p class="cp-hint"><b>${schName(x)} · ${T(`${num(x.n)} ใบ`, `${num(x.n)} cards`)}</b><br>${whenWord(x.at)}</p>
+    <div class="cp-acts"><button class="cp-btn" data-cp="sch-go" data-id="${x.id}">${T('ยกเลิกรายการนี้', 'Call it off')}</button><button class="cp-btn is-quiet" data-cp="close">${T('เก็บไว้', 'Keep it')}</button></div>`, 'is-lots');
+}
+async function schOff(b) {
+  b.disabled = true;
+  try { const r = await api('/lot/off', { id: b.dataset.id }); me.sch = r.sch; lotDone(); X.toast(T('ยกเลิกแล้ว', 'Called off')); }
+  catch (e) { b.disabled = false; if (e.message !== 'gone') { X.toast(T('บันทึกไม่ได้ ลองใหม่อีกครั้ง', 'Could not save, try again')); return; } me = await api('/me').catch(() => me); lotDone(); X.toast(T('รายการนี้ปล่อยหรือยกเลิกไปแล้ว', 'It has gone out, or was called off already')); }
+}
 /* one of those lines, opened. Its figures go down as the box's do (`lotPaint`), and a thing done from it comes back to it (`lotDone`) */
 let lotFrom = '', lotQ = '', lotTop = 0;
-const lotBody = (k) => ({ sets: lotSets, runs: lotRuns, ctr: ctrLot, rest: restLot, ny: nyLot, pick: pickLot }[k]());
+const lotBody = (k) => ({ sch: schLot, sets: lotSets, runs: lotRuns, ctr: ctrLot, rest: restLot, ny: nyLot, pick: pickLot }[k]());
 function lotSheet(k, back) {
   if (!back) { lotQ = ''; for (const x in folds) if (x.startsWith('set-')) delete folds[x]; }
   const el = sheet(`<h2 class="cp-sh">${(lotKinds().find((x) => x[0] === k) || [])[1] || ''}</h2>${k === 'sets' ? albumFind().replace(/value="[^"]*"/, 'value=""').replace(/placeholder="[^"]*"/, `placeholder="${T('ค้นชื่อเพลง', 'Find a song')}"`).replace(/(type="search"[^>]*?)aria-label="[^"]*"/, `$1aria-label="${T('ค้นชื่อเพลง', 'Find a song')}"`) : ''}<div class="cp-lot cp-lk">${lotBody(k)}</div>
@@ -521,7 +562,7 @@ const lotOn = () => !!(root && root.isConnected && !document.hidden && view === 
 function lotWatch() { clearTimeout(lotT); lotT = lotOn() ? setTimeout(lotLook, 3000 * 2 ** lotBad) : 0; }
 async function lotLook() {
   if (lotOn() && !busy) {
-    try { const r = await api('/left?v=' + encodeURIComponent(lotV)); lotBad = 0; if (!busy && lotOn()) { if (r.lot) { me.lot = r.lot; if (r.ny) me.ny = r.ny; if (r.pick) me.pick = r.pick; } const b = (nyNow() || {}).id || ''; if (r.lot || b !== lotNy) { lotNy = b; lotPaint(); } if (r.acts) { me.acts = r.acts; actPaint(); } lotV = r.v; } }
+    try { const r = await api('/left?v=' + encodeURIComponent(lotV)); lotBad = 0; if (!busy && lotOn()) { if (r.lot) { me.lot = r.lot; if (r.sch) me.sch = r.sch; if (r.ny) me.ny = r.ny; if (r.pick) me.pick = r.pick; } const b = (nyNow() || {}).id || ''; if (r.lot || b !== lotNy) { lotNy = b; lotPaint(); } if (r.acts) { me.acts = r.acts; actPaint(); } lotV = r.v; } }
     catch (e) { lotBad = Math.min(4, lotBad + 1); }
   }
   if (lotOn() && !root.querySelector('.cp-bell') && X.bell && X.bell() !== 'wait') actPaint();   // the switch, once it is known what this device can do
@@ -604,14 +645,15 @@ function ctrForm(was) {
 }
 function askCtr(p) {
   ctrAsk = p; const l = ctrSets().filter((L) => p.ids.includes(L.id));
-  sheet(`<h2 class="cp-sh">${T(`ปล่อยการ์ด Center ${p.k} แบบเลยไหม?`, `Release ${p.k} Center cards?`)}</h2><div class="cp-ctr-p">${l.flatMap((L) => L.x.who.map((id) => `<div>${cardHtml(`${L.id}:${id}:x`)}</div>`)).join('')}</div>
+  const el = sheet(`<h2 class="cp-sh">${T(`ปล่อยการ์ด Center ${p.k} แบบไหม?`, `Release ${p.k} Center cards?`)}</h2><div class="cp-ctr-p">${l.flatMap((L) => L.x.who.map((id) => `<div>${cardHtml(`${L.id}:${id}:x`)}</div>`)).join('')}</div>
+    ${whenHtml()}
     <p class="cp-hint">${T(`แบบละ ${p.n} ใบ สุ่มเจอได้ในซองปกติ ยกเว้นซองจากสมุดตรา`, `${p.n} of each, found by chance in any pack but a badge pack.`)}<br><b>${T('ปล่อยแล้วแก้จำนวนหรือเอาคืนไม่ได้', 'Once released, the number cannot be changed or taken back.')}</b></p>
-    <div class="cp-acts"><button class="cp-btn" data-cp="ctr-go">${T('ปล่อยเลย', 'Release')}</button><button class="cp-btn is-quiet" data-cp="ctr-edit">${T('กลับไปแก้', 'Change it')}</button></div>`, 'is-lots');
+    <div class="cp-acts"><button class="cp-btn" data-cp="ctr-go">${T('ปล่อยเลย', 'Release')}</button><button class="cp-btn is-quiet" data-cp="ctr-edit">${T('กลับไปแก้', 'Change it')}</button></div>`, 'is-lots is-when'); whenSet(el);
 }
 async function saveCtr(b) {
-  const p = ctrAsk; b.disabled = true;
-  try { const r = await api('/ctr', { ids: p.ids, n: p.n }); ctrAsk = null; me.lot = r.lot; me.packs = keepP(r.packs); X.badge(me.packs, me.album, me.badges); lotDone(); X.toast(T(`ปล่อยแล้ว ${r.n} ใบ`, `${r.n} released`)); }
-  catch (e) { b.disabled = false; X.toast(e.message === 'fixed' ? T('มีเพลงที่ปล่อยไปแล้ว', 'One of them is out already') : T('บันทึกไม่ได้ ลองใหม่อีกครั้ง', 'Could not save, try again')); }
+  const p = ctrAsk, at = whenOf(b); if (at === false) return; b.disabled = true;
+  try { const r = await api('/ctr', { ids: p.ids, n: p.n, ...(at ? { at, key: whenKey(b) } : {}) }); ctrAsk = null; me.sch = r.sch; me.lot = r.lot; me.packs = keepP(r.packs); X.badge(me.packs, me.album, me.badges); lotDone(); X.toast(at ? whenSaid(at) : T(`ปล่อยแล้ว ${r.n} ใบ`, `${r.n} released`)); }
+  catch (e) { b.disabled = false; X.toast(whenBad(e) || (e.message === 'fixed') ? whenBad(e) || T('มีเพลงที่ปล่อยไปแล้ว หรือตั้งเวลาไว้แล้ว', 'One of them is out already, or set for later') : T('บันทึกไม่ได้ ลองใหม่อีกครั้ง', 'Could not save, try again')); }
 }
 function lotPaint() {
   const card = root.querySelector('.cp-lot.is-all'), ov = document.querySelector('.cp-ov.is-lk'), list = ov && ov.querySelector('.cp-lk'), box = document.createElement('div');
@@ -685,10 +727,11 @@ function moreForm(id, was) {
 }
 function askMore(p) {
   moreAsk = p; const one = p.l.length === 1 && data.series.find((x) => x.id === p.l[0].id), n = p.at.lot;
-  sheet(`<h2 class="cp-sh">${one ? T(`ปล่อยล็อต ${n} ของ <span data-noloc>${esc(setName(one))}</span> เลยไหม?`, `Release lot ${n} of <span data-noloc>${esc(setName(one))}</span>?`) : T(`ปล่อยล็อต ${n} จำนวน ${p.l.length} ชุดเลยไหม?`, `Release lot ${n} of ${p.l.length} sets?`)}</h2>${one ? '' : `<p class="cp-more-w">${lotNames(p.l)}</p>`}
+  const el = sheet(`<h2 class="cp-sh">${one ? T(`ปล่อยล็อต ${n} ของ <span data-noloc>${esc(setName(one))}</span> ไหม?`, `Release lot ${n} of <span data-noloc>${esc(setName(one))}</span>?`) : T(`ปล่อยล็อต ${n} จำนวน ${p.l.length} ชุดไหม?`, `Release lot ${n} of ${p.l.length} sets?`)}</h2>${one ? '' : `<p class="cp-more-w">${lotNames(p.l)}</p>`}
     <div class="cp-lot-g is-ask">${['g', 'h', 'c'].map((f) => `<div class="is-${f}${p.add[f] ? '' : ' is-0'}"><em>${FIN[f][1]} ${FIN[f][0]}</em><strong>${p.add[f] ? '+' + num(p.add[f]) : '–'}</strong><small>${p.add[f] ? T(`คนละ ${num(p.v[f])} ใบ`, `${num(p.v[f])} of each`) : T('ไม่ปล่อย', 'none')}</small></div>`).join('')}</div>
-    <p class="cp-hint">${T(`รวม ${num(p.all)} ใบ รวมกับที่เหลืออยู่ ซองทุกแบบสุ่มเจอได้ทันที`, `${num(p.all)} cards join what is left. Every pack can draw them straight away.`)}<br><b>${T('ปล่อยแล้วเอาคืนไม่ได้', 'Once released, they cannot be taken back.')}</b></p>
-    <div class="cp-acts"><button class="cp-btn" data-cp="more-go">${T('ปล่อยเลย', 'Release')}</button><button class="cp-btn is-quiet" data-cp="more-edit">${T('กลับไปแก้', 'Change it')}</button></div>`, 'is-lots');
+    ${whenHtml()}
+    <p class="cp-hint">${T(`รวม ${num(p.all)} ใบ รวมกับที่เหลืออยู่<br>ซองทุกแบบสุ่มเจอได้ตั้งแต่ตอนที่ปล่อย`, `${num(p.all)} cards join what is left. Every pack can draw them from then on.`)}<br><b>${T('ปล่อยแล้วเอาคืนไม่ได้', 'Once released, they cannot be taken back.')}</b></p>
+    <div class="cp-acts"><button class="cp-btn" data-cp="more-go">${T('ปล่อยเลย', 'Release')}</button><button class="cp-btn is-quiet" data-cp="more-edit">${T('กลับไปแก้', 'Change it')}</button></div>`, 'is-lots is-when'); whenSet(el);
 }
 /* a balanced round (the owner, 28 Dec 2026): one lot's worth of each set at once, what is still to go out of the lot under way and the rest off
    the next, so the levels keep lot 1's proportions. Let out alone, the Gold and Holo of a lot whose Common is nearly gone would fill the packs.
@@ -779,16 +822,17 @@ function evenForm(was) {
 }
 function askEven(p) {
   moreAsk = p;
-  sheet(`<h2 class="cp-sh">${T(`${evenName()} ${p.l.length} ชุดเลยไหม?`, `${evenName()}: ${p.l.length} sets?`)}</h2>
+  const el = sheet(`<h2 class="cp-sh">${T(`${evenName()} ${p.l.length} ชุดไหม?`, `${evenName()}: ${p.l.length} sets?`)}</h2>
     <div class="cp-lot-g is-ask">${['g', 'h', 'c'].map((f) => `<div class="is-${f}${p.add[f] ? '' : ' is-0'}"><em>${FIN[f][1]} ${FIN[f][0]}</em><strong>${p.add[f] ? '+' + num(p.add[f]) : '–'}</strong></div>`).join('')}</div>
-    <p class="cp-hint">${T(`รวม ${num(p.all)} ใบ ปล่อยพร้อมกันในครั้งเดียว<br>ซองทุกแบบสุ่มเจอได้ทันที`, `${num(p.all)} cards, all in one go. Every pack can draw them straight away.`)}<br><b>${T('ปล่อยแล้วเอาคืนไม่ได้', 'Once released, they cannot be taken back.')}</b></p>
-    <div class="cp-acts"><button class="cp-btn" data-cp="more-go">${T('ปล่อยเลย', 'Release')}</button><button class="cp-btn is-quiet" data-cp="more-edit">${T('กลับไปแก้', 'Change it')}</button></div>`, 'is-lots');
+    ${whenHtml()}
+    <p class="cp-hint">${T(`รวม ${num(p.all)} ใบ ปล่อยพร้อมกันในครั้งเดียว<br>ซองทุกแบบสุ่มเจอได้ตั้งแต่ตอนที่ปล่อย`, `${num(p.all)} cards, all in one go. Every pack can draw them from then on.`)}<br><b>${T('ปล่อยแล้วเอาคืนไม่ได้', 'Once released, they cannot be taken back.')}</b></p>
+    <div class="cp-acts"><button class="cp-btn" data-cp="more-go">${T('ปล่อยเลย', 'Release')}</button><button class="cp-btn is-quiet" data-cp="more-edit">${T('กลับไปแก้', 'Change it')}</button></div>`, 'is-lots is-when'); whenSet(el);
 }
 async function saveMore(b) {
-  const p = moreAsk, made = p.l.reduce((a, L) => a + (L.of ? sum3(L.of) : 0), 0); b.disabled = true;
-  try { const r = await api('/lot/more', { ...(p.even ? { even: true, amt: p.amt, ...(p.only ? { only: p.only } : {}) } : { lot: p.at.lot, ...p.v }), ids: p.l.map((L) => L.id), made }); moreAsk = null; me.lot = r.lot; me.packs = keepP(r.packs); X.badge(me.packs, me.album, me.badges); lotDone(); X.toast(p.even ? T(`ปล่อย${p.only ? ` ${FIN[p.only][0]} ` : 'รอบสมดุล'}แล้ว ${num(r.n)} ใบ`, `${num(r.n)} cards released`) : T(`ปล่อยล็อต ${p.at.lot} แล้ว ${num(r.n)} ใบ`, `Lot ${p.at.lot}: ${num(r.n)} cards released`)); }
+  const p = moreAsk, at = whenOf(b); if (at === false) return; const made = p.l.reduce((a, L) => a + (L.of ? sum3(L.of) : 0), 0); b.disabled = true;
+  try { const r = await api('/lot/more', { ...(p.even ? { even: true, amt: p.amt, ...(p.only ? { only: p.only } : {}) } : { lot: p.at.lot, ...p.v }), ids: p.l.map((L) => L.id), made, ...(at ? { at, key: whenKey(b) } : {}) }); moreAsk = null; me.lot = r.lot; me.sch = r.sch; me.packs = keepP(r.packs); X.badge(me.packs, me.album, me.badges); lotDone(); X.toast(at ? whenSaid(at) : p.even ? T(`ปล่อย${p.only ? ` ${FIN[p.only][0]} ` : 'รอบสมดุล'}แล้ว ${num(r.n)} ใบ`, `${num(r.n)} cards released`) : T(`ปล่อยล็อต ${p.at.lot} แล้ว ${num(r.n)} ใบ`, `Lot ${p.at.lot}: ${num(r.n)} cards released`)); }
   catch (e) { b.disabled = false;
-    if (e.message !== 'changed') { X.toast(T('บันทึกไม่ได้ ลองใหม่อีกครั้ง', 'Could not save, try again')); return; }
+    if (e.message !== 'changed') { X.toast(whenBad(e) || T('บันทึกไม่ได้ ลองใหม่อีกครั้ง', 'Could not save, try again')); return; }
     moreAsk = null; try { me = await api('/me'); } catch (x) { /* the old figures stay until the next look */ } closeSheet(); draw(); X.toast(T('ล็อตนี้เพิ่งเปลี่ยนไป ดูจำนวนล่าสุดก่อน', 'This lot has just changed: look at the new figures first')); }
 }
 /* every lot so far: how many cards of it are out and how many are still to go out, level by level (the owner, 28 Dec 2026). A lot all out is
@@ -2764,7 +2808,7 @@ function onClick(e) {
   if (a === 'net-key') { const c = net.copies.find((x) => x.key === b.dataset.k); if (c) askNet({ act: 'load', key: c.key }, c.at); return; }
   if (a === 'net-go') { goNet(b); return; }
   if (a === 'lk') { lotSheet(b.dataset.k); return; }
-  if (['more', 'even', 'rest', 'rest-open', 'ctr'].includes(a)) lotAt(b);   // opened from a list: back to it when it is done
+  if (['more', 'even', 'rest', 'rest-open', 'ctr', 'sch-off'].includes(a)) lotAt(b);   // opened from a list: back to it when it is done
   if (a === 'more') { const l = b.dataset.new && me.lot.filter((L) => !L.each); moreForm(b.dataset.id, l ? { lot: l[0].lot, ids: l.map((L) => L.id), set: {} } : b.dataset.lot ? { lot: +b.dataset.lot, ids: null, set: {} } : null); return; }
   if (a === 'even') { evenForm(); return; }
   if (a === 'more-edit' && moreAsk && moreAsk.even) { evenForm(moreAsk.at); return; }
@@ -2774,6 +2818,8 @@ function onClick(e) {
   if (a === 'ctr') { ctrForm(); return; }
   if (a === 'ctr-edit') { ctrForm(ctrAsk); return; }
   if (a === 'ctr-go') { if (ctrAsk) saveCtr(b); return; }
+  if (a === 'sch-off') { schAsk(b.dataset.id); return; }
+  if (a === 'sch-go') { schOff(b); return; }
   if (a === 'more-go') { if (moreAsk) saveMore(b); return; }
   if (a === 'lots-go') { if (lotAsk) saveLot(b); return; }
   if (a === 'cancel') { api('/trade/cancel', { c: b.dataset.c }).then(() => api('/me')).then((m) => { me = m; draw(); }).catch(() => {}); return; }
