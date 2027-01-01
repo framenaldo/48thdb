@@ -527,12 +527,13 @@ function ctrLot() {
 let ctrAsk = null;
 /* the New Year boxes (the owner, 31 Dec 2026): how many have been opened, theirs alone to see, and a switch that stops them for a while */
 const nyName = (id) => setName((data.ny || []).find((s) => s.id === id)).split(' · ').pop();
+const nyPast = () => (data.ny || []).filter((s) => Date.parse(s.to) < nowS());   // their hours are over: a link of the owner's can still open one (`giftForm`)
 const nyState = () => me.ny.off ? T('หยุดไว้', 'stopped') : (me.packs.nyb || []).some((b) => b.till > nowS()) ? T('เปิดเองตามเวลา', 'by themselves') : T('จบแล้ว', 'over');
 function nyLot() {
   const N = me.ny; if (!N || !N.sets.length) return '';
   const live = (me.packs.nyb || []).some((b) => b.till > nowS()); if (!N.cap && live) return '';   // told on its own, above everything (`nyNeed`)
   return `<div class="cp-ctr cp-nyl"><p class="cp-lk-s">${N.off ? T('หยุดไว้ชั่วคราว', 'stopped for now') : live ? T('เปิดและปิดเองตามเวลา', 'open and shut by themselves') : T('จบแล้ว', 'over')}</p>
-    <div class="cp-nyl-g">${N.sets.map((s) => `<div><em>${esc(nyName(s.id))}</em><strong>${num(s.n)}</strong><small>${T('เปิดแล้ว จาก', 'opened of')} ${num(N.cap)}</small></div>`).join('')}</div>${live ? `<button class="cp-btn is-quiet cp-more-b" data-cp="ny-cap">${T('เปลี่ยนจำนวนต่อกล่อง', 'Change how many a box gives')}</button><button class="cp-btn is-quiet cp-more-b" data-cp="ny-off" data-v="${N.off ? 0 : 1}">${N.off ? T('แจกต่อ', 'Carry on') : T('หยุดแจกชั่วคราว', 'Stop them for now')}</button>` : ''}</div>`;
+    <div class="cp-nyl-g">${N.sets.map((s) => `<div><em>${esc(nyName(s.id))}</em><strong>${num(s.n)}</strong><small>${T('เปิดแล้ว จาก', 'opened of')} ${num(N.cap)}</small></div>`).join('')}</div>${live ? `<button class="cp-btn is-quiet cp-more-b" data-cp="ny-cap">${T('เปลี่ยนจำนวนต่อกล่อง', 'Change how many a box gives')}</button><button class="cp-btn is-quiet cp-more-b" data-cp="ny-off" data-v="${N.off ? 0 : 1}">${N.off ? T('แจกต่อ', 'Carry on') : T('หยุดแจกชั่วคราว', 'Stop them for now')}</button>` : ''}${N.cap && nyPast().length ? `<button class="cp-btn is-quiet cp-more-b" data-cp="gift-new" data-ny="${nyPast()[0].id}">${T('ทำลิงก์ให้คนที่พลาด', 'A link for those who missed one')}</button>` : ''}</div>`;
 }
 /* the number a box may give is typed here and kept by the bank, never in this file: until it is, no box opens, so it is asked for before all else */
 const nyNeed = () => (me.ny && !me.ny.cap && (me.packs.nyb || []).some((b) => b.till > nowS()) ? `<section class="cp-nyn"><h2>${T('ใส่จำนวนการ์ดปีใหม่ก่อนเที่ยงคืน', 'Set how many New Year cards before midnight')}</h2><p>${T('กล่องปีใหม่จะยังไม่เปิดให้ใคร จนกว่าคุณจะใส่จำนวน<br>มีแค่คุณที่เห็นข้อความนี้', 'No box opens for anyone until you set it.<br>Only you see this.')}</p><button class="cp-btn is-big" data-cp="ny-cap">${T('ใส่จำนวน', 'Set the number')}</button></section>` : '');
@@ -861,13 +862,13 @@ function nyWatch() {
     nyT = setTimeout(tick, document.hidden ? 5000 : 1000 - nowS() % 1000 + 20); };
   nyT = setTimeout(tick, 1000 - nowS() % 1000 + 20);
 }
-function nyBox(id) {
+function nyBox(id, c) {   // `c`: by a link of the owner's, after its hours
   if (me.same) { boxSheet(); return; }
-  const b = (me.packs.nyb || []).find((x) => x.id === id), set = b && data.ny.find((x) => x.id === id); if (!b || nySt(b) !== 'on' || busy) return;
+  const b = c ? { id, c } : (me.packs.nyb || []).find((x) => x.id === id), set = b && data.ny.find((x) => x.id === id); if (!set || (!c && nySt(b) !== 'on') || busy) return;
   SND.wake(); SND.load(); const pic = nyImg(b), [c1, c2] = NYC[set.look];
-  const el = sheet(`<div class="cp-nyo-h"><h2>${T('เฉลิมฉลอง', 'Celebrating')} <em>2027</em></h2><p>${T('มีให้สะสม 4 ลาย 4 ช่วงเวลา <span>วันเดียวเท่านั้น</span>', 'Four looks at four times of day, <span>for one day only</span>')}</p><p class="is-s">${T('เป็นการ์ดพิเศษสำหรับปีใหม่', 'A special card for the New Year')}</p></div>
+  const el = sheet(`<div class="cp-nyo-h"><h2>${T('เฉลิมฉลอง', 'Celebrating')} <em>2027</em></h2><p>${c ? T(`กล่อง${esc(nyName(id))} เปิดย้อนหลัง`, `The ${esc(nyName(id))} box, opened late`) : T('มีให้สะสม 4 ลาย 4 ช่วงเวลา <span>วันเดียวเท่านั้น</span>', 'Four looks at four times of day, <span>for one day only</span>')}</p><p class="is-s">${T('เป็นการ์ดพิเศษสำหรับปีใหม่', 'A special card for the New Year')}</p></div>
     <div class="cp-stage"><button class="cp-nyo-b${RM ? '' : ' is-wait'}" data-cp="nyo-go" aria-label="${T('เปิดกล่อง', 'Open the box')}"><i style="background-image:url(${pic})"></i><i style="background-image:url(${pic})"></i></button><div class="cp-cards"></div></div><canvas class="cp-fx"></canvas>
-    <p class="cp-hint cp-nyo-w" role="status">${T(`แตะกล่องเพื่อเปิด · เปิดได้ถึง ${nyHm(b.till)} น.`, `Tap the box to open it, until ${nyHm(b.till)}`)}</p>
+    <p class="cp-hint cp-nyo-w" role="status">${c ? T('แตะกล่องเพื่อเปิด', 'Tap the box to open it') : T(`แตะกล่องเพื่อเปิด · เปิดได้ถึง ${nyHm(b.till)} น.`, `Tap the box to open it, until ${nyHm(b.till)}`)}</p>
     <div class="cp-acts cp-after" hidden><p class="cp-hint cp-nyo-n">${nyNext(b)}</p>${shareBtns(' is-quiet', T('แชร์การ์ด', 'Share'))}<button class="cp-btn is-quiet" data-cp="close-pack">${T('ดูอัลบั้ม', 'The album')}</button><button class="cp-btn" data-cp="pack-ok">${T('ตกลง', 'Done')}</button></div>
     <button class="cp-snd" data-cp="sound" aria-label="${T('เปิดหรือปิดเสียง', 'Sound on or off')}" aria-pressed="${SND.on}">${sndIcon()}</button>`, 'is-pack is-nyo');
   el.appendChild(el.querySelector('.cp-snd')); el.insertBefore(el.querySelector('.cp-fx'), el.querySelector('.cp-sheet')); /* the paper flies behind the box, the card and the words: nothing lies over her face */ { const [r, g, q] = hexRgb(c1); el.style.setProperty('--glow', `rgba(${r},${g},${q},.55)`); }
@@ -878,9 +879,10 @@ function nyBox(id) {
   setTimeout(() => { if (bx.classList.contains('is-wait')) { el._late = 1; bx.classList.remove('is-wait'); } }, 2600);   // a slow phone or line: the drawn box, and no wait for the other
 }
 /* the owner's number for a box is all given out (31 Dec 2026): told kindly, with when the next one opens, and never how many there were */
-const nyGone = (b) => sheet(`<img class="cp-nyg" src="${nyImg(b)}" width="360" height="360" alt=""><h2 class="cp-sh">${T('การ์ดในกล่องนี้หมดแล้ว', 'This box is all given out')}</h2><p class="cp-hint">${T(`ขอบคุณที่มาฉลองด้วยกัน<br>ลาย${esc(nyName(b.id))}แลกกับเพื่อนได้`, `Thank you for celebrating with us.<br>You can swap with a friend for ${esc(nyName(b.id))}.`)}</p>${(me.packs.nyb || []).some((x) => x.at > b.at && !x.k) ? `<p class="cp-hint"><b>${nyNext(b)}</b></p>` : ''}
+const nyGone = (b) => sheet(`<img class="cp-nyg" src="${nyImg(b)}" width="360" height="360" alt=""><h2 class="cp-sh">${T('การ์ดในกล่องนี้หมดแล้ว', 'This box is all given out')}</h2><p class="cp-hint">${T(`ขอบคุณที่มาฉลองด้วยกัน<br>ลาย${esc(nyName(b.id))}แลกกับเพื่อนได้`, `Thank you for celebrating with us.<br>You can swap with a friend for ${esc(nyName(b.id))}.`)}</p>${nyAfter(b) ? `<p class="cp-hint"><b>${nyNext(b)}</b></p>` : ''}
     <div class="cp-acts"><button class="cp-btn" data-cp="close">${T('ตกลง', 'OK')}</button></div>`, 'is-gift');
-const nyNext = (b) => { const n = (me.packs.nyb || []).find((x) => x.at > b.at && !x.k); return n ? T(`กล่องต่อไป ${esc(nyName(n.id))} ${nyHrs(n)}`, `Next box: ${esc(nyName(n.id))}, ${nyHrs(n)}`) : T('กล่องสุดท้ายของวันแล้ว ลายที่ยังขาดแลกกับเพื่อนได้', 'That was the last box of the day: swap with friends for the looks you miss'); };
+const nyAfter = (b) => (me.packs.nyb || []).find((x) => !x.k && (b.c ? x.till > nowS() : x.at > b.at));
+const nyNext = (b) => { const n = nyAfter(b); return b.c && !n ? T('ลายที่ยังขาดแลกกับเพื่อนได้', 'Swap with friends for the looks you miss') : n ? T(`กล่องต่อไป ${esc(nyName(n.id))} ${nyHrs(n)}`, `Next box: ${esc(nyName(n.id))}, ${nyHrs(n)}`) : T('กล่องสุดท้ายของวันแล้ว ลายที่ยังขาดแลกกับเพื่อนได้', 'That was the last box of the day: swap with friends for the looks you miss'); };
 const nyOn = (el) => ({ pile: () => {}, toss: () => {}, hold: () => {}, free: () => {}, slip: () => {}, torn: () => {}, moved: () => {}, grid: () => allUp(el, 500), look: (l, one) => { if (!el.querySelector('.cp-tw:not(.is-off)')) twinkle(el, l, one ? 250 : 750); },
   top: (i, f) => { const s = el.querySelector('.cp-stage').getBoundingClientRect(), w = Math.min(innerWidth * .72, (s.height - 40) / 1.42, 330), at = { left: s.left + s.width / 2 - w / 2, top: s.top + s.height / 2 - 8 - w * .71, width: w, height: w * 1.42 }; twinkle(el, [{ f, ...at }], 300); sparkle(el, f, at); },
   box: { bow: () => { SND.satin(); if (navigator.vibrate) navigator.vibrate(12); }, lid: () => { SND.lid(); nyPour(el); if (navigator.vibrate) navigator.vibrate([18, 30, 10]); } },
@@ -888,9 +890,9 @@ const nyOn = (el) => ({ pile: () => {}, toss: () => {}, hold: () => {}, free: ()
 const nyPour = (el) => { const q = el.querySelector('.cp-stage').getBoundingClientRect(), w = Math.min(innerWidth * .5, 210); pour(el, { left: q.left + q.width / 2 - w / 2, top: q.top + q.height * .5, width: w, box: 1 }); };
 /* everyone comes in the same minute: a call that finds the bank busy, or no line at all, is asked again by itself after a while that grows and is never the same
    for two readers. The bank keeps which card a box gave, so asking twice brings the same one */
-async function nyAsk(id, el) {
+async function nyAsk(id, c) {
   for (let i = 0; ; i++) {
-    try { return await api('/ny', { id, o: X.oshi() }); }
+    try { return await api('/ny', { id, o: X.oshi(), ...(c ? { c } : {}) }); }
     catch (e) { const early = e.message === 'soon' && e.body && e.body.from - e.body.now < 5000; if ((e.status && e.status !== 429 && e.status < 500 && !early) || i >= 8) throw e;
       await new Promise((ok) => setTimeout(ok, early ? e.body.from - e.body.now + 200 + Math.random() * 800 : Math.min(9000, 700 * 1.7 ** i) * (.6 + Math.random() * .8))); }
   }
@@ -899,17 +901,18 @@ async function nyOpen(el) {
   if (!el || !el._ny || el._ny.go || busy) return; const { id, b, hint } = el._ny, w = el.querySelector('.cp-nyo-w'), bx = el.querySelector('.cp-nyo-b'), say = (t) => { if (el.isConnected) w.textContent = t; };
   el._ny.go = busy = true; SND.wake(); bx.classList.add('is-go'); if (el._gl) el._gl.shake(true); w.textContent = T('กำลังเปิดกล่อง…', 'Opening it…'); if (navigator.vibrate) navigator.vibrate([8, 60, 8]);
   const slow = setTimeout(() => say(T('คนเปิดพร้อมกันเยอะ กำลังต่อคิวให้ ไม่ต้องกดซ้ำ', 'Many are opening at once: you are in the queue, no need to press again')), 2600);
-  let r, err; [r] = await Promise.all([nyAsk(id, el).catch((e) => { err = e; }), new Promise((ok) => setTimeout(ok, RM ? 0 : 950))]); clearTimeout(slow); busy = false;
+  let r, err; [r] = await Promise.all([nyAsk(id, b.c).catch((e) => { err = e; }), new Promise((ok) => setTimeout(ok, RM ? 0 : 950))]); clearTimeout(slow); busy = false;
   if (err) {
     bx.classList.remove('is-go'); el._ny.go = false; if (el._gl) el._gl.shake(false);
     if (!err.status || err.status === 429 || err.status >= 500) { say(T('คนเปิดพร้อมกันเยอะมาก กล่องยังอยู่ แตะเพื่อลองอีกครั้ง', 'Very many are opening at once. Your box is still here: tap it to try again')); return; }
     if (err.message === 'hold') return; if (err.message === 'same-box') { boxSheet(); return; }   // told by `api`
+    if (b.c && ['out', 'ended', 'none'].includes(err.message)) { if (el.isConnected) { closeSheet(); openGift(b.c); } return; }
     if (err.message === 'gone') { const x = (me.packs.nyb || []).find((q) => q.id === id); if (x) x.gone = 1; X.badge(me.packs, me.album, me.badges); draw(); if (el.isConnected) nyGone(b); return; }
     if (el.isConnected) closeSheet(); me = await api('/me').catch(() => me); draw();
     X.toast(err.message === 'over' ? T('กล่องนี้หมดเวลาแล้ว แลกลายนี้กับเพื่อนได้', 'This box has shut: swap with a friend for its card') : err.message === 'off' ? T('พักแจกชั่วคราว ลองใหม่อีกสักครู่', 'Stopped for a while: try again a little later') : err.message === 'soon' ? T('กล่องนี้ยังไม่ถึงเวลาเปิด', 'This box is not open yet') : err.message === 'verify' ? T('ยืนยันอีเมลก่อน แล้วเปิดกล่องได้เลย', 'Confirm your e-mail first, then open the box') : T('เปิดกล่องไม่ได้ ลองใหม่อีกครั้ง', "Couldn't open it, try again"));
     return;
   }
-  me.album = r.album; just = [r.k]; const mine = (me.packs.nyb || []).find((x) => x.id === id) || b; mine.k = r.k; if (r.badges) me.badges = r.badges; X.badge(me.packs, me.album, me.badges); draw();
+  me.album = r.album; just = [r.k]; const mine = (me.packs.nyb || []).find((x) => x.id === id) || b; mine.k = r.k; if (b.c) { X.clearTrade(); if (r.gifts) me.gifts = r.gifts; if (r.ny) me.ny = r.ny; } if (r.badges) me.badges = r.badges; X.badge(me.packs, me.album, me.badges); draw();
   if (!el.isConnected) { X.toast(T('เปิดกล่องแล้ว การ์ดอยู่ในอัลบั้ม', 'Opened: the card is in your album')); return; }
   const list = el._list = pile([{ k: r.k }]); el._keys = [r.k]; w.hidden = true;
   const g = await Promise.race([el._g3, new Promise((ok) => setTimeout(() => ok(null), 1500))]); if (!el.isConnected) return;
@@ -1507,15 +1510,15 @@ const giftLink = (c) => `${location.origin}/cards/gift/${c}`;
 const giftDay = (ms) => new Date(ms).toLocaleString(X.en ? 'en-GB' : 'th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Bangkok' });
 async function copyText(t, said) { try { await navigator.clipboard.writeText(t); X.toast(said); } catch (e) { prompt(said, t); } }
 async function sendGift(c) {
-  const g = (me.gifts || []).find((x) => x.c === c), url = giftLink(c), text = `${g && g.name ? g.name + ' ' : ''}${T('รับซองการ์ดเมมเบอร์ฟรี 🎁 มีจำนวนจำกัด คนละ 1 ซอง', 'A free pack of member cards 🎁 While they last, one each')}`;
+  const g = (me.gifts || []).find((x) => x.c === c), url = giftLink(c), text = `${g && g.name ? g.name + ' ' : ''}${g && g.ny ? T(`เปิดกล่องการ์ดปีใหม่ ลาย${nyName(g.ny)} ย้อนหลัง 🎁 มีจำนวนจำกัด คนละ 1 ใบ`, `A New Year card box you may have missed: ${nyName(g.ny)} 🎁 While they last, one each`) : T('รับซองการ์ดเมมเบอร์ฟรี 🎁 มีจำนวนจำกัด คนละ 1 ซอง', 'A free pack of member cards 🎁 While they last, one each')}`;
   try { if (navigator.share) { await navigator.share({ title: '48thDb', text, url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   copyText(url, T('คัดลอกลิงก์แล้ว', 'Link copied'));
 }
 function giftCard() {
   if (!me.gifts) return '';
   const on = me.gifts.filter((g) => g.st === 'ok'), off = me.gifts.filter((g) => g.st !== 'ok');
-  const row = (g) => `<div class="cp-gv"><div class="cp-lot-h"><b>${g.name ? `<span data-noloc>${esc(g.name)}</span>` : T('แจกซอง', 'Giveaway')}</b><small>${T(`ซองละ ${g.each} ใบ`, `${g.each} per pack`)}</small></div>
-      <div class="cp-gv-n"><strong>${num(g.got)}</strong><span>/ ${num(g.n)} ${T('ซอง', 'packs')}</span><em class="${g.st === 'ok' ? 'is-on' : ''}">${g.st === 'ok' ? T('กำลังแจก', 'Open') : g.st === 'out' ? T('หมดแล้ว', 'All taken') : T('ปิดแล้ว', 'Closed')}</em></div>
+  const row = (g) => `<div class="cp-gv"><div class="cp-lot-h"><b>${g.name ? `<span data-noloc>${esc(g.name)}</span>` : g.ny ? T('กล่องปีใหม่', 'New Year box') : T('แจกซอง', 'Giveaway')}</b><small>${g.ny ? esc(nyName(g.ny)) : T(`ซองละ ${g.each} ใบ`, `${g.each} per pack`)}</small></div>
+      <div class="cp-gv-n"><strong>${num(g.got)}</strong><span>/ ${num(g.n)} ${g.ny ? T('กล่อง', 'boxes') : T('ซอง', 'packs')}</span><em class="${g.st === 'ok' ? 'is-on' : ''}">${g.st === 'ok' ? T('กำลังแจก', 'Open') : g.st === 'out' ? T('หมดแล้ว', 'All taken') : T('ปิดแล้ว', 'Closed')}</em></div>
       <div class="cp-gv-b"><i style="transform:scaleX(${(g.got / g.n).toFixed(3)})"></i></div>
       ${g.st === 'ok' ? `<small class="cp-gv-u">${T('รับได้ถึง', 'Until')} ${giftDay(g.exp)}</small><div class="cp-gv-a"><button class="cp-btn" data-cp="gift-send" data-c="${g.c}">${T('ส่งลิงก์', 'Send link')}</button><button class="cp-btn is-quiet" data-cp="gift-copy" data-c="${g.c}">${T('คัดลอก', 'Copy')}</button><button class="cp-btn is-quiet" data-cp="gift-end" data-c="${g.c}">${T('ปิด', 'Close')}</button></div>` : ''}</div>`;
   return `<section class="cp-lot is-gv"><div class="cp-lot-h"><b>${T('แจกซองด้วยลิงก์', 'Give packs by a link')}</b><span>🔒 ${T('เห็นเฉพาะคุณ', 'Only you see this')}</span></div>
@@ -1698,26 +1701,31 @@ async function actJudge(b, a, body) {
   try { const r = await api('/act/judge', { c: actC, a, at: x.at, ...body }); actGot = { list: r.list, stock: r.stock }; me.lot = r.lot; me.acts = r.acts; draw(); if (r.k) { actGave(r.k, x); return; } actLook(actC, true); X.toast(T('ส่งผลแล้ว', 'The answer is sent')); }
   catch (e) { b.disabled = false; X.toast(e.message === 'none-left' ? T('ไม่มีการ์ดเหลือให้สุ่ม', 'No card is left to draw') : e.message === 'changed' ? T('คลิปนี้เพิ่งเปลี่ยน โหลดรายการใหม่ให้แล้ว', 'This one has just changed: here is the list again') : T('บันทึกไม่ได้ ลองใหม่อีกครั้ง', 'Could not save, try again')); if (e.message === 'changed') actLook(actC); }
 }
-function giftForm() {
-  const left = me.lot.reduce((a, L) => a + (L.left && !resting(L) ? sum3(L.left) : 0), 0), pills = (name, l, at) => `<div class="cp-gf-p" role="radiogroup">${l.map(([v, t]) => `<label><input type="radio" name="${name}" value="${v}"${v === at ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div>`;
-  const el = sheet(`<h2 class="cp-sh">${T('สร้างลิงก์แจกซอง', 'A link to give packs')}</h2><form class="cp-gf">
-    <label class="cp-gf-n"><em>${T('แจกกี่ซอง', 'How many packs')}</em><input name="n" type="number" inputmode="numeric" min="1" max="1000" step="1" value="20" required></label>
+/* or a New Year box whose hours are over, for those who missed it (the owner, 1 Jan 2027): inside the owner's own number for a box */
+function giftForm(ny = '') {
+  const past = me.ny && me.ny.cap ? nyPast() : [], nyFree = (id) => Math.max(0, me.ny.cap - (me.ny.sets.find((s) => s.id === id) || { n: 0 }).n - me.gifts.filter((g) => g.ny === id && g.st === 'ok').reduce((a, g) => a + g.n - g.got, 0));
+  const packs = me.lot.reduce((a, L) => a + (L.left && !resting(L) ? sum3(L.left) : 0), 0), pills = (name, l, at) => `<div class="cp-gf-p" role="radiogroup">${l.map(([v, t]) => `<label><input type="radio" name="${name}" value="${v}"${v === at ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div>`;
+  const el = sheet(`<h2 class="cp-sh">${T('สร้างลิงก์แจก', 'A link to give')}</h2><form class="cp-gf">
+    ${past.length ? `<div class="cp-gf-w"><em>${T('แจกอะไร', 'What to give')}</em>${pills('ny', [['', T('ซองการ์ด', 'Card packs')], ...past.map((s) => [s.id, `${T('กล่อง', '')}${esc(nyName(s.id))}`])], past.some((s) => s.id === ny) ? ny : '')}</div>` : ''}
+    <label class="cp-gf-n"><em></em><input name="n" type="number" inputmode="numeric" min="1" max="1000" step="1" value="20" required></label>
     <div class="cp-gf-e"><em>${T('ในซองมีกี่ใบ (สุ่ม)', 'Cards in each (drawn by chance)')}</em>${pills('each', [[1, T('1 ใบ', '1 card')], [5, T('5 ใบ', '5 cards')]], 1)}</div>
     <div><em>${T('เปิดให้รับนานแค่ไหน', 'Open for')}</em>${pills('days', [[1, T('1 วัน', '1 day')], [3, T('3 วัน', '3 days')], [7, T('7 วัน', '7 days')], [30, T('30 วัน', '30 days')]], 7)}</div>
     <label><em>${T('ชื่อที่ขึ้นบนลิงก์ ไม่ใส่ก็ได้', 'A name for it, if you like')}</em><input name="name" type="text" maxlength="40" autocomplete="off" placeholder="${T('เช่น ของขวัญปีใหม่', 'e.g. New Year gift')}"></label>
     <p class="cp-hint"></p><button class="cp-btn is-big">${T('สร้างลิงก์', 'Make the link')}</button></form>`, 'is-gift');
   const f = el.querySelector('form'), say = f.querySelector('.cp-hint'), go = f.querySelector('button');
-  const sum = () => { const n = Number(f.elements.n.value) * Number(f.elements.each.value), over = n > left; say.classList.toggle('is-over', over); go.disabled = over;
-    say.innerHTML = over ? T(`การ์ดเหลือ ${num(left)} ใบ ไม่พอสำหรับ ${num(n)} ใบ`, `Only ${num(left)} cards are left: not enough for ${num(n)}`) : T(`ใช้การ์ดรวม ${num(n)} ใบ จากที่เหลือ ${num(left)} ใบ<br>รับได้บัญชีละ 1 ซอง`, `${num(n)} cards of the ${num(left)} left<br>One pack an account`); };
-  f.addEventListener('input', sum); sum();
-  f.onsubmit = async (e) => { e.preventDefault(); go.disabled = true;
-    try { const r = await api('/gift/new', { n: Number(f.elements.n.value), each: Number(f.elements.each.value), days: Number(f.elements.days.value), name: f.elements.name.value }); me.gifts = r.gifts; draw(); giftMade(r.code); }
+  const sum = () => { const box = f.elements.ny ? f.elements.ny.value : '', n = Number(f.elements.n.value) * (box ? 1 : Number(f.elements.each.value)), left = box ? nyFree(box) : packs, over = n > left;
+    f.querySelector('.cp-gf-n em').textContent = box ? T('ให้กี่คน', 'For how many') : T('แจกกี่ซอง', 'How many packs'); f.querySelector('.cp-gf-e').hidden = !!box; say.classList.toggle('is-over', over); go.disabled = over;
+    say.innerHTML = over ? T(`การ์ดเหลือ ${num(left)} ใบ ไม่พอสำหรับ ${num(n)} ใบ`, `Only ${num(left)} cards are left: not enough for ${num(n)}`) : T(`ใช้การ์ดรวม ${num(n)} ใบ จากที่เหลือ ${num(left)} ใบ<br>รับได้บัญชีละ 1 ซอง`, `${num(n)} cards of the ${num(left)} left<br>One pack an account`);
+    if (box && !over) say.innerHTML = T(`เปิดได้บัญชีละ 1 ใบ ใครเปิดลายนี้ไปแล้วเปิดซ้ำไม่ได้<br>ลายนี้ยังให้ได้อีก ${num(left)} ใบ`, `One an account, and none for who has opened this box<br>${num(left)} more can be given of this look`); };
+  f.addEventListener('input', sum); if (ny) f.elements.n.value = 1; sum();
+  f.onsubmit = async (e) => { e.preventDefault(); go.disabled = true; const box = f.elements.ny ? f.elements.ny.value : '';
+    try { const r = await api('/gift/new', { n: Number(f.elements.n.value), ...(box ? { ny: box } : { each: Number(f.elements.each.value) }), days: Number(f.elements.days.value), name: f.elements.name.value }); me.gifts = r.gifts; draw(); giftMade(r.code); }
     catch (err) { go.disabled = false; X.toast(err.message === 'lot' ? T('การ์ดในล็อตเหลือไม่พอ', 'Not enough cards are left') : err.message === 'many' ? T('มีลิงก์ที่ยังแจกอยู่ครบ 30 อันแล้ว ปิดบางอันก่อน', '30 links are open: close some first') : T('สร้างไม่ได้ ลองใหม่อีกครั้ง', 'Could not make it, try again')); } };
 }
 function giftMade(c) {
   const g = me.gifts.find((x) => x.c === c);
   sheet(`<h2 class="cp-sh">${T('ลิงก์พร้อมแจกแล้ว', 'The link is ready')}</h2>${giftPic(g)}
-    <p class="cp-hint">${T(`แจก ${num(g.n)} ซอง ซองละ ${g.each} ใบ ใครกดก่อนได้ก่อน<br>รับได้ถึง ${giftDay(g.exp)}`, `${num(g.n)} packs of ${g.each}, first come first served<br>Until ${giftDay(g.exp)}`)}</p>
+    <p class="cp-hint">${g.ny ? T(`เปิดกล่อง${esc(nyName(g.ny))}ได้ ${num(g.n)} คน คนละ 1 ใบ<br>รับได้ถึง ${giftDay(g.exp)}`, `${num(g.n)} can open the ${esc(nyName(g.ny))} box, one card each<br>Until ${giftDay(g.exp)}`) : T(`แจก ${num(g.n)} ซอง ซองละ ${g.each} ใบ ใครกดก่อนได้ก่อน<br>รับได้ถึง ${giftDay(g.exp)}`, `${num(g.n)} packs of ${g.each}, first come first served<br>Until ${giftDay(g.exp)}`)}</p>
     <button class="cp-gf-l" data-cp="gift-copy" data-c="${c}" data-noloc>${esc(giftLink(c).replace(/^https?:\/\//, ''))}</button>
     <div class="cp-acts"><button class="cp-btn" data-cp="gift-send" data-c="${c}">${T('ส่งลิงก์', 'Send link')}</button><button class="cp-btn is-quiet" data-cp="gift-copy" data-c="${c}">${T('คัดลอกลิงก์', 'Copy link')}</button></div>`, 'is-gift');
 }
@@ -1726,8 +1734,9 @@ function giftEndAsk(c) {
     <div class="cp-acts"><button class="cp-btn" data-cp="gift-end-go" data-c="${c}">${T('ปิดลิงก์', 'Close it')}</button><button class="cp-btn is-quiet" data-cp="close">${T('ยังก่อน', 'Not yet')}</button></div>`, 'is-gift');
 }
 /* what the reader finds behind the link */
-const giftPic = (g, off) => `<div class="cp-gift-p${off ? ' is-off' : ''}" style="--p1:${PACK_COLORS.gift[0]};--p2:${PACK_COLORS.gift[1]}" aria-hidden="true"><span class="cp-pk-ic">🎁</span></div>${g && g.name ? `<p class="cp-gift-nm" data-noloc>${esc(g.name)}</p>` : ''}`;
+const giftPic = (g, off) => g && g.ny && data && data.ny ? `<img class="cp-nyg is-l${off ? ' is-off' : ''}" src="${nyImg({ id: g.ny })}" width="360" height="360" alt="">${g.name ? `<p class="cp-gift-nm" data-noloc>${esc(g.name)}</p>` : ''}` : `<div class="cp-gift-p${off ? ' is-off' : ''}" style="--p1:${PACK_COLORS.gift[0]};--p2:${PACK_COLORS.gift[1]}" aria-hidden="true"><span class="cp-pk-ic">🎁</span></div>${g && g.name ? `<p class="cp-gift-nm" data-noloc>${esc(g.name)}</p>` : ''}`;
 function giftSheet(c, g) {
+  if (g && g.ny && g.st !== 'none') { nyLate(c, g); return; }
   const st = g ? g.st : 'none', mine = me && (me.packs.gift || []).find((x) => x.c === c);
   const [h, p] = st === 'ok' ? [T('มีซองการ์ดให้คุณ', 'A pack of cards for you'), T(`สุ่มการ์ดเมมเบอร์ ${g.each} ใบ รับได้คนละ 1 ซอง<br>มีจำนวนจำกัด ใครกดก่อนได้ก่อน`, `${g.each} member card${g.each > 1 ? 's' : ''}, drawn by chance. One pack each<br>First come, first served`)]
     : st === 'had' ? (mine ? [T('ซองนี้เป็นของคุณแล้ว', 'This pack is yours'), T('ยังไม่ได้แกะ เปิดได้เลย', 'Not opened yet: go ahead')] : [T('คุณรับซองนี้ไปแล้ว', 'You have had this one'), T('รับได้คนละ 1 ซอง การ์ดอยู่ในอัลบั้มของคุณ', 'One pack each. The cards are in your album')])
@@ -1738,6 +1747,17 @@ function giftSheet(c, g) {
     st === 'ok' ? (X.uid ? `<button class="cp-btn is-big" data-cp="gift-take" data-c="${esc(c)}">${T('รับซอง', 'Take the pack')}</button>` : `<button class="cp-btn is-big" data-cp="signin">${T('เข้าสู่ระบบเพื่อรับซอง', 'Sign in to take it')}</button>`)
     : mine ? `<button class="cp-btn is-big" data-cp="open" data-kind="gift" data-c="${esc(c)}" data-n="${mine.each}">${T('เปิดซอง', 'Open the pack')}</button>`
     : `<button class="cp-btn is-quiet" data-cp="close">${X.uid ? T('ดูซองอื่นของฉัน', 'See my other packs') : T('ปิด', 'Close')}</button>`}</div>${st === 'ok' && !X.uid ? `<p class="cp-hint is-foot">${T('ยังไม่มีบัญชีก็สมัครได้ฟรี', 'No account yet? Making one is free')}</p>` : ''}`, 'is-gift');
+}
+/* a New Year box opened after its hours, by the owner's link (1 Jan 2027): opened as on the night, `nyBox` */
+function nyLate(c, g) {
+  const st = g.st, nm = esc(nyName(g.ny)), had = st === 'had' && g.k && me && me.album[g.k];
+  const [h, p] = st === 'ok' ? [T(`กล่อง${nm}ยังรอคุณอยู่`, `The ${nm} box waited for you`), T('เปิดย้อนหลังได้ คนละ 1 ใบ<br>มีจำนวนจำกัด ใครเปิดก่อนได้ก่อน', 'Open it late: one card each<br>First come, first served')]
+    : st === 'had' ? [T('คุณเปิดกล่องนี้ไปแล้ว', 'You have opened this box'), T(`ลาย${nm}เปิดได้บัญชีละ 1 ครั้ง`, `${nm}: once for each account`)]
+    : st === 'out' ? [T('หมดแล้ว', 'All gone'), T('กล่องจากลิงก์นี้ถูกเปิดครบแล้ว<br>ลายนี้ยังแลกกับเพื่อนได้', 'Every box of this link has been opened<br>You can still swap with a friend for this look')]
+    : [T('ปิดรับแล้ว', 'This one has closed'), T('ลิงก์นี้หมดเวลาแล้ว<br>ลายนี้ยังแลกกับเพื่อนได้', 'The time for this link is over<br>You can still swap with a friend for this look')];
+  sheet(`<h2 class="cp-sh">${h}</h2>${giftPic(g, st !== 'ok')}<p class="cp-hint">${p}</p><div class="cp-acts">${
+    st === 'ok' ? (X.uid ? `<button class="cp-btn is-big" data-cp="nyo" data-id="${esc(g.ny)}" data-c="${esc(c)}">${T('เปิดกล่อง', 'Open the box')}</button>` : `<button class="cp-btn is-big" data-cp="signin">${T('เข้าสู่ระบบเพื่อเปิดกล่อง', 'Sign in to open it')}</button>`)
+    : `${had ? `<button class="cp-btn" data-cp="card" data-k="${esc(g.k)}">${T('ดูการ์ดของฉัน', 'See my card')}</button>` : ''}<button class="cp-btn is-quiet" data-cp="close">${T('ปิด', 'Close')}</button>`}</div>${st === 'ok' && !X.uid ? `<p class="cp-hint is-foot">${T('ยังไม่มีบัญชีก็สมัครได้ฟรี', 'No account yet? Making one is free')}</p>` : ''}`, 'is-gift');
 }
 async function openGift(c) {
   let g = null;
@@ -2608,9 +2628,9 @@ function onClick(e) {
   if (a === 'act-go') { actJudge(b, b.dataset.a, { ok: true }); return; }
   if (a === 'ny-off') { nyStop(b); return; }
   if (a === 'ny-cap') { lotAt(b); nyCapForm(); return; }
-  if (a === 'nyo') { nyBox(b.dataset.id); return; }
+  if (a === 'nyo') { nyBox(b.dataset.id, b.dataset.c); return; }
   if (a === 'nyo-go') { nyOpen(b.closest('.cp-ov')); return; }
-  if (a === 'gift-new') { giftForm(); return; }
+  if (a === 'gift-new') { giftForm(b.dataset.ny); return; }
   if (a === 'gift-copy') { copyText(giftLink(b.dataset.c), T('คัดลอกลิงก์แล้ว', 'Link copied')); return; }
   if (a === 'gift-send') { sendGift(b.dataset.c); return; }
   if (a === 'gift-end') { giftEndAsk(b.dataset.c); return; }

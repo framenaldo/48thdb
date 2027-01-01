@@ -1,0 +1,29 @@
+// a New Year box opened after its hours by a link of the owner's, for those who missed it (names and figures made up)
+import { CardBank, cardsRoute } from './cards.js';
+import { card, layers, words } from './cardog.js';
+import { existsSync, readFileSync } from 'node:fs';
+const root = new URL('../', import.meta.url), data = JSON.parse(readFileSync(new URL('data/cards.json', root))), ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; } else console.log('ok  ', m); };
+globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => data, text: async () => '' });
+const mem = new Map(), storage = { get: async (k) => structuredClone(mem.get(k)), put: async (k, v) => { if (typeof k === 'object') for (const [a, b] of Object.entries(k)) mem.set(a, structuredClone(b)); else mem.set(k, structuredClone(v)); }, delete: async (k) => mem.delete(k),
+  list: async ({ prefix = '', limit = 1e9, startAfter = '' } = {}) => new Map([...mem].filter(([k]) => k.startsWith(prefix) && k > startAfter).sort((a, b) => (a[0] < b[0] ? -1 : 1)).slice(0, limit).map(([k, v]) => [k, structuredClone(v)])) };
+let now = Date.parse('2027-01-01T00:05:00+07:00'); Date.now = () => (now += 5); const bank = new CardBank({ storage }), env = { CARDS: { idFromName: () => 1, get: () => ({ fetch: (u, o) => bank.fetch(new Request(u, o)) }) }, IAM: { get: async () => null, list: async () => ({ keys: [] }) } };
+const call = async (who, path, body) => { const q = new Request('https://api.x/cards' + path, { method: body ? 'POST' : 'GET', body: body && JSON.stringify(body) }), r = await cardsRoute(q, env, new URL(q.url), { headers: {}, claims: async () => (who ? { sub: who, email: who + 'name@made.up', email_verified: true } : null), owner: async () => who === 'own' }); return [r.status, await r.json().catch(() => null)]; };
+let s, r; const at = (t) => { now = Date.parse(t + '+07:00'); }, out = (id) => Object.values(mem.get('lot:' + id) || {}).reduce((a, x) => a + x, 0), nyOf = (al) => Object.keys(al).filter((k) => k.endsWith(':n')), album = async (a) => (await call(a, '/me'))[1].album;
+const mk = (x = {}) => call('own', '/gift/new', { n: 2, days: 7, name: '', ny: 'ny-fire', ...x });
+await call('own', '/ny/cap', { n: 10 }); [s, r] = await call('came', '/ny', { id: 'ny-fire' }); const k0 = r.k; ok(s === 200, 'one came on the night');
+[s] = await mk(); ok(s === 400, 'no link while the box is open to all'); at('2027-01-01T12:30:00'); [s] = await call('aa', '/gift/new', { n: 2, days: 7, ny: 'ny-fire' }); ok(s === 403, 'only the owner makes one');
+for (const ny of ['ny-party', 'ny-goat', 'kimi', 'x', 5]) { [s] = await mk({ ny }); ok(s === 400, 'not for ' + ny); } [s, r] = await mk({ n: 10 }); ok(s === 409 && r.error === 'lot', 'never past the number for a box');
+[s, r] = await mk(); const c = r.code; ok(s === 200 && r.gifts[0].ny === 'ny-fire' && r.gifts[0].each === 1, 'made'); [s] = await mk({ n: 8 }); ok(s === 409, 'what an open link still has to give is counted'); 
+[s, r] = await call(null, '/gift?c=' + c); ok(s === 200 && r.st === 'ok' && r.ny === 'ny-fire' && !('n' in r) && !('got' in r), 'seen signed out, no figure');
+[, r] = await call('came', '/gift?c=' + c); ok(r.st === 'had' && r.k === k0, 'who came on the night has theirs'); [s, r] = await call('came', '/ny', { id: 'ny-fire', c }); ok(r.again && r.k === k0 && r.album[k0] === 1 && !mem.get('g:' + c).got.length, 'and gets no second, nor uses one up');
+[s, r] = await call('aa', '/ny', { id: 'ny-fire' }); ok(s === 409 && r.error === 'over', 'without the link it is over'); for (const [id, x] of [['ny-dawn', c], ['ny-goat', c], ['ny-fire', 'AAAAAAAA']]) { [s, r] = await call('aa', '/ny', { id, c: x }); ok(s === 409 && r.error === 'none', 'the link opens its own box alone'); }
+[s, r] = await call('aa', '/gift/take', { c }); ok(s === 409 && r.error === 'none', 'it is no pack'); await call('own', '/ny/off', { off: true });
+const many = await Promise.all(Array.from({ length: 20 }, () => call('aa', '/ny', { id: 'ny-fire', c }))); ok(many.every((x) => x[0] === 200) && new Set(many.map((x) => x[1].k)).size === 1 && nyOf(await album('aa')).length === 1 && mem.get('g:' + c).got.length === 1, 'twenty taps: one card, one used');
+[, r] = await call('aa', '/me'); ok(r.packs.nyb[0].k && !r.packs.gift.length, 'the page knows'); [, r] = await call('aa', '/gift?c=' + c); ok(r.st === 'had', 'had');
+const l = await Promise.all(['b1', 'b2', 'b3', 'b4'].map((x) => call(x, '/ny', { id: 'ny-fire', c }))); ok(l.filter((x) => x[0] === 200).length === 1 && l.filter((x) => x[1].error === 'out').length === 3 && out('ny-fire') === 3, 'the last one goes to one');
+[, r] = await mk({ days: 1 }); const c2 = r.code; await call('own', '/gift/end', { c: c2 }); [s, r] = await call('d1', '/ny', { id: 'ny-fire', c: c2 }); ok(s === 409 && r.error === 'ended', 'closed by the owner');
+at('2027-01-05T12:00:00'); [, r] = await mk({ ny: 'ny-goat', days: 1 }); const c3 = r.code; [s, r] = await call('d1', '/ny', { id: 'ny-goat', c: c3 }); ok(s === 200, 'days later, another look'); [s, r] = await call('own', '/ny', { id: 'ny-goat', c: c3 }); ok(s === 200 && r.gifts[0].got === 2 && r.ny.sets[3].n === 2, 'the owner is told how it stands'); ok(!JSON.stringify((await call('d1', '/me'))[1]).includes('"cap"'), 'a reader is told no figure');
+[, r] = await mk({ days: 1 }); at('2027-01-07T12:00:00'); [s, r] = await call('d1', '/ny', { id: 'ny-fire', c: r.code }); ok(s === 409 && r.error === 'ended', 'past its day');
+[, r] = await mk({ n: 7 }); const c5 = r.code; await call('own', '/ny/cap', { n: 3 }); [s, r] = await call('d1', '/ny', { id: 'ny-fire', c: c5 }); ok(s === 409 && r.error === 'gone', 'the number for a box holds'); 
+[s, r] = await call('own', '/plan'); ok(s === 200 && !JSON.stringify(r).includes('NaN'), 'the plan of the lots leaves them out');
+console.log(process.exitCode ? 'some failed' : 'all as they should be');
