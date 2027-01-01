@@ -14,6 +14,10 @@ export default {
     if (gift && o) {
       o.title = o.name ? `${o.name} 🎁 ซองการ์ดเมมเบอร์` : 'รับซองการ์ดเมมเบอร์ฟรี 🎁';
       o.desc = `สุ่มการ์ดเมมเบอร์ ${o.each} ใบ คนละ 1 ซอง มีจำนวนจำกัด`;
+      if (o.ny) {   // a New Year box opened late, for those who missed it
+        const nm = { 'ny-fire': 'พลุเที่ยงคืน', 'ny-dawn': 'แสงแรก', 'ny-party': 'ปาร์ตี้สติกเกอร์', 'ny-goat': 'ไพ่ปีแพะ' }[o.ny] || '';
+        o.title = `${o.name ? o.name + ' ' : ''}🎁 กล่องการ์ดปีใหม่${nm ? ` ลาย${nm}` : ''}`; o.desc = 'เปิดย้อนหลังได้ คนละ 1 ใบ มีจำนวนจำกัด';
+      }
     }
     if (!o || !o.title || !page.ok) return quiet(page);
     const set = (v) => ({ element(e) { e.setAttribute('content', v); } }), pic = gift ? `${url.origin}/og-image2.jpg` : `${API}/og/${code}.jpg`;
