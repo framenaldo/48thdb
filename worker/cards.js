@@ -324,9 +324,9 @@ export class CardBank {
   /* the owner's account, noted when they look: what they give is outside the week's limit */
   async isOwner(h) { return h === await this.state.storage.get('own'); }
   /* gate.js: an account is noted when it comes, so the owner can be shown names that are alike. Nobody is held by a name (the owner, 30 Dec 2026) */
-  async seen(h, m, s, g) {
+  async seen(h, m, s, g, b) {
     const st = this.state.storage, was = await st.get('em:' + h);
-    if (!was || was.m !== m || was.s !== s || was.g !== g) await st.put('em:' + h, { m, s, t: was ? was.t : Date.now(), g });
+    b = b || (was && was.b) || ''; if (!was || was.m !== m || was.s !== s || was.g !== g || (was.b || '') !== b) await st.put('em:' + h, { m, s, t: was ? was.t : Date.now(), g, ...(b ? { b } : {}) });
   }
   async putAll(o) { const l = Object.entries(o); for (let i = 0; i < l.length; i += 100) await this.state.storage.put(Object.fromEntries(l.slice(i, i + 100))); }
   async stopped(h, far) {
@@ -349,6 +349,18 @@ export class CardBank {
     const t = await this.throwList(), ds = new Set([...await st.list({ prefix: 'em:' })].filter(([, x]) => odd(x)).map(([, x]) => domOf(x.m))), had = [...await st.list({ prefix: 'tw:' })].map(([k]) => k); if (!t) return;
     for (const k of had) if (!ds.has(k.slice(3))) await st.delete(k);
     const got = thrown(t, [...ds]); await this.putAll(Object.fromEntries([...ds].map((d) => ['tw:' + d, { v: got[d], at: now }])));
+  }
+  /* are these one person (the owner, 2 Jan 2027, who could not tell from the names)? Of the accounts asked about: the most on one device, the most on one network within a
+     quarter of an hour of each other, the most in one mailbox, the most come on one day, and the account most of them gave cards to. Counts to look at, nobody is held by them.
+     A mailbox is known from an account's first pack, or from its next visit */
+  async clues(ids) {
+    const st = this.state.storage, mine = new Set(ids), notes = [...await st.list({ prefix: 'nt:' })].map(([k, x]) => [k.slice(3), x]).filter(([a]) => mine.has(a)), now = Date.now(), most = (o) => Math.max(0, ...Object.values(o)), add = (o, k) => { o[k] = (o[k] || 0) + 1; };
+    const H = hands(notes, now), by = (k) => Math.max(0, ...H.filter((g) => g[k]).map((g) => g.l.length)), net = hands(notes.map(([a, x]) => [a, { i: x.i }]), now), day = {}, box = {}, of = {}, to = {};
+    for (const [k, a] of await st.list({ prefix: 'box:' })) if (mine.has(a)) of[a] = k.slice(4);
+    for (const a of mine) { const e = await st.get('em:' + a); if (!e) continue; add(day, thDay(e.t)); const b = of[a] || e.b; if (b) { of[a] = b; add(box, b); } }
+    for (const [k, x] of await st.list({ prefix: 'gv:' })) { const [, a, b] = k.split(':'); if (mine.has(b) && a !== b) { const t = to[a] = to[a] || { a, n: 0, c: 0 }; t.n++; t.c += cnt(x); } }
+    const own = await st.get('own'), top = Object.values(to).filter((x) => x.a !== own).sort((x, y) => y.n - x.n || y.c - x.c)[0];
+    return { n: mine.size, seen: notes.length, dev: by('dev'), ip: Math.max(0, ...net.map((g) => g.l.length)), box: most(box), boxes: Object.keys(of).length, day: most(day), ...(top ? { to: { m: ((await st.get('em:' + top.a)) || {}).m || '', n: top.n, c: top.c, in: mine.has(top.a) } } : {}) };
   }
   async same() {
     const st = this.state.storage, own = await st.get('own'), em = await st.list({ prefix: 'em:' }), hold = await st.list({ prefix: 'hold:' }), gv = await st.list({ prefix: 'gv:' }), to = {};
@@ -763,14 +775,15 @@ export class CardBank {
     };
 
     const m0 = decodeURIComponent(em), gg = request.headers.get('x-gg') === '1' ? 1 : 0;
-    if (em && !own && (path === '/me' || request.method === 'POST')) await this.seen(h, m0, request.headers.get('x-stem') || '', gg);
+    if (em && !own && (path === '/me' || request.method === 'POST')) await this.seen(h, m0, request.headers.get('x-stem') || '', gg, box);
     if (!own && (path === '/me' || request.method === 'POST')) await this.note(h, request.method === 'POST' ? body.dv : url.searchParams.get('dv'), NOTED.has(path) ? netOf(request.headers.get('x-ip')) : '');   // one that is stopped too, so a new name is seen beside it
     const stop = own ? '' : await this.stopped(h, em && odd({ m: m0, g: gg }) ? domOf(m0) : '');
     if (stop && SHUT.has(path)) return say({ error: 'hold', why: stop }, 403);   // nothing is used up
     u = await this.user(h);   // read again: the notes above wait on more than the storage, and another request of theirs may have been let in meanwhile. What was read before it would be written over a card just given
     if (path === '/me' && own && !(await this.isOwner(h))) await this.state.storage.put('own', h);
     if (path === '/alike') { if (!own) return say({ error: 'owner' }, 403); return say(request.method === 'POST' ? body.m ? await this.askMail(body) : { error: 'bad' } : await this.alike(), request.method === 'POST' && !body.m ? 400 : 200); }
-    if (path === '/same') { if (!own) return say({ error: 'owner' }, 403); return say(await this.same()); }
+    if (path === '/same') { if (!own) return say({ error: 'owner' }, 403); if (request.method !== 'POST') return say(await this.same());
+      const ids = [...new Set((Array.isArray(body.ids) ? body.ids : []).map(String))]; return ids.length && ids.length <= 5000 && ids.every((a) => /^[0-9a-f]{8,64}$/.test(a)) ? say(await this.clues(ids)) : say({ error: 'bad' }, 400); }
     if (path === '/gate') {
       if (!own) return say({ error: 'owner' }, 403);
       const ds = (l) => [...new Set((Array.isArray(l) ? l : []).map((x) => String(x).toLowerCase()))].filter((x) => /^[a-z0-9.-]{3,100}$/.test(x) && !known(x)).slice(0, 400);

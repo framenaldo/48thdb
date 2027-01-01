@@ -1,0 +1,23 @@
+// is a group of one name one person? What the owner is told of it (2 Jan 2027). Every address and figure here is made up for the test
+import { CardBank, cardsRoute } from './cards.js';
+import { readFileSync } from 'node:fs';
+const data = JSON.parse(readFileSync(new URL('../data/cards.json', import.meta.url)));
+globalThis.fetch = async (u) => ({ ok: true, json: async () => (/accounts:lookup/.test(u) ? { users: [{ createdAt: String(Date.parse('2027-06-01')), emailVerified: false }] } : data), body: 'img' });
+const mem = new Map();
+const storage = { get: async (k) => structuredClone(mem.get(k)), put: async (k, v) => { if (typeof k === 'object') { if (Object.keys(k).length > 128) throw new Error('too many keys'); for (const [a, b] of Object.entries(k)) mem.set(a, structuredClone(b)); } else mem.set(k, structuredClone(v)); }, delete: async (k) => mem.delete(k), list: async ({ prefix }) => new Map([...mem].filter(([k]) => k.startsWith(prefix))) };
+const bank = new CardBank({ storage }), env = { CARDS: { idFromName: () => 1, get: () => ({ fetch: (u, o) => bank.fetch(new Request(u, o)) }) }, IAM: { get: async () => null, list: async () => ({ keys: [] }) } };
+const o = { headers: {}, claims: async (r) => { const t = (r.headers.get('authorization') || '').slice(7), g = t.startsWith('G:'); return { sub: t.replace(/^G:/, ''), email_verified: true, email: t.replace(/^G:/, ''), firebase: { identities: g ? { 'google.com': [t] } : {} } }; }, owner: async (r) => r.headers.get('authorization') === 'Bearer owner@gmail.com' };
+const OWN = 'owner@gmail.com', call = async (who, path, body) => { const url = new URL('https://api.test/cards' + path), r = await cardsRoute(new Request(url, { method: body ? 'POST' : 'GET', headers: { authorization: 'Bearer ' + who }, body: body ? JSON.stringify(body) : undefined }), env, url, o); return [r.status, await r.json()]; };
+const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; } else console.log('ok  ', m); };
+const hash = async (t) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('48thdb-cards:' + t)))].slice(0, 12).map((x) => x.toString(16).padStart(2, '0')).join('');
+const outs = () => [...mem].filter(([k]) => k.startsWith('lot:')).reduce((a, [, v]) => a + Object.values(v).reduce((x, y) => x + y, 0), 0), held = () => [...mem].filter(([k]) => k.startsWith('m:')).reduce((a, [, v]) => a + Object.values(v.s).flat().length, 0);
+let s, r; await call(OWN, '/me'); await call(OWN, '/lot', { id: '*', g: 2, h: 4, c: 12 });
+const A = [...Array(6).keys()].map((i) => `samplefan+${i}@gmail.com`), B = [...Array(3).keys()].map((i) => `other${i}@gmail.com`), dev = 'abcdefabcdef1234';
+for (const w of A) await call(w, '/me?dv=' + dev); for (const w of B) await call(w, '/me?dv=' + (w.replace(/[^a-z0-9]/g, '') + 'zzzzzz').slice(0, 20));
+const ids = await Promise.all(A.map(hash)), not = await Promise.all(B.map(hash));
+[s, r] = await call(OWN, '/same', { ids }); ok(s === 200 && r.n === 6 && r.box === 6 && r.boxes === 6 && r.dev === 6 && r.day === 6, 'one mailbox, one device, one day'); ok(!r.to, 'nothing given yet');
+[s, r] = await call(OWN, '/same', { ids: not }); ok(r.box === 1 && r.dev === 0 && r.boxes === 3, 'three people stay three');
+for (const a of ids.slice(1)) mem.set(`gv:${ids[0]}:${a}`, { n: 2, t: Date.now() });
+[s, r] = await call(OWN, '/same', { ids }); ok(r.to && r.to.n === 5 && r.to.in && !JSON.stringify(r).includes('samplefan'), 'whom most of them gave to, its address masked');
+[s] = await call(A[1], '/same', { ids }); ok(s === 403, 'the owner alone'); [s] = await call(OWN, '/same', { ids: ['x'] }); ok(s === 400, 'nothing odd asked'); [s, r] = await call(OWN, '/same'); ok(s === 200 && r.groups.length, 'the list of groups is there as before');
+ok(Object.keys(mem.get('em:' + ids[2])).join() === 'm,s,t,g,b' && !JSON.stringify([...mem]).includes('samplefan'), 'no address is kept');

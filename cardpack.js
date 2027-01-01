@@ -2014,7 +2014,7 @@ async function takeGave(b) {
 const alDay = (t) => new Date(t).toLocaleDateString(X.en ? 'en-GB' : 'th-TH', { day: 'numeric', month: 'short', timeZone: 'Asia/Bangkok' });
 const alWhy = (y) => ({ own: T('คุณพักเอง', 'by you'), dev: T('เครื่องเดียวกับบัญชีอื่น', 'shares a device'), gone: T('ไม่เหลือการ์ดเลย', 'no card left'), go: T('ชื่อคล้ายกัน', 'a name alike') }[y] || '');
 const alSt = (x, go) => (go && x.y === 'go' && x.st === 'hold' ? x.mail ? ` <i>${T('ต้องเชื่อม Google', 'needs Google')}</i>` : '' : x.st === 'hold' ? ` <i class="is-hold">${alWhy(x.y) || T('พักอยู่', 'on hold')}</i>` : x.st === 'ok' ? ` <i>${T('อนุญาตแล้ว', 'let through')}</i>` : x.mail ? ` <i class="is-hold">${T('กันที่เมล', 'mail shut')}</i>` : '');
-const alRow = (x, go) => `<span data-noloc>${esc(x.m || T('ไม่ทราบอีเมล', 'No address'))}${alSt(x, go)}</span><small>${T(`แกะ ${num(x.n)} ซอง`, `${num(x.n)} opened`)} · ${T(`มี ${num(x.c)} ใบ`, `${num(x.c)} cards`)} · ${T('มา', 'since')} ${alDay(x.t)}</small>`;
+const alRow = (x, go) => `<span data-noloc>${esc(x.m || T('ไม่ทราบอีเมล', 'No address'))}${alSt(x, go)}</span><small>${T(`แกะ ${num(x.n)} ซอง`, `${num(x.n)} opened`)} · ${T(`มี ${num(x.c)} ใบ`, `${num(x.c)} cards`)} · <time data-a="${esc(x.a || '')}">${T('มา', 'since')} ${alDay(x.t)}</time></small>`;
 /* probably one person (the owner, 29 Dec 2026): accounts on one device, or on one network at one time, whatever they are called. Clues to look at: nobody is held by it */
 let same = null;
 const sameLoad = () => { if (!guardOpen) { same = null; return Promise.resolve(); } return api('/same').then((r) => { same = r; }, () => { same = { err: 1 }; }).then(() => { if (view === 'packs') draw(); gdPaint(); }); };
@@ -2149,6 +2149,31 @@ function gateSave(b) {
     alike = r; if (view === 'packs') draw();
     if (el.isConnected) { const at = gateTicks(el); el.querySelector('.cp-al-l').innerHTML = gateRows(at); gateCount(el, gateSame(at)); } X.toast(T('บันทึกแล้ว', 'Saved')); }, () => { b.disabled = false; X.toast(T('ทำไม่สำเร็จ ลองใหม่อีกครั้ง', 'It did not go through, try again')); });
 }
+/* are they one person (the owner, 2 Jan 2027)? What the bank can tell of a group of one name, put in a sentence over the list, with the clues under it. The word is only as strong as
+   the best clue: a device or a mailbox shared by half of them or more says it, one network, one day or sign-ups minutes apart only hint at it */
+const clueHtml = (r, gap = Infinity) => {
+  if (!r) return `<b>${T('กำลังดูว่าคนเดียวกันไหม…', 'Looking for one hand behind them…')}</b>`; if (r.err) return `<b>${T('ดูให้ไม่ได้ตอนนี้ ลองเปิดใหม่อีกครั้ง', "Couldn't look just now, open it again")}</b>`;
+  const half = (n) => n > 1 && n * 2 >= r.n, far = r.n > 9 && ((r.ip * 2 >= r.n && r.day * 2 >= r.n) || gap < 6e5), sure = half(r.box) || half(r.dev), part = !sure && (r.box > 1 || r.dev > 1), fed = r.to && half(r.to.n);
+  const row = (n, th, en, none) => `<div class="${n > 1 ? 'is-on' : ''}"><span>${T(th, en)}</span><small>${n > 1 ? T(`${num(n)} จาก ${num(r.n)}`, `${num(n)} of ${num(r.n)}`) : none || T('ไม่พบ', 'None')}</small></div>`;
+  return `<b class="${sure ? 'is-yes' : ''}">${sure ? T('น่าจะคนเดียวกัน', 'Very likely one person') : far || fed ? T('มีแววว่าคนเดียวกัน', 'Looks like one person') : part ? T('บางบัญชีน่าจะคนเดียวกัน', 'Some of them are likely one person') : T('ยังบอกไม่ได้', "Can't tell yet")}</b>
+    ${row(r.box, 'เมลกล่องเดียวกัน', 'One mailbox', r.boxes < r.n ? T(`รู้แล้ว ${num(r.boxes)} บัญชี`, `${num(r.boxes)} known so far`) : '')}${row(r.dev, 'เครื่องเดียวกัน', 'One device')}${row(r.ip, 'เน็ตเดียวกันในเวลาใกล้กัน', 'One network, close in time')}${row(r.day, 'มาวันเดียวกัน', 'Came on one day')}${r.to ? row(r.to.n, `ให้การ์ดฟรีกับ <i data-noloc>${esc(r.to.m || '…')}</i>`, `Gave cards to <i data-noloc>${esc(r.to.m || '…')}</i>`, T('1 บัญชี', '1 account')) : ''}`;
+};
+/* when each signed up (the owner, the same day): the bank knows only the first visit to this page, so the real hour is read from the site's own note of sign-ups (`signups`, the owner's alone
+   to read), matched here by the same hash the bank keeps. Only notes from about the days these came are asked for; one with no note there keeps the first visit, and says so */
+const alTime = (t) => new Date(t).toLocaleString(X.en ? 'en-GB' : 'th-TH', { timeZone: 'Asia/Bangkok', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+async function joinedOf(g) {
+  const at = {}, t = g.map((x) => x.t).filter(Boolean); if (!t.length || typeof fbDb === 'undefined' || typeof firebase === 'undefined') return at;
+  const T0 = firebase.firestore.Timestamp, snap = await fbDb.collection('signups').where('joined', '>=', T0.fromMillis(Math.min(...t) - 2 * 864e5)).where('joined', '<=', T0.fromMillis(Math.max(...t) + 36e5)).get(), want = new Set(g.map((x) => x.a));
+  await Promise.all(snap.docs.map(async (d) => { const k = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('48thdb-cards:' + d.id)))].slice(0, 12).map((x) => x.toString(16).padStart(2, '0')).join(''), x = d.data(); if (want.has(k) && x.joined) at[k] = { t: x.joined.toMillis(), p: x.provider || '' }; }));
+  return at;
+}
+async function clueLoad(el) {
+  const b = el.querySelector('.cp-clue'); if (!b) return;
+  const [r, at] = await Promise.all([api('/same', { ids: el._g.map((x) => x.a) }).catch(() => ({ err: 1 })), joinedOf(el._g).catch(() => ({}))]);
+  const t = Object.values(at).map((x) => x.t).sort((x, y) => x - y), gap = t.slice(1).map((x, i) => x - t[i]).sort((x, y) => x - y)[Math.floor((t.length - 1) / 2)];
+  b.innerHTML = clueHtml(r, t.length > 9 && t.length * 2 >= el._g.length ? gap : Infinity) + (t.length > 2 ? `<p>${T(`สมัคร ${alTime(t[0])} ถึง ${alTime(t[t.length - 1])}`, `Signed up ${alTime(t[0])} to ${alTime(t[t.length - 1])}`)}<br>${T(`ส่วนใหญ่ห่างกัน${gap < 6e4 ? 'ไม่ถึง 1 นาที' : gap < 36e5 ? `ราว ${num(Math.round(gap / 6e4))} นาที` : gap < 864e5 ? `ราว ${num(Math.round(gap / 36e5))} ชั่วโมง` : `ราว ${num(Math.round(gap / 864e5))} วัน`}`, `Mostly ${gap < 6e4 ? 'under a minute' : gap < 36e5 ? `about ${num(Math.round(gap / 6e4))} min` : gap < 864e5 ? `about ${num(Math.round(gap / 36e5))} h` : `about ${num(Math.round(gap / 864e5))} days`} apart`)}</p>` : '');
+  el._g.forEach((x) => { const e = el.querySelector(`time[data-a="${x.a}"]`), j = at[x.a]; if (e) e.textContent = j ? `${T('สมัคร', 'signed up')} ${alTime(j.t)}${j.p === 'google.com' ? ' · Google' : ''}` : `${T('เข้าครั้งแรก', 'first here')} ${alTime(x.t)}`; });
+}
 /* one group: which accounts, and what to do with them. Those on hold are picked to begin with */
 const alOf = (src) => (src === 'same' ? ((same && same.groups) || []).map((g) => g.l) : !alike || alike.err ? [] : src === 'dom' ? alike.gate.list.map((x) => x.l) : src === 'held' ? [alike.holds] : src === 'look' ? [lookAt()] : src === 'go' ? [goAt()] : alike.groups);
 /* `src`: 'name' or 'same' (a group; in the second the oldest account is left out to begin with), 'dom' (a mail service's accounts), 'held' or 'look' (those on hold, none picked), 'go' (those about to be let go: looked at, and any of them kept on hold) */
@@ -2156,9 +2181,9 @@ function alSheet(i, src) {
   const g = alOf(src)[i]; if (!g) return; const one = src === 'same', dom = src === 'dom', go = src === 'go', all = src === 'held' || src === 'look' || go, some = heldN(g) > 0, of = src === 'held' ? alike.held : go ? alike.left.n : 0;
   const h = one ? T(`${num(g.length)} บัญชี น่าจะคนเดียวกัน`, `${num(g.length)}, probably one person`) : dom ? `<span data-noloc>${esc(alike.gate.list[i].d)}</span>` : src === 'held' ? T('บัญชีที่พักอยู่', 'Accounts on hold') : go ? T(`จะปลด ${num(g.length)} บัญชี`, `${num(g.length)} to let go`) : all ? T('พักไว้ให้คุณดู', 'On hold for you to look at') : T(`${num(g.length)} บัญชีชื่อคล้ายกัน`, `${num(g.length)} of one name`);
   const el = sheet(`<h2 class="cp-sh">${all && !go ? h : `<button class="back-btn is-cap" data-cp="${dom ? 'gate-back' : 'gd-back'}"${dom ? '' : ` data-k="${go ? 'left' : src}"`}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>${T('กลับ', 'Back')}</button>${dom ? h : `<span>${h}</span>`}`}</h2>${go ? `<p class="cp-hint">${T('ติ๊กเฉพาะคนที่ยังอยากพักไว้<br>ที่เหลือกดปลดพักได้ที่หน้าก่อน', 'Tick any you would rather keep on hold.<br>The rest are let go from the page before.')}</p>` : ''}<div class="cp-alb-h"><span></span><button class="cp-link" data-cp="al-all"></button></div>
-    <div class="cp-al-l">${(one ? `<p class="cp-hint cp-sm-w">${sameWhy(same.groups[i])}</p>` : '') + g.map((x, j) => `<label class="cp-al-p"><input type="checkbox" value="${esc(x.a)}"${!all && ((!some && !dom && !(one && !j)) || x.st === 'hold') ? ' checked' : ''}><div>${alRow(x, go)}</div></label>`).join('')}${of > g.length ? `<p class="cp-ac-n">${T(`แสดง ${num(g.length)} จาก ${num(of)} บัญชี`, `${num(g.length)} of ${num(of)} shown`)}</p>` : ''}</div>
+    <div class="cp-al-l">${!one && !dom && !all ? `<div class="cp-clue">${clueHtml()}</div>` : ''}${(one ? `<p class="cp-hint cp-sm-w">${sameWhy(same.groups[i])}</p>` : '') + g.map((x, j) => `<label class="cp-al-p"><input type="checkbox" value="${esc(x.a)}"${!all && ((!some && !dom && !(one && !j)) || x.st === 'hold') ? ' checked' : ''}><div>${alRow(x, go)}</div></label>`).join('')}${of > g.length ? `<p class="cp-ac-n">${T(`แสดง ${num(g.length)} จาก ${num(of)} บัญชี`, `${num(g.length)} of ${num(of)} shown`)}</p>` : ''}</div>
     <div class="cp-acts cp-alb-go"><button class="cp-btn" data-cp="al-hold">${src === 'look' || go ? T('พักต่อ', 'Keep on hold') : T('พัก', 'Hold')}</button>${go ? '' : `<button class="cp-btn is-quiet" data-cp="al-ok">${all ? T('ปลดพัก', 'Let go') : T('อนุญาต', 'Let through')}</button><button class="cp-btn is-quiet" data-cp="al-back">${T('ดึงการ์ดคืน', 'Take cards back')}</button>`}</div>`, all && !go ? 'is-alm' : 'is-alm is-dom'); if (!all || go) el.classList.add('is-on');
-  el._g = g; el._at = { src, a: (g[0] || {}).a }; el.querySelector('.cp-al-l').onchange = () => alCount(el); alCount(el);
+  el._g = g; el._at = { src, a: (g[0] || {}).a }; el.querySelector('.cp-al-l').onchange = () => alCount(el); alCount(el); clueLoad(el);
 }
 /* the same group once more, after the sheet about taking cards back: found by its first account, since the groups may have changed places. The same ones are picked */
 function alAgain(at) {
