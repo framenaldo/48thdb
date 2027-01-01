@@ -183,6 +183,8 @@ function rng(seed) {
 }
 const shuffle = (a, r) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const pick = (a, r) => a[Math.floor(r() * a.length)];
+/* a plain throw of the dice, for the order of the choices in a reader's own game */
+const dice = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
 const code8 = () => [...crypto.getRandomValues(new Uint8Array(8))].map((b) => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 32]).join('');
 
 /* ---------- the daily challenge ---------- */
@@ -1056,8 +1058,7 @@ export class CardBank {
       if (u.ch && u.ch.day === day) return say({ error: 'tried', st: u.ch.st }, 409);
       const type = chType() === 'shadow' && !body.sh ? 'quiz' : chType();   // a page left open from before the shadow game cannot draw it: the quiz, as it was
       const qs = await this.chQs(type, D, day, h, true, (await this.lot(D)).sets);
-      const r = rng(day + ':' + h);
-      const orders = qs.map((q) => (q.opts ? shuffle(q.opts.map((_, i) => i), r) : null));
+      const orders = qs.map((q) => (q.opts ? shuffle(q.opts.map((_, i) => i), dice) : null));
       u.ch = { day, st: 'playing', type, lim: CH[type].limit, i: 0, orders, t0: Date.now(), log: [] };
       await this.saveUser(h, u);
       return say(await this.ask(type, qs, u, 0));
