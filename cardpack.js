@@ -1091,7 +1091,7 @@ function openBook() {
     <div class="cp-acts cp-alb-go">${shareBtns('', T('แชร์รูป', 'Share'), ' disabled')}</div>`, 'is-alb');
   el._keys = ['x']; el._draw = async () => pngOf(await badgeLib.poster(badgeCtx(), { loadImg, rr, fitText, midText, font: font3(), logo: LOGO_URL }), '48thdb-badges.png'); albPaint(el, 380);
 }
-/* the four New Year looks together in one picture, on one quiet pattern with something of each (the owner, 1 Jan 2027). For whoever has a card of every look; of a look held more than
+/* the four New Year looks together in one picture, on one plate of chrome with a sign of each (the owner, 1 Jan 2027). For whoever has a card of every look; of a look held more than
    once another is a tap away. The ground is scripts/cards/ny-art.js's `fourArt`: where the cards go is the same there */
 const NY4 = { src: '/bg/frames/ny4-1.webp', W: 1080, H: 1690, x: [155, 555], y: [260, 815], card: 370 };
 const nyAll = () => (data && data.ny || []).map((s) => mineKeys().filter((k) => parse(k).s === s.id)), nyFull = () => { const l = nyAll(); return l.length === 4 && l.every((x) => x.length); };
