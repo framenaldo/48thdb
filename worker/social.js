@@ -6,7 +6,7 @@
  *        ck:<event>:<uid>); oshi (with m=1): how many readers have each member among their oshi.
  *   POST /social/going  { e, on }   Authorization: Bearer <Firebase ID token>  -> { n }
  *   POST /social/oshi   { ids:[…] } Authorization: Bearer <Firebase ID token>  -> { ok:true }
- *   POST /social/view   { m }   a member's sheet was opened (anyone; once a day per address and member counts)
+ *   POST /social/view   { m }   a member's sheet was opened (anyone; a member of the site, once a day per network and member counts)
  *   GET  /social/trend  -> { now:{ m:n }, before:{ m:n }, oshiNow:{…}, oshiThen:{…} }   for กำลังมาแรง (kept an edge 10 minutes):
  *        sheet opens in the last 7 days and the 7 before, and the oshi counts now and about a week ago
  *
@@ -23,6 +23,7 @@
  */
 
 import { did } from './stats.js';
+import { netIs, tooMany } from './few.js';
 
 const EV = /^ev-[\w-]{1,100}$/, MEM = /^[a-z]+-[\w-]{1,40}$/;
 const KEEP = 400 * 86400, PER_HOUR = 60, FAV_HOUR = 600, FAV_CAP = 3000;
@@ -48,9 +49,16 @@ async function ckCount(env, e) {
 
 const thDay = (ms) => new Date(ms + 7 * 3600e3).toISOString().slice(0, 10);
 async function ipHash(request) {
-  const ip = request.headers.get('cf-connecting-ip') || '';
-  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('48thdb-view:' + ip));
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('48thdb-view:' + netIs(request)));
   return [...new Uint8Array(d)].slice(0, 8).map((x) => x.toString(16).padStart(2, '0')).join('');
+}
+/* everyone the site has a page for, those who left too, from data/lives.json. Read once an hour; null when it cannot be read, and then nobody is turned away */
+let WHO = null;
+async function who48() {
+  if (WHO && Date.now() - WHO.at < 3600e3) return WHO.ids;
+  try { const r = await fetch('https://48thdb.com/data/lives.json', { cf: { cacheTtl: 3600 } }), d = r.ok ? await r.json() : null, l = Object.keys((d && d.members) || {});
+    if (l.length) WHO = { at: Date.now(), ids: new Set(l) }; } catch (e) { /* the last list stands */ }
+  return WHO && WHO.ids;
 }
 async function trend(env) {
   const now = Date.now(), cur = {}, prev = {};
@@ -73,6 +81,7 @@ export async function socialRoute(request, env, url, o) {
       const cache = caches.default, key = new Request(url.toString(), { method: 'GET' });
       const hit = await cache.match(key);
       if (hit) return hit;
+      if (await tooMany(env.RATE_FEW, 'social:' + netIs(request))) return say({ error: 'slow' }, 429);
       const ids = [...new Set(String(url.searchParams.get('e') || '').split(',').filter((x) => EV.test(x)))].slice(0, 60);
       const going = {}, ck = {};
       await Promise.all(ids.map(async (e) => {
@@ -105,7 +114,8 @@ export async function socialRoute(request, env, url, o) {
     }
     if (url.pathname === '/social/view' && request.method === 'POST') {
       const body = await request.json().catch(() => ({})), m = String(body.m || '');
-      if (!MEM.test(m)) return say({ error: 'bad' }, 400);
+      const all = MEM.test(m) ? await who48() : null;
+      if (!MEM.test(m) || (all && !all.has(m))) return say({ error: 'bad' }, 400);
       const day = thDay(Date.now()), mark = `vv:${day}:${await ipHash(request)}:${m}`;
       if (await env.IAM.get(mark)) return say({ ok: true });
       await env.IAM.put(mark, '1', { expirationTtl: 2 * 86400 });

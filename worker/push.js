@@ -13,10 +13,13 @@
  * within five minutes when a clip has been sent to an activity of the cards (clipTick). Several in that time are one message.
  */
 
+import { netIs, tooMany, overDay } from './few.js';
+
 const SITE = 'https://48thdb.com';
 const SCHEDULE_URL = `${SITE}/data/push-schedule.json`;
 const HEAD_MIN = 30, WINDOW = [25, 35];       // a start is announced when it is 25–35 minutes away, once per subscription
 const SUB_TTL = 120 * 86400, MSG_TTL = 3600;
+const NEW_A_DAY = 200;                         // new devices one network may add in a day
 const MAX_SENDS = 400;                        // Workers Paid allows 1,000 subrequests a run (the free plan 50)
 const HOSTS = [/(^|\.)fcm\.googleapis\.com$/, /(^|\.)push\.services\.mozilla\.com$/, /(^|\.)push\.apple\.com$/, /(^|\.)notify\.windows\.com$/];
 const HEADERS = {
@@ -91,7 +94,8 @@ export async function pushRoute(request, env, url, o = {}) {
     const sub = body && body.sub;
     if (badSub(sub)) return say({ error: 'bad subscription' }, 400);
     const k = await hashOf(sub.endpoint), prefs = cleanPrefs(body.prefs);
-    const old = await env.IAM.get(`ps:${k}`, 'json');
+    const old = await env.IAM.get(`ps:${k}`, 'json'), net = netIs(request);
+    if (!old && (await tooMany(env.RATE_FEW, 'sub:' + net) || await overDay(env, 'pn:' + (await hashOf('48thdb-push:' + net)).slice(0, 16), NEW_A_DAY))) return say({ error: 'slow' }, 429);
     await env.IAM.put(`ps:${k}`, JSON.stringify({ endpoint: sub.endpoint, prefs, sent: old && old.sent || {} }), { expirationTtl: SUB_TTL });
     return say({ ok: true, k });
   }

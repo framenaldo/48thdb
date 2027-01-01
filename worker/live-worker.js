@@ -36,6 +36,7 @@ import { statsRoute, statsTick, did } from './stats.js';
 import { campaignRoute, campaignTick } from './campaign.js';
 import { cardsRoute } from './cards.js';
 import { backTick, oldTick, BACK_CRON } from './cardback.js';
+import { netIs, tooMany, overDay } from './few.js';
 export { CatRoom } from './room.js';
 export { Online } from './online.js';
 export { Campaigns } from './campaign.js';
@@ -103,10 +104,10 @@ async function youtubeLive(key, env, saw) {
 }
 
 /* Both channels, at most once a bucket between them however many people ask. */
-async function check(force, env, saw) {
+async function check(force, env, saw, open) {   // `open`: asked by a visitor, not by the clock
   const now = Date.now();
   const cached = (await readCache(YT_KEY)) || { at: 0, live: [] };
-  if (!force && now - cached.at < YT_TTL_MS) return { live: cached.live, at: cached.at, fresh: false };
+  if ((!force && now - cached.at < YT_TTL_MS) || (open && cached.at && await tooMany(env.RATE_YT, 'live'))) return { live: cached.live, at: cached.at, fresh: false };
 
   const found = [];
   let failed = 0;
@@ -142,7 +143,7 @@ const STREAM_TTL_S = 60;
 const streamHolds = ({ end, live, planned }) => (end ? 86400000 : !live && Date.parse(planned) - Date.now() > 3600000 ? 600000 : STREAM_TTL_S * 1000);
 const STREAM_MAX = 6;
 
-async function streamStates(ids, env) {
+async function streamStates(ids, env, open) {
   const out = {}, ask = [], old = {};
   for (const id of ids) {
     const hit = await readCache(STREAM_KEY + id);
@@ -152,6 +153,7 @@ async function streamStates(ids, env) {
   if (!ask.length) return { streams: out };
   try {
     if (!env.YOUTUBE_API_KEY) throw new Error('no-key');
+    if (open && await tooMany(env.RATE_YT, 'stream')) throw new Error('slow');
     const res = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=liveStreamingDetails,snippet&id=${ask.join(',')}&key=${env.YOUTUBE_API_KEY}`,
       { cf: { cacheTtl: 0 } });
     if (!res.ok) throw new Error(`YouTube said ${res.status}`);
@@ -842,7 +844,8 @@ export function askClean(o) {
     place: s(o.place), center: o.center === true, hometown: s(o.hometown), hobby: s(o.hobby), sort: pick('sort'), words: s(o.words),
   };
 }
-async function askRead(env, q, ip) {
+const ASK_A_DAY = 3000;                // questions read in a day, all readers together; past that the search goes on without it
+async function askRead(env, q, ip, net) {
   const key = `https://live.state/ask-v1/${encodeURIComponent(q.toLowerCase())}`;
   const hit = await readCache(key);
   if (hit) return hit;
@@ -851,6 +854,7 @@ async function askRead(env, q, ip) {
   if (++seen[0] > 40) throw Object.assign(new Error('slow down'), { status: 429 });
   askSeen.set(ip, seen);
   if (askSeen.size > 5000) askSeen.clear();
+  if (await tooMany(env.RATE_FEW, 'ask:' + net) || (env.IAM && await overDay(env, 'askn', ASK_A_DAY))) throw Object.assign(new Error('slow down'), { status: 429 });
   const d = new Date(now + 7 * 36e5);
   const r = await env.AI.run(ASK_MODEL, {
     messages: [{ role: 'system', content: askPrompt(`${W_DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${W_MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`) }, { role: 'user', content: q }],
@@ -993,7 +997,7 @@ export default {
         if (!env.AI) return say({ error: 'no-ai' }, 503);
         const q = (await request.text()).replace(/\s+/g, ' ').trim();
         if (!q || q.length > ASK_MAX) return say({ error: 'bad request' }, 400);
-        return say(await askRead(env, q, request.headers.get('cf-connecting-ip') || ''), 200);
+        return say(await askRead(env, q, request.headers.get('cf-connecting-ip') || '', netIs(request)), 200);
       } catch (err) {
         return say({ error: String((err && err.message) || err) }, err && err.status || 502);
       }
@@ -1088,7 +1092,7 @@ export default {
     if (url.pathname === '/stream') {
       const ids = [...new Set((url.searchParams.get('v') || '').split(','))]
         .filter((v) => /^[\w-]{11}$/.test(v)).slice(0, STREAM_MAX);
-      const got = ids.length ? await streamStates(ids, env) : { streams: {} };
+      const got = ids.length ? await streamStates(ids, env, true) : { streams: {} };
       const body = { checked: new Date().toISOString(), streams: got.streams };
       if (got.error) body.error = got.error;
       return new Response(JSON.stringify(body),
@@ -1118,7 +1122,7 @@ export default {
     }
     try {
       const saw = url.searchParams.get('debug') ? [] : null;
-      const yt = await check(url.searchParams.get('force') === 'yt', env, saw);
+      const yt = await check(url.searchParams.get('force') === 'yt', env, saw, true);
       const body = {
         checked: new Date(yt.at).toISOString(),
         youtube: yt.live.map(({ seen, ...l }) => l),   // `seen` changes with every look, and the page redraws when the answer does
