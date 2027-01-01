@@ -1105,12 +1105,14 @@ const ny4Pick = (el, by) => { const l = nyAll(); el._n = (el._n || 0) + by; el._
 async function ny4Shot(keys) {
   const { W, H, card: cw } = NY4, [bg, logo, ims, gds] = await Promise.all([loadImg(NY4.src), loadImg(LOGO_URL), Promise.all(keys.map((k) => loadImg(cutOf(k)))), Promise.all(keys.map(loadGround)), fontsIn()]); if (!bg || ims.some((x) => !x) || gds.some((x) => !x)) return null;
   const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.drawImage(bg, 0, 0, W, H); g.textBaseline = 'alphabetic';
-  const head = T('การ์ดปีใหม่ของฉัน', 'My New Year Cards'); fitText(g, head, 540, 64, 800); hueText(g, head, W / 2 - wide(g, head) / 2, 168, 104, 180, [['#8d3f63', 0], ['#5d2040', 1]]);
-  setFont(g, `600 27px ${font3()}`); g.fillStyle = '#8a5a2b'; midText(g, T('ครบทั้ง 4 ลาย  ·  2027', 'All four looks  ·  2027'), W / 2, 220);
+  /* everything written is cut into the plate: dark steel, with the light caught under it */
+  const cut = (f) => { g.save(); g.shadowColor = 'rgba(255,255,255,.95)'; g.shadowBlur = 1; g.shadowOffsetY = 2; f(); g.restore(); };
+  const head = T('การ์ดปีใหม่ของฉัน', 'My New Year Cards'); cut(() => { fitText(g, head, 540, 64, 800); g.fillStyle = '#3a3f49'; midText(g, head, W / 2, 168); setFont(g, `600 27px ${font3()}`); g.fillStyle = '#555b67'; midText(g, T('ครบทั้ง 4 ลาย  ·  2027', 'All four looks  ·  2027'), W / 2, 220); });
   keys.forEach((k, i) => { const x = NY4.x[i % 2], y = NY4.y[i >> 1], ch = cw * 1.42, m = X.member(parse(k).id) || { nick: '', nameTh: '' };
-    g.save(); g.shadowColor = 'rgba(80,25,50,.5)'; g.shadowBlur = 26; g.shadowOffsetY = 10; rr(g, x + 2, y + 2, cw - 4, ch - 4, cw * .07); g.fillStyle = '#6a2547'; g.fill(); g.restore();
+    g.save(); g.shadowColor = 'rgba(30,34,46,.55)'; g.shadowBlur = 26; g.shadowOffsetY = 10; rr(g, x + 2, y + 2, cw - 4, ch - 4, cw * .07); g.fillStyle = '#3a3f49'; g.fill(); g.restore();
     g.save(); g.translate(x, y); paintCard(g, k, m, ims[i], cw, gds[i]); g.restore(); });
-  if (logo) g.drawImage(logo, 62, H - 108, 130, 76); g.textBaseline = 'alphabetic'; setFont(g, `700 31px ${font3()}`); g.fillStyle = '#fff'; g.textAlign = 'left'; g.fillText(TAG, W - 62 - wide(g, TAG), H - 72); setFont(g, `600 25px ${font3()}`); g.fillStyle = 'rgba(255,255,255,.82)'; g.fillText('48thdb.com/cards', W - 62 - wide(g, '48thdb.com/cards'), H - 38);
+  if (logo) { const e = document.createElement('canvas'), q = e.getContext('2d'); e.width = 260; e.height = 152; q.drawImage(logo, 0, 0, 260, 152); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#3a3f49'; q.fillRect(0, 0, 260, 152); cut(() => g.drawImage(e, 62, H - 112, 130, 76)); e.width = e.height = 0; }
+  cut(() => { g.textAlign = 'left'; setFont(g, `700 31px ${font3()}`); g.fillStyle = '#3a3f49'; g.fillText(TAG, W - 62 - wide(g, TAG), H - 76); setFont(g, `600 25px ${font3()}`); g.fillStyle = '#555b67'; g.fillText('48thdb.com/cards', W - 62 - wide(g, '48thdb.com/cards'), H - 42); });
   return pngOf(c, '48thdb-newyear.png');
 }
 const fontsIn = () => document.fonts ? Promise.all(['800', '700', '600'].map((w) => document.fonts.load(`${w} 64px ${font3()}`, 'AAกขที่'))).catch(() => {}) : null;
