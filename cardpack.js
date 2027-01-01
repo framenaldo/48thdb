@@ -446,23 +446,25 @@ const lotLock = () => `<span>🔒 ${T('เห็นเฉพาะคุณ', 'O
 function lotCard() {
   if (!Array.isArray(me.lot) || !me.lot.length) return '';
   const on = me.lot.filter((L) => L.each), free = me.lot.filter((L) => !L.each), all = { of: { g: 0, h: 0, c: 0 }, left: { g: 0, h: 0, c: 0 } };
-  for (const L of on) for (const f of 'ghc') { all.of[f] += L.of[f]; all.left[f] += L.left[f]; }
+  for (const L of on) for (const f of 'ghc') { all.of[f] += L.of[f] + ((L.sp || {})[f] || 0); all.left[f] += L.left[f]; }
   const n = on.length ? Math.min(...on.map((L) => L.lot)) : 0;
   return `<section class="cp-lot is-all"><div class="cp-lot-h"><b>${T('ล็อตการ์ด', 'Card lots')}${on.length ? '' : ` · ${T('ยังไม่ปล่อย', 'not released yet')}`}</b>${lotLock()}</div>
-    ${on.length ? `${lotAll(on)}<h3 class="cp-lot-o">${T(`การ์ดเพลง ปล่อยไปแล้ว ${num(sum3(all.of))} ใบ`, `Song cards, ${num(sum3(all.of))} released`)}</h3>${lotBars(all)}` : ''}
+    ${on.length ? `${lotAll(on)}<h3 class="cp-lot-o">${T('การ์ดเพลง แยกตามระดับ', 'Song cards, level by level')}</h3>${lotBars(all)}` : ''}
     ${!on.length ? `${lotForm('*', T(`ปล่อยทุกชุด (${free.length} ชุด)`, `Release every set (${free.length})`))}
     <p>${T('จำนวนต่อเมมเบอร์ 1 คนในแต่ละชุด ปล่อยแล้วลดไม่ได้ และเป็นเพดานของทุกล็อตต่อไป', 'How many of each member in a set. Once released it cannot be cut, and it is the ceiling of every lot after.')}</p>` : ''}
     ${on.length ? `${lotNew(free)}<div class="cp-lot-go"><button class="cp-btn" data-cp="even">${T('ปล่อยรอบสมดุล', 'Balanced round')}</button><button class="cp-btn is-quiet" data-cp="more" data-lot="${n}">${T(`ปล่อยล็อต ${n}`, `Release lot ${n}`)}</button></div><p class="cp-lot-w">${lotName(n)}: ${lotNames(me.lot.filter((L) => L.lot === n))}</p>` : ''}
     <div class="cp-lot-k">${lotKinds().map(([k, t, p, c]) => `<button class="cp-ac" data-cp="lk" data-k="${k}"><span><b>${t}</b>${p ? `<small>${p}</small>` : ''}</span><strong>${c}</strong></button>`).join('')}</div></section>`;
 }
-/* every kind of card, in the albums and left, together and apart (the owner, 1 Jan 2027). In the albums: a song's went out of its lots or was given for an activity ahead of
+/* every kind of card, released, in the albums and left, together and apart (the owner, 1 Jan 2027). Released is the other two together: the songs' lots with the cards given for
+   activities ahead of them (`sp`), every Center let out, and of New Year only the cards opened, as the rest are never made. In the albums: a song's went out of its lots or was given for an activity ahead of
    them (`sp`); a New Year card is made as its box is opened, so there are as many as the boxes opened. Left: what is released and not found yet. The New Year row tells only
    the box open now, which the total leaves out: a box takes what is left in it with it when it shuts, and the total would fall by all of that at each one's hour */
 function lotAll(on) {
   const x = (l, f) => l.reduce((a, L) => a + f(L), 0), c = on.filter((L) => L.x), N = me.ny && me.ny.sets.length ? me.ny : null, b = nyNow();
-  const song = [x(on, (L) => sum3(L.of) - sum3(L.left) + (L.sp ? L.sp.g + L.sp.h : 0)), x(on, (L) => sum3(L.left))], ctr = [x(c, (L) => x(L.x.out || [], (n) => n)), x(c, (L) => L.x.left || 0)], ny = N ? x(N.sets, (q) => q.n) : 0;
-  const row = (t, n, l, say = '') => `<tr><th scope="row">${t}</th><td><strong>${num(n)}</strong></td><td>${l === null ? `<small>${say}</small>` : `<strong>${num(l)}</strong>`}</td></tr>`;
-  return `<table class="cp-lot-t"><thead><tr><td></td><th scope="col">${T('อยู่ในอัลบั้ม', 'In albums')}</th><th scope="col">${T('เหลือ', 'Left')}</th></tr></thead><tbody>${row(T('รวม', 'Total'), song[0] + ctr[0] + ny, song[1] + ctr[1])}${row(T('เพลง', 'Songs'), ...song)}${ctrSets().length ? row('Center', ctr[0], ...(c.some((L) => L.x.each) ? [ctr[1]] : [null, T('ยังไม่ปล่อย', 'not released yet')])) : ''}${!N ? '' : b && N.cap ? row(T('ปีใหม่', 'New Year'), ny, Math.max(0, N.cap - N.sets.find((q) => q.id === b.id).n)) + `<tr class="is-say"><td colspan="3">${N.off ? T('หยุดแจกไว้ ไม่นับในใบที่เหลือรวม', 'Stopped, and not in the total left') : T(`กล่องที่เปิดอยู่ ถึง ${nyHm(b.till)} น. ไม่นับในใบที่เหลือรวม`, `The box open until ${nyHm(b.till)}, not in the total left`)}</td></tr>` : row(T('ปีใหม่', 'New Year'), ny, null, nySoon() ? T('ยังไม่เปิด', 'not open yet') : T('แจกจบแล้ว', 'over'))}</tbody></table>`;
+  const song = [x(on, (L) => sum3(L.of) + (L.sp ? L.sp.g + L.sp.h : 0)), 0, x(on, (L) => sum3(L.left))], ctr = [x(c, (L) => L.x.who.length * L.x.each), x(c, (L) => x(L.x.out || [], (n) => n)), x(c, (L) => L.x.left || 0)]; song[1] = song[0] - song[2];
+  const ny = N ? x(N.sets, (q) => q.n) : 0;
+  const row = (t, o, n, l, say = '') => `<tr><th scope="row">${t}</th><td><strong>${num(o)}</strong></td><td><strong>${num(n)}</strong></td><td>${l === null ? `<small>${say}</small>` : `<strong>${num(l)}</strong>`}</td></tr>`;
+  return `<table class="cp-lot-t"><thead><tr><td></td><th scope="col">${T('ปล่อยแล้ว', 'Released')}</th><th scope="col">${T('อยู่ในอัลบั้ม', 'In albums')}</th><th scope="col">${T('เหลือ', 'Left')}</th></tr></thead><tbody>${row(T('รวม', 'Total'), song[0] + ctr[0] + ny, song[1] + ctr[1] + ny, song[2] + ctr[2])}${row(T('เพลง', 'Songs'), ...song)}${ctrSets().length ? row('Center', ctr[0], ctr[1], ...(c.some((L) => L.x.each) ? [ctr[2]] : [null, T('ยังไม่ปล่อย', 'not released yet')])) : ''}${!N ? '' : b && N.cap ? row(T('ปีใหม่', 'New Year'), ny, ny, Math.max(0, N.cap - N.sets.find((q) => q.id === b.id).n)) + `<tr class="is-say"><td colspan="4">${N.off ? T('เหลือ: หยุดแจกไว้ ไม่นับในยอดรวม', 'Left: stopped, and not in the total') : T(`เหลือ: กล่องที่เปิดอยู่ ถึง ${nyHm(b.till)} น. ไม่นับในยอดรวม`, `Left: the box open until ${nyHm(b.till)}, not in the total`)}<br>${T('ปล่อยแล้ว: นับเฉพาะใบที่แฟน ๆ เปิดแล้ว', 'Released: only the cards readers have opened')}</td></tr>` : row(T('ปีใหม่', 'New Year'), ny, ny, null, nySoon() ? T('ยังไม่เปิด', 'not open yet') : T('แจกจบแล้ว', 'over'))}</tbody></table>`;
 }
 const nySoon = () => (me.packs.nyb || []).some((b) => b.till > nowS()), nyNow = () => (me.packs.nyb || []).find((b) => b.at <= nowS() && nowS() < b.till);
 /* sets that have never been released, above everything else that can be let out: the newest one's own card and a button that opens the sheet with them ticked */
