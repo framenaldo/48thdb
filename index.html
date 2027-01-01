@@ -17330,7 +17330,7 @@ async function loadPending(){
   if(!state.isOwner){ state.pending = []; return; }
   try{
     const snap = await fbDb.collection('pending').get();
-    state.pending = snap.docs.map(d => ({ id:d.id, ...d.data() }))
+    state.pending = snap.docs.map(d => pendingTidy({ ...d.data(), id:d.id }))
       .sort((a, b) => ((a.at && a.at.seconds) || 0) - ((b.at && b.at.seconds) || 0));
   }catch(e){ state.pending = []; }
 }
@@ -19672,7 +19672,7 @@ function compareRows(a, b){
 function renderCompareHead(m){
   const g = getGroup(m.groupId);
   return `<div class="cmp-who" style="--c:${g?g.color:'var(--ink-soft)'}">
-    <div class="cmp-face">${m.photo ? `<img src="${m.photo}" alt="">` : ''}</div>
+    <div class="cmp-face">${m.photo ? `<img src="${escapeAttr(m.photo)}" alt="">` : ''}</div>
     <div class="cmp-name">${escapeHtml(m.nameTh)}</div>
     <div class="cmp-sub">${escapeHtml(m.name)}</div>
   </div>`;
@@ -28991,7 +28991,7 @@ function renderFlashCard(f){
     <p class="flash-text">${escapeHtml(flashText(f))}</p>
     <div class="flash-foot">
       ${ev ? `<button class="chip chip-link" data-action="open-event" data-id="${ev.id}">${escapeHtml(ev.title)} ↗</button>` : ''}
-      <button class="chip flash-del" data-action="delete-flash" data-id="${f.id}">เอาลง</button>
+      <button class="chip flash-del" data-action="delete-flash" data-id="${escapeAttr(f.id)}">เอาลง</button>
     </div>
   </article>`;
 }
@@ -30148,7 +30148,7 @@ function renderKamiOshiFeatured(m){
   <div class="kami-feature" data-action="open-member" data-id="${m.id}">
     ${renderAvatar(m, 'detail-avatar', g.color, 'width:60px;height:60px;font-size:24px;')}
     <div style="flex:1;min-width:0;">
-      <div class="kami-feature-name">${m.name}${secondName(m) ? ` <span>· ${escapeHtml(secondName(m))}</span>` : ''}</div>
+      <div class="kami-feature-name">${escapeHtml(m.name)}${secondName(m) ? ` <span>· ${escapeHtml(secondName(m))}</span>` : ''}</div>
       <div class="chip-row"><span class="chip">${g.name}</span><span class="chip">${t?t.name:'-'}</span></div>
     </div>
   </div>`;
@@ -30164,6 +30164,17 @@ const PENDING_FIELDS = [
   ['groupId','วง'], ['teamId','ทีม'], ['gen','รุ่น'], ['birthday','วันเกิด'], ['height','ส่วนสูง'], ['blood','กรุ๊ปเลือด'],
   ['hometown','จังหวัด'], ['hobby','งานอดิเรก'], ['likes','สิ่งที่ชอบ'], ['club','ทีมฟุตบอลที่เชียร์'], ['artist','ศิลปินที่ชอบ'], ['photo','รูป'], ['facts','ข้อเท็จจริง'],
 ];
+/* A change as it came in, kept to the boxes the owner is shown, each of its own kind. */
+const MEMBER_ID = /^[a-z]+-[\w-]{1,60}$/i;
+function pendingTidy(p){
+  const obj = o => o && typeof o === 'object' && !Array.isArray(o) ? o : {}, str = (v, n = 500) => v === null || v === undefined || typeof v === 'object' ? '' : String(v).slice(0, n);
+  const line = v => str(v).replace(/[<>]/g, ''), by = obj(p.by), q = { ...p, by:{ uid:str(by.uid, 128), name:str(by.name, 200), email:str(by.email, 200) }, memberId:MEMBER_ID.test(str(p.memberId)) ? str(p.memberId) : '' };
+  if(p.kind === 'bio') return { ...q, text:str(p.text, 20000), before:str(p.before, 20000) };
+  const fit = { gen:v => parseInt(v) || null, height:v => parseInt(v) || null, birthday:v => /^\d{4}-\d\d-\d\d$/.test(v) ? v : null, groupId:v => getGroup(v) ? v : null, teamId:v => getTeam(v) ? v : null,
+    photo:v => /^(photos\/|https:\/\/)[^\s"'<>]+$/.test(str(v, 1000)) ? v : null, facts:v => (Array.isArray(v) ? v : []).slice(0, 60).map(line).filter(Boolean) };
+  const tidy = o => Object.fromEntries(PENDING_FIELDS.filter(([k]) => k in obj(o)).map(([k]) => [k, (fit[k] || line)(o[k])]));
+  return { ...q, kind:p.kind === 'add' ? 'add' : 'edit', data:tidy(p.data), before:tidy(p.before) };
+}
 function pendingValue(k, v){
   if(v === null || v === undefined || v === '' || (Array.isArray(v) && !v.length)) return '<span class="pd-empty">—</span>';
   if(k === 'groupId') return escapeHtml((getGroup(v) || {}).name || v);
@@ -30228,8 +30239,8 @@ function renderPendingQueue(){
         ${p.before ? `<div class="pd-bio is-old bio-text is-full" data-noloc>${bioHtml(p.before)}</div><div class="pd-arrow" style="text-align:center">↓</div>` : ''}
         <div class="pd-bio bio-text is-full" data-noloc>${bioHtml(p.text)}</div>
         <div class="pd-actions">
-          <button class="btn-add" data-action="approve-pending" data-id="${p.id}">อนุมัติ</button>
-          <button class="btn-danger" data-action="reject-pending" data-id="${p.id}">ไม่อนุมัติ</button>
+          <button class="btn-add" data-action="approve-pending" data-id="${escapeAttr(p.id)}">อนุมัติ</button>
+          <button class="btn-danger" data-action="reject-pending" data-id="${escapeAttr(p.id)}">ไม่อนุมัติ</button>
         </div>
       </article>`;
     }
@@ -30247,8 +30258,8 @@ function renderPendingQueue(){
       <p class="pd-by">ส่งโดย ${escapeHtml((p.by && (p.by.name || p.by.email)) || '-')}${when ? ` · ${formatDateShort(when.toISOString().slice(0,10))} ${String(when.getHours()).padStart(2,'0')}:${String(when.getMinutes()).padStart(2,'0')} น.` : ''}</p>
       <div class="pd-rows">${rows || '<p class="muted-note">ไม่มีช่องที่เปลี่ยน</p>'}</div>
       <div class="pd-actions">
-        <button class="btn-add" data-action="approve-pending" data-id="${p.id}">อนุมัติ</button>
-        <button class="btn-danger" data-action="reject-pending" data-id="${p.id}">ไม่อนุมัติ</button>
+        <button class="btn-add" data-action="approve-pending" data-id="${escapeAttr(p.id)}">อนุมัติ</button>
+        <button class="btn-danger" data-action="reject-pending" data-id="${escapeAttr(p.id)}">ไม่อนุมัติ</button>
       </div>
     </article>`;
   };
@@ -31014,14 +31025,14 @@ async function loadFeedback(){
   const tot = fbCount();
   try{
     const snap = await fbDb.collection('feedback').orderBy('at', 'desc').limit(Math.max(FB_PAGE, (state.feedback || []).length)).get();
-    state.feedback = snap.docs.map(d => ({ id:d.id, ...d.data() })); fbLast = snap.docs[snap.docs.length - 1] || null;
+    state.feedback = snap.docs.map(d => ({ ...d.data(), id:d.id })); fbLast = snap.docs[snap.docs.length - 1] || null;
   }catch(e){ state.feedback = state.feedback || []; }
   fbTot = await Promise.race([tot, new Promise(ok => setTimeout(ok, 5000))]) || fbTot;
 }
 async function fbMore(){
   if(!fbLast) return loadFeedback();
   const snap = await fbDb.collection('feedback').orderBy('at', 'desc').startAfter(fbLast).limit(FB_PAGE).get(), have = new Set(state.feedback.map(f => f.id));
-  state.feedback = [...state.feedback, ...snap.docs.filter(d => !have.has(d.id)).map(d => ({ id:d.id, ...d.data() }))]; fbLast = snap.docs[snap.docs.length - 1] || fbLast;
+  state.feedback = [...state.feedback, ...snap.docs.filter(d => !have.has(d.id)).map(d => ({ ...d.data(), id:d.id }))]; fbLast = snap.docs[snap.docs.length - 1] || fbLast;
   if(snap.docs.length < FB_PAGE && fbTot) fbTot = [1, 2, 3, 4, 5].map(k => state.feedback.filter(f => fbRateOf(f) === k).length);   // all of them are here now
 }
 // how many of each face: five counts, which cost next to nothing however many there are
@@ -31055,9 +31066,9 @@ function renderFeedbackInbox(){
       ${said.length ? `<div class="fb-list">${said.map(f => `<article class="fb-item"><span class="fb-item-face">${FB_FACES[rateOf(f) - 1][0]}</span>
         <div class="fb-item-body"><p>${escapeHtml(f.text)}</p>
           <small>${when(f)}${f.view ? ` · จากหน้า ${escapeHtml(f.view)}` : ''}</small></div>
-        <button class="fb-del" data-action="fb-del" data-id="${f.id}" aria-label="ลบ">✕</button></article>`).join('')}</div>` : ''}
+        <button class="fb-del" data-action="fb-del" data-id="${escapeAttr(f.id)}" aria-label="ลบ">✕</button></article>`).join('')}</div>` : ''}
       ${mute.length ? `<button class="vis-more fb-mute-b" data-action="vis-fold" data-id="fb-mute" aria-expanded="${muteOn}">แตะหน้าอย่างเดียว ไม่ได้เขียน (${mute.length.toLocaleString()})<svg class="vis-ch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
-      ${muteOn ? `<div class="fb-mute">${mute.map(f => `<div><span>${FB_FACES[rateOf(f) - 1][0]}</span><small>${when(f)}${f.view ? ` · จากหน้า ${escapeHtml(f.view)}` : ''}</small><button class="fb-del" data-action="fb-del" data-id="${f.id}" aria-label="ลบ">✕</button></div>`).join('')}</div>` : ''}` : ''}
+      ${muteOn ? `<div class="fb-mute">${mute.map(f => `<div><span>${FB_FACES[rateOf(f) - 1][0]}</span><small>${when(f)}${f.view ? ` · จากหน้า ${escapeHtml(f.view)}` : ''}</small><button class="fb-del" data-action="fb-del" data-id="${escapeAttr(f.id)}" aria-label="ลบ">✕</button></div>`).join('')}</div>` : ''}` : ''}
       ${more ? `<button class="chip chip-link" style="align-self:center" data-action="fb-more">${fbTot ? `ดูเก่ากว่านี้ (อีก ${left.toLocaleString()})` : 'ดูเก่ากว่านี้'}</button>` : ''}</div>`
       : `<p class="muted-note">ยังไม่มีฟีดแบ็ก</p>`}`;
 }
@@ -44016,6 +44027,7 @@ function bindDelegatedEvents(){
       el.disabled = true;
       try{
         if(action==='approve-pending' && p.kind === 'bio'){
+          if(!getMember(p.memberId)) throw new Error('no such member');
           const r = await saveBio(p.memberId, p.text || '');
           p.untranslated = !r.translated;
           if(state.selectedId === p.memberId) bioRefresh(p.memberId);
@@ -44029,7 +44041,8 @@ function bindDelegatedEvents(){
             next = plain(cur);
             for(const k of Object.keys(p.data))
               if(JSON.stringify(p.data[k]) !== JSON.stringify((p.before || {})[k])) next[k] = p.data[k];
-          } else next = plain(p.data);
+          } else if(p.kind === 'add') next = { ...plain(p.data), id:p.memberId && !cur ? p.memberId : 'm-' + Date.now() };
+          else throw new Error('no such member');
           await fbDb.collection('members').doc(next.id).set(next);
           membersChanged();
           const idx = state.members.findIndex(x => x.id === next.id);
