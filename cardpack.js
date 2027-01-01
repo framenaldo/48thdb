@@ -1012,7 +1012,7 @@ function drawSongs() {
 /* the New Year cards: a pile a look, as the songs have (the owner, 31 Dec 2026) */
 function drawNy() {
   const by = pilesBy('s'), l = nySets(), miss = l.filter((s) => !by.has(s.id)), nm = (s) => esc(setName(s).split(' · ').pop());
-  return `${nyFull() ? `<button class="cp-ny4" data-cp="ny4"><img src="/bg/frames/ny4-1-chrome-s.webp" width="180" height="282" alt=""><span><b>${T('ครบ 4 ลายแล้ว', 'You have all four')}</b><small>${T('แชร์ในกรอบรวมปีใหม่', 'Share them in one New Year frame')}</small></span><i aria-hidden="true">›</i></button>` : ''}${miss.length < l.length ? `<div class="cp-grid is-piles is-songs">${l.filter((s) => by.has(s.id)).map((s) => pileOf(by.get(s.id), 'aset', s.id, setName(s).split(' · ').pop(), `<em>${heldIn(s.id)}/${s.members.length}${T(' คน', '')}</em>`)).join('')}</div>` : `<p class="cp-empty">${T('ยังไม่มีการ์ดปีใหม่ ได้จากกล่องปีใหม่ หรือแลกกับเพื่อน', 'No New Year cards yet: they come from a New Year box, or a friend')}</p>`}
+  return `${nyFull() ? `<button class="cp-ny4" data-cp="ny4"><img src="/bg/frames/ny4-1-s.webp" width="180" height="282" alt=""><span><b>${T('ครบ 4 ลายแล้ว', 'You have all four')}</b><small>${T('แชร์ในกรอบรวมปีใหม่', 'Share them in one New Year frame')}</small></span><i aria-hidden="true">›</i></button>` : ''}${miss.length < l.length ? `<div class="cp-grid is-piles is-songs">${l.filter((s) => by.has(s.id)).map((s) => pileOf(by.get(s.id), 'aset', s.id, setName(s).split(' · ').pop(), `<em>${heldIn(s.id)}/${s.members.length}${T(' คน', '')}</em>`)).join('')}</div>` : `<p class="cp-empty">${T('ยังไม่มีการ์ดปีใหม่ ได้จากกล่องปีใหม่ หรือแลกกับเพื่อน', 'No New Year cards yet: they come from a New Year box, or a friend')}</p>`}
     ${miss.length ? `<div class="cp-lack"><h3>${T(`ยังไม่มีอีก ${miss.length} ลาย`, `${miss.length} look${miss.length === 1 ? '' : 's'} still to find`)}</h3><p>${miss.map((s) => `<button data-cp="aset" data-v="${s.id}">${nm(s)}</button>`).join(' ')}</p></div>` : ''}`;
 }
 const pageHead = (name, line, share) => `<div class="cp-one"><button class="back-btn is-cap" data-cp="aback"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>${T('กลับ', 'Back')}</button>
@@ -1091,32 +1091,26 @@ function openBook() {
     <div class="cp-acts cp-alb-go">${shareBtns('', T('แชร์รูป', 'Share'), ' disabled')}</div>`, 'is-alb');
   el._keys = ['x']; el._draw = async () => pngOf(await badgeLib.poster(badgeCtx(), { loadImg, rr, fitText, midText, font: font3(), logo: LOGO_URL }), '48thdb-badges.png'); albPaint(el, 380);
 }
-/* the four New Year looks together in one picture, on one plate with a sign of each, in the frame they pick (the owner, 1 Jan 2027). For whoever has a card of every look; of a look held more than
+/* the four New Year looks together in one picture, on champagne paper with a sign of each (the owner, 1 Jan 2027). For whoever has a card of every look; of a look held more than
    once another is a tap away. The ground is scripts/cards/ny-art.js's `fourArt`: where the cards go is the same there */
-/* the frames to pick from: the name, and what is written on each: its ink, its softer ink and the light under it. The pick stays on the device */
-const NY4_LOOKS = { chrome: [() => T('โครเมียม', 'Chrome'), '#3a3f49', '#555b67', '#fff'], holo: [() => T('โฮโลแกรม', 'Hologram'), '#3a3f49', '#555b67', '#fff'], night: [() => T('น้ำเงินทอง', 'Navy & gold'), '#f0c878', '#d8b777', ''], paper: [() => T('แชมเปญ', 'Champagne'), '#fff', '#f8dfe2', '', '#8a5a2b'] };
-const ny4Look = () => { let k = ''; try { k = localStorage.getItem('48thdb-card-ny4') || ''; } catch {} return NY4_LOOKS[k] ? k : 'chrome'; }, ny4Src = (k, n) => `/bg/frames/ny4-1-${k}-${n}.webp`;
 const NY4 = { W: 1080, H: 1690, x: [155, 555], y: [260, 815], card: 370 };
 const nyAll = () => (data && data.ny || []).map((s) => mineKeys().filter((k) => parse(k).s === s.id)), nyFull = () => { const l = nyAll(); return l.length === 4 && l.every((x) => x.length); };
 function openNy4() {
   const l = nyAll(); if (!nyFull()) return;
   const el = sheet(`<h2 class="cp-sh">${T('การ์ดปีใหม่ครบ 4 ลาย', 'All four New Year cards')}</h2><div class="cp-alb-pv"><img alt="${T('ตัวอย่างรูปที่จะแชร์', 'The picture to share')}" hidden><p hidden></p></div>
-    <div class="cp-ny4-l" role="group" aria-label="${T('เลือกกรอบ', 'Pick a frame')}">${Object.keys(NY4_LOOKS).map((k) => `<button data-cp="ny4-look" data-v="${k}" aria-pressed="${k === ny4Look()}"><img src="${ny4Src(k, 's')}" width="180" height="282" alt=""><span>${NY4_LOOKS[k][0]()}</span></button>`).join('')}</div>
     ${tagBtn()}<div class="cp-acts cp-alb-go">${l.some((x) => x.length > 1) ? `<button class="cp-btn is-quiet" data-cp="ny4-again">${T('เปลี่ยนใบ', 'Other cards')}</button>` : ''}${shareBtns('', T('แชร์รูป', 'Share'), ' disabled')}</div>`, 'is-alb');
   el._draw = () => ny4Shot(el._keys); ny4Pick(el, 0); albPaint(el, 380);
 }
 const ny4Pick = (el, by) => { const l = nyAll(); el._n = (el._n || 0) + by; el._keys = l.map((x) => x[el._n % x.length]); };
 async function ny4Shot(keys) {
-  const look = ny4Look(), [, ink, soft, lit, sub = soft] = NY4_LOOKS[look], { W, H, card: cw } = NY4, [bg, logo, ims, gds] = await Promise.all([loadImg(ny4Src(look, T('th', 'en'))), loadImg(LOGO_URL), Promise.all(keys.map((k) => loadImg(cutOf(k)))), Promise.all(keys.map(loadGround)), fontsIn()]); if (!bg || ims.some((x) => !x) || gds.some((x) => !x)) return null;
+  const { W, H, card: cw } = NY4, [bg, logo, ims, gds] = await Promise.all([loadImg(`/bg/frames/ny4-1-${T('th', 'en')}.webp`), loadImg(LOGO_URL), Promise.all(keys.map((k) => loadImg(cutOf(k)))), Promise.all(keys.map(loadGround)), fontsIn()]); if (!bg || ims.some((x) => !x) || gds.some((x) => !x)) return null;
   const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.drawImage(bg, 0, 0, W, H); g.textBaseline = 'alphabetic';
-  /* the heading is in the picture, raised as the rest is; what is written here is cut into it, with the light caught under it where it is metal */
-  const cut = (f) => { g.save(); if (lit) { g.shadowColor = 'rgba(255,255,255,.95)'; g.shadowBlur = 1; g.shadowOffsetY = 2; } f(); g.restore(); };
-  cut(() => { setFont(g, `600 27px ${font3()}`); g.fillStyle = sub; midText(g, T('ครบทั้ง 4 ลาย  ·  2027', 'All four looks  ·  2027'), W / 2, 220); });
+  /* the heading is in the picture */
+  setFont(g, `600 27px ${font3()}`); g.fillStyle = '#8a5a2b'; midText(g, T('ครบทั้ง 4 ลาย  ·  2027', 'All four looks  ·  2027'), W / 2, 220);
   keys.forEach((k, i) => { const x = NY4.x[i % 2], y = NY4.y[i >> 1], ch = cw * 1.42, m = X.member(parse(k).id) || { nick: '', nameTh: '' };
-    g.save(); g.shadowColor = 'rgba(30,34,46,.55)'; g.shadowBlur = 26; g.shadowOffsetY = 10; rr(g, x + 2, y + 2, cw - 4, ch - 4, cw * .07); g.fillStyle = '#3a3f49'; g.fill(); g.restore();
+    g.save(); g.shadowColor = 'rgba(80,25,50,.5)'; g.shadowBlur = 26; g.shadowOffsetY = 10; rr(g, x + 2, y + 2, cw - 4, ch - 4, cw * .07); g.fillStyle = '#6a2547'; g.fill(); g.restore();
     g.save(); g.translate(x, y); paintCard(g, k, m, ims[i], cw, gds[i]); g.restore(); });
-  if (logo) { const e = document.createElement('canvas'), q = e.getContext('2d'); e.width = 260; e.height = 152; q.drawImage(logo, 0, 0, 260, 152); q.globalCompositeOperation = 'source-in'; q.fillStyle = ink; q.fillRect(0, 0, 260, 152); cut(() => g.drawImage(e, 62, H - 112, 130, 76)); e.width = e.height = 0; }
-  cut(() => { g.textAlign = 'left'; setFont(g, `700 31px ${font3()}`); g.fillStyle = ink; g.fillText(TAG, W - 62 - wide(g, TAG), H - 76); setFont(g, `600 25px ${font3()}`); g.fillStyle = soft; g.fillText('48thdb.com/cards', W - 62 - wide(g, '48thdb.com/cards'), H - 42); });
+  if (logo) g.drawImage(logo, 62, H - 112, 130, 76); g.textAlign = 'left'; setFont(g, `700 31px ${font3()}`); g.fillStyle = '#fff'; g.fillText(TAG, W - 62 - wide(g, TAG), H - 76); setFont(g, `600 25px ${font3()}`); g.fillStyle = '#f8dfe2'; g.fillText('48thdb.com/cards', W - 62 - wide(g, '48thdb.com/cards'), H - 42);
   return pngOf(c, '48thdb-newyear.png');
 }
 const fontsIn = () => document.fonts ? Promise.all(['800', '700', '600'].map((w) => document.fonts.load(`${w} 64px ${font3()}`, 'AAกขที่'))).catch(() => {}) : null;
@@ -2711,7 +2705,6 @@ function onClick(e) {
   if (a === 'close') { closeSheet(); X.clearTrade(); return; }
   if (a === 'to-badges') { closeSheet(); view = 'badges'; draw(); scrollTo(0, 0); return; }
   if (a === 'ny4') { openNy4(); return; }
-  if (a === 'ny4-look') { const ov = b.closest('.cp-ov'); try { localStorage.setItem('48thdb-card-ny4', b.dataset.v); } catch {} ov.querySelectorAll('[data-cp="ny4-look"]').forEach((x) => x.setAttribute('aria-pressed', x === b)); albPaint(ov); return; }
   if (a === 'ny4-again') { const ov = b.closest('.cp-ov'); ny4Pick(ov, 1); albPaint(ov); return; }
   if (a === 'badges-share') { openBook(); return; }
   if (a === 'alb-fr') { const ov = b.closest('.cp-ov'); ov._fr = b.dataset.v; ov.querySelectorAll('[data-cp="alb-fr"]').forEach((x) => { const on = x === b; x.classList.toggle('is-on', on); x.setAttribute('aria-pressed', on); }); const lk = ov.querySelector('.is-look'); if (lk) lk.hidden = !/^o-/.test(ov._fr); albPaint(ov); return; }
