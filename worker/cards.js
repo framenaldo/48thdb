@@ -1232,6 +1232,7 @@ async function settled(claims, request) {
   if (claims.email_verified === true || (((claims.firebase || {}).identities || {})['google.com'] || []).length || claims.auth_time * 1000 < VERIFY_FROM) return true;
   const r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${FB_KEY}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken: (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '') }) });
   const u = r.ok && ((await r.json()).users || [])[0]; if (!u) throw new Error('lookup ' + r.status);
+  if (u.emailVerified === true) claims.email_verified = true;   // what Firebase says now goes before what the sign-in said, so `mailOf` knows the mailbox
   return Number(u.createdAt) < VERIFY_FROM || u.emailVerified === true;
 }
 async function uidHash(uid) {
