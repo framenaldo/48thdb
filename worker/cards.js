@@ -300,7 +300,7 @@ export class CardBank {
   /* how the lots stand, by a stamp that changes with every card out or back: the owner's page asks every few seconds and is sent the figures only when they moved */
   async leftNow(D) {
     const v = `${this.boot}.${this.moves}.${this.nyN || 0}`;
-    if (!this.sum || this.sum.v !== v) this.sum = { v, lot: await this.lotSum(D), ny: await this.nySum(D) };
+    if (!this.sum || this.sum.v !== v) this.sum = { v, lot: await this.lotSum(D), ny: await this.nySum(D), pick: await this.picks(thDay()) };
     return this.sum;
   }
 
@@ -597,6 +597,18 @@ export class CardBank {
     for (const k of Object.keys(s.d)) if (k < addDays(day, -USE_KEEP)) delete s.d[k];
     return s;
   }
+  /* how many took the week's pack of five and how many a card a day (the owner, 1 Jan 2027): `pick`, a row a week by its Saturday, [five, daily], counted
+     as the week is chosen. Counts only, never who. The week it began in is counted once from what each account says it took */
+  async picks(day) {
+    const st = this.state.storage, had = await st.get('pick'); if (had) return had;
+    const n = [0, 0]; for (let last = ''; ;) {
+      const l = await st.list({ prefix: 'm:', limit: 400, ...(last ? { startAfter: last } : {}) });
+      for (const [, u] of l) if (hadWeek(u, day)) n[0]++; else if (byDay(u, day)) n[1]++;
+      if (l.size < 400) break; last = [...l.keys()].pop();
+    }
+    const p = { [weekOf(day)]: n }; await st.put('pick', p); return p;
+  }
+  async picked(day, i) { const p = await this.picks(day), w = weekOf(day); p[w] = p[w] || [0, 0]; p[w][i]++; return p; }
   /* how fast the cards go (the owner, 28 Dec 2026). The week's packs come all at once on a Saturday and links are the owner's own doing, so both are apart
      from the daily rate: the last seven days, or, until two days have been counted, everything given out since the first packs less those two */
   async plan(D, day) {
@@ -692,7 +704,7 @@ export class CardBank {
       if (acts.some((a) => a.mine && a.mine.st === 'ok')) this.did(u, 'act');
       if (evs.length) u.evs = [...new Set([...(u.evs || []), ...evs])].slice(0, 60);   // the proof of a check-in goes after 120 days: which events they were stays here
       this.oshi(u, D, url.searchParams.get('o'), day); const bd = u.bg && !own && this.crowd() ? this.told(u) : this.award(u, h, D, L);
-      return { album: u.c, badges: bd, ...(stop ? { hold: stop } : {}), ...(own ? { held: [...(await this.state.storage.list({ prefix: 'hold:' })).values()].filter((x) => !x.ok).length, lot: await this.lotSum(D), ny: await this.nySum(D), gifts: await this.gifts() } : {}), acts, packs: { ...this.packs(u, day, L), ...await this.boxes(D, h), ...(own ? { act: acts.reduce((a, x) => a + x.n.wait, 0) } : {}) }, offers, today: day, opened: u.n, same: await sameBox(true) };
+      return { album: u.c, badges: bd, ...(stop ? { hold: stop } : {}), ...(own ? { held: [...(await this.state.storage.list({ prefix: 'hold:' })).values()].filter((x) => !x.ok).length, lot: await this.lotSum(D), ny: await this.nySum(D), pick: await this.picks(day), gifts: await this.gifts() } : {}), acts, packs: { ...this.packs(u, day, L), ...await this.boxes(D, h), ...(own ? { act: acts.reduce((a, x) => a + x.n.wait, 0) } : {}) }, offers, today: day, opened: u.n, same: await sameBox(true) };
     };
 
     const m0 = decodeURIComponent(em), gg = request.headers.get('x-gg') === '1' ? 1 : 0;
@@ -1014,7 +1026,7 @@ export class CardBank {
     if (path === '/open') {
       if (!ev) return say({ error: 'verify' }, 403);   // nothing is used up: the pack waits
       if (await sameBox()) return say({ error: 'same-box' }, 403);
-      const kind = String(body.kind || ''), L = await this.lot(D); let many = kind === 'wk' ? 5 : 1;
+      const kind = String(body.kind || ''), L = await this.lot(D); let many = kind === 'wk' ? 5 : 1; const pick = kind === 'wk' ? 0 : kind === 'dy' && !byDay(u, day) ? 1 : -1;   // the week is chosen by this one
       if (!L.left) return say({ error: L.none ? 'soon' : 'sold-out' }, 409);   // nothing is used up: the pack waits for the next set
       if (kind === 'wk') { if (hadWeek(u, day) || byDay(u, day)) return say({ error: 'used' }, 409); u.wk = weekOf(day); }
       else if (kind === 'dy') { if (daySt(u, day) !== 'ready') return say({ error: 'used' }, 409); u.dy = { w: weekOf(day), d: day }; }
@@ -1039,7 +1051,7 @@ export class CardBank {
       const cards = this.draw(L, kind, many);
       for (const c of cards) { u.c[c.k] = (u.c[c.k] || 0) + 1; u.s[c.k] = [...(u.s[c.k] || []), c.no].sort((a, b) => a - b); }
       u.n = (u.n || 0) + 1; this.oshi(u, D, body.o, day, true); if (day.slice(5) === '01-01') this.did(u, 'ny'); const bd = this.award(u, h, D, L);
-      this.moves++; await this.state.storage.put({ ['m:' + h]: u, use: await this.used(day, kind, cards.length), ...Object.fromEntries(L.all.filter((x) => cards.some((c) => c.k.startsWith(x.set.id + ':'))).flatMap((x) => [['lot:' + x.set.id, x.out], ['back:' + x.set.id, x.back]])) });   // the reader's cards and the heap, together
+      this.moves++; await this.state.storage.put({ ['m:' + h]: u, use: await this.used(day, kind, cards.length), ...(pick < 0 ? {} : { pick: await this.picked(day, pick) }), ...Object.fromEntries(L.all.filter((x) => cards.some((c) => c.k.startsWith(x.set.id + ':'))).flatMap((x) => [['lot:' + x.set.id, x.out], ['back:' + x.set.id, x.back]])) });   // the reader's cards and the heap, together
       return say({ cards: cards.map((c) => ({ k: c.k })), album: u.c, badges: bd, ...(own ? { lot: await this.lotSum(D) } : {}), packs: this.packs(u, day, L) });
     }
 

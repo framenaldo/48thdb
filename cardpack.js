@@ -479,11 +479,24 @@ function lotKinds() {
     ...(R ? [['runs', T('ปล่อยไปแล้วเท่าไหร่', 'How much is out'), R.r ? T(`${lotName(last)} ปล่อยแล้ว ${num(R.o)} จาก ${num(R.o + R.r)} ใบ`, `${lotName(last)}: ${num(R.o)} of ${num(R.o + R.r)} cards out`) : T(`${lotName(last)} ปล่อยครบแล้ว`, `${lotName(last)} is all out`), T(`${last} ล็อต`, `${last} lot${last > 1 ? 's' : ''}`)]] : []),
     ...(ctr.length ? [['ctr', `${FIN.x[1]} ${T('การ์ด Center', 'Center cards')}`, '', T(`${out.length}/${ctr.length} เพลง`, `${out.length} of ${ctr.length}`)]] : []),
     ...(on.length ? [['rest', T('พักชุดการ์ด', 'Rest a set'), rest.length ? rest.length > 3 ? '' : rest.map((L) => `<span data-noloc>${esc(lotNm(L))}</span>`).join(', ') : '', rest.length ? T(`พักอยู่ ${rest.length} ชุด`, `${rest.length} resting`) : T('ไม่ได้พัก', 'none')]] : []),
+    ...(pickRows().length ? [['pick', T('รับซองแบบไหนมากกว่า', 'Weekly or daily'), T('สัปดาห์นี้', 'This week'), pickSay(pickRows()[0])]] : []),
     ...(N ? [['ny', `${FIN.n[1]} ${T('กล่องปีใหม่', 'New Year boxes')}`, '', nyState()]] : [])];
+}
+/* how many took five at once and how many a card a day, a week a row (the owner, 1 Jan 2027): counts only, theirs alone to see */
+const pickRows = () => Object.entries((me && me.pick) || {}).map(([w, [a, b]]) => ({ w, a, b, n: a + b })).filter((r) => r.n).sort((x, y) => (x.w < y.w ? 1 : -1));
+const pickPc = (r) => { const p = r.a / r.n * 100; return r.a && r.b ? Math.min(99, Math.max(1, Math.round(p))) : p; };   // never 100 while somebody took the other
+const pickSay = (r) => (r.a === r.b ? T('เท่ากัน', 'even') : r.a > r.b ? T(`ซองสัปดาห์ ${pickPc(r)}%`, `weekly ${pickPc(r)}%`) : T(`ซองรายวัน ${100 - pickPc(r)}%`, `daily ${100 - pickPc(r)}%`));
+function pickLot() {
+  const l = pickRows(), day = (w, n) => new Date(Date.parse(w + 'T00:00:00Z') + n * 864e5).toLocaleDateString(X.en ? 'en-GB' : 'th-TH', { day: 'numeric', month: 'short', timeZone: 'UTC' }), now = new Date(nowS() + 7 * 36e5).toISOString().slice(0, 10), on = (r) => now < new Date(Date.parse(r.w + 'T00:00:00Z') + 7 * 864e5).toISOString().slice(0, 10);
+  const row = (r, t, s) => `<div class="cp-pick"><p><b>${t}</b><span>${s}</span></p><div class="cp-pick-b"><u style="transform:scaleX(${(r.a / r.n).toFixed(4)})"></u></div>
+      <div class="cp-pick-n"><div class="is-wk"><em>${T('ซองประจำสัปดาห์', 'Weekly pack')}</em><strong>${num(r.a)}</strong><small>${T('คน', 'people')} · ${pickPc(r)}%</small></div><div class="is-dy"><em>${T('ซองรายวัน', 'Daily pack')}</em><strong>${num(r.b)}</strong><small>${T('คน', 'people')} · ${100 - pickPc(r)}%</small></div></div></div>`;
+  const all = l.reduce((q, r) => ({ a: q.a + r.a, b: q.b + r.b, n: q.n + r.n }), { a: 0, b: 0, n: 0 });
+  return `${l.length > 1 ? row(all, T('รวมทุกสัปดาห์', 'Every week together'), T(`${l.length} สัปดาห์`, `${l.length} weeks`)) : ''}${l.slice(0, 12).map((r) => row(r, on(r) ? T('สัปดาห์นี้', 'This week') : `${day(r.w, 0)} – ${day(r.w, 6)}`, on(r) ? `${day(r.w, 0)} – ${day(r.w, 6)}` : '')).join('')}
+    <p class="cp-ac-n">${T('นับคนที่เลือกแล้วในสัปดาห์นั้น คนละครั้ง', 'Each account counts once a week, when it has chosen.')}${l.some((r) => r.w === '2026-12-26') ? `<br>${T('สัปดาห์ 26 ธ.ค. ซองรายวันเพิ่งเริ่มวันที่ 30 ตัวเลขเลยน้อยกว่าปกติ', 'In the week of 26 Dec the daily pack only began on the 30th, so its figure is low.')}` : ''}</p>`;
 }
 /* one of those lines, opened. Its figures go down as the box's do (`lotPaint`), and a thing done from it comes back to it (`lotDone`) */
 let lotFrom = '', lotQ = '', lotTop = 0;
-const lotBody = (k) => ({ sets: lotSets, runs: lotRuns, ctr: ctrLot, rest: restLot, ny: nyLot }[k]());
+const lotBody = (k) => ({ sets: lotSets, runs: lotRuns, ctr: ctrLot, rest: restLot, ny: nyLot, pick: pickLot }[k]());
 function lotSheet(k, back) {
   if (!back) { lotQ = ''; for (const x in folds) if (x.startsWith('set-')) delete folds[x]; }
   const el = sheet(`<h2 class="cp-sh">${(lotKinds().find((x) => x[0] === k) || [])[1] || ''}</h2>${k === 'sets' ? albumFind().replace(/value="[^"]*"/, 'value=""').replace(/placeholder="[^"]*"/, `placeholder="${T('ค้นชื่อเพลง', 'Find a song')}"`).replace(/(type="search"[^>]*?)aria-label="[^"]*"/, `$1aria-label="${T('ค้นชื่อเพลง', 'Find a song')}"`) : ''}<div class="cp-lot cp-lk">${lotBody(k)}</div>
@@ -507,7 +520,7 @@ const lotOn = () => !!(root && root.isConnected && !document.hidden && view === 
 function lotWatch() { clearTimeout(lotT); lotT = lotOn() ? setTimeout(lotLook, 3000 * 2 ** lotBad) : 0; }
 async function lotLook() {
   if (lotOn() && !busy) {
-    try { const r = await api('/left?v=' + encodeURIComponent(lotV)); lotBad = 0; if (!busy && lotOn()) { if (r.lot) { me.lot = r.lot; if (r.ny) me.ny = r.ny; } const b = (nyNow() || {}).id || ''; if (r.lot || b !== lotNy) { lotNy = b; lotPaint(); } if (r.acts) { me.acts = r.acts; actPaint(); } lotV = r.v; } }
+    try { const r = await api('/left?v=' + encodeURIComponent(lotV)); lotBad = 0; if (!busy && lotOn()) { if (r.lot) { me.lot = r.lot; if (r.ny) me.ny = r.ny; if (r.pick) me.pick = r.pick; } const b = (nyNow() || {}).id || ''; if (r.lot || b !== lotNy) { lotNy = b; lotPaint(); } if (r.acts) { me.acts = r.acts; actPaint(); } lotV = r.v; } }
     catch (e) { lotBad = Math.min(4, lotBad + 1); }
   }
   if (lotOn() && !root.querySelector('.cp-bell') && X.bell && X.bell() !== 'wait') actPaint();   // the switch, once it is known what this device can do
