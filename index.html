@@ -5907,6 +5907,8 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
   .vis-bars i em{ font-style:normal; font-size:9.5px; color:var(--ink-soft); margin-top:3px; font-variant-numeric:tabular-nums; }
   .vis-bars i u{ text-decoration:none; font-size:9.5px; font-weight:800; color:var(--ink); margin-bottom:2px; font-variant-numeric:tabular-nums; }
   .vis-bars.is-hours{ height:64px; gap:2px; }
+  .vis-bars.is-su{ height:72px; } .vis-ax{ display:flex; justify-content:space-between; margin:5px 0 10px; font-size:11.5px; color:var(--ink-soft); } .vis-note.vis-peak{ margin:0 0 10px; }
+  .vis-tiles.is-su{ grid-template-columns:repeat(3, minmax(0,1fr)); } .vis-tiles.is-su .is-today{ grid-column:1 / -1; } .vis-tiles.is-su .is-today b{ font-size:34px; } .vis-tiles.is-su .vis-tile:not(.is-today) b{ font-size:20px; } @media (max-width:360px){ .vis-tiles.is-su .vis-tile:not(.is-today){ padding-inline:8px; } .vis-tiles.is-su .vis-tile:not(.is-today) b{ font-size:17px; } }
   .vis-lists{ display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:12px; }
   /* a row's bar is a soft wash behind its words, so a list reads as names and numbers (the owner, 27 Dec 2026: thick gold bars under every line were dizzying) */
   .vis-row{ position:relative; isolation:isolate; display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:2px 10px; width:100%; margin:0 0 4px; padding:8px 12px; border:0; border-radius:10px; overflow:hidden; background:none; color:var(--ink); font:inherit; font-size:14px; line-height:1.45; text-align:left; }
@@ -5928,6 +5930,8 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
   .vis-row i{ position:absolute; inset:0; z-index:-1; }
   .vis-row i b{ display:block; height:100%; border-radius:10px; background:color-mix(in srgb, #E4457E 13%, transparent); }
   :root[data-theme="dark"] .vis-row i b{ background:color-mix(in srgb, #E4457E 26%, transparent); }
+  .vis-bars.is-su ~ .vis-row i b{ background:color-mix(in srgb, #2E8C82 20%, transparent); } :root[data-theme="dark"] .vis-bars.is-su ~ .vis-row i b{ background:color-mix(in srgb, #2E8C82 32%, transparent); }
+  .vis-bars.is-su ~ .vis-row.is-now i b, :root[data-theme="dark"] .vis-bars.is-su ~ .vis-row.is-now i b{ background:color-mix(in srgb, #E4457E 26%, transparent); }
   .vis-now .vis-row i b, :root[data-theme="dark"] .vis-now .vis-row i b{ background:color-mix(in srgb, #2E8C82 20%, transparent); }
   .vis-note{ margin:0; font-size:12px; line-height:1.5; color:var(--ink-soft); }
   .vis-card{ --vis-c1:#14907E; --vis-c2:#C8961E; --vis-c3:#E4457E; --vis-c4:#3D6FB6; --vis-other:#A39CAB; }
@@ -32046,15 +32050,21 @@ function renderSignupsCard(){
   const key = t => toYmd(new Date(t));
   const by = {}; for(const u of L) if(within(u.joined, 30)){ const k = key(u.joined); by[k] = (by[k] || 0) + 1; }
   const days = [...Array(30).keys()].reverse().map(k => key(now - k * DAY));
-  const top = Math.max(1, ...days.map(d => by[d] || 0));
-  const bars = days.map((d, i) => `<i class="${i === 29 ? 'is-today' : ''}"><u>${by[d] || ''}</u><b style="height:${((by[d] || 0) / top * 70).toFixed(1)}%"></b><em>${i % 7 ? '' : Number(d.slice(8))}</em></i>`).join('');
+  /* the 30 days as bars with no figures on them (four digits are wider than a bar: the owner, 1 Jan 2027), the figures in rows under it */
+  const M = monthsShort(), dm = d => `${+d.slice(8)} ${M[+d.slice(5, 7) - 1]}`, n = d => by[d] || 0, open30 = visitsOpen.has('su30');
+  const top = Math.max(1, ...days.map(n)), peak = days.reduce((a, d) => n(d) > n(a) ? d : a, days[0]);
+  const bars = days.map((d, i) => `<i class="${i === 29 ? 'is-today' : ''}"><b style="height:${(n(d) / top * 100).toFixed(1)}%"></b></i>`).join('');
+  const rows = days.slice(open30 ? 0 : -7).reverse().map(d => `<div class="vis-row${d === days[29] ? ' is-now' : ''}"><span>${d === days[29] ? 'วันนี้' : dm(d)}</span><em>${fmt(n(d))}</em><i><b style="width:calc((100% - 74px) * ${(n(d) / top).toFixed(3)})"></b></i></div>`).join('');
   const PROV = { 'google.com':'บัญชี Google', password:'อีเมลและรหัสผ่าน' };
   const prov = {}; for(const u of L) prov[u.provider] = (prov[u.provider] || 0) + 1;
   const pTop = Math.max(1, ...Object.values(prov));
   return head + `<div class="vis-card">
-    <div class="vis-tiles">${tile('ทั้งหมด', L.length, 'บัญชี', 'is-today')}${tile('สมัครใหม่ 7 วัน', L.filter(u => within(u.joined, 7)).length, 'บัญชี')}
-      ${tile('สมัครใหม่ 30 วัน', L.filter(u => within(u.joined, 30)).length, 'บัญชี')}${tile('เข้าเว็บใน 7 วัน', L.filter(u => within(u.seen, 7)).length, 'บัญชีที่ล็อกอินอยู่')}</div>
-    <div><p class="vis-h">สมัครใหม่รายวัน · 30 วัน</p><div class="vis-bars">${bars}</div></div>
+    <div class="vis-tiles is-su">${tile('บัญชีทั้งหมด', L.length, `เข้าเว็บใน 7 วันที่ผ่านมา ${fmt(L.filter(u => within(u.seen, 7)).length)}`, 'is-today')}
+      ${tile('ใหม่วันนี้', n(days[29]), 'บัญชี')}${tile('ใหม่ 7 วัน', L.filter(u => within(u.joined, 7)).length, 'บัญชี')}${tile('ใหม่ 30 วัน', L.filter(u => within(u.joined, 30)).length, 'บัญชี')}</div>
+    <div><p class="vis-h">สมัครใหม่รายวัน</p>
+      <div class="vis-bars is-su">${bars}</div><div class="vis-ax"><span>${dm(days[0])}</span><span>${dm(days[15])}</span><span>วันนี้</span></div>
+      ${n(peak) ? `<p class="vis-note vis-peak">มากที่สุดใน 30 วัน: ${dm(peak)} · ${fmt(n(peak))} บัญชี</p>` : ''}
+      ${rows}<button class="vis-more" data-action="vis-fold" data-id="su30" aria-expanded="${open30}">${open30 ? 'ดูแค่ 7 วันล่าสุด' : 'ดูครบ 30 วัน'}<svg class="vis-ch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></div>
     <div><p class="vis-h">สมัครด้วย</p>${Object.entries(prov).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<div class="vis-row"><span>${escapeHtml(PROV[k] || k)}</span><em>${fmt(n)}</em><i><b style="width:${(n / pTop * 100).toFixed(1)}%"></b></i></div>`).join('') || '<p class="vis-note">—</p>'}</div>
     <p class="vis-note">นับบัญชีที่ล็อกอินเปิดเว็บตั้งแต่วันที่ 8 ต.ค. 2569 — คนที่สมัครก่อนหน้านั้นจะถูกนับเมื่อกลับมาเปิดเว็บ (วันสมัครเป็นวันจริงจาก Firebase) · ไม่นับคนที่ส่งความคิดเห็นโดยไม่ล็อกอิน · รายชื่อครบทุกบัญชีดูได้ใน Firebase → Authentication · เห็นเฉพาะคุณ</p>
   </div>`;
