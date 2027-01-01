@@ -15,4 +15,4 @@ await start('C'); wait(10); r = await start('C'); ok(r.limit === 25 && r.left ==
 const old = async (w) => { await start(w); const u = mem.get('m:' + w); delete u.ch.lim; mem.set('m:' + w, u); };
 await old('D'); wait(40); [s, r] = await call('D', '/ch/answer', { a: right('D', 0) }); ok(r.ok && r.next.limit === 45, 'a game under way: its first question at 40 seconds is right, and the next has 45 too'); wait(44); [s, r] = await call('D', '/ch/answer', { a: right('D', 1) }); ok(r.passed && r.sum.limit === 45, 'and it is passed');
 await old('E'); wait(30); r = await start('E'); ok(r.limit === 45 && r.left === 15000, 'opened again at 30 seconds: 15 left of 45');
-for (const [d, k, n] of [['2027-01-04', 'photo', 15], ['2027-01-06', 'shadow', 15], ['2027-01-08', 'quiz', 12]]) { t = Date.parse(d + 'T03:00:00Z'); r = await start('A'); ok(r.type === k && r.limit === n, `${k}: ${n} seconds, as before`); }
+for (const [d, k, n] of [['2027-01-04', 'photo', 15], ['2027-01-06', 'shadow', 15], ['2027-01-08', 'quiz', 10]]) { t = Date.parse(d + 'T03:00:00Z'); r = await start('A'); ok(r.type === k && r.limit === n, `${k}: ${n} seconds`); }

@@ -41,7 +41,9 @@ const longest = (a, key, asked) => shuffle(a).sort((x, y) => (asked[key(x)] || 0
 /* the same, but a little out of order: people compared together one day are not the same company when they come round again */
 const company = (a, key, asked, n) => { const l = longest(a, key, asked); return [...shuffle(l.slice(0, n)), ...l.slice(n)]; };
 
-export function dealQuiz(D, day, asked, n = 10) {
+/* five of them, all to be right (the owner, 1 Jan 2027: ten with none missed were too many, readers said). One sets four faces side by side, the slowest to answer
+   in ten seconds: height and age by turns; the rest are asked straight out */
+export function dealQuiz(D, day, asked, n = 5) {
   const M = D.members, ids = Object.keys(M), used = new Set(), out = [], now = dayNo(day), mark = (k) => { asked[k] = now; };
   for (const k in asked) if ((k[0] === '~' && now - asked[k] >= FACT) || (k[0] === '=' && now - asked[k] >= MET)) delete asked[k];
   /* four faces to compare: the ones not compared for longest, so the four and the answer are other people each time. Which four stood together is
@@ -56,9 +58,10 @@ export function dealQuiz(D, day, asked, n = 10) {
     const good = got.reduce((a, b) => (first(b, a) ? b : a)); got.forEach((x) => { mark(form + ':' + x); used.add(x); });
     out.push({ q, qEn, opts: faces([good, ...got.filter((x) => x !== good)]), kd });
   };
-  four('tall', (x) => M[x].h, (x, y) => Math.abs(M[x].h - M[y].h) >= 2, (x, y) => M[x].h > M[y].h, 'ใครสูงที่สุดในสี่คนนี้?', 'Who is the tallest of these four?', 'h');
-  const old = asked['#age'] !== 'old'; asked['#age'] = old ? 'old' : 'young';   // the oldest one day, the youngest the next
-  four(asked['#age'], (x) => M[x].bd, (x, y) => M[x].bd !== M[y].bd, (x, y) => (old ? M[x].bd < M[y].bd : M[x].bd > M[y].bd), old ? 'ใครอายุมากที่สุดในสี่คนนี้?' : 'ใครอายุน้อยที่สุดในสี่คนนี้?', old ? 'Who is the oldest of these four?' : 'Who is the youngest of these four?', 'a');
+  const tall = asked['#four'] !== 'tall'; asked['#four'] = tall ? 'tall' : 'age';
+  if (tall) four('tall', (x) => M[x].h, (x, y) => Math.abs(M[x].h - M[y].h) >= 2, (x, y) => M[x].h > M[y].h, 'ใครสูงที่สุดในสี่คนนี้?', 'Who is the tallest of these four?', 'h');
+  else { const old = asked['#age'] !== 'old'; asked['#age'] = old ? 'old' : 'young';   // the oldest one time, the youngest the next
+    four(asked['#age'], (x) => M[x].bd, (x, y) => M[x].bd !== M[y].bd, (x, y) => (old ? M[x].bd < M[y].bd : M[x].bd > M[y].bd), old ? 'ใครอายุมากที่สุดในสี่คนนี้?' : 'ใครอายุน้อยที่สุดในสี่คนนี้?', old ? 'Who is the oldest of these four?' : 'Who is the youngest of these four?', 'a'); }
   const all = facts(D), per = {}, about = new Set();
   /* a question never asked, by chance: two of a form at most, and not a fact asked the other way lately; those two give way before anything is asked
      again, and then it is what was asked longest ago */

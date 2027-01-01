@@ -44,7 +44,7 @@
  *        missed takes nothing away (the owner, 31 Dec 2026; five running before). A day is used once: `u.catTo`, the last one used, goes to the page (told by
  *        the page: the cat lives on the reader's device, so this one can be fibbed; at most one in five days, which is why
  *        it is allowed)
- *   ch   one card for the daily challenge passed: the quiz (10 of 10), on Mondays the photo game (3 in a row; 5 until the owner's word, 30 Dec 2026), on Wednesdays
+ *   ch   one card for the daily challenge passed: the quiz (5 of 5; 10 until the owner's word, 1 Jan 2027), on Mondays the photo game (3 in a row; 5 until the owner's word, 30 Dec 2026), on Wednesdays
  *        the shadow game (5 in a row, 2 from 6 Jan 2027: `shadowN`; the owner, 29 and 30 Dec 2026), on Thursdays the ordering game (2 of 2). Each reader has questions of their own, one try a day, answers checked and timed here.
  *
  *   gift one card or five, from a link the owner made (the owner, 27 Dec 2026): drawn as a weekly pack's are, from the same lots
@@ -191,7 +191,7 @@ const code8 = () => [...crypto.getRandomValues(new Uint8Array(8))].map((b) => 'A
 
 /* ---------- the daily challenge ---------- */
 const CH = {
-  quiz: { n: 10, limit: 12, need: 10 },
+  quiz: { limit: 10 },   // five questions, all right (`dealQuiz`); ten of 12 seconds until the owner's word, 1 Jan 2027
   photo: { n: 5, limit: 15, need: 5 },
   order: { n: 2, limit: 25, need: 2 },   // 45 seconds until the owner's word, 31 Dec 2026
   shadow: { limit: 15, rest: 1.2 },   // `rest`: the page shows her in colour this long before the next question, and it is not counted
@@ -235,7 +235,7 @@ export function quizQuestions(D, day) {
       if (four4.length < 4) return null; const good = four4.reduce((a, b) => (M[b].bd < M[a].bd ? b : a));
       return { q: 'ใครอายุมากที่สุดในสี่คนนี้?', qEn: 'Who is the oldest of these four?', opts: [good, ...four4.filter((x) => x !== good)].map((x) => ({ m: x })), id: 'a:' + four4.sort().join(), kd: 'a' }; },
   ];
-  for (let tries = 0; out.length < CH.quiz.n && tries < 400; tries++) {
+  for (let tries = 0; out.length < 10 && tries < 400; tries++) {
     const q = makers[out.length % makers.length]() || makers[Math.floor(r() * makers.length)]();
     if (!q || used.has(q.q)) continue;
     used.add(q.q); out.push(q);       // the first option is the answer; each reader gets them in an order of their own
