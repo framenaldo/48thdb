@@ -1,0 +1,28 @@
+// cards let out at an hour the owner sets (1 Jan 2027): /cards/lot/more and /cards/ctr with `at`, /cards/lot/off. Made-up figures
+import { CardBank } from './cards.js'; import { readFileSync } from 'node:fs';
+const data = JSON.parse(readFileSync(new URL('../data/cards.json', import.meta.url))), xs = data.series.filter((s) => (s.x || []).length).slice(0, 2).map((s) => s.id), D = { ...data, series: data.series.filter((s) => [...xs, 'sawmhuay'].includes(s.id)) }; globalThis.fetch = async () => ({ ok: true, json: async () => D });
+let now = Date.parse('2027-01-01T22:00:00+07:00'); Date.now = () => (now += 5); const SAT = Date.parse('2027-01-02T00:00:00+07:00'), H = 36e5;
+const tick = () => new Promise((y) => setTimeout(y, 0)), mem = new Map(), storage = { get: async (k) => { await tick(); return structuredClone(mem.get(k)); }, put: async (k, v) => { await tick(); if (typeof k === 'object') for (const [a, b] of Object.entries(k)) mem.set(a, structuredClone(b)); else mem.set(k, structuredClone(v)); }, delete: async (k) => mem.delete(k), list: async ({ prefix, limit = 1e9, startAfter = '' }) => new Map([...mem].filter(([k]) => k.startsWith(prefix) && k > startAfter).sort((a, b) => (a[0] < b[0] ? -1 : 1)).slice(0, limit)) };
+let bank = new CardBank({ storage }); const call = async (who, p, b) => { const r = await bank.fetch(new Request('https://bank' + p, { method: b ? 'POST' : 'GET', headers: { 'x-u': who, 'x-h': who, 'x-uid': who, 'x-ev': '1', ...(who === 'own' ? { 'x-own': '1' } : {}) }, body: b && JSON.stringify(b) })); return [r.status, await r.json()]; };
+let bad = 0; const ok = (c, m, x) => { if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', m, c ? '' : JSON.stringify(x)); }, sum = (l) => l.reduce((a, x) => a + (x.of ? x.of.g + x.of.h + x.of.c : 0), 0);
+const all = D.series.map((x) => x.id), N = D.series.reduce((a, x) => a + x.members.length, 0), per = 27; let s, r;
+for (const id of all) await call('own', '/lot', { id, g: 2, h: 5, c: 20 });
+const ev = { even: true, amt: 1, ids: all, made: N * per, at: SAT, key: 'k1' };
+[s] = await call('a', '/lot/more', ev); ok(s === 403, 'the owner alone sets one'); [s] = await call('a', '/lot/off', { id: 'x' }); ok(s === 403, 'and calls one off');
+for (const at of [now - 1e4, SAT + 90 * 864e5, 'x', null, 1.5]) { [s, r] = await call('own', '/lot/more', { ...ev, at }); ok(s === 400 && r.error === 'time', 'no such hour ' + at, r); }
+[s, r] = await call('own', '/lot/more', { ...ev, made: 1 }); ok(s === 409, 'figures that have moved are refused now, not then');
+[s, r] = await call('own', '/lot/more', ev); ok(s === 200 && r.n === N * per && r.sch.length === 1 && sum(r.lot) === N * per, 'set, and nothing out yet', r.sch);
+[s, r] = await call('own', '/lot/more', ev); ok(s === 200 && r.sch.length === 1, 'sent twice, set once'); [s, r] = await call('own', '/lot/more', { ...ev, key: 'k2' }); ok(r.sch.length === 2, 'the same again on purpose is another'); await call('own', '/lot/off', { id: r.sch[1].id });
+[, r] = await call('a', '/me'); ok(!('sch' in r) && !JSON.stringify(r).includes('"sch"'), 'readers are told nothing');
+[s, r] = await call('own', '/ctr', { ids: xs, n: 3, at: SAT }); ok(s === 200 && r.sch.length === 2 && r.lot.every((x) => !x.x || !x.x.each), 'Center cards set too', r);
+[s, r] = await call('own', '/ctr', { ids: [xs[0]], n: 1, at: SAT + H }); ok(s === 409, 'a song once only');
+[s, r] = await call('own', '/lot/more', { lot: 2, c: 20, g: 2, h: 5, ids: [xs[0]], made: 0 + D.series.find((x) => x.id === xs[0]).members.length * per, at: SAT + H }); ok(s === 200 && r.sch.length === 3, 'and a lot by its number', r);
+[s, r] = await call('own', '/lot/more', { ...ev, only: 'c', amt: 5, at: SAT + 2 * H, key: 'k3' }); const hid = r.sch[3].id; [s, r] = await call('own', '/lot/off', { id: hid }); ok(s === 200 && r.sch.length === 3 && !r.sch.some((x) => x.id === hid), 'called off'); [s] = await call('own', '/lot/off', { id: hid }); ok(s === 409, 'once');
+now = SAT - 2000; [, r] = await call('own', '/me'); ok(sum(r.lot) === N * per, 'a moment before: nothing'); const v0 = (await call('own', '/left'))[1].v;
+now = SAT + 1; bank = new CardBank({ storage }); await Promise.all(['a', 'b', 'c', 'own', 'd'].map((w) => call(w, '/me')));   // the bank started anew, and five ask at once
+[, r] = await call('own', '/me'); ok(sum(r.lot) === N * per * 2 && r.lot.filter((x) => x.x).every((x) => x.x.each === 3), 'at the hour it all goes out, once', [sum(r.lot), N * per * 2]); ok(r.sch.filter((x) => x.end).every((x) => x.got === x.n) && r.sch.filter((x) => x.end).length === 2, 'and is written down', r.sch);
+[, r] = await call('own', '/left?v=' + v0); ok(r.lot && r.sch, 'the page that watches is told');
+now = SAT + H + 5; [, r] = await call('own', '/me'); { const x = r.sch.find((y) => y.at === SAT + H); ok(x.end && x.got === 0 && sum(r.lot) === N * per * 2, 'lot 2 was all out by then: nothing more, and it says so', x); }
+await call('own', '/lot/more', { ...ev, made: N * per * 2, at: SAT + 5 * H, key: 'k4' }); await call('own', '/lot/more', { ...ev, only: 'h', amt: 2, made: N * per * 2, at: undefined }); now = SAT + 5 * H + 1; [, r] = await call('own', '/me'); ok(sum(r.lot) === N * (per * 3 + 2), 'let out by hand meanwhile: the round still goes', [sum(r.lot), N * (per * 3 + 2)]);
+await call('own', '/lot/more', { ...ev, made: sum(r.lot), at: SAT + 8 * H, key: 'k5' }); const had = sum(r.lot); now = SAT + 9 * H; [, r] = await call('own', '/me'); ok(sum(r.lot) === had && r.sch.some((x) => x.late), 'found an hour late (the bank was turned back): told, not let out');
+[, r] = await call('own', '/lot/more', { ...ev, made: had, at: undefined }); ok(r.n === N * per, 'at once still works as before'); console.log(bad ? bad + ' FAILED' : 'all fine');
