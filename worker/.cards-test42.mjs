@@ -1,0 +1,20 @@
+// one mailbox opens packs for one account, whatever the sign-in knows of it yet (the owner, 2 Jan 2027). Every figure and address here is made up for the test
+import { CardBank, cardsRoute } from './cards.js';
+import { readFileSync } from 'node:fs';
+const data = JSON.parse(readFileSync(new URL('../data/cards.json', import.meta.url)));
+globalThis.fetch = async (u) => ({ ok: true, json: async () => (/accounts:lookup/.test(u) ? { users: [{ createdAt: String(Date.parse('2027-06-01')), emailVerified: !late }] } : data), body: 'img' });
+let late = false; const mem = new Map();
+const storage = { get: async (k) => structuredClone(mem.get(k)), put: async (k, v) => { if (typeof k === 'object') { if (Object.keys(k).length > 128) throw new Error('too many keys'); for (const [a, b] of Object.entries(k)) mem.set(a, structuredClone(b)); } else mem.set(k, structuredClone(v)); }, delete: async (k) => mem.delete(k), list: async ({ prefix }) => new Map([...mem].filter(([k]) => k.startsWith(prefix))) };
+const bank = new CardBank({ storage }), env = { CARDS: { idFromName: () => 1, get: () => ({ fetch: (u, o) => bank.fetch(new Request(u, o)) }) }, IAM: { get: async () => null, list: async () => ({ keys: [] }) } };
+const o = { headers: {}, claims: async (r) => { const t = (r.headers.get('authorization') || '').slice(7), g = t.startsWith('G:'); return { sub: t.replace(/^G:/, ''), email_verified: !t.startsWith('S:'), email: t.replace(/^[GS]:/, ''), firebase: { identities: g ? { 'google.com': [t] } : {} } }; }, owner: async (r) => r.headers.get('authorization') === 'Bearer owner@gmail.com' };
+const OWN = 'owner@gmail.com', call = async (who, path, body) => { const url = new URL('https://api.test/cards' + path), r = await cardsRoute(new Request(url, { method: body ? 'POST' : 'GET', headers: { authorization: 'Bearer ' + who }, body: body ? JSON.stringify(body) : undefined }), env, url, o); return [r.status, await r.json()]; };
+const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; } else console.log('ok  ', m); };
+const hash = async (t) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('48thdb-cards:' + t)))].slice(0, 12).map((x) => x.toString(16).padStart(2, '0')).join('');
+const outs = () => [...mem].filter(([k]) => k.startsWith('lot:')).reduce((a, [, v]) => a + Object.values(v).reduce((x, y) => x + y, 0), 0), held = () => [...mem].filter(([k]) => k.startsWith('m:')).reduce((a, [, v]) => a + Object.values(v.s).flat().length, 0);
+let s, r; const open = async (w, p = '/open', b = { kind: 'wk' }) => { const [x, y] = await call(w, p, b); return x === 200 ? 'yes' : y.error; };
+await call(OWN, '/me'); await call(OWN, '/lot', { id: '*', g: 2, h: 4, c: 12 });
+ok(await open('S:samplename@gmail.com') === 'yes', 'the first account of a mailbox opens its pack');
+ok(await open('S:samplename+1@gmail.com') === 'same-box', 'not a second one with a +tag'); ok(await open('S:sample.name@gmail.com') === 'same-box', 'nor one with a dot moved'); ok(await open('samplename+2@gmail.com') === 'same-box', 'nor one the sign-in knows is verified');
+ok(await open('S:sample12name@gmail.com') === 'yes', 'another mailbox opens its own');
+[s, r] = await call('S:samplename@gmail.com', '/me'); ok(s === 200 && !r.same && Object.keys(r.album).length > 0, 'the first one is the mailbox\'s own, its album there');
+late = true; ok(await open('S:notyet@gmail.com') === 'verify', 'one not verified still opens nothing');
