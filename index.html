@@ -1142,6 +1142,13 @@ if(location.pathname.length > 1 && location.pathname.endsWith('/')) history.repl
   .pd-meta{ display:flex; align-items:center; gap:8px; margin:0; font-size:15px; }
   .pd-kind{ padding:2px 10px; border-radius:var(--r-pill); color:#fff; font-size:11px; font-weight:800; background:#3A66D6; }
   .pd-kind.is-add{ background:#1B8E52; }
+  .pd-who{ display:flex; align-items:center; gap:8px; min-width:0; }
+  .pd-who b{ min-width:0; overflow-wrap:anywhere; }
+  .pd-warn{ margin:0 0 10px; padding:10px 12px; border-radius:var(--r-sm); background:rgba(200,35,26,.1); color:var(--ink); font-size:13px; line-height:1.5; }
+  .pd-warn b{ display:block; color:#B3261E; }
+  :root[data-theme="dark"] .pd-warn{ background:rgba(255,120,110,.16); }
+  :root[data-theme="dark"] .pd-warn b{ color:#FF9C93; }
+  .pd-actions .btn-add:disabled{ opacity:.45; cursor:not-allowed; }
   .pd-by{ margin:4px 0 10px; font-size:12px; color:var(--ink-soft); }
   .pd-rows{ display:flex; flex-direction:column; gap:6px; }
   .pd-row{ display:grid; grid-template-columns:110px minmax(0,1fr) 16px minmax(0,1fr); gap:8px; align-items:start;
@@ -17330,8 +17337,10 @@ async function loadPending(){
   if(!state.isOwner){ state.pending = []; return; }
   try{
     const snap = await fbDb.collection('pending').get();
-    state.pending = snap.docs.map(d => pendingTidy({ ...d.data(), id:d.id }))
+    const list = snap.docs.map(d => pendingTidy({ ...d.data(), id:d.id }))
       .sort((a, b) => ((a.at && a.at.seconds) || 0) - ((b.at && b.at.seconds) || 0));
+    await Promise.all([...new Set(list.filter(p => p.kind === 'bio' && p.memberId).map(p => p.memberId))].map(loadBio));   // the card shows the biography on the site now
+    state.pending = list;
   }catch(e){ state.pending = []; }
 }
 const plain = o => o ? JSON.parse(JSON.stringify(o)) : null;   // Firestore refuses undefined
@@ -30166,14 +30175,28 @@ const PENDING_FIELDS = [
 ];
 /* A change as it came in, kept to the boxes the owner is shown, each of its own kind. */
 const MEMBER_ID = /^[a-z]+-[\w-]{1,60}$/i;
+const PENDING_CODE = /<\s*\/?\s*[a-z!]|javascript\s*:|\bon(error|load|click|focus|mouse\w*|pointer\w*)\s*=/i;
 function pendingTidy(p){
   const obj = o => o && typeof o === 'object' && !Array.isArray(o) ? o : {}, str = (v, n = 500) => v === null || v === undefined || typeof v === 'object' ? '' : String(v).slice(0, n);
   const line = v => str(v).replace(/[<>]/g, ''), by = obj(p.by), q = { ...p, by:{ uid:str(by.uid, 128), name:str(by.name, 200), email:str(by.email, 200) }, memberId:MEMBER_ID.test(str(p.memberId)) ? str(p.memberId) : '' };
+  // read before the tidying below takes the brackets out: what is not words, and what the form would never leave out
+  let sent = ''; try{ sent = [].concat(p.kind === 'bio' ? p.text : Object.values(obj(p.data))).flat().filter(x => typeof x === 'string').join('\n'); }catch(e){}
+  q.odd = PENDING_CODE.test(sent) ? ['มีโค้ดปนมาในข้อความ'] : [];
   if(p.kind === 'bio') return { ...q, text:str(p.text, 20000), before:str(p.before, 20000) };
+  if(['name', 'nameTh'].some(k => !str(obj(p.data)[k]).trim())) q.odd.push('ไม่มีชื่อเล่นครบทั้งอังกฤษและไทย ซึ่งฟอร์มบังคับให้กรอก');
+  if(p.kind !== 'add' && !Object.keys(obj(p.before)).length) q.odd.push('ไม่ได้แนบข้อมูลเดิมมา ซึ่งฟอร์มแนบให้ทุกครั้ง');
   const fit = { gen:v => parseInt(v) || null, height:v => parseInt(v) || null, birthday:v => /^\d{4}-\d\d-\d\d$/.test(v) ? v : null, groupId:v => getGroup(v) ? v : null, teamId:v => getTeam(v) ? v : null,
     photo:v => /^(photos\/|https:\/\/)[^\s"'<>]+$/.test(str(v, 1000)) ? v : null, facts:v => (Array.isArray(v) ? v : []).slice(0, 60).map(line).filter(Boolean) };
   const tidy = o => Object.fromEntries(PENDING_FIELDS.filter(([k]) => k in obj(o)).map(([k]) => [k, (fit[k] || line)(o[k])]));
   return { ...q, kind:p.kind === 'add' ? 'add' : 'edit', data:tidy(p.data), before:tidy(p.before) };
+}
+/* Why a change cannot be approved, in the owner's words; none = it can (the owner, 1 Jan 2027, after somebody sent code and an edit that
+   named no one: approved, it would have renamed a member, and the card did not say which). */
+const pendingOdd = p => [...(p.odd || []), ...(p.kind !== 'add' && !getMember(p.memberId) ? ['ไม่มีเมมเบอร์รหัสนี้ในเว็บ'] : [])];
+/* What approving an edit would change on the member as she stands now: the boxes the sender changed, less those that come to the same. */
+function pendingChanges(p, cur){
+  const none = v => v === null || v === undefined || v === '' || (Array.isArray(v) && !v.length), same = (a, b) => none(a) && none(b) || JSON.stringify(a) === JSON.stringify(b);
+  return Object.keys(p.data).filter(k => !same(p.data[k], (p.before || {})[k]) && !same(p.data[k], (cur || {})[k]));
 }
 function pendingValue(k, v){
   if(v === null || v === undefined || v === '' || (Array.isArray(v) && !v.length)) return '<span class="pd-empty">—</span>';
@@ -30231,34 +30254,28 @@ function renderPendingQueue(){
   if(!state.isOwner) return '';
   const items = state.pending;
   const card = p => {
+    const m = p.kind === 'add' ? null : getMember(p.memberId), odd = pendingOdd(p), when = p.at && p.at.seconds ? new Date(p.at.seconds * 1000) : null;
+    const who = m ? `<span class="pd-who">${renderAvatar(m, 'avatar-sm', (getGroup(m.groupId) || {}).color)}<b>ของ ${escapeHtml(nickName(m))}</b></span>`
+      : `<b>${escapeHtml(p.kind === 'add' ? p.data.nameTh || p.data.name || '' : p.memberId || 'ไม่ระบุเมมเบอร์')}</b>`;
+    let body;
     if(p.kind === 'bio'){
-      const m = getMember(p.memberId), when = p.at && p.at.seconds ? new Date(p.at.seconds * 1000) : null;
-      return `<article class="pd-card">
-        <p class="pd-meta"><span class="pd-kind is-bio">ประวัติย่อ</span><b>${escapeHtml(m ? nickName(m) : p.memberId)}</b></p>
-        <p class="pd-by">ส่งโดย ${escapeHtml((p.by && (p.by.name || p.by.email)) || '-')}${when ? ` · ${formatDateShort(toYmd(when))} ${String(when.getHours()).padStart(2,'0')}:${String(when.getMinutes()).padStart(2,'0')} น.` : ''}</p>
-        ${p.before ? `<div class="pd-bio is-old bio-text is-full" data-noloc>${bioHtml(p.before)}</div><div class="pd-arrow" style="text-align:center">↓</div>` : ''}
-        <div class="pd-bio bio-text is-full" data-noloc>${bioHtml(p.text)}</div>
-        <div class="pd-actions">
-          <button class="btn-add" data-action="approve-pending" data-id="${escapeAttr(p.id)}">อนุมัติ</button>
-          <button class="btn-danger" data-action="reject-pending" data-id="${escapeAttr(p.id)}">ไม่อนุมัติ</button>
-        </div>
-      </article>`;
-    }
-    const before = p.before || {};
-    const rows = PENDING_FIELDS.filter(([k]) => p.kind === 'add'
-        ? !(p.data[k] === null || p.data[k] === undefined || p.data[k] === '' || (Array.isArray(p.data[k]) && !p.data[k].length))
-        : JSON.stringify(p.data[k]) !== JSON.stringify(before[k]))
-      .map(([k, label]) => `<div class="pd-row${p.kind === 'add' ? ' is-add' : ''}"><div class="pd-label">${label}</div>
-        ${p.kind === 'edit' ? `<div class="pd-old">${pendingValue(k, before[k])}</div><div class="pd-arrow">→</div>` : ''}
+      const b = _bios[p.memberId], was = b === undefined ? p.before : b ? b[b.src] || '' : '';   // the one on the site now; the sender's word for it only until that has come
+      body = `${was ? `<div class="pd-bio is-old bio-text is-full" data-noloc>${bioHtml(was)}</div><div class="pd-arrow" style="text-align:center">↓</div>` : ''}
+        <div class="pd-bio bio-text is-full" data-noloc>${bioHtml(p.text)}</div>`;
+    } else {
+      const change = p.kind === 'edit' ? pendingChanges(p, m) : Object.keys(p.data).filter(k => !(p.data[k] === null || p.data[k] === '' || (Array.isArray(p.data[k]) && !p.data[k].length)));
+      const rows = PENDING_FIELDS.filter(([k]) => change.includes(k)).map(([k, label]) => `<div class="pd-row${m ? '' : ' is-add'}"><div class="pd-label">${label}</div>
+        ${m ? `<div class="pd-old">${pendingValue(k, m[k])}</div><div class="pd-arrow">→</div>` : ''}
         <div class="pd-new">${pendingValue(k, p.data[k])}</div></div>`).join('');
-    const when = p.at && p.at.seconds ? new Date(p.at.seconds * 1000) : null;
+      body = `<div class="pd-rows">${rows || '<p class="muted-note">ไม่มีช่องที่เปลี่ยน</p>'}</div>`;
+    }
     return `<article class="pd-card">
-      <p class="pd-meta"><span class="pd-kind is-${p.kind === 'add' ? 'add' : 'edit'}">${p.kind === 'add' ? 'เพิ่มสมาชิก' : 'แก้ไขข้อมูล'}</span>
-        <b>${escapeHtml(p.data.nameTh || p.data.name || '')}</b></p>
-      <p class="pd-by">ส่งโดย ${escapeHtml((p.by && (p.by.name || p.by.email)) || '-')}${when ? ` · ${formatDateShort(when.toISOString().slice(0,10))} ${String(when.getHours()).padStart(2,'0')}:${String(when.getMinutes()).padStart(2,'0')} น.` : ''}</p>
-      <div class="pd-rows">${rows || '<p class="muted-note">ไม่มีช่องที่เปลี่ยน</p>'}</div>
+      <div class="pd-meta"><span class="pd-kind is-${p.kind}">${{ bio:'ประวัติย่อ', add:'เพิ่มสมาชิก' }[p.kind] || 'แก้ไขข้อมูล'}</span>${who}</div>
+      <p class="pd-by">ส่งโดย ${escapeHtml((p.by && (p.by.name || p.by.email)) || '-')}${when ? ` · ${formatDateShort(toYmd(when))} ${String(when.getHours()).padStart(2,'0')}:${String(when.getMinutes()).padStart(2,'0')} น.` : ''}</p>
+      ${odd.length ? `<div class="pd-warn"><b>รายการนี้ผิดปกติ อนุมัติไม่ได้</b>${odd.map(x => `<div>• ${x}</div>`).join('')}</div>` : ''}
+      ${body}
       <div class="pd-actions">
-        <button class="btn-add" data-action="approve-pending" data-id="${escapeAttr(p.id)}">อนุมัติ</button>
+        <button class="btn-add" data-action="approve-pending" data-id="${escapeAttr(p.id)}"${odd.length ? ' disabled' : ''}>อนุมัติ</button>
         <button class="btn-danger" data-action="reject-pending" data-id="${escapeAttr(p.id)}">ไม่อนุมัติ</button>
       </div>
     </article>`;
@@ -44024,6 +44041,7 @@ function bindDelegatedEvents(){
     else if(action==='approve-pending' || action==='reject-pending'){
       const p = state.pending.find(x => x.id === id);
       if(!p || !state.isOwner) return;
+      if(action==='approve-pending' && pendingOdd(p).length){ toast('รายการนี้ผิดปกติ อนุมัติไม่ได้'); return; }
       el.disabled = true;
       try{
         if(action==='approve-pending' && p.kind === 'bio'){
@@ -44039,8 +44057,7 @@ function bindDelegatedEvents(){
           if(p.kind === 'edit' && cur){
             // apply only what the contributor changed, onto today's copy
             next = plain(cur);
-            for(const k of Object.keys(p.data))
-              if(JSON.stringify(p.data[k]) !== JSON.stringify((p.before || {})[k])) next[k] = p.data[k];
+            for(const k of pendingChanges(p, cur)) next[k] = p.data[k];
           } else if(p.kind === 'add') next = { ...plain(p.data), id:p.memberId && !cur ? p.memberId : 'm-' + Date.now() };
           else throw new Error('no such member');
           await fbDb.collection('members').doc(next.id).set(next);
