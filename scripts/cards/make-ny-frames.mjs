@@ -7,6 +7,6 @@ import { openChrome, device, load } from '../../.claude/tools/lib/chrome.mjs';
 const site = process.argv[2] || 'http://localhost:8824/', N = 1, c = await openChrome();
 try {
   await device(c, { width: 500, height: 700, scale: 1, mobile: false }); await load(c, site);
-  const l = JSON.parse(await c.run(`(async () => { const { fourArt } = await import('/scripts/cards/ny-art.js'), a = fourArt(), s = document.createElement('canvas'), r = s.getContext('2d'); s.width = 180; s.height = 275; r.imageSmoothingQuality = 'high'; r.drawImage(a, 0, 0, 180, 275); return JSON.stringify([a.toDataURL('image/webp', .9), s.toDataURL('image/webp', .86)]); })()`));
+  const l = JSON.parse(await c.run(`(async () => { const { fourArt } = await import('/scripts/cards/ny-art.js'), a = fourArt(), s = document.createElement('canvas'), r = s.getContext('2d'); s.width = 180; s.height = 282; r.imageSmoothingQuality = 'high'; r.drawImage(a, 0, 0, 180, 282); return JSON.stringify([a.toDataURL('image/webp', .9), s.toDataURL('image/webp', .86)]); })()`));
   l.forEach((d, i) => { const b = Buffer.from(d.split(',')[1], 'base64'), f = `bg/frames/ny4-${N}${i ? '-s' : ''}.webp`; writeFileSync(f, b); console.log(f, Math.round(b.length / 1024) + ' KB'); });
 } finally { await c.close(); }
