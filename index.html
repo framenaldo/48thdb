@@ -15193,6 +15193,15 @@ const SEED_MEDIA = [
   { kind:'show', title:'CGM48 โฮะ!!', year:2025, by:'YouTube CGM48', own:true, whole:'cgm48', members:[] },
   { kind:'show', title:'LYRAlity Show', year:2020, by:'YouTube', members:['bnk-noey', 'bnk-pun'] },
   { kind:'show', one:true, yt:'M7jiWf5RV04', title:'CGM48 The Original Stage "สถานีเชียงใหม่" Exhibition On Tour!', year:2026, by:'YouTube CGM48 OFFICIAL', own:true, date:'2026-12-09', ev:'ev-cnx-exhibition-on-tour-1209', members:['cgm-nana', 'cgm-jingjing', 'cgm-lookked', 'cgm-prae', 'bnk-marine', 'bnk-praew', 'bnk-cartoon'] },
+  // the episodes a member was a guest in, on the show's own channel: [EP, air date, video id, who] (see mediaEps)
+  { kind:'show', title:'หกฉากครับจารย์', year:2021, by:'Workpoint TV', note:'guest', members:['bnk-mobile', 'bnk-pupe'], eps:[
+    [68, '2021-01-17', 'ytv9RzNamSI', ['bnk-mobile', 'bnk-pupe']], [69, '2021-01-24', 'WHl6loI4nSk', ['bnk-mobile', 'bnk-pupe']],
+    [70, '2021-01-31', 'hMNrv7WjbuU', ['bnk-mobile', 'bnk-pupe']], [71, '2021-02-07', 'ZwbmS39Zi_w', ['bnk-mobile', 'bnk-pupe']]] },
+  { kind:'show', title:'หกฉากครับจารย์', year:2023, by:'Workpoint TV', note:'guest', members:['bnk-cherprang', 'bnk-gygee', 'bnk-hoop', 'bnk-paeyah'], eps:[
+    [175, '2023-02-05', 'O6hjzXSuZeY', ['bnk-gygee']], [181, '2023-03-19', 'uyD48KjGWhI', ['bnk-gygee']],
+    [196, '2023-07-02', '1G9ezp_ajNw', ['bnk-cherprang', 'bnk-paeyah']],
+    [207, '2023-09-17', 'fvy4m_wA5lw', ['bnk-hoop', 'bnk-cherprang']], [208, '2023-09-24', 'EoXbJvPzlik', ['bnk-hoop', 'bnk-cherprang']],
+    [209, '2023-10-01', 'G7noI-A-L4o', ['bnk-hoop']], [210, '2023-10-08', 'QR8Xf29JZMI', ['bnk-hoop']]] },
   { kind:'show', title:'Shine Boys', year:2026, note:'guest-syr3n', members:['bnk-hoop', 'bnk-pancake'] },
   { kind:'concert', yt:'zb5oAc3yJME', title:'BNK48 We Love You', year:2017, by:'Quartier Water Garden, The EmQuartier, Bangkok', note:'kidcat', own:true, whole:'bnk48', date:'2017-09-23', members:[] },
   { kind:'concert', title:'BNK48 Mini Live and Handshake', year:2017, by:'Kamphaeng Phet Auditorium, J.J Mall, Bangkok', note:'grad', own:true, date:'2017-11-18', members:['bnk-cincin'] },
@@ -18889,12 +18898,13 @@ function renderMemberMedia(m){
   list.forEach(w => { n[w.kind] = (n[w.kind] || 0) + 1; });
   const row = w => {
     const [th, enl, c] = MEDIA_KIND[w.kind], note = MEDIA_NOTE[w.note], role0 = w.roles && w.roles[m.id], role = role0 && typeof role0 === 'object' ? role0[en ? 'en' : 'th'] : role0;   // a role can differ by language ({th, en}: a season note)
+    const mine = (w.eps || []).filter(e => e[3].includes(m.id));   // a guest's row: her own episodes, and the play button opens her first
     const bits = [w.year, !w.members.includes(m.id) && w.whole ? (en ? 'whole group' : 'ทั้งวง') : '', w.kind === 'mv' && w.by ? (en ? `by ${w.by}` : `ของ ${w.by}`) : w.by, note && note[en ? 1 : 0],
-      role ? (w.kind === 'voice' ? (en ? `voice of ${role}` : `พากย์ ${role}`) : (en ? `as ${role}` : `รับบท ${role}`)) : ''].filter(Boolean);
+      role ? (w.kind === 'voice' ? (en ? `voice of ${role}` : `พากย์ ${role}`) : (en ? `as ${role}` : `รับบท ${role}`)) : '', mine.length ? `EP.${mine.map(e => e[0]).join(', ')}` : ''].filter(Boolean);
     return `<div class="work-row md-row" style="--k:${c}"><span class="work-main">
         <span class="work-track" data-noloc>${escapeHtml(w.title)}${w.alt ? ` <small class="md-alt">${escapeHtml(w.alt)}</small>` : ''}</span>
         <span class="work-from" data-noloc>${bits.map(x => escapeHtml(String(x))).join(' · ')}</span></span>
-      ${w.yt || w.film || w.chan || w.watch ? mediaWatch(w, en, true) : ''}<span class="md-kind">${en ? enl : th}</span></div>`;
+      ${mine.length ? mediaWatch({ title:`${w.title} EP.${mine[0][0]}`, one:true, yt:mine[0][2] }, en, true) : w.yt || w.film || w.chan || w.watch ? mediaWatch(w, en, true) : ''}<span class="md-kind">${en ? enl : th}</span></div>`;
   };
   const kinds = Object.keys(MEDIA_KIND).filter(k => n[k]).map(k => `<span class="md-n">${MEDIA_KIND[k][en ? 1 : 0]} ${n[k]}</span>`).join(' · ');
   return `<h3 class="section-label">${en ? 'Other work' : 'ผลงานอื่น'}</h3>
@@ -34723,10 +34733,14 @@ function mediaEpisodes(){
   _epsBusy = true;
   fetch('data/episodes.json').then(r => r.ok ? r.json() : {}).catch(() => ({})).then(d => { EPISODES = d; _epsBusy = false; if(state.view === 'discography' || state.selectedId) renderMain(); });
 }
-// every episode of a show or series that has them on the groups' own channels (data/episodes.json, by the work's title)
+// every episode of a show or series that has them on the groups' own channels (data/episodes.json, by the work's title);
+// a show they were only guests in lists just those episodes, with who was in each (`eps` on its row)
 function mediaEps(w, en){
-  const L = EPISODES && EPISODES[w.title]; if(!L) return '';
-  return `<details class="mw-eps"><summary><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>${en ? `All episodes · ${L.length}` : `ดูทุกตอน · ${L.length}`}</summary>
+  const M = monthsShort(), day = iso => { const d = parseYmd(iso); return `${d.getDate()} ${M[d.getMonth()]}`; };
+  const L = w.eps ? w.eps.map(([n, d, id, who]) => [`EP.${n} · ${who.map(getMember).filter(Boolean).map(nickName).join(', ')}`, id, day(d)]) : EPISODES && EPISODES[w.title];
+  if(!L) return '';
+  const lead = w.eps ? (en ? 'Episodes with them' : 'ดูตอนที่ไป') : (en ? 'All episodes' : 'ดูทุกตอน');
+  return `<details class="mw-eps"><summary><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>${lead} · ${L.length}</summary>
     <ol class="mw-eps-list" data-noloc>${L.map(([t, id, len]) => `<li><a href="https://www.youtube.com/watch?v=${encodeURIComponent(id)}" target="_blank" rel="noopener noreferrer"><span>${escapeHtml(t)}</span><small>${escapeHtml(len)}</small></a></li>`).join('')}</ol></details>`;
 }
 // the badge of each service is a plain mark in its colours, not its logo
