@@ -1092,23 +1092,23 @@ function openBook() {
   el._keys = ['x']; el._draw = async () => pngOf(await badgeLib.poster(badgeCtx(), { loadImg, rr, fitText, midText, font: font3(), logo: LOGO_URL }), '48thdb-badges.png'); albPaint(el, 380);
 }
 /* the New Year cards together in one picture, on champagne paper with a sign of each look (the owner, 1 Jan 2027). For whoever has a card of every look: it opens with one of
-   each, and the reader says how many go in, one to four, and taps the cards themselves. With the places full a tap takes the place of the card of that look, else of the one picked
+   each, and the reader says how many go in, one to nine, and taps the cards themselves. With the places full a tap takes the place of the card of that look, else of the one picked
    first. The ground is scripts/cards/ny-art.js's `fourArt`: the cards stand in the room it leaves, a layout for each number: [x, y, width] */
-const NY4 = { W: 1080, H: 1690, at: [[], [[190, 295, 700]], [[90, 285, 440], [550, 690, 440]], [[155, 260, 370], [555, 260, 370], [355, 815, 370]], [[155, 260, 370], [555, 260, 370], [155, 815, 370], [555, 815, 370]]] };
+const nyRows = (rows) => { const w = rows.length > 2 ? 245 : 290, h = w * 1.42, gap = 20, top = 800 - (rows.length * (h + gap) - gap) / 2; return rows.flatMap((n, j) => Array.from({ length: n }, (_, i) => [540 - (n * (w + gap) - gap) / 2 + i * (w + gap), top + j * (h + gap), w])); };
+const NY4 = { W: 1080, H: 1690, at: [[], [[190, 295, 700]], [[90, 285, 440], [550, 690, 440]], [[155, 260, 370], [555, 260, 370], [355, 815, 370]], [[155, 260, 370], [555, 260, 370], [155, 815, 370], [555, 815, 370]], ...[[3, 2], [3, 3], [2, 3, 2], [3, 2, 3], [3, 3, 3]].map(nyRows)] };
 const nyAll = () => (data && data.ny || []).map((s) => mineKeys().filter((k) => parse(k).s === s.id)), nyFull = () => { const l = nyAll(); return l.length === 4 && l.every((x) => x.length); };
 function openNy4() {
-  const l = nyAll(); if (!nyFull()) return;
+  const l = nyAll(), most = Math.min(ALB_MAX, l.flat().length); if (!nyFull()) return;
   const el = sheet(`<h2 class="cp-sh">${T('แชร์การ์ดปีใหม่', 'Share my New Year cards')}</h2><div class="cp-alb-pv"><img alt="${T('ตัวอย่างรูปที่จะแชร์', 'The picture to share')}" hidden><p hidden>${T('แตะการ์ดที่อยากโชว์', 'Tap the cards to show')}</p></div>
-    <div class="cp-alb-fr is-num"><b>${T('ใส่กี่ใบ', 'How many')}</b><div role="group" aria-label="${T('ใส่กี่ใบ', 'How many')}">${[1, 2, 3, 4].map((n) => `<button data-cp="ny4-n" data-v="${n}">${n}</button>`).join('')}</div></div>
+    <div class="cp-alb-fr is-num${most > 5 ? ' is-many' : ''}"><b>${T('ใส่กี่ใบ', 'How many')}</b><div role="group" aria-label="${T('ใส่กี่ใบ', 'How many')}">${Array.from({ length: most }, (_, i) => i + 1).map((n) => `<button data-cp="ny4-n" data-v="${n}">${n}</button>`).join('')}</div></div>
     <div class="cp-alb-own"><div class="cp-alb-h"><span aria-live="polite"></span><button class="cp-link" data-cp="alb-none">${T('ล้างที่เลือก', 'Clear')}</button></div><div class="cp-found is-give">${l.flat().map((k) => ownTile(k, 1, 0, 'ny4-own')).join('')}</div></div>
     ${tagBtn()}<div class="cp-acts cp-alb-go">${shareBtns('', T('แชร์รูป', 'Share'), ' disabled')}</div>`, 'is-alb is-own is-ny4');
   el._draw = () => ny4Shot(el._keys); el._keys = []; ny4Num(el, 4, 380);
 }
-/* so many places: those picked last give way, and new places are filled, a look not yet there first */
+/* so many places: those picked last give way, and new places are filled from the look with the fewest there */
 function ny4Num(el, n, wait) {
-  const ks = el._keys.slice(0, n), l = nyAll(), has = (x) => x.some((k) => ks.includes(k));
-  for (const x of l) if (ks.length < n && !has(x)) ks.push(x[0]);
-  for (const k of l.flat()) if (ks.length < n && !ks.includes(k)) ks.push(k);
+  const ks = el._keys.slice(0, n), l = nyAll(), inn = (x) => x.filter((k) => ks.includes(k)).length;
+  while (ks.length < n) { const x = l.filter((y) => inn(y) < y.length).sort((a, b) => inn(a) - inn(b))[0]; if (!x) break; ks.push(x.find((k) => !ks.includes(k))); }
   el._max = n; el._keys = ks; el.querySelectorAll('[data-cp="ny4-n"]').forEach((b) => { const on = +b.dataset.v === n; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on); });
   albMarks(el); albPaint(el, wait);
 }
