@@ -249,7 +249,7 @@ async function cardShot(keys, own, alb, bare) {
     most = Math.max(...rows.map((l) => l.length)), gap = n > (dr ? 2 : 3) ? 26 : 34, cw = Math.min(560, dr && most > 2 ? 276 : dr && n > 2 ? 318 : dr && n > 1 ? 400 : n > 6 ? 276 : n > 4 ? 300 : n > 3 ? 318 : 999, (W - 120 - gap * (most - 1)) / most), ch = cw * 1.42, all = ch * rows.length + gap * (rows.length - 1);
   /* one card held up is the very card on the screen, in 3D; a device that cannot, and a pack or an album, has it drawn */
   let still = null; if (own && !alb && !bare && n === 1) try { const m = await lib3d(); if (m) still = await m.stillCard(spec3(keys[0]), { W, HH: H, cy, h: ch }); } catch (e) { /* the drawn card, then */ }
-  if (still) g.drawImage(still, 0, 0); else if (!bare) { let i = 0; rows.forEach((l, y) => l.forEach((k, x) => { const wd = cw * l.length + gap * (l.length - 1), tilt = rows.length < 2 && n > 1 ? (x - (n - 1) / 2) * .035 : 0;
+  if (still) { g.drawImage(still, 0, 0); still.width = still.height = 0; } else if (!bare) { let i = 0; rows.forEach((l, y) => l.forEach((k, x) => { const wd = cw * l.length + gap * (l.length - 1), tilt = rows.length < 2 && n > 1 ? (x - (n - 1) / 2) * .035 : 0;
     g.save(); g.translate((W - wd) / 2 + x * (cw + gap) + cw / 2, cy - all / 2 + y * (ch + gap) + ch / 2); g.rotate(tilt); g.translate(-cw / 2, -ch / 2); paintCard(g, k, ms[i], ims[i], cw, gds[i]); g.restore(); i++; })); }
   /* sparkles round them, for a Holo or a Gold */
   const bw = cw * most + gap * (most - 1); let seed = 48; const rnd = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
@@ -270,6 +270,7 @@ async function cardShot(keys, own, alb, bare) {
 async function pngOf(c, name) {
   const blob = await new Promise((ok) => { const t = setTimeout(() => { try { const b = atob(c.toDataURL('image/png').split(',')[1]), u = new Uint8Array(b.length); for (let j = 0; j < b.length; j++) u[j] = b.charCodeAt(j); ok(new Blob([u], { type: 'image/png' })); } catch (e) { /* toBlob's own answer, then */ } }, 700);
     c.toBlob((b) => { clearTimeout(t); ok(b); }, 'image/png'); });
+  c.width = c.height = 0;   // its memory goes at once, not when Safari gets round to it
   return blob ? new File([blob], name, { type: 'image/png' }) : null;
 }
 /* made ready beforehand, so the share menu opens at once on a tap */
@@ -1189,7 +1190,7 @@ function drawTrades() {
 /* ---------- the card as a real thing (lib/three/card3d.js, the owner's word, 23 Dec 2026) ----------
  * Fetched only when a card is held up or a pack opened. A phone without WebGL, or one that loses it, keeps the CSS card. */
 let _3d = null, _can = null;
-const lib3d = () => _3d || (_3d = import('/lib/three/card3d.js?v=16').then((m) => { if (_can === null) _can = m.can3d(); return _can ? m : null; }).catch(() => { _3d = null; return null; }));   // raise v with every change to that file
+const lib3d = () => _3d || (_3d = import('/lib/three/card3d.js?v=17').then((m) => { if (_can === null) _can = m.can3d(); return _can ? m : null; }).catch(() => { _3d = null; return null; }));   // raise v with every change to that file
 const font3 = () => X.font || '"Noto Sans Thai", sans-serif';
 function spec3(k) {
   const { id, f, s } = parse(k), m = X.member(id) || { nick: id, nameTh: '' }, d = (data && data.members[id]) || {}, set = setOf(k);
@@ -1274,7 +1275,7 @@ async function sendClip(el) {
     const m = await lib3d(); if (!el.isConnected) return; if (!m || !m.canClip()) throw new Error('none');
     const at = await cardShot(el._keys, true, null, true); let was = -1;
     const c = await m.clipCard(spec3(el._k), { ...at, live: () => el.isConnected, step: (x) => { const p = Math.floor(x * 100); if (p !== was) { was = p; el._pc = p; if (el._as === 'clip') sendSay(el); } } });
-    if (!el.isConnected) return; el._clip = new File([c.blob], `48thdb-card.${c.ext}`, { type: c.blob.type }); el._curl = el.querySelector('video').src = URL.createObjectURL(c.blob);
+    at.bg.width = at.bg.height = 0; if (!el.isConnected) return; el._clip = new File([c.blob], `48thdb-card.${c.ext}`, { type: c.blob.type }); el._curl = el.querySelector('video').src = URL.createObjectURL(c.blob);
   } catch (e) { if (!el.isConnected) return; el._noClip = true; }
   sendPaint(el);
 }
