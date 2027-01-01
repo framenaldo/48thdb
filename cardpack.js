@@ -2472,8 +2472,14 @@ function weekPick() {
   const n = daysLeft(), ic = (k, t) => `<span class="cp-pk-ic" style="--p1:${PACK_COLORS[k][0]};--p2:${PACK_COLORS[k][1]}" aria-hidden="true">${t}</span>`;
   sheet(`<h2 class="cp-sh">${T('สัปดาห์นี้รับซองแบบไหน?', 'Which pack this week?')}</h2><div class="cp-wp">
     <button data-cp="open" data-kind="wk">${ic('wk', '✦')}<b>${T('ซองประจำสัปดาห์', 'Weekly pack')}</b><strong>${T('5 ใบ', '5 cards')}</strong><small>${T('เปิดตอนนี้ทีเดียวครบ', 'All at once, now')}</small></button>
-    <button data-cp="${n ? 'open' : 'dy-wait'}" data-kind="dy">${ic('dy', '☀\uFE0E')}<b>${T('ซองรายวัน', 'Daily pack')}</b><strong>${T('วันละ 1 ใบ', '1 card a day')}</strong><small>${!n ? T('จันทร์ถึงศุกร์ เริ่มวันจันทร์', 'Monday to Friday, from Monday') : n > 1 ? T(`ถึงวันศุกร์ ได้อีก ${n} ใบ`, `Till Friday: ${n} more`) : T('วันนี้วันสุดท้าย ได้ 1 ใบ', 'The last day: one card')}</small></button></div>
+    <button data-cp="${n ? 'dy-ask' : 'dy-wait'}" data-kind="dy">${ic('dy', '☀\uFE0E')}<b>${T('ซองรายวัน', 'Daily pack')}</b><strong>${T('วันละ 1 ใบ', '1 card a day')}</strong><small>${!n ? T('จันทร์ถึงศุกร์ เริ่มวันจันทร์', 'Monday to Friday, from Monday') : n > 1 ? T(`ถึงวันศุกร์ ได้อีก ${n} ใบ`, `Till Friday: ${n} more`) : T('วันนี้วันสุดท้าย ได้ 1 ใบ', 'The last day: one card')}</small></button></div>
     <p class="cp-hint">${T('เลือกได้แบบเดียว เลือกใหม่ได้ทุกวันเสาร์<br>ซองรายวัน วันไหนไม่ได้เปิดจะไม่เก็บไว้ให้', 'One or the other. Choose again every Saturday.<br>A daily pack not opened that day is not kept.')}</p>`, 'is-gift');
+}
+/* a daily pack shuts the week's five cards, so it is asked once more, and only as the week is chosen (the owner, 1 Jan 2027) */
+function dayAsk() {
+  const n = daysLeft(); if (!n) { weekPick(); return; }
+  sheet(`<h2 class="cp-sh">${T('เลือกซองรายวันนะ?', 'The daily pack, then?')}</h2><p class="cp-hint">${T(`สัปดาห์นี้จะเปิดซอง 5 ใบไม่ได้แล้ว<br>${n > 1 ? `ซองรายวันได้อีกไม่เกิน <b>${n} ใบ</b> ถึงวันศุกร์` : 'วันนี้วันสุดท้ายของซองรายวัน จะได้แค่ <b>1 ใบ</b>'}`, `The pack of five cannot be opened this week any more.<br>${n > 1 ? `Daily packs bring <b>${n} cards</b> at most, till Friday` : 'It is the last day of the daily packs: <b>one card</b> only'}`)}</p>
+    <div class="cp-acts"><button class="cp-btn" data-cp="open" data-kind="dy">${T('เลือกรายวัน', 'Take the daily one')}</button><button class="cp-btn is-quiet" data-cp="wk-pick">${T('กลับไปเลือกใหม่', 'Choose again')}</button></div>`, 'is-gift');
 }
 function boxGame() {
   if (me.same) { boxSheet(); return; }
@@ -2638,6 +2644,7 @@ function onClick(e) {
   if (a === 'gift-take') { takeGift(b); return; }
   if (a === 'play') { play(); return; }
   if (a === 'wk-pick') { weekPick(); return; }
+  if (a === 'dy-ask') { dayAsk(); return; }
   if (a === 'dy-wait') { closeSheet(); X.toast(T('ยังไม่ต้องเปิดซองประจำสัปดาห์ วันจันทร์มาเปิดซองรายวันได้เลย', 'Leave the weekly pack shut, and open the first daily one on Monday')); return; }
   if (a === 'box') { boxGame(); return; }
   if (a === 'box-pick') { boxPick(b); return; }
