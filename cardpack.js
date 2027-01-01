@@ -1093,7 +1093,7 @@ function openBook() {
 }
 /* the four New Year looks together in one picture, on one plate of chrome with a sign of each (the owner, 1 Jan 2027). For whoever has a card of every look; of a look held more than
    once another is a tap away. The ground is scripts/cards/ny-art.js's `fourArt`: where the cards go is the same there */
-const NY4 = { src: '/bg/frames/ny4-1.webp', W: 1080, H: 1690, x: [155, 555], y: [260, 815], card: 370 };
+const NY4 = { src: () => `/bg/frames/ny4-1-${T('th', 'en')}.webp`, W: 1080, H: 1690, x: [155, 555], y: [260, 815], card: 370 };
 const nyAll = () => (data && data.ny || []).map((s) => mineKeys().filter((k) => parse(k).s === s.id)), nyFull = () => { const l = nyAll(); return l.length === 4 && l.every((x) => x.length); };
 function openNy4() {
   const l = nyAll(); if (!nyFull()) return;
@@ -1103,11 +1103,11 @@ function openNy4() {
 }
 const ny4Pick = (el, by) => { const l = nyAll(); el._n = (el._n || 0) + by; el._keys = l.map((x) => x[el._n % x.length]); };
 async function ny4Shot(keys) {
-  const { W, H, card: cw } = NY4, [bg, logo, ims, gds] = await Promise.all([loadImg(NY4.src), loadImg(LOGO_URL), Promise.all(keys.map((k) => loadImg(cutOf(k)))), Promise.all(keys.map(loadGround)), fontsIn()]); if (!bg || ims.some((x) => !x) || gds.some((x) => !x)) return null;
+  const { W, H, card: cw } = NY4, [bg, logo, ims, gds] = await Promise.all([loadImg(NY4.src()), loadImg(LOGO_URL), Promise.all(keys.map((k) => loadImg(cutOf(k)))), Promise.all(keys.map(loadGround)), fontsIn()]); if (!bg || ims.some((x) => !x) || gds.some((x) => !x)) return null;
   const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.drawImage(bg, 0, 0, W, H); g.textBaseline = 'alphabetic';
-  /* everything written is cut into the plate: dark steel, with the light caught under it */
+  /* the heading is in the picture, raised as the rest is; what is written here is cut into the plate: dark steel, with the light caught under it */
   const cut = (f) => { g.save(); g.shadowColor = 'rgba(255,255,255,.95)'; g.shadowBlur = 1; g.shadowOffsetY = 2; f(); g.restore(); };
-  const head = T('การ์ดปีใหม่ของฉัน', 'My New Year Cards'); cut(() => { fitText(g, head, 540, 64, 800); g.fillStyle = '#3a3f49'; midText(g, head, W / 2, 168); setFont(g, `600 27px ${font3()}`); g.fillStyle = '#555b67'; midText(g, T('ครบทั้ง 4 ลาย  ·  2027', 'All four looks  ·  2027'), W / 2, 220); });
+  cut(() => { setFont(g, `600 27px ${font3()}`); g.fillStyle = '#555b67'; midText(g, T('ครบทั้ง 4 ลาย  ·  2027', 'All four looks  ·  2027'), W / 2, 220); });
   keys.forEach((k, i) => { const x = NY4.x[i % 2], y = NY4.y[i >> 1], ch = cw * 1.42, m = X.member(parse(k).id) || { nick: '', nameTh: '' };
     g.save(); g.shadowColor = 'rgba(30,34,46,.55)'; g.shadowBlur = 26; g.shadowOffsetY = 10; rr(g, x + 2, y + 2, cw - 4, ch - 4, cw * .07); g.fillStyle = '#3a3f49'; g.fill(); g.restore();
     g.save(); g.translate(x, y); paintCard(g, k, m, ims[i], cw, gds[i]); g.restore(); });
