@@ -1,7 +1,7 @@
 /* The frame for the four New Year cards together (the owner, 1 Jan 2027), drawn by `fourArt` in ny-art.js:
  *   node scripts/cards/make-ny-frames.mjs http://localhost:8824/
  * Writes bg/frames/ny4-<N>-th.webp and -en.webp, the picture the cards are laid on with its heading in it, and ny4-<N>-s.webp for its button. A changed picture needs a new number (`NY4` in cardpack.js, which also
- * holds where the cards go: the same figures as NY4 in ny-art.js). */
+ * holds the picture's size, the same in ny-art.js, and where the cards go). */
 import { writeFileSync } from 'node:fs';
 import { openChrome, device, load } from '../../.claude/tools/lib/chrome.mjs';
 const site = process.argv[2] || 'http://localhost:8824/', N = 1, c = await openChrome();

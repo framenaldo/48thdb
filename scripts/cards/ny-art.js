@@ -184,8 +184,8 @@ export function festArt(look, gp){ const k = look + gp; if(made.has(k)) return m
 
 /* ---------- the frame for the four together (the owner, 1 Jan 2027, who picked champagne paper out of several) ----------
    One quiet pattern with a sign of each look and nothing more: a firework and the first sun over the heading, a string of flags between them, two goats on a bank of cloud below.
-   `ny4Shot` in cardpack.js lays the cards by NY4, the same there. Baked by scripts/cards/make-ny-frames.mjs, the heading in it (one a language) */
-export const NY4 = { W:1080, H:1690, x:[155, 555], y:[260, 815], card:370 };
+   `ny4Shot` in cardpack.js lays the cards (y 255 to 1345 is theirs), its W and H the same. Baked by scripts/cards/make-ny-frames.mjs, the heading in it (one a language) */
+export const NY4 = { W:1080, H:1690 };
 export function fourArt(head){ const q = NY4, was = RT; RT = q.H / q.W; try { const Y = 100 * RT, mask = document.createElement('canvas'); mask.width = 8; mask.height = Math.round(W * RT); const L = new Layer(false, mask, 2, '#f3dccb'), g = L.g, gold = '#c08f3c', pale = '#e3bd74', ink = '#6a2547', rose = '#d98a94', blush = '#f3bdb4', cream = '#fff8ec', plum = '#8d3f63', circ = (x, y, r) => { const d = new Path2D(); d.arc(x, y, r, 0, TAU); return d; };
   g.fillStyle = wash(g, [[0, '#f9ecdf'], [.55, '#f6e0d3'], [1, '#f0cbc4']], 0, Y); g.fillRect(0, 0, 100, Y);
   /* a few sparks at the sides, and nothing else behind the cards: the first try had rays, confetti and stickers and was too much to look at (the owner) */
