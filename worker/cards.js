@@ -63,6 +63,7 @@
  *   POST /cards/open     { kind, d?, e?, days? } -> { cards:[{ k }], album, packs, badges, lot? }     (o: the reader's oshi, for two of the secret badges)
  *   POST /cards/lot      { id, g, h, c }   -> { lot }     (the owner: how many of each member, once and for good; id '*' is every set not released yet)
  *   POST /cards/ctr      { ids, n }        -> { n, lot, packs }     (the owner: the Center cards of these sets, n of each, once and for good)
+ *   POST /cards/lock     { k, on }        -> { packs }     (a card of theirs locked, or let go: one of it always stays, whatever they swap or give)
  *   POST /cards/return   { k, n? }         -> { album, lot, packs, n }     (the owner only: cards of their own put back in the lot they came from)
  *   GET  /cards/alike                      -> { groups:[[{ a, m, t, n, c, st }]], seen, held, gate:{ on, n, open, maybe, doms } }     (the owner: addresses that look
  *        alike; n: packs opened, c: cards held, st: 'hold' or 'ok'. gate: whether it is on, and how many accounts are at a mail service it does not know)
@@ -137,6 +138,7 @@ const clipUrl = (t) => { try { const u = new URL(/^https?:\/\//i.test(t) ? t : '
   u.protocol = 'https:'; u.hash = ''; for (const k of [...u.searchParams.keys()]) if (/^(utm_|si$|igsh|igshid|fbclid|_r$|_t$|s$|t$|feature$|mibextid|is_from|sender_)/.test(k)) u.searchParams.delete(k); return u.href.length > 300 ? '' : u.href; } catch (e) { return ''; } };
 const line = (t, n) => String(t || '').replace(/\s+/g, ' ').trim().slice(0, n);
 const GET_FREE = 10;   // a week, and so in one link (the page has it too)
+const LOCKS = 500;   // cards one reader may keep locked
 const LOG_MAX = 500, ended = (t, o, at) => ({ t, c: o.c, out: o.give, ...(o.want.length ? { in: o.want } : {}), ...(o.any ? { any: o.any } : {}), at });
 /* cards are given to a friend many at once and with no limit on sending (the owner, 27 Dec 2026, from a reader's wish), and swaps are made and taken as often
    as one likes (the owner, 28 Dec 2026; five open, ten made and ten taken a day before, and calling one off did not give it back): fifty open at a
@@ -480,10 +482,14 @@ export class CardBank {
   /* the day's two boxes: a pack in one, a cat asleep in the other (the owner, 28 Dec 2026). A pack won waits till it is opened, and only then is there a next go */
   /* Monday to Friday (the owner, 28 Dec 2026); a pack won waits and may be opened on any day */
   boxSt(u, day) { const b = u.bx, wd = new Date(day + 'T00:00:00Z').getUTCDay(), go = wd > 0 && wd < 6 ? 'ready' : 'off'; return !b ? go : b.w && !b.o ? 'won' : b.d !== day ? go : b.w ? 'opened' : 'lost'; }
+  /* cards the reader has locked (a reader's wish, the owner's word, 2 Jan 2027; `u.lk`): one of each always stays with them, so a card kept for a badge is not
+     swapped away by a slip. Doubles of it still go. `keeps`: whether one would be left, neither among `gone` nor promised in an open offer. Only the owner's taking back goes past it */
+  locked(u) { return (u.lk || []).filter((k) => (u.s[k] || []).length); }
+  keeps(u, open, k, gone) { if (!(u.lk || []).includes(k)) return true; const out = open.flatMap((t) => t.give.flatMap((x, i) => (x === k ? [t.gn[i]] : []))); return (u.s[k] || []).some((n) => !gone.includes(n) && !out.includes(n)); }
   packs(u, day, L) {
     const ch = u.ch && u.ch.day === day ? u.ch.st : 'ready';
     const w = weekOf(day), at = wkOpen(this.wko, w), free = !hadWeek(u, day) && !byDay(u, day), shut = Date.now() < at;
-    return { now: Date.now(), wk: free && !shut, wkAt: free && shut ? at : 0, wkTo: wkOpen(this.wko, addDays(w, 7)), dy: daySt(u, day), dyOn: byDay(u, day), ch, chType: chType(), chSum: !!(ch !== 'ready' && ch !== 'playing' && u.ch.log), cat: u.cat ? addDays(u.cat, CAT_EVERY) : day, catTo: catUsed(u), ck: u.ck, gift: (u.gf || []).map((g) => ({ c: g.c, each: g.each, name: g.name })), bd: this.due(u), bdOn: this.due(u) > 0 && u.bo !== day, bx: this.boxSt(u, day), x: L.x, out: L.none ? 'soon' : L.left ? '' : 'gone', sets: L.sets, ny: L.ny };
+    return { lk: this.locked(u), now: Date.now(), wk: free && !shut, wkAt: free && shut ? at : 0, wkTo: wkOpen(this.wko, addDays(w, 7)), dy: daySt(u, day), dyOn: byDay(u, day), ch, chType: chType(), chSum: !!(ch !== 'ready' && ch !== 'playing' && u.ch.log), cat: u.cat ? addDays(u.cat, CAT_EVERY) : day, catTo: catUsed(u), ck: u.ck, gift: (u.gf || []).map((g) => ({ c: g.c, each: g.each, name: g.name })), bd: this.due(u), bdOn: this.due(u) > 0 && u.bo !== day, bx: this.boxSt(u, day), x: L.x, out: L.none ? 'soon' : L.left ? '' : 'gone', sets: L.sets, ny: L.ny };
   }
 
   due(u) { return Math.max(0, Math.floor(Object.values(u.bg || {}).filter((x) => x === 2).length / EVERY) - (u.bk || 0)); }
@@ -939,11 +945,18 @@ export class CardBank {
       if (!set || !/^\d{1,14}-\d{1,4}$/.test(id)) return say({ error: 'bad' }, 400);
       if (u[was] === id) return say({ ok: 1, album: u.c });
       if (!(u.s[k] || []).length) return say({ error: 'not-yours' }, 409);
-      const held = (await this.openOf(u, h)).flatMap((t) => t.give.flatMap((x, i) => (x === k ? [t.gn[i]] : []))), no = u.s[k].filter((x) => !held.includes(x)).pop();
-      if (no === undefined) return say({ error: 'offer' }, 409);
+      const open = await this.openOf(u, h), held = open.flatMap((t) => t.give.flatMap((x, i) => (x === k ? [t.gn[i]] : []))), no = u.s[k].filter((x) => !held.includes(x)).pop();
+      if (no === undefined) return say({ error: 'offer' }, 409); if (!this.keeps(u, open, k, [no])) return say({ error: 'locked' }, 409);
       const lots = await this.toLot(u, [[k, no]]); u[was] = id;
       await this.state.storage.put({ ['m:' + h]: u, ...lots, ...await this.noted(h, { t: what, c: what + ':' + id, out: [k], at: Date.now() }) });
       return say({ ok: 1, album: u.c });
+    }
+    if (path === '/lock') {
+      const k = String(body.k || ''); if (!KEY.test(k)) return say({ error: 'bad' }, 400);
+      const had = this.locked(u).filter((x) => x !== k);
+      if (body.on) { if (!(u.s[k] || []).length) return say({ error: 'not-yours' }, 409); if (had.length >= LOCKS) return say({ error: 'many' }, 409); u.lk = [...had, k]; if (!this.keeps(u, await this.openOf(u, h), k, [])) return say({ error: 'offer' }, 409); }
+      else u.lk = had;
+      if (!u.lk.length) delete u.lk; await this.saveUser(h, u); return say({ packs: this.packs(u, day, await this.lot(D)) });
     }
     if (path === '/return') {
       if (!own) return say({ error: 'owner' }, 403);
@@ -952,7 +965,7 @@ export class CardBank {
       if ((u.c[k] || 0) < n) return say({ error: 'not-yours' }, 409);
       const held = []; for (const c of u.of || []) { const t = await this.state.storage.get('o:' + c); if (t && t.exp > Date.now()) t.give.forEach((x, i) => { if (x === k) held.push(t.gn[i]); }); }
       const go = u.s[k].filter((x) => !held.includes(x)).slice(-n);
-      if (go.length < n) return say({ error: 'offer' }, 409);
+      if (go.length < n) return say({ error: 'offer' }, 409); if (!this.keeps(u, await this.openOf(u, h), k, go)) return say({ error: 'locked' }, 409);
       const out = (await this.state.storage.get('lot:' + set.id)) || {}, back = (await this.state.storage.get('back:' + set.id)) || {};
       u.s[k] = u.s[k].filter((x) => !go.includes(x)); u.c[k] = u.s[k].length; if (!u.c[k]) { delete u.c[k]; delete u.s[k]; }
       for (const x of go) if ((u.mk || {})[k]) delete u.mk[k][x];
@@ -1179,10 +1192,11 @@ export class CardBank {
       const need = {}; give.forEach((k) => { need[k] = (need[k] || 0) + 1; });
       if (Object.entries(need).some(([k, n]) => (u.c[k] || 0) < n)) return say({ error: 'not-yours' }, 409);
       const gift = isGift({ want, any }); let same = 0;   // how many of its own kind are open
-      const open = [], out = {}; for (const t of await this.openOf(u, h)) { open.push(t.c); same += isGift(t) === gift; t.give.forEach((k, i) => { (out[k] = out[k] || []).push(t.gn[i]); }); }
+      const open = [], out = {}, was = await this.openOf(u, h); for (const t of was) { open.push(t.c); same += isGift(t) === gift; t.give.forEach((k, i) => { (out[k] = out[k] || []).push(t.gn[i]); }); }
       /* which one of several goes: the highest number not already in another open offer, so the low ones stay */
       const mineN = {}, gn = give.map((k) => { const own = [...u.s[k]].reverse().filter((x) => !(mineN[k] || []).includes(x)), n = own.find((x) => !(out[k] || []).includes(x)) || own[0]; (mineN[k] = mineN[k] || []).push(n); return n; });
       if (same >= GIVE_OPEN) return say({ error: 'busy' }, 429);
+      if (Object.keys(mineN).some((k) => !this.keeps(u, was, k, mineN[k]))) return say({ error: 'locked' }, 409);
       const c = code8();
       await this.state.storage.put('o:' + c, { from: h, give, gn, want, any, exp: Date.now() + TRADE_TTL });
       u.of = [...open, c];
@@ -1193,10 +1207,10 @@ export class CardBank {
       const c = String(url.searchParams.get('c') || ''), t = await this.state.storage.get('o:' + c);
       if (!t || t.exp < Date.now()) return say({ error: 'gone' }, 404);
       const has = (who, ks) => { const n = {}; ks.forEach((k) => { n[k] = (n[k] || 0) + 1; }); return Object.entries(n).every(([k, x]) => (who.c[k] || 0) >= x); };
-      const from = await this.user(t.from);
-      const enough = t.any ? Object.entries(u.c).reduce((a, [k, n]) => a + (fin(k) === t.any ? n : 0), 0) >= payOf(t.give, t.any) : has(u, t.want);
+      const from = await this.user(t.from), lk = this.locked(u), lock = t.from !== h && !t.any && t.want.some((k) => lk.includes(k) && (u.c[k] || 0) < 2);
+      const enough = t.any ? Object.entries(u.c).reduce((a, [k, n]) => a + (fin(k) === t.any ? n - (lk.includes(k) ? 1 : 0) : 0), 0) >= payOf(t.give, t.any) : has(u, t.want);
       const free = {}; if (isGift(t) && t.from !== h && !own && !(await this.isOwner(t.from))) { free.free = Math.max(0, GET_FREE - (await this.freeOf(u, h, day)).n); }
-      return say({ ...free, give: t.give, want: t.want, any: t.any || '', exp: t.exp, mine: t.from === h, can: t.from !== h && enough, still: t.give.every((k, i) => (from.s[k] || []).includes(t.gn[i])) });
+      return say({ ...free, ...(lock ? { lock } : {}), give: t.give, want: t.want, any: t.any || '', exp: t.exp, mine: t.from === h, can: t.from !== h && enough, still: t.give.every((k, i) => (from.s[k] || []).includes(t.gn[i])) });
     }
     if (path === '/trade/accept') {
       const c = String(body.c || ''), t = await this.state.storage.get('o:' + c);
@@ -1215,6 +1229,7 @@ export class CardBank {
         const m = (a.mk || {})[k]; if (m && m[no]) { ((b.mk = b.mk || {})[k] = b.mk[k] || {})[no] = m[no]; delete m[no]; if (!Object.keys(m).length) delete a.mk[k]; }   // whose packs it has counted for goes along
         for (const p of [a, b]) { p.c[k] = p.s[k].length; if (!p.c[k]) { delete p.c[k]; delete p.s[k]; } } };
       const wn = want.map((k, i) => { const at = want.slice(0, i).filter((x) => x === k).length; return u.s[k][u.s[k].length - 1 - at]; });
+      if (u.lk && want.length) { const open = await this.openOf(u, h); if (Object.keys(w).some((k) => !this.keeps(u, open, k, wn.filter((_, i) => want[i] === k)))) return say({ error: 'locked' }, 409); }
       t.give.forEach((k, i) => move(from, u, k, t.gn[i])); want.forEach((k, i) => move(u, from, k, wn[i]));
       from.of = (from.of || []).filter((x) => x !== c); if (free) free.n += t.give.length;
       await this.state.storage.delete('o:' + c);
