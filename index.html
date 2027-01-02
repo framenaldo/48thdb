@@ -43142,7 +43142,7 @@ const cardCatDue = p => new Set(cardCatDays().filter(d => d > (p.catTo || '') &&
 function cardsCount(p){
   const at = Date.now(), ny = p.nyoff ? 0 : (p.nyb || []).filter(b => !b.k && !b.gone && b.at <= at && at < b.till).length;   // the New Year boxes: cards of their own, so they open whatever is left of the rest
   if(p.out) return ny;   // no lot open, or this one sold out: nothing else opens till the next
-  return ny + (p.wk || (p.dyOn && p.dy === 'ready') ? 1 : 0) + (p.ch === 'passed' ? 1 : 0) + (p.bx === 'won' ? 1 : 0) + (cardCatDue(p) >= 5 && p.cat <= cardThDay() ? 1 : 0)
+  return ny + (p.wk || (p.wkAt && at >= p.wkAt) || (p.dyOn && p.dy === 'ready') ? 1 : 0) + (p.ch === 'passed' ? 1 : 0) + (p.bx === 'won' ? 1 : 0) + (cardCatDue(p) >= 5 && p.cat <= cardThDay() ? 1 : 0)
     + (p.ckOk || []).filter(x => !(p.ck || []).includes(x.d)).length + (p.gift || []).length + (p.bdOn ? 1 : 0);
 }
 /* what the bank last said of the reader's own cards, kept on the device (48thdb-cards:<uid>) so the tile and the row on a
@@ -43238,8 +43238,8 @@ function cardsCtx(){
 }
 function cardsLoad(){
   return _cardsLoad || (_cardsLoad = new Promise((ok, no) => {
-    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/cardpack.css?v=100'; document.head.appendChild(css);
-    const js = document.createElement('script'); js.src = '/cardpack.js?v=133'; js.onload = ok; js.onerror = no; document.head.appendChild(js);
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/cardpack.css?v=101'; document.head.appendChild(css);
+    const js = document.createElement('script'); js.src = '/cardpack.js?v=134'; js.onload = ok; js.onerror = no; document.head.appendChild(js);
   }));
 }
 /* one of her cards held up, from her page */

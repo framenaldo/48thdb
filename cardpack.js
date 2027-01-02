@@ -37,7 +37,7 @@ const still = () => !!(me && X && X.uid && root && root.isConnected && !busy && 
 async function freshen() {
   if (!still() || Date.now() - freshAt < 4000) return; freshAt = Date.now();
   const was = me, m = await api('/me').catch(() => null); if (!m || me !== was || !still()) return;
-  const open = (l) => (l || []).map((o) => o.c).join(), got = more(was.album, m.album); if (open(was.offers) === open(m.offers) && JSON.stringify([was.album, was.acts, was.packs.out, was.hold, was.packs.nyoff, was.packs.nyb]) === JSON.stringify([m.album, m.acts, m.packs.out, m.hold, m.packs.nyoff, m.packs.nyb])) return;
+  const open = (l) => (l || []).map((o) => o.c).join(), got = more(was.album, m.album); if (open(was.offers) === open(m.offers) && JSON.stringify([was.album, was.acts, was.packs.out, was.hold, was.packs.nyoff, was.packs.nyb, was.packs.wkAt, was.packs.wkTo]) === JSON.stringify([m.album, m.acts, m.packs.out, m.hold, m.packs.nyoff, m.packs.nyb, m.packs.wkAt, m.packs.wkTo])) return;
   const taken = (was.offers || []).filter((o) => o.exp > Date.now() && !(m.offers || []).some((x) => x.c === o.c)), swap = taken.some((o) => o.want.length || o.any) && got.length;
   me = m; if (got.length) just = got; X.badge(me.packs, me.album, me.badges); draw();
   if (swap) X.toast(T('เพื่อนรับแลกแล้ว การ์ดใหม่อยู่ในอัลบั้ม', 'Your friend took the trade: the new card is in your album')); else if (taken.length && more(m.album, was.album).length) X.toast(T('เพื่อนรับการ์ดที่คุณให้แล้ว', 'Your friend took your gift'));
@@ -337,11 +337,27 @@ function totals() {
 }
 /* today and the days after it up to Friday; none at the weekend */
 const daysLeft = () => { const wd = new Date(thDay() + 'T00:00:00Z').getUTCDay(); return wd > 0 && wd < 6 ? 6 - wd : 0; };
+/* the hour the week's pack opens is the owner's to set (2 Jan 2027; `wkAt` while this Saturday's is still shut, `wkTo` the next one's): told where the pack stands, counted down on the
+   day, and the page opens it by itself (`wkWatch`) */
+const hmOf = (t) => new Date(t + 7 * 36e5).toISOString().slice(11, 16), hm0 = (t) => !!t && hmOf(t) !== '00:00';
+const wkNew = (p) => (hm0(p.wkTo) ? T(`วันเสาร์ ${hmOf(p.wkTo)}\u00a0น.`, `Saturday, ${hmOf(p.wkTo)} Thai time`) : T('วันเสาร์', 'Saturday'));
+const wkSay = (t) => T(`วันนี้ ${hmOf(t)}\u00a0น. · เปิดในอีก ${nyLeft(t - nowS())}`, `Today at ${hmOf(t)} Thai time · in ${nyLeft(t - nowS())}`);
+let wkT = 0;
+function wkWatch() {
+  clearTimeout(wkT); const at = me && me.packs.wkAt; if (!at || !root || !root.isConnected) return;
+  const s = root.querySelector('.cp-pk[data-kind="wk"] small');
+  const tick = () => {
+    if (!me || me.packs.wkAt !== at || !root || !root.isConnected) return;
+    if (nowS() >= at) { me.packs.wk = true; me.packs.wkAt = 0; X.badge(me.packs, me.album, me.badges); if (view === 'packs') draw(); if (me.packs.out) setTimeout(freshen, Math.random() * 20000); return; }   // more cards may have been let out just before
+    if (s && s.isConnected && !me.packs.out) { const t = wkSay(at); if (s.textContent !== t) s.textContent = t; }
+    wkT = setTimeout(tick, document.hidden ? 5000 : 1000 - nowS() % 1000 + 20); };
+  wkT = setTimeout(tick, 1000 - nowS() % 1000 + 20);
+}
 function packList() {
   const p = me.packs, out = [], today = thDay();
   const gone = p.out === 'soon' ? T('ยังไม่เปิดให้แกะ เร็ว ๆ นี้', 'Not open yet: coming soon') : T('รอปล่อยการ์ด', 'Waiting for more cards');
   /* the week's five at once, or one a day from Monday to Friday: one or the other, picked anew every Saturday (the owner, 30 Dec 2026) */
-  out.push({ kind: 'wk', on: p.wk, pick: p.wk && !!p.dy, title: T('ซองประจำสัปดาห์', 'Weekly pack'), sub: p.wk ? T('เปิดได้ 1 ซอง มี 5 ใบ', '1 pack to open, five cards') : p.dyOn ? T('รับแบบรายวันอยู่ เลือกใหม่วันเสาร์', 'You take a daily pack: choose again on Saturday') : T('ซองใหม่มาทุกวันเสาร์', 'A new one every Saturday') });
+  out.push({ kind: 'wk', on: p.wk, pick: p.wk && !!p.dy, title: T('ซองประจำสัปดาห์', 'Weekly pack'), sub: p.wk ? T('เปิดได้ 1 ซอง มี 5 ใบ', '1 pack to open, five cards') : p.wkAt ? wkSay(p.wkAt) : p.dyOn ? T(`รับแบบรายวันอยู่ เลือกใหม่${wkNew(p)}`, `You take a daily pack: choose again on ${wkNew(p)}`) : hm0(p.wkTo) ? T(`ซองใหม่มา${wkNew(p)}`, `The next one on ${wkNew(p)}`) : T('ซองใหม่มาทุกวันเสาร์', 'A new one every Saturday') });
   if (p.dy) out.push({ kind: 'dy', on: p.dy === 'ready', pick: p.dy === 'ready' && !p.dyOn, title: T('ซองรายวัน', 'Daily pack'), sub: { ready: p.dyOn ? T('เปิดได้ 1 ซอง มี 1 ใบ', '1 pack to open, one card') : T('วันละ 1 ใบ จันทร์ถึงศุกร์', 'A card a day, Monday to Friday'), off: T('วันละ 1 ใบ เริ่มวันจันทร์', 'A card a day, from Monday'),
     opened: daysLeft() > 1 ? T('วันนี้เปิดแล้ว ซองใหม่มาพรุ่งนี้', 'Opened today: the next one tomorrow') : T('เปิดแล้ว วันเสาร์เลือกแบบใหม่ได้', 'Opened: choose again on Saturday'), week: T('รับแบบรายสัปดาห์แล้ว เลือกใหม่วันเสาร์', 'You took the weekly pack: choose again on Saturday') }[p.dy] });
   if (p.bx) out.push({ kind: 'bx', on: p.bx === 'won', play: p.bx === 'ready', title: T('ซองอยู่กล่องไหน?', 'Which box is it in?'), sub: { ready: T('เลือกถูกได้การ์ด 1 ใบ · จันทร์ถึงศุกร์', 'Pick one of two: right is a card · once a day, Monday to Friday'), won: T('เลือกถูก! เปิดซองได้', 'You picked right! Open your pack'),
@@ -375,7 +391,7 @@ const ckLeft = (p) => (p.ckOk || []).filter((x) => !p.ck.includes(x.d));
    away (the owner, 31 Dec 2026; five in a row before). A pack uses the five oldest, and any after them count for the next. index.html counts the same way (cardCatDue) */
 const catDue = (days, p) => [...new Set(days)].filter((d) => d > (p.catTo || '') && d <= thDay()).sort();
 export_badge();
-function export_badge() { window.cardsAvail = (p, catDays) => nyReady(p) + (p.out ? 0 : (p.wk || (p.dyOn && p.dy === 'ready') ? 1 : 0) + (p.ch === 'passed' ? 1 : 0)
+function export_badge() { window.cardsAvail = (p, catDays) => nyReady(p) + (p.out ? 0 : (p.wk || (p.wkAt && nowS() >= p.wkAt) || (p.dyOn && p.dy === 'ready') ? 1 : 0) + (p.ch === 'passed' ? 1 : 0)
   + (p.bx === 'won' ? 1 : 0) + (catDue(catDays, p).length >= 5 && p.cat <= thDay() ? 1 : 0) + ckLeft(p).length + (p.gift || []).length + (p.bdOn ? 1 : 0)); }
 
 /* what a reader who has not signed in sees, and Google with them (the owner, 27 Dec 2026): a card of each level, how it goes, and one card
@@ -410,7 +426,7 @@ function draw() {
       `<button role="tab" aria-selected="${view === k}" class="${view === k ? 'is-on' : ''}" data-cp="tab" data-v="${k}">${l}${k === 'badges' && view !== 'badges' && newBadges().length ? `<i class="cp-tab-n" aria-label="${T('มีตราใหม่', 'New badges')}"></i>` : ''}</button>`).join('')}</div></header>
     ${view === 'packs' ? drawPacks() : view === 'album' ? drawAlbum() : view === 'badges' ? drawBadges() : drawTrades()}
   </div>`;
-  lotWatch(); histLoad(); actTell(); nyWatch();
+  lotWatch(); histLoad(); actTell(); nyWatch(); wkWatch();
   const code = root.querySelector('.cp-code'); if (code) code.onsubmit = (e) => { e.preventDefault(); useCode(code); };
 }
 /* สมุดตรา (the owner, 27 Dec 2026): cardbadges.js draws it, badges.js says what each badge asks for */
@@ -486,6 +502,7 @@ function goLot() {
     ${ctr.length ? row('ctr', T('การ์ด Center', 'Center cards'), T(`ยังไม่ปล่อย ${ctr.length} เพลง`, `${ctr.length} songs not released`)) : ''}</div>
     <h3 class="cp-go-h">${T('ตั้งเวลาไว้', 'Set for later')}</h3>${schLot(off)}
     <h3 class="cp-go-h">${T('พักชุดการ์ด', 'Rest a set')}</h3>${restLot()}
+    <h3 class="cp-go-h">${T('เวลาเปิดซองสัปดาห์', "The weekly pack's hour")}</h3>${wkLot()}
     ${schDone()}`;
 }
 /* how long what is left and what waits will last; the bank is asked once, as it reads every reader for it */
@@ -641,6 +658,29 @@ function restLot() {
   return `<div class="cp-ctr cp-rest"><p class="cp-lk-s">${l.length ? T(`พักอยู่ ${l.length} ชุด`, `${l.length} resting`) : T('ซองจะไม่สุ่มเจอชุดที่พักไว้ ตอนนี้ไม่ได้พักชุดไหน', 'Packs draw nothing from a set that rests. None is resting now')}</p>
     ${l.map((L) => `<div class="cp-rest-1"><div><b data-noloc>${esc(lotNm(L))}</b><small>${tillWord(L.rest)}</small></div><button class="cp-btn is-quiet" data-cp="rest-open" data-id="${esc(L.id)}">${T('เปิดอีกครั้ง', 'Open again')}</button></div>`).join('')}
     ${can ? `<button class="cp-btn is-quiet cp-more-b" data-cp="rest">${T('เลือกชุดที่จะพัก', 'Pick sets to rest')}</button>` : ''}</div>`;
+}
+/* the hour the week's pack opens (the owner, 2 Jan 2027): every Saturday, or one Saturday alone */
+const satWord = (t) => new Date(t).toLocaleDateString(X.en ? 'en-GB' : 'th-TH', { day: 'numeric', month: 'short', timeZone: 'Asia/Bangkok' });
+function wkLot() {
+  const W = me.wko; if (!W) return ''; const every = `${String(Math.floor(W.m / 60)).padStart(2, '0')}:${String(W.m % 60).padStart(2, '0')}`;
+  return `<div class="cp-rest-1 cp-wko"><div><b>${W.one ? T(`เสาร์ ${satWord(W.at)} เวลา ${hmOf(W.at)}\u00a0น.`, `Sat ${satWord(W.at)}, ${hmOf(W.at)} Thai time`) : T(`ทุกวันเสาร์ ${every}\u00a0น.`, `Every Saturday, ${every} Thai time`)}</b><small>${W.one ? T(`เฉพาะเสาร์นี้ เสาร์ต่อไปกลับเป็น ${every}\u00a0น.`, `That Saturday alone, then ${every} again`) : T(`ครั้งต่อไป ${satWord(W.at)}`, `Next: ${satWord(W.at)}`)}</small></div><button class="cp-btn is-quiet" data-cp="wk-at">${T('เปลี่ยนเวลา', 'Change')}</button></div>`;
+}
+function wkForm() {
+  const W = me.wko, day = satWord(W.at), midnight = Date.parse(W.w + 'T00:00:00+07:00'), r = (v, on, t) => `<label><input type="radio" name="one" value="${v}"${on ? ' checked' : ''}><span>${t}</span></label>`;
+  const el = sheet(`<h2 class="cp-sh">${T('ซองสัปดาห์เปิดกี่โมง', 'When the weekly pack opens')}</h2><form class="cp-gf cp-more cp-wkf">
+    <div><em>${T('ใช้กับ', 'For')}</em><div class="cp-gf-p" role="radiogroup" aria-label="${T('ใช้กับ', 'For')}">${r('', !W.one, T('ทุกวันเสาร์', 'Every Saturday'))}${r('1', W.one, T(`เฉพาะเสาร์ ${day}`, `Sat ${day} alone`))}</div></div>
+    <div class="cp-when"><em>${T('เวลา (ไทย)', 'Thai time')}</em><input name="t" type="time" required value="${hm0(W.at) ? hmOf(W.at) : '20:00'}" aria-label="${T('เวลาที่เปิด เวลาไทย', 'The hour it opens, Thai time')}"></div>
+    <p class="cp-hint"></p><button class="cp-btn is-big">${T('บันทึก', 'Save')}</button>${hm0(W.at) ? `<button type="button" class="cp-btn is-quiet cp-wk0">${T('กลับไปเปิดเที่ยงคืน', 'Back to midnight')}</button>` : ''}</form>`, 'is-lots is-more');
+  const f = el.querySelector('form'), go = f.querySelector('.is-big'), read = () => { const m = /^(\d\d):(\d\d)/.exec(f.elements.t.value); return m ? m[1] * 60 + Number(m[2]) : -1; };
+  const say = () => { const m = read(), one = f.elements.one.value === '1', at = midnight + m * 6e4, late = schOn().some((x) => x.at > at && x.at < midnight + DAYMS); go.disabled = m < 0;
+    f.querySelector('.cp-hint').innerHTML = m < 0 ? T('เลือกเวลา', 'Pick a time') : `<b>${one ? T(`เฉพาะเสาร์ ${day} เวลา ${hmOf(at)}\u00a0น.`, `Sat ${day} alone, at ${hmOf(at)}`) : T(`ทุกวันเสาร์ ${hmOf(at)}\u00a0น. เริ่ม ${day}`, `Every Saturday at ${hmOf(at)}, from ${day}`)}</b><br>${at <= nowS() ? T('เวลานี้ผ่านไปแล้ว บันทึกแล้วซองจะเปิดทันที', 'That time has passed: the pack opens as soon as you save') : m ? T('ก่อนถึงเวลา หน้าการ์ดจะนับถอยหลังให้ทุกคนเห็น', 'Until then everyone sees a countdown on the cards page') : T('เปิดเที่ยงคืนเหมือนเดิม', 'At midnight, as before')}${late ? `<br>${T('วันนั้นมีการ์ดที่ตั้งเวลาปล่อยไว้หลังซองเปิด', 'Cards are set to be let out that day after the pack opens')}` : ''}`; };
+  f.addEventListener('input', say); say(); f.onsubmit = (e) => { e.preventDefault(); if (read() >= 0) saveWk(read(), f.elements.one.value === '1', go); };
+  const z = f.querySelector('.cp-wk0'); if (z) z.onclick = () => saveWk(0, f.elements.one.value === '1', z);
+}
+async function saveWk(m, one, b) {
+  b.disabled = true;
+  try { const r = await api('/wk/at', { m, one, w: me.wko.w }); me.wko = r.wko; me.packs = keepP(r.packs); X.badge(me.packs, me.album, me.badges); lotDone(); X.toast(T(`บันทึกแล้ว เสาร์ ${satWord(r.wko.at)} เปิด ${hmOf(r.wko.at)} น.`, `Saved: Sat ${satWord(r.wko.at)} at ${hmOf(r.wko.at)}`)); }
+  catch (e) { b.disabled = false; if (e.message !== 'moved') { X.toast(T('บันทึกไม่ได้ ลองใหม่อีกครั้ง', 'Could not save, try again')); return; } me = await api('/me').catch(() => me); lotDone(); X.toast(T('ซองของเสาร์นั้นเปิดไปแล้ว ตั้งของเสาร์ถัดไปได้', 'That Saturday’s pack has opened: set the next one')); }
 }
 function restForm() {
   const l = me.lot.filter((L) => L.each && !resting(L)).sort((a, b) => (sum3(a.of) - sum3(a.left)) / a.n - (sum3(b.of) - sum3(b.left)) / b.n), sat = satAfter(Date.now());   // the least found first: those just let out
@@ -2409,7 +2449,7 @@ function pour(el, at) {
   requestAnimationFrame(tick);
 }
 
-const noOpen = (e) => e.message === 'sold-out' ? T('การ์ดเพิ่งหมดคลัง ซองนี้ยังไม่ถูกใช้', 'The cards have just run out: this pack is not used up') : T('เปิดซองไม่ได้ ลองใหม่อีกครั้ง', "Couldn't open it, try again");
+const noOpen = (e) => e.message === 'shut' ? T('ซองนี้ยังไม่ถึงเวลาเปิด', 'This pack is not open yet') : e.message === 'sold-out' ? T('การ์ดเพิ่งหมดคลัง ซองนี้ยังไม่ถูกใช้', 'The cards have just run out: this pack is not used up') : T('เปิดซองไม่ได้ ลองใหม่อีกครั้ง', "Couldn't open it, try again");
 async function openPack(kind, ck, flat) {
   if (me.same) { boxSheet(); return; }
   SND.wake();   // an iPhone lets sound begin only from a tap, and a finger put down to tear is not one
@@ -2859,12 +2899,13 @@ function onClick(e) {
   if (a === 'net-key') { const c = net.copies.find((x) => x.key === b.dataset.k); if (c) askNet({ act: 'load', key: c.key }, c.at); return; }
   if (a === 'net-go') { goNet(b); return; }
   if (a === 'lk') { lotSheet(b.dataset.k); return; }
-  if (['more', 'even', 'rest', 'rest-open', 'ctr', 'sch-off'].includes(a)) lotAt(b);   // opened from a list: back to it when it is done
+  if (['more', 'even', 'rest', 'rest-open', 'ctr', 'sch-off', 'wk-at'].includes(a)) lotAt(b);   // opened from a list: back to it when it is done
   if (a === 'more') { const l = b.dataset.new && me.lot.filter((L) => !L.each); moreForm(b.dataset.id, l ? { lot: l[0].lot, ids: l.map((L) => L.id), set: {} } : b.dataset.lot ? { lot: +b.dataset.lot, ids: null, set: {} } : null); return; }
   if (a === 'even') { evenForm(); return; }
   if (a === 'more-edit' && moreAsk && moreAsk.even) { evenForm(moreAsk.at); return; }
   if (a === 'more-edit') { moreForm('', moreAsk && moreAsk.at); return; }
   if (a === 'rest') { restForm(); return; }
+  if (a === 'wk-at') { wkForm(); return; }
   if (a === 'rest-open') { saveRest([b.dataset.id], null, b); return; }
   if (a === 'ctr') { ctrForm(); return; }
   if (a === 'ctr-edit') { ctrForm(ctrAsk); return; }
