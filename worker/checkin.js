@@ -20,6 +20,7 @@
  */
 
 import { did } from './stats.js';
+import { ckTell } from './cards.js';
 
 const SITE = 'https://48thdb.com';
 const SCHEDULE_URL = `${SITE}/data/push-schedule.json`;
@@ -118,6 +119,7 @@ export async function checkinRoute(request, env, url, o) {
     const pack = !await env.IAM.get(`ckd:${uid}:${day}`);
     if (pack) await env.IAM.put(`ckd:${uid}:${day}`, e, { expirationTtl: KEEP });
     await env.IAM.put(`ck:${e}:${uid}`, String(Date.now()), { expirationTtl: KEEP });
+    if (pack) await ckTell(env, uid, day, e);
     did(env, 'ck');
     return say({ ok: true, pack });
   } catch (err) {

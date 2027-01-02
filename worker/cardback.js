@@ -72,6 +72,8 @@ export async function bankJob(bank, path, request) {
     const keys = Object.keys(put), w = []; for (let i = 0; i < keys.length; i += 128) w.push(st.put(Object.fromEntries(keys.slice(i, i + 128).map((k) => [k, put[k]])))); await Promise.all(w);
     return say({ n });
   }
+  /* a day checked in on, kept with that reader's cards (cards.js, `ckKnown`). Somebody who has never opened the cards page is looked up there the first time */
+  if (path === '/job/ck') { const { h, d, e } = await request.json(), u = await st.get('m:' + h); if (u && u.cs && !(u.cd || {})[d]) { u.cd = { ...u.cd, [d]: e }; await st.put('m:' + h, u); } return say({ ok: 1 }); }
   /* clips sent to an activity since this was last asked, and how many are waiting (push.js tells the owner) */
   if (path === '/job/clips') {
     const n = (await st.get('actNew')) || 0; if (!n) return say({ n: 0 }); const again = (await st.get('actRe')) || 0; await st.delete('actNew'); if (again) await st.delete('actRe');

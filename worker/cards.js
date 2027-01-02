@@ -299,6 +299,17 @@ function summary(c, D, qs) {
     return { ...e, kd: q.kd || 'photo', ...(q.from ? { from: q.from } : {}), who: q.photo || q.who || (/^(gen|home)$/.test(q.kd) ? q.id : ''), opts: o.map((x) => q.opts[x]), right: o.indexOf(0) }; }) };
 }
 
+/* the days a reader checked in on, kept with their cards: `cd` { day: event }, `cs` the stamps already looked up (0, or when one with no proof was first asked about: a check-in takes up to a
+   minute to be read everywhere, so it is looked for again for a quarter of an hour), `ca` the day it was last looked up: once a day all the same, in case a check-in could not be told here
+   (`ckTell`, which an event of several days needs: its stamp is the same one). `ask`: somebody has to look first */
+const ckKnown = (u, ids, got, day) => {
+  const now = Date.now(), from = addDays(day, -119);
+  if (!got) { if (!u.cs || u.ca !== day || ids.some((e) => !(e in u.cs) || (u.cs[e] && now - u.cs[e] < 9e5))) return { ask: 1 }; }
+  else { const has = new Set(got.got), cs = u.cs || {}; u.cs = Object.fromEntries([...Object.entries(cs).filter(([e]) => !ids.includes(e)), ...ids.map((e) => [e, has.has(e) ? 0 : cs[e] || now])].slice(-80)); u.cd = { ...u.cd, ...got.days }; u.ca = day; }
+  u.cd = Object.fromEntries(Object.entries(u.cd || {}).filter(([d]) => d >= from)); const ok = Object.keys(u.cd).sort().map((d) => ({ d, e: u.cd[d] }));
+  return { ok, evs: [...new Set([...ok.map((x) => x.e), ...(got ? got.got : [])].filter((e) => EV.test(e)))].slice(0, 60) };
+};
+
 /* ---------- the bank ---------- */
 /* a link that hands out packs: taken to the last one, closed or past its day, or still open */
 const giftSt = (g, h) => (h && g.got.includes(h) ? 'had' : g.got.length >= g.n ? 'out' : g.end || g.exp < Date.now() ? 'ended' : 'ok');
@@ -782,7 +793,7 @@ export class CardBank {
     const me = async () => {
       const offers = (await this.openOf(u, h)).map((t) => ({ c: t.c, give: t.give, want: t.want, any: t.any || '', exp: t.exp }));
       u.of = offers.map((o) => o.c);
-      const L = await this.lot(D), acts = await this.acts(h, own), evs = (request.headers.get('x-evs') || '').split(',').filter(Boolean);
+      const L = await this.lot(D), acts = await this.acts(h, own), evs = ckN ? ckN.evs : [];
       if (acts.some((a) => a.mine && a.mine.st === 'ok')) this.did(u, 'act');
       if (evs.length) u.evs = [...new Set([...(u.evs || []), ...evs])].slice(0, 60);   // the proof of a check-in goes after 120 days: which events they were stays here
       this.oshi(u, D, url.searchParams.get('o'), day); const bd = u.bg && !own && this.crowd() ? this.told(u) : this.award(u, h, D, L);
@@ -795,6 +806,7 @@ export class CardBank {
     const stop = own ? '' : await this.stopped(h, em && odd({ m: m0, g: gg }) ? domOf(m0) : '');
     if (stop && SHUT.has(path)) return say({ error: 'hold', why: stop }, 403);   // nothing is used up
     u = await this.user(h);   // read again: the notes above wait on more than the storage, and another request of theirs may have been let in meanwhile. What was read before it would be written over a card just given
+    const ckIds = path === '/me' ? request.headers.get('x-ck-ids') : null, ckNew = request.headers.get('x-ck-days'), ckN = ckIds === null ? null : ckKnown(u, ckIds.split(',').filter(Boolean), ckNew && JSON.parse(decodeURIComponent(ckNew)), day); if (ckN && ckN.ask) return say({ error: 'days' }, 425);
     if (path === '/me' && own && !(await this.isOwner(h))) await this.state.storage.put('own', h);
     if (path === '/alike') { if (!own) return say({ error: 'owner' }, 403); return say(request.method === 'POST' ? body.m ? await this.askMail(body) : { error: 'bad' } : await this.alike(), request.method === 'POST' && !body.m ? 400 : 200); }
     if (path === '/same') { if (!own) return say({ error: 'owner' }, 403); if (request.method !== 'POST') return say(await this.same());
@@ -889,7 +901,7 @@ export class CardBank {
       for (const [k] of take) await this.state.storage.delete(k);
       return say({ n: go.length, lot: await this.lotSum(D) });
     }
-    if (path === '/me') { const r = await me(); await this.saveUser(h, u); return say(r); }
+    if (path === '/me') { const r = await me(); if (ckN) r.packs.ckOk = ckN.ok; await this.saveUser(h, u); return say(r); }
 
     if (path === '/lot') {
       if (!own) return say({ error: 'owner' }, 403);
@@ -1298,6 +1310,16 @@ async function mailOf(claims) {
 }
 
 const EV = /^ev-[\w-]{1,100}$/;
+/* the days this account really checked in (the proof is kept 120 days; the owner's test check-ins keep none), from the day keys and, for check-ins made before there were any, from
+   the time on the page's own stamps. Looked up once and then kept by the bank (`ckKnown`): asked for with every look at the cards, the lists alone came to most of the bill (2 Jan 2027) */
+async function stampDays(env, uid, ids) {
+  const pre = `ckd:${uid}:`, days = {}, [keys, old] = await Promise.all([env.IAM.list({ prefix: pre }), Promise.all(ids.map(async (e) => [e, await stampDay(env, e, uid)]))]);
+  for (const [e, d] of old) if (d) days[d] = e;
+  await Promise.all(keys.keys.map(async ({ name }) => { days[name.slice(pre.length)] = await env.IAM.get(name) || ''; }));
+  return { days, got: old.filter(([, d]) => d).map(([e]) => e) };
+}
+/* a check-in just made, told to the bank at once (checkin.js) */
+export const ckTell = async (env, uid, d, e) => { try { await env.CARDS.get(env.CARDS.idFromName('bank')).fetch('https://bank/job/ck', { method: 'POST', headers: { 'x-job': '1' }, body: JSON.stringify({ h: await uidHash(uid), d, e }) }); } catch (x) { console.log('ck', String(x && x.message || x)); } };
 const stampDay = async (env, e, uid) => { const t = Number(await env.IAM.get(`ck:${e}:${uid}`)) || 0; return t ? thDay(t) : ''; };
 
 /* the picture for a chat (cardog.js): kept a week at the edge; whatever goes wrong, the site's usual picture */
@@ -1363,24 +1385,12 @@ export async function cardsRoute(request, env, url, o) {
       if (b.kind === 'ck' && /^\d{4}-\d{2}-\d{2}$/.test(String(b.d || ''))
         && (await env.IAM.get(`ckd:${claims.sub}:${b.d}`) || (EV.test(String(b.e || '')) && await stampDay(env, b.e, claims.sub) === b.d))) headers['x-ck'] = b.d;
     }
-    let days = null;
-    if (sub === '/me' && url.searchParams.has('ck')) {
-      /* the days this account really checked in (the proof is kept 120 days; the owner's test check-ins keep none), from the
-         day keys and, for check-ins made before there were any, from the time on the page's own stamps */
-      const ids = [...new Set(String(url.searchParams.get('ck')).split(','))].filter((e) => EV.test(e)).slice(-40), pre = `ckd:${claims.sub}:`, evs = new Set(); days = {};
-      const [keys, old] = await Promise.all([env.IAM.list({ prefix: pre }), Promise.all(ids.map(async (e) => [e, await stampDay(env, e, claims.sub)]))]);
-      for (const [e, d] of old) if (d) { days[d] = e; evs.add(e); }
-      await Promise.all(keys.keys.map(async ({ name }) => { const e = await env.IAM.get(name) || ''; days[name.slice(pre.length)] = e; if (EV.test(e)) evs.add(e); }));
-      if (evs.size) headers['x-evs'] = [...evs].slice(0, 60).join(',');   // for the badge of events checked in at
-    }
+    const ck = sub === '/me' && url.searchParams.has('ck') ? [...new Set(String(url.searchParams.get('ck')).split(','))].filter((e) => EV.test(e)).slice(-40) : null; if (ck) headers['x-ck-ids'] = ck.join(',');
     if (sub === '/act/ask' || ((sub === '/act/names' || sub === '/act/find') && !(headers['x-own'] && text))) return say({ error: 'owner' }, 403);
     if (sub === '/act/names') { const r = await bank.fetch('https://bank/act/ask', { headers }), l = r.ok ? (await r.json()).l : []; text = JSON.stringify({ c: String(JSON.parse(text).c || ''), got: await followAll(l) }); }
     if (sub === '/act/find') { const u = clipUrl(line(JSON.parse(text).url, 600)); text = JSON.stringify({ url: u, got: u && short(u) ? (await followAll([u]))[0][1] : null }); }
-    const r = await bank.fetch(`https://bank${sub}${url.search}`, { method: request.method, headers, body: request.method === 'POST' ? text : undefined });
-    if (days && r.ok) {
-      const j = await r.json(); j.packs.ckOk = Object.keys(days).sort().map((d) => ({ d, e: days[d] }));
-      return new Response(JSON.stringify(j), { status: 200, headers: H });
-    }
+    let r = await bank.fetch(`https://bank${sub}${url.search}`, { method: request.method, headers, body: request.method === 'POST' ? text : undefined });
+    if (ck && r.status === 425) { headers['x-ck-days'] = encodeURIComponent(JSON.stringify(await stampDays(env, claims.sub, ck))); r = await bank.fetch(`https://bank${sub}${url.search}`, { headers }); }   // a stamp the bank has not heard of, or an account it has not asked for yet
     text = await r.text(); if (r.ok && request.method === 'POST' && !headers['x-own']) told(env, sub, text);
     return new Response(text, { status: r.status, headers: H });
   } catch (e) {
