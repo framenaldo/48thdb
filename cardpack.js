@@ -16,6 +16,7 @@ const T = (th, en) => (X && X.en ? en : th);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 /* a random number of this device's own, sent with what the cards page asks (never by the other pages): worker/gate.js, "probably one person" (the owner, 29 Dec 2026) */
 const DEV = (() => { let d = ''; try { d = localStorage.getItem('48thdb-card-dev') || ''; if (!/^[a-z0-9]{16}$/.test(d)) { d = [...crypto.getRandomValues(new Uint8Array(16))].map((x) => (x % 36).toString(36)).join(''); localStorage.setItem('48thdb-card-dev', d); } } catch (e) { d = ''; } return d; })();
+let sameOf = null;   // the account the bank has turned away for its mailbox: until they sign in again the sign-in may not know the address is verified, and /me says nothing of it
 async function api(path, body, turn = 0) {
   const tok = await X.token();
   const ask = path; if (path === '/me') path += '?ck=' + encodeURIComponent(ckIds().join(',')) + '&o=' + encodeURIComponent(X.oshi().join(',')) + '&dv=' + DEV;   // the Worker says which stamps will open a pack; two of the secret badges are about an oshi
@@ -24,6 +25,8 @@ async function api(path, body, turn = 0) {
   const j = await r.json().catch(() => ({}));
   if (r.status === 429 && j.error === 'slow' && turn < 3) { await new Promise((ok) => setTimeout(ok, 5000 * (turn + 1))); return api(ask, body, turn + 1); }   // asked too often: turned away before anything was done, so it is safe to ask again in a while
   if (r.status === 403 && j.error === 'hold') { if (me) me.hold = j.why; if (document.visibilityState !== 'hidden') setTimeout(() => { busy = false; if (root && root.isConnected) draw(); holdSheet(); }); }   // whatever was asked for, the reader is told why
+  if (r.status === 403 && j.error === 'same-box') { sameOf = X.uid; if (me) me.same = true; }
+  if (ask === '/me' && r.ok && sameOf && sameOf === X.uid) j.same = true;
   if (j.packs && j.packs.now) skew = j.packs.now - Date.now();
   if (!r.ok) { const e = new Error(j.error || r.status); e.status = r.status; e.body = j; throw e; }
   return j;
@@ -2477,6 +2480,11 @@ function pour(el, at) {
 }
 
 const noOpen = (e) => e.message === 'shut' ? T('ซองนี้ยังไม่ถึงเวลาเปิด', 'This pack is not open yet') : e.message === 'sold-out' ? T('การ์ดเพิ่งหมดคลัง ซองนี้ยังไม่ถูกใช้', 'The cards have just run out: this pack is not used up') : T('เปิดซองไม่ได้ ลองใหม่อีกครั้ง', "Couldn't open it, try again");
+/* a pack that did not open: one mailbox with two accounts is told in the sheet of its own from the first try (the owner, 2 Jan 2027: it said only "try again"), and `api` tells of a hold */
+async function notOpen(el, e) {
+  if (el.isConnected) closeSheet(); busy = false; if (e.message === 'same-box') boxSheet(); else if (e.message !== 'hold') X.toast(noOpen(e));
+  me = await api('/me').catch(() => me); draw();
+}
 async function openPack(kind, ck, flat) {
   if (me.same) { boxSheet(); return; }
   SND.wake();   // an iPhone lets sound begin only from a tap, and a finger put down to tear is not one
@@ -2526,7 +2534,7 @@ async function openPack(kind, ck, flat) {
   pack.addEventListener('pointerleave', () => { over = null; });
   const done = async () => {
     await fetched;
-    if (res.error) { closeSheet(); busy = false; X.toast(noOpen(res.error)); me = await api('/me').catch(() => me); draw(); return; }
+    if (res.error) { notOpen(el, res.error); return; }
     got(res); reveal(el, res.cards);
   };
   const finish = () => {
@@ -2593,7 +2601,7 @@ async function pack3(el, kind, body) {
   const label = packLabel(kind);
   let g = null, list = null, late = false;
   const stageOf = () => el.querySelector('.cp-stage'), guide = document.createElement('i'); guide.className = 'cp-guide is-3d';
-  const fail = async (e) => { closeSheet(); busy = false; X.toast(noOpen(e)); me = await api('/me').catch(() => me); draw(); };
+  const fail = (e) => notOpen(el, e);
   const on = {
     moved: (r) => { guide.style.cssText = `left:${r.left + 6}px;top:${r.top - 7}px;--pw:${r.width}px`; },   // the dot that shows where to tear
     hold: (near) => { if (near) guide.hidden = true; SND.wake(); }, free: (begun) => { if (!begun) guide.hidden = false; },
@@ -2699,7 +2707,7 @@ async function boxPick(b) {
   const el = b.closest('.cp-ov'), all = [...el.querySelectorAll('.cp-bx button')], other = all.find((x) => x !== b), p = el.querySelector('.cp-bx-p'); if (el._at) return; el._at = 1;
   SND.wake(); all.forEach((x) => { x.disabled = true; }); b.classList.add('is-pick'); other.classList.add('is-other');
   let r; try { [r] = await Promise.all([api('/box', { side: b.dataset.s }), new Promise((ok) => setTimeout(ok, RM ? 0 : 1100))]); }
-  catch (e) { me = await api('/me').catch(() => me); if (el.isConnected) closeSheet(); draw(); X.toast(e.message === 'tried' ? me.packs.bx === 'off' ? T('เล่นได้จันทร์ถึงศุกร์', 'Open Monday to Friday') : T('วันนี้เลือกไปแล้ว', 'You have picked today') : e.message === 'sold-out' ? T('การ์ดเพิ่งหมดคลัง วันนี้ยังเลือกได้เมื่อมีการ์ด', 'The cards have just run out: your pick waits') : T('เลือกไม่ได้ ลองใหม่อีกครั้ง', "Couldn't pick, try again")); return; }
+  catch (e) { me = await api('/me').catch(() => me); if (el.isConnected) closeSheet(); draw(); if (e.message === 'hold') return; if (e.message === 'same-box') { boxSheet(); return; } X.toast(e.message === 'tried' ? me.packs.bx === 'off' ? T('เล่นได้จันทร์ถึงศุกร์', 'Open Monday to Friday') : T('วันนี้เลือกไปแล้ว', 'You have picked today') : e.message === 'sold-out' ? T('การ์ดเพิ่งหมดคลัง วันนี้ยังเลือกได้เมื่อมีการ์ด', 'The cards have just run out: your pick waits') : T('เลือกไม่ได้ ลองใหม่อีกครั้ง', "Couldn't pick, try again")); return; }
   me.packs = keepP(r.packs); X.badge(me.packs, me.album, me.badges); draw(); if (!el.isConnected) return;
   const put = (x, pack) => { const i = x.querySelector('.cp-bx-a i'), c = pack ? bxPic('pack') : X.catPic && X.catPic(); if (c) i.append(c); i.className = pack ? 'is-p' : 'is-c'; x.classList.add('is-open'); };
   put(b, r.win); if (navigator.vibrate) navigator.vibrate(r.win ? [8, 40, 18] : 10); if (r.win) SND.chime('h');
