@@ -43,8 +43,28 @@ for (let s = new Date(start); s < now; s = new Date(s.getTime() + 864e5)) {
   }
   total += n; days.push([s.toISOString().slice(0, 10), n]);
 }
-const pace = total / ((now - start) / (end - start));
 const f = n => Math.round(n).toLocaleString('en-US');
+const pace = total / ((now - start) / (end - start));
+
+// What the bill is made of, asked for by hand (DETAIL=1): machine figures only, no reader, no address; a path keeps its plain words alone, never a code
+if (process.env.DETAIL) {
+  const ask = async (q, v = {}) => { const r = await fetch('https://api.cloudflare.com/client/v4/graphql', { method: 'POST', headers: H, body: JSON.stringify({ query: q, variables: v }) }); const j = await r.json(); if (j.errors?.length) throw new Error(j.errors.map((x) => x.message).join('; ').slice(0, 260)); return j.data; };
+  const t = async (n, fn) => { try { console.log(`\n## ${n}`); await fn(); } catch (e) { console.log('  no: ' + e.message); } }, iso = (d) => new Date(d).toISOString(), day0 = (d) => iso(d).slice(0, 10), DEC = Date.UTC(2026, 11, 26);
+  const acct = async (body) => (await ask(`{viewer{accounts(filter:{accountTag:"${acc}"}){${body}}}}`)).viewer.accounts[0], fields = async (n) => ((await ask(`{__type(name:"${n}"){fields{name}}}`)).__type?.fields || []).map((x) => x.name).join(' ');
+  const g = `date_geq:"${day0(DEC)}",date_leq:"${day0(now)}"`;
+  await Promise.all([]);
+  await t('requests a day, late December', async () => { for (let d = DEC; d < start; d += 864e5) console.log(' ', day0(d), (await day(acc, new Date(d), new Date(d + 864e5))).reduce((a, r) => a + r.sum.requests, 0)); });
+  await t('requests an hour, last 48', async () => { const o = []; const hs = Array.from({ length: 48 }, (_, i) => now - (48 - i) * 36e5); for (let i = 0; i < 48; i += 8) o.push(...await Promise.all(hs.slice(i, i + 8).map(async (h) => `${iso(h + 7 * 36e5).slice(5, 13)}h ${Math.round((await day(acc, new Date(h), new Date(h + 36e5))).reduce((a, r) => a + r.sum.requests, 0) / 1e3)}k`))); console.log(o.join(' · ')); });
+  await t('fields', async () => { for (const n of ['AccountWorkersInvocationsAdaptiveSum', 'AccountDurableObjectsPeriodicGroupsSum', 'AccountDurableObjectsInvocationsAdaptiveGroupsSum', 'AccountDurableObjectsInvocationsAdaptiveGroupsDimensions']) console.log(n, '→', await fields(n)); });
+  await t('durable objects: requests', async () => { for (const r of (await acct(`durableObjectsInvocationsAdaptiveGroups(limit:200,filter:{${g}}){sum{requests} dimensions{date namespaceId}}`)).durableObjectsInvocationsAdaptiveGroups.sort((a, b) => (a.dimensions.date < b.dimensions.date ? -1 : 1))) console.log(' ', r.dimensions.date, r.dimensions.namespaceId.slice(0, 6), f(r.sum.requests)); });
+  await t('durable objects: time and rows', async () => { for (const r of (await acct(`durableObjectsPeriodicGroups(limit:200,filter:{${g}}){sum{activeTime duration rowsRead rowsWritten inboundWebsocketMsgCount} dimensions{date namespaceId}}`)).durableObjectsPeriodicGroups.sort((a, b) => (a.dimensions.date < b.dimensions.date ? -1 : 1))) console.log(' ', r.dimensions.date, r.dimensions.namespaceId.slice(0, 6), JSON.stringify(r.sum)); });
+  await t('kv', async () => { for (const r of (await acct(`kvOperationsAdaptiveGroups(limit:200,filter:{${g}}){sum{requests} dimensions{date actionType}}`)).kvOperationsAdaptiveGroups.sort((a, b) => (a.dimensions.date < b.dimensions.date ? -1 : 1))) console.log(' ', r.dimensions.date, r.dimensions.actionType, f(r.sum.requests)); });
+  await t('cpu', async () => { for (const r of (await acct(`workersInvocationsAdaptive(limit:200,filter:{${g}}){sum{requests cpuTimeUs} quantiles{cpuTimeP50 cpuTimeP99} dimensions{date scriptName}}`)).workersInvocationsAdaptive) console.log(' ', r.dimensions.date, r.dimensions.scriptName, JSON.stringify(r.sum), JSON.stringify(r.quantiles)); });
+  await t('paths, last 23 hours', async () => { const z = (await (await fetch('https://api.cloudflare.com/client/v4/zones?name=48thdb.com', { headers: H })).json()).result?.[0]?.id; if (!z) throw new Error('zone not readable');
+    const rows = (await ask(`{viewer{zones(filter:{zoneTag:"${z}"}){httpRequestsAdaptiveGroups(limit:3000,orderBy:[count_DESC],filter:{datetime_geq:"${iso(now - 23 * 36e5)}",datetime_lt:"${iso(now)}",clientRequestHTTPHost:"api.48thdb.com"}){count dimensions{clientRequestPath clientRequestHTTPMethodName edgeResponseStatus}}}}}`)).viewer.zones[0].httpRequestsAdaptiveGroups, by = {};
+    for (const r of rows) { const p = '/' + r.dimensions.clientRequestPath.split('/').filter(Boolean).slice(0, 3).map((x, i) => (i === 0 || /^[a-z]{1,8}$/.test(x) ? x.slice(0, 20) : '*')).join('/'), k = `${r.dimensions.clientRequestHTTPMethodName} ${p} ${r.dimensions.edgeResponseStatus}`; by[k] = (by[k] || 0) + r.count; }
+    for (const [k, n] of Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 40)) console.log(' ', f(n).padStart(11), k); });
+}
 for (const [d, n] of days) console.log(`${d}  ${f(n)}`);
 console.log('By Worker:', Object.entries(byScript).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${f(v)}`).join(', '));
 console.log(`This month so far: ${f(total)} of ${f(INCLUDED)} included; at this pace the month ends near ${f(pace)}.`);
