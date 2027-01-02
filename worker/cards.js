@@ -375,7 +375,7 @@ export class CardBank {
     const rows = [...await st.list({ prefix: 'nt:' })].map(([k, x]) => [k.slice(3), x]).filter(([a]) => a !== own && em.has('em:' + a)), out = [];
     const set = await st.get('gate'), far = (a) => { const e = em.get('em:' + a); return odd(e) ? domOf(e.m) : ''; }, T = (await this.throwAway([...new Set(rows.map(([a]) => far(a)).filter(Boolean))])).of;   // `mail` on an account: its service is shut already
     for (const g of hands(rows, Date.now())) {
-      const l = await Promise.all(g.l.map(async (a) => { const e = em.get('em:' + a), x = hold.get('hold:' + a), u = (await st.get('m:' + a)) || {}; return { a, m: e.m, t: e.t, s: e.s, odd: odd(e), st: x ? x.ok ? 'ok' : 'hold' : '', ...(!x && far(a) && shutTo(set, far(a), T[far(a)]) ? { mail: 1 } : {}), n: u.n || 0, c: Object.values(u.c || {}).reduce((q, n) => q + n, 0) }; }));
+      const l = g.l.map((a) => { const e = em.get('em:' + a), x = hold.get('hold:' + a); return { a, m: e.m, t: e.t, s: e.s, odd: odd(e), st: x ? x.ok ? 'ok' : 'hold' : '', ...(!x && far(a) && shutTo(set, far(a), T[far(a)]) ? { mail: 1 } : {}) }; });
       l.sort((a, b) => a.t - b.t); if (l.every((x, i) => x.st === 'ok' || !i)) continue;   // the owner has let the others through: settled
       const got = {}; for (const a of g.l) for (const b of to[a] || []) got[b] = (got[b] || 0) + 1;
       const w = { dev: g.dev, ip: g.ip, odd: l.filter((x) => x.odd).length, name: new Set(l.map((x) => x.s).filter(Boolean)).size < l.filter((x) => x.s).length ? 1 : 0,
@@ -383,7 +383,9 @@ export class CardBank {
       w.sure = g.dev * 4 + (w.to.length ? 2 : 0) + w.name + (w.odd > 1 ? 1 : 0); if (l.length < 3 && !w.sure) continue;   // two on one network and nothing more is no clue at all
       out.push({ ...w, l: l.map(({ s, odd: _, ...x }) => x) });
     }
-    return { from: ((await st.get('ntsalt')) || {}).at || 0, groups: out.sort((a, b) => b.sure - a.sure || b.l.length - a.l.length).slice(0, 80) };
+    const groups = out.sort((a, b) => b.sure - a.sure || b.l.length - a.l.length).slice(0, 80);
+    await Promise.all(groups.flatMap((g) => g.l).map(async (x) => { const u = (await st.get('m:' + x.a)) || {}; x.n = u.n || 0; x.c = Object.values(u.c || {}).reduce((q, n) => q + n, 0); }));   // the albums of those shown alone
+    return { from: ((await st.get('ntsalt')) || {}).at || 0, groups };
   }
   /* which of these mail services are on the public list of throw-away ones. `all` is false when the list did not come and one of them was never asked about: it is taken for a good one meanwhile */
   async throwAway(ds) {

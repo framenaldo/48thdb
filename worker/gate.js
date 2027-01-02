@@ -70,10 +70,15 @@ export function hands(rows, now) {
     l.forEach((x, i) => { if (i && x[1] - l[i - 1][1] > NEAR) { N.push(cur); cur = []; } cur.push(x[0]); }); N.push(cur);
   }
   const out = [], sets = N.map((l) => [...new Set(l)]).filter((l) => l.length > 1).sort((a, b) => b.length - a.length);
+  /* which group each account is in, looked up and never searched for: going over every group for every network took the bank a minute at tens of thousands of accounts, and
+     nobody could open a pack meanwhile (2 Jan 2027) */
+  const inD = new Map(), inO = new Map(); D.forEach((g, i) => { for (const a of g.l) inD.set(a, i); });
   for (const l of sets) {
-    const g = D.find((x) => l.filter((a) => x.l.includes(a)).length > 1); if (g) g.ip = 1;
-    if ([...D, ...out].some((x) => l.every((a) => x.l.includes(a)))) continue;
-    out.push({ dev: 0, ip: 1, l });
+    const n = new Map(); for (const a of l) { const i = inD.get(a); if (i !== undefined) n.set(i, (n.get(i) || 0) + 1); }
+    let first = -1, whole = false; for (const [i, c] of n) { if (c > 1 && (first < 0 || i < first)) first = i; if (c === l.length) whole = true; }
+    if (first >= 0) D[first].ip = 1;
+    if (whole || (inO.get(l[0]) || []).some((s) => l.every((a) => s.has(a)))) continue;
+    const s = new Set(l); out.push({ dev: 0, ip: 1, l }); for (const a of l) inO.set(a, [...(inO.get(a) || []), s]);
   }
   return [...D, ...out];
 }
