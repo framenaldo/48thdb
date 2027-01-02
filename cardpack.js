@@ -1385,7 +1385,7 @@ function kbFit(el, q) {
 const canLock = () => !!(me && Array.isArray(me.packs.lk)), isLocked = (k) => canLock() && me.packs.lk.includes(k), heldOf = (k) => (me.offers || []).reduce((a, o) => a + o.give.filter((x) => x === k).length, 0);
 const spare = (k) => (isLocked(k) ? Math.max(0, me.album[k] - 1 - heldOf(k)) : me.album[k] || 0);
 const LOCK_IC = (on) => `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.6" fill="${on ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"/><path d="${on ? 'M8 10.5V8a4 4 0 0 1 8 0v2.5' : 'M8 10.5V7.5a4 4 0 0 1 7.6-1.8'}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
-const lockMark = (k) => (isLocked(k) ? `<span class="cp-lk" role="img" aria-label="${T('ล็อกอยู่', 'Locked')}">${LOCK_IC(true)}</span>` : '');
+const lockMark = (k) => (isLocked(k) ? `<span class="cp-lkm" role="img" aria-label="${T('ล็อกอยู่', 'Locked')}">${LOCK_IC(true)}</span>` : '');
 const lockBtn = (k) => { const on = isLocked(k); return `<button class="cp-lkb${on ? ' is-on' : ''}" data-cp="lock" data-k="${esc(k)}" aria-pressed="${on}">${LOCK_IC(on)}<span>${on ? T('ล็อกอยู่', 'Locked') : T('ล็อก', 'Lock')}</span></button>`; };
 const LOCK_SAY = () => T('ใบนี้ล็อกอยู่ แตะแม่กุญแจเพื่อปลดก่อน', 'This card is locked: tap the lock to let it go first');
 /* how many are left out of a list to pick from, being locked */
@@ -1394,7 +1394,7 @@ async function lockTap(b) {
   const k = b.dataset.k, on = !isLocked(k); b.disabled = true;
   try {
     const r = await api('/lock', { k, on }); me.packs = keepP(r.packs); X.badge(me.packs, me.album, me.badges);
-    document.querySelectorAll('.cp-slot').forEach((x) => { if (x.dataset.k !== k) return; const m = x.querySelector('.cp-lk'); if (m) m.remove(); x.insertAdjacentHTML('beforeend', lockMark(k)); });
+    document.querySelectorAll('.cp-slot').forEach((x) => { if (x.dataset.k !== k) return; const m = x.querySelector('.cp-lkm'); if (m) m.remove(); x.insertAdjacentHTML('beforeend', lockMark(k)); });
     const ov = b.closest('.cp-ov'); b.outerHTML = lockBtn(k); if (ov) { const nb = ov.querySelector('.cp-lkb'); nb.focus({ preventScroll: true }); ov.querySelectorAll('[data-cp="trade"], [data-cp="gift"]').forEach((x) => x.classList.toggle('is-lkd', on && !spare(k))); }
     X.toast(on ? (me.album[k] > 1 ? T('ล็อกแล้ว เก็บไว้ 1 ใบเสมอ ใบซ้ำยังแลกได้', 'Locked: one always stays, doubles can still go') : T('ล็อกแล้ว ใบนี้จะไม่ถูกแลกหรือให้ใคร', 'Locked: it will not be swapped or given')) : T('ปลดล็อกแล้ว', 'Unlocked'));
   } catch (e) { b.disabled = false; X.toast(e.message === 'offer' ? T('ใบนี้อยู่ในโค้ดที่เปิดอยู่ ยกเลิกโค้ดในแท็บแลกการ์ดก่อน', 'It is in an open code: cancel that in the Trades tab first') : e.message === 'many' ? T('ล็อกได้ไม่เกิน 500 แบบ', 'Up to 500 cards can be locked') : T('ล็อกไม่ได้ ลองใหม่อีกครั้ง', "Couldn't do it, try again")); }
