@@ -42687,7 +42687,8 @@ const MEOW_FREE = 1, meowRenCost = p => (p.rn || 0) >= MEOW_FREE;
 const MEOW_FIN = { c:['●', 'Common'], h:['◆', 'Holo'], g:['★', 'Gold'], x:['♛', 'Center'] };
 const meowCardOf = k => { const [s, id, f] = k.split(':'), set = CARD_SERIES.find(x => x.id === s); return { set, id, f }; };
 // her reader's cards, the ones they have most of and the commonest first
-const meowPay = () => { const al = (cardsKept() || {}).album || {}, at = k => 'chgx'.indexOf(k.split(':')[2]); return Object.keys(al).filter(k => al[k] > 0 && meowCardOf(k).set && getMember(k.split(":")[1])).sort((a, b) => at(a) - at(b) || al[b] - al[a]).map(k => [k, al[k]]); };
+/* a card the reader has locked is not offered here, but for a double of it */
+const meowPay = () => { const K = cardsKept() || {}, al = Object.fromEntries(Object.entries(K.album || {}).map(([k, n]) => [k, n - ((K.l || []).includes(k) ? 1 : 0)])), at = k => 'chgx'.indexOf(k.split(':')[2]); return Object.keys(al).filter(k => al[k] > 0 && meowCardOf(k).set && getMember(k.split(":")[1])).sort((a, b) => at(a) - at(b) || al[b] - al[a]).map(k => [k, al[k]]); };
 function meowNameHtml(p, R, t){
   if(!R) return `<span class="meow-nm"><b>${escapeHtml(p.name)}</b><button type="button" class="meow-ren" data-meow="rename" aria-label="${t('เปลี่ยนชื่อน้อง', 'Change her name')}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 0l.5.5a2.1 2.1 0 0 1 0 3L8.5 19 4 20zM14.5 6l3.5 3.5"/></svg></button></span>`;
   const cost = meowRenCost(p), cards = cost && ckUid() ? meowPay() : [];
@@ -42720,7 +42721,7 @@ async function meowPayCard(what, k, id){
     const K = cardsKept(); if(K && r.album) K.album = r.album; return ''; }catch(e){ return 'line'; }
 }
 function meowPayWord(err){ const en = isEN(); if(err === 'not-yours') cardsCheck();
-  toast(err === 'offer' ? (en ? 'That card is in an open trade: pick another' : 'การ์ดใบนี้อยู่ในข้อเสนอแลกที่เปิดอยู่ เลือกใบอื่นนะ') : err === 'not-yours' ? (en ? 'That card is no longer in your album: pick another' : 'การ์ดใบนี้ไม่อยู่ในอัลบั้มแล้ว เลือกใบอื่นนะ') : (en ? 'Couldn’t change it just now, try again' : 'ยังเปลี่ยนไม่ได้ ลองกดอีกครั้ง')); }
+  toast(err === 'locked' ? (en ? 'That card is locked: pick another' : 'การ์ดใบนี้ล็อกอยู่ เลือกใบอื่นนะ') : err === 'offer' ? (en ? 'That card is in an open trade: pick another' : 'การ์ดใบนี้อยู่ในข้อเสนอแลกที่เปิดอยู่ เลือกใบอื่นนะ') : err === 'not-yours' ? (en ? 'That card is no longer in your album: pick another' : 'การ์ดใบนี้ไม่อยู่ในอัลบั้มแล้ว เลือกใบอื่นนะ') : (en ? 'Couldn’t change it just now, try again' : 'ยังเปลี่ยนไม่ได้ ลองกดอีกครั้ง')); }
 const meowPayRow = (cards, k0, act) => `<div class="meow-pay">${cards.map(([k, n]) => { const c = meowCardOf(k); return `<button type="button" data-meow="${act}" data-k="${k}" aria-pressed="${k0 === k}">${miniCard(c.set, c.id, c.f, true)}${n > 1 ? `<span class="mcs-n">×${n}</span>` : ''}<small class="is-${c.f}">${MEOW_FIN[c.f][0]} ${MEOW_FIN[c.f][1]}</small></button>`; }).join('')}</div>`;
 async function meowRenamePay(){
   const S = _meowSheet, p = _meow && _meow.pet, R = S && S.ren, en = isEN(), u = ckUid(); if(!p || !R || !R.k || R.busy || !u) return;
@@ -43161,7 +43162,7 @@ function cardsClips(n){ if(n === _cardsAct) return; _cardsAct = n; setTimeout(re
 function cardsPaint(p, album, b){
   const n = cardsCount(p), u = ckUid(), was = JSON.stringify(cardsKept());
   _cardsMe = p; if(p.act !== undefined){ cardsClips(p.act); bellSync(); }
-  if(u && album){ const v = { album, sets:p.sets || [], n, b:b ? b.n || 0 : (cardsKept() || {}).b || 0, x:p.x || [], ...(p.out === 'gone' ? { o:1 } : {}) }, j = JSON.stringify(v); _cardsKeep = { u, v }; if(j !== was) try{ localStorage.setItem('48thdb-cards:' + u, j); }catch(e){}
+  if(u && album){ const v = { album, sets:p.sets || [], n, b:b ? b.n || 0 : (cardsKept() || {}).b || 0, x:p.x || [], ...((p.lk || []).length ? { l:p.lk } : {}), ...(p.out === 'gone' ? { o:1 } : {}) }, j = JSON.stringify(v); _cardsKeep = { u, v }; if(j !== was) try{ localStorage.setItem('48thdb-cards:' + u, j); }catch(e){}
     if(n === _cardsN && j === was) return; }
   else if(n === _cardsN) return;
   _cardsN = n; render();
@@ -43239,8 +43240,8 @@ function cardsCtx(){
 }
 function cardsLoad(){
   return _cardsLoad || (_cardsLoad = new Promise((ok, no) => {
-    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/cardpack.css?v=104'; document.head.appendChild(css);
-    const js = document.createElement('script'); js.src = '/cardpack.js?v=138'; js.onload = ok; js.onerror = no; document.head.appendChild(js);
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/cardpack.css?v=105'; document.head.appendChild(css);
+    const js = document.createElement('script'); js.src = '/cardpack.js?v=139'; js.onload = ok; js.onerror = no; document.head.appendChild(js);
   }));
 }
 /* one of her cards held up, from her page */
