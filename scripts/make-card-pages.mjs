@@ -26,7 +26,7 @@ function put(rel, data){
 // the release a set is named after, for its other title and a way to its songs; a set of a song with no page of its own has none
 const SONG = { sayonara:'bnk-s11', believers:'bnk-s12', s2565:'cgm-s5', iiwake:'bnk-s13', sansei:'cgm-s6', promise:'bnk-s14', gingham:'bnk-a4', lipgloss:'cgm-a2', kibou:'bnk-s15', kissme:'bnk-s16',
   lovetrip:'cgm-s7', borderless:'bnk-s17', sakura:'cgm-s8', suki:'bnk-a5', rumor:'bnk-sp-rumor', gflash:'bnk-s18', totsuzen:'cgm-s9', wink:'bnk-s19', hokori:'cgm-a3', lantern:'bnk-sp-skylantern', masaka:'bnk-s20',
-  dai:'cgm-s10', celeb:'bnk-sp-celebration', kimiga:'bnk-sp-kimigairu', pony:'bnk-a6', yumedekissme:'bnk-sp-yumedekissme', kangaroo:'bnk-sp-kangaroo', sawmhuay:'bnk-sp-sawmhuay', koi:'cgm-s11', kimi:'bnk-sp-kimitodoko', cnx:'cgm-sp-chiangmaistation' };
+  dai:'cgm-s10', celeb:'bnk-sp-celebration', kimiga:'bnk-sp-kimigairu', pony:'bnk-a6', yumedekissme:'bnk-sp-yumedekissme', kangaroo:'bnk-sp-kangaroo', shot:'bnk-sp-shot', sawmhuay:'bnk-sp-sawmhuay', koi:'cgm-s11', kimi:'bnk-sp-kimitodoko', cnx:'cgm-sp-chiangmaistation' };
 const songOf = id => { const s = SONG[id], f = s && join(ROOT, 's', s + '.html'); if(!f || !existsSync(f)) return null;
   const t = /<title>([^<]*?) — /.exec(readFileSync(f, 'utf8')); return { url:`/s/${s}`, title:t ? t[1] : '' }; };   // already escaped in its own page
 

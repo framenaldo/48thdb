@@ -432,7 +432,7 @@ function draw() {
 /* สมุดตรา (the owner, 27 Dec 2026): cardbadges.js draws it, badges.js says what each badge asks for */
 let badgeLib = null;
 const badgeCtx = () => ({ X, T, esc, D: data, cardHtml, setName, keys: mineKeys().filter((k) => parse(k).f !== 'n'), sets: mySets().map((s) => s.id).filter((s) => !me || !me.packs.sets || me.packs.sets.includes(s)), ctr: ((me && me.packs.x) || []).length > 0, did: [], bd: me && !me.packs.out ? me.packs.bd || 0 : 0, bdOn: !!(me && !me.packs.out && me.packs.bdOn), hold: me && me.packs.out ? me.packs.bd || 0 : 0, ...((me && me.badges) || {}), fresh: freshB });
-const badges = () => badgeLib && !badgeLib.page ? badgeLib : badgeLib ? Promise.resolve(badgeLib) : (badgeLib = import('/cardbadges.js?v=14').then((m) => (badgeLib = m)).catch(() => (badgeLib = null)));
+const badges = () => badgeLib && !badgeLib.page ? badgeLib : badgeLib ? Promise.resolve(badgeLib) : (badgeLib = import('/cardbadges.js?v=15').then((m) => (badgeLib = m)).catch(() => (badgeLib = null)));
 /* the badges come since the book was last open on this device: a dot on the tab, and NEW on each while the book is open */
 let freshB = []; const seenAt = () => '48thdb-badges-seen:' + X.uid;
 const newBadges = () => { const l = (me && me.badges && me.badges.got) || []; let seen = []; try { seen = JSON.parse(localStorage.getItem(seenAt()) || '[]'); } catch (e) { /* none seen, then */ } return l.filter((b) => !seen.includes(b)); };
@@ -1331,12 +1331,12 @@ function drawTrades() {
 /* ---------- the card as a real thing (lib/three/card3d.js, the owner's word, 23 Dec 2026) ----------
  * Fetched only when a card is held up or a pack opened. A phone without WebGL, or one that loses it, keeps the CSS card. */
 let _3d = null, _can = null;
-const lib3d = () => _3d || (_3d = import('/lib/three/card3d.js?v=17').then((m) => { if (_can === null) _can = m.can3d(); return _can ? m : null; }).catch(() => { _3d = null; return null; }));   // raise v with every change to that file
+const lib3d = () => _3d || (_3d = import('/lib/three/card3d.js?v=18').then((m) => { if (_can === null) _can = m.can3d(); return _can ? m : null; }).catch(() => { _3d = null; return null; }));   // raise v with every change to that file
 const font3 = () => X.font || '"Noto Sans Thai", sans-serif';
 function spec3(k) {
   const { id, f, s } = parse(k), m = X.member(id) || { nick: id, nameTh: '' }, d = (data && data.members[id]) || {}, set = setOf(k);
   return { id, f, look: (set && set.look) || 0, g: /^cgm/.test(id) ? 'cgm' : 'bnk', name: X.nick(m) || id, th: m.nameTh || '', facts: facts(id, m), series: cardLine(set),
-    fin: `${FIN[f][1]} ${FIN[f][0]}`, cut: cutOf(k), page: !!(set && set.page), photo: X.photo(m), rows: backRows(id, m), foot: `48thDb · ${cardLine(set)}`, font: font3() };
+    fin: `${FIN[f][1]} ${FIN[f][0]}`, cut: cutOf(k), page: !!(set && set.page), deep: set && set.deep && f !== 'x' ? { f: cutOf(k, '-f'), b: cutOf(k, '-b') } : null, photo: X.photo(m), rows: backRows(id, m), foot: `48thDb · ${cardLine(set)}`, font: font3() };
 }
 
 /* ---------- overlays ---------- */

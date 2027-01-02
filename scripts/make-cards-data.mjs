@@ -37,7 +37,7 @@ const data = JSON.parse(await run(`JSON.stringify((() => {
     if(!c.length || c.length > 2) continue;
     const song = trackShortName(t.track); if(seen.has(song)) continue; seen.add(song);
     centres.push({ song, ids:c }); }
-  return { series:CARD_SERIES.map(s => ({ id:s.id, name:s.name, en:s.en, cut:'photos/cardcut/' + (s.cut || s.id) + '/', members:s.members.filter(id => members[id]), ...(s.x ? { x:s.x } : {}), ...(s.page ? { page:1 } : {}) })), members, centres,
+  return { series:CARD_SERIES.map(s => ({ id:s.id, name:s.name, en:s.en, cut:'photos/cardcut/' + (s.cut || s.id) + '/', members:s.members.filter(id => members[id]), ...(s.deep ? { deep:1 } : {}), ...(s.x ? { x:s.x } : {}), ...(s.page ? { page:1 } : {}) })), members, centres,
     ny:(k => CARD_NY.map(s => ({ id:s.id, name:s.name, en:s.en, look:s.look, from:s.from, to:s.to, cut:'photos/cardcut/' + (k.cut || k.id) + '/', members:k.members.filter(id => members[id]) })))(CARD_SERIES.find(s => s.id === 'kimi')) };
 })())`));
 ws.close(); chrome.kill();
@@ -53,7 +53,7 @@ const province = (h) => { if(/กรุงเทพ|Bangkok/i.test(h)) return '�
   const hit = PROVINCES.filter((p) => h.includes(p)); return hit.length === 1 ? hit[0] : ''; };
 for(const m of Object.values(data.members)) m.home = province(m.home || '');
 /* the card face is her cut-out from that single (scripts/cards/make-cuts.mjs): a set with a picture missing must not go out */
-for(const s of data.series) for(const id of s.members) for(const end of ['', '-s']) if(!existsSync(join(ROOT, s.cut, id + end + '.webp'))){ console.error('no picture:', s.cut + id + end + '.webp'); process.exit(1); }
+for(const s of data.series) for(const id of s.members) for(const end of ['', '-s', ...(s.deep ? ['-f', '-b'] : [])]) if(!existsSync(join(ROOT, s.cut, id + end + '.webp'))){ console.error('no picture:', s.cut + id + end + '.webp'); process.exit(1); }
 
 const out = join(ROOT, 'data/cards.json'), body = JSON.stringify(data) + '\n';
 if(existsSync(out) && readFileSync(out, 'utf8') === body) console.log('data/cards.json unchanged');
