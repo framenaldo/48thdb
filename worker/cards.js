@@ -145,6 +145,11 @@ const GIVE_MAX = 500, GIVE_OPEN = 50, isGift = (t) => !t.want.length && !t.any;
 const weekOf = (d) => addDays(d, -((new Date(d + 'T00:00:00Z').getUTCDay() + 1) % 7));   // its Saturday
 const hadWeek = (u, day) => u.wk === weekOf(day) || (u.wk === '2026-12-21' && weekOf(day) === '2026-12-26');   // the first packs, opened on 26 and 27 Dec, were noted under that week's Monday
 const byDay = (u, day) => !!u.dy && u.dy.w === weekOf(day);   // this week is taken a card a day
+/* the hour the week's pack opens on its Saturday (the owner, 2 Jan 2027; 00:00 till then): `wko` holds [{ w, m, one? }], minutes after midnight from the week `w` on, or for that
+   week alone. An hour is never changed for a pack that is open already, so nobody is shut out of one they were offered */
+const wkOpen = (l, w) => Date.parse(w + 'T00:00:00+07:00') + (l.find((r) => r.one && r.w === w) || l.filter((r) => !r.one && r.w <= w).pop() || { m: 0 }).m * 6e4;
+const wkNext = (l) => { const w = weekOf(thDay()); return Date.now() < wkOpen(l, w) ? w : addDays(w, 7); };   // the first Saturday whose pack has not opened yet
+const wkSet = (l, w, m, one) => [...l.filter((r) => !r.one && r.w < w).slice(-1), ...l.filter((r) => r.one && r.w === addDays(w, -7)) /* the week now open stays as it is */, ...(one ? [...l.filter((r) => !r.one && r.w === w), { w, m, one: 1 }] : [{ w, m }])];
 const daySt = (u, day) => { const wd = new Date(day + 'T00:00:00Z').getUTCDay(); return hadWeek(u, day) ? 'week' : wd < 1 || wd > 5 ? 'off' : byDay(u, day) && u.dy.d === day ? 'opened' : 'ready'; };
 const OPENED = Date.parse('2026-12-26T18:00:00+07:00'), USE_KEEP = 60;   // when the first packs could be opened; how many days of the cards used a day are kept (`use`)
 const MORE_MAX = 3;   // lots' worth let out at one press, at most (MORE_MAX in cardpack.js: change both)
@@ -477,7 +482,8 @@ export class CardBank {
   boxSt(u, day) { const b = u.bx, wd = new Date(day + 'T00:00:00Z').getUTCDay(), go = wd > 0 && wd < 6 ? 'ready' : 'off'; return !b ? go : b.w && !b.o ? 'won' : b.d !== day ? go : b.w ? 'opened' : 'lost'; }
   packs(u, day, L) {
     const ch = u.ch && u.ch.day === day ? u.ch.st : 'ready';
-    return { wk: !hadWeek(u, day) && !byDay(u, day), dy: daySt(u, day), dyOn: byDay(u, day), ch, chType: chType(), chSum: !!(ch !== 'ready' && ch !== 'playing' && u.ch.log), cat: u.cat ? addDays(u.cat, CAT_EVERY) : day, catTo: catUsed(u), ck: u.ck, gift: (u.gf || []).map((g) => ({ c: g.c, each: g.each, name: g.name })), bd: this.due(u), bdOn: this.due(u) > 0 && u.bo !== day, bx: this.boxSt(u, day), x: L.x, out: L.none ? 'soon' : L.left ? '' : 'gone', sets: L.sets, ny: L.ny };
+    const w = weekOf(day), at = wkOpen(this.wko, w), free = !hadWeek(u, day) && !byDay(u, day), shut = Date.now() < at;
+    return { now: Date.now(), wk: free && !shut, wkAt: free && shut ? at : 0, wkTo: wkOpen(this.wko, addDays(w, 7)), dy: daySt(u, day), dyOn: byDay(u, day), ch, chType: chType(), chSum: !!(ch !== 'ready' && ch !== 'playing' && u.ch.log), cat: u.cat ? addDays(u.cat, CAT_EVERY) : day, catTo: catUsed(u), ck: u.ck, gift: (u.gf || []).map((g) => ({ c: g.c, each: g.each, name: g.name })), bd: this.due(u), bdOn: this.due(u) > 0 && u.bo !== day, bx: this.boxSt(u, day), x: L.x, out: L.none ? 'soon' : L.left ? '' : 'gone', sets: L.sets, ny: L.ny };
   }
 
   due(u) { return Math.max(0, Math.floor(Object.values(u.bg || {}).filter((x) => x === 2).length / EVERY) - (u.bk || 0)); }
@@ -677,6 +683,7 @@ export class CardBank {
     return { n, add: out, put: { lots: B.lots, runs: B.all, cap: B.cap, sp } };
   }
   /* let out later, at an hour the owner sets (their word, 1 Jan 2027): `sch`, each with what was asked for and what it came to on that day. One whose hour has come keeps `end`, and `got`, what went out */
+  wkSum() { const l = this.wko, w = wkNext(l), base = l.filter((r) => !r.one && r.w <= w).pop(); return { w, at: wkOpen(l, w), m: base ? base.m : 0, one: l.some((r) => r.one && r.w === w) }; }
   async sched() { return ((await this.state.storage.get('sch')) || []).sort((a, b) => a.at - b.at); }
   async setOut(D, kind, { at, made, key, ...body }) {
     const l = await this.sched(), on = l.filter((x) => !x.end), t = Number(at), o = await this.letOut(D, kind, { ...body, made }), tag = String(key || '').slice(0, 40);
@@ -759,7 +766,7 @@ export class CardBank {
       return g ? say({ name: g.name, each: g.each, st: k ? 'had' : giftSt(g, h), ...(g.ny ? { ny: g.ny } : {}), ...(k ? { k } : {}) }) : say({ error: 'none' }, 404);
     }
     if (!h) return say({ error: 'who' }, 401);
-    const D = await this.site(); await this.onTime(D); const day = thDay(), body = request.method === 'POST' ? await request.json().catch(() => ({})) : {};
+    const D = await this.site(); await this.onTime(D); if (!this.wko) this.wko = (await this.state.storage.get('wko')) || []; const day = thDay(), body = request.method === 'POST' ? await request.json().catch(() => ({})) : {};
     let u = await this.user(h); const own = request.headers.get('x-own') === '1', ev = request.headers.get('x-ev') === '1';   // set by cardsRoute, from the sign-in
     const box = request.headers.get('x-box') || '', em = request.headers.get('x-mask') || '';
     /* the mailbox belongs to the first account that opened a pack with it */
@@ -771,7 +778,7 @@ export class CardBank {
       if (acts.some((a) => a.mine && a.mine.st === 'ok')) this.did(u, 'act');
       if (evs.length) u.evs = [...new Set([...(u.evs || []), ...evs])].slice(0, 60);   // the proof of a check-in goes after 120 days: which events they were stays here
       this.oshi(u, D, url.searchParams.get('o'), day); const bd = u.bg && !own && this.crowd() ? this.told(u) : this.award(u, h, D, L);
-      return { album: u.c, badges: bd, ...(stop ? { hold: stop } : {}), ...(own ? { held: [...(await this.state.storage.list({ prefix: 'hold:' })).values()].filter((x) => !x.ok).length, lot: await this.lotSum(D), sch: await this.sched(), ny: await this.nySum(D), pick: await this.picks(day), gifts: await this.gifts() } : {}), acts, packs: { ...this.packs(u, day, L), ...await this.boxes(D, h), ...(own ? { act: acts.reduce((a, x) => a + x.n.wait, 0) } : {}) }, offers, today: day, opened: u.n, same: await sameBox(true) };
+      return { album: u.c, badges: bd, ...(stop ? { hold: stop } : {}), ...(own ? { held: [...(await this.state.storage.list({ prefix: 'hold:' })).values()].filter((x) => !x.ok).length, lot: await this.lotSum(D), sch: await this.sched(), ny: await this.nySum(D), pick: await this.picks(day), wko: this.wkSum(), gifts: await this.gifts() } : {}), acts, packs: { ...this.packs(u, day, L), ...await this.boxes(D, h), ...(own ? { act: acts.reduce((a, x) => a + x.n.wait, 0) } : {}) }, offers, today: day, opened: u.n, same: await sameBox(true) };
     };
 
     const m0 = decodeURIComponent(em), gg = request.headers.get('x-gg') === '1' ? 1 : 0;
@@ -901,6 +908,15 @@ export class CardBank {
       if (!own) return say({ error: 'owner' }, 403);
       const l = await this.sched(), x = l.find((y) => y.id === String(body.id) && !y.end); if (!x) return say({ error: 'gone' }, 409);
       this.moves++; await this.state.storage.put('sch', l.filter((y) => y !== x)); return say({ sch: await this.sched() });
+    }
+
+    /* the hour the week's pack opens, every Saturday from the next one on or for that one alone. `w` is the Saturday the owner was shown: if it has opened meanwhile, nothing is saved */
+    if (path === '/wk/at') {
+      if (!own) return say({ error: 'owner' }, 403);
+      const m = body.m; if (!Number.isInteger(m) || m < 0 || m > 1439) return say({ error: 'time' }, 400);
+      if (body.w !== wkNext(this.wko)) return say({ error: 'moved', wko: this.wkSum() }, 409);
+      const l = wkSet(this.wko, body.w, m, body.one === true); await this.state.storage.put('wko', l); this.wko = l;
+      return say({ wko: this.wkSum(), packs: this.packs(u, day, await this.lot(D)) });
     }
 
     /* a few sets rested, or drawn from again: nothing is made and nothing taken back, so it can be done and undone as often as the owner likes */
@@ -1074,6 +1090,7 @@ export class CardBank {
       if (!ev) return say({ error: 'verify' }, 403);   // nothing is used up: the pack waits
       if (await sameBox()) return say({ error: 'same-box' }, 403);
       const kind = String(body.kind || ''), L = await this.lot(D); let many = kind === 'wk' ? 5 : 1; const pick = kind === 'wk' ? 0 : kind === 'dy' && !byDay(u, day) ? 1 : -1;   // the week is chosen by this one
+      if (kind === 'wk' && Date.now() < wkOpen(this.wko, weekOf(day))) return say({ error: 'shut', at: wkOpen(this.wko, weekOf(day)) }, 409);   // before its hour
       if (!L.left) return say({ error: L.none ? 'soon' : 'sold-out' }, 409);   // nothing is used up: the pack waits for the next set
       if (kind === 'wk') { if (hadWeek(u, day) || byDay(u, day)) return say({ error: 'used' }, 409); u.wk = weekOf(day); }
       else if (kind === 'dy') { if (daySt(u, day) !== 'ready') return say({ error: 'used' }, 409); u.dy = { w: weekOf(day), d: day }; }
