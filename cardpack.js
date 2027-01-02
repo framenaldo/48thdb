@@ -2797,6 +2797,7 @@ function onClick(e) {
   if (a === 'aback') { X.back(() => { albumSet = albMem() ? 'members' : (albSet() || {}).look ? 'ny' : 'songs'; draw(); }); return; }
   if (a === 'aset') { albumQ = ''; albumSet = b.dataset.v; if (albSet()) { step = true; setTab = 'all'; } draw(); return; }   // a song is a page of its own as well
   if (a === 'bfam') { badgeLib.pick(b.dataset.v); draw(); const y = root.querySelector('.mb-fams').getBoundingClientRect().top; if (y < 60) scrollBy(0, y - 76); return; }
+  if (a === 'bray') { const on = badgeLib.xray(b.dataset.v); draw(); const r = root.querySelector(on ? '.mb-rayon' : '.mb-sum'); if (r) { const y = r.getBoundingClientRect().top; if (on || y < 60) scrollBy({ top: y - 84, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); } return; }
   if (a === 'badge') { sheet(`<div class="mb-sheet">${badgeLib.sheet(b.dataset.v, badgeCtx())}</div>`, 'is-badge'); return; }
   if (a === 'stab') { setTab = b.dataset.v; draw(); return; }
   if (a === 'atab') { albumTab = b.dataset.v; draw(); return; }
